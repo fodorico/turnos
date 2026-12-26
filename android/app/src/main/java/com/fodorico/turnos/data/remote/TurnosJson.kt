@@ -1,5 +1,10 @@
 package com.fodorico.turnos.data.remote
 
+import com.fodorico.turnos.domain.CounterPayment
+import com.fodorico.turnos.domain.CounterMethod
+import com.fodorico.turnos.domain.CashResourceTotal
+import com.fodorico.turnos.domain.CashMethodTotal
+import com.fodorico.turnos.domain.CashDay
 import com.fodorico.turnos.domain.ReceiptPayment
 import com.fodorico.turnos.domain.ReceiptLine
 import com.fodorico.turnos.domain.Receipt
@@ -228,8 +233,38 @@ object TurnosJson {
             seats = json.optInt("seats", 1),
             extras = bookedExtras(json.optJSONArray("extras")),
             adjustmentMinor = json.optLong("adjustment_minor"),
+            counterPaidMinor = json.optLong("counter_paid_minor"),
         )
     }
+
+    fun counterPayment(json: JSONObject) = CounterPayment(
+        id = json.getInt("id"),
+        bookingId = json.getInt("booking_id"),
+        resourceId = json.getInt("resource_id"),
+        method = CounterMethod.from(json.getString("method")),
+        amountMinor = json.getLong("amount_minor"),
+        tipMinor = json.optLong("tip_minor"),
+        note = json.optString("note"),
+        createdAt = json.instant("created_at"),
+    )
+
+    fun counterPayments(json: JSONArray) = json.map(::counterPayment)
+
+    fun cashDay(json: JSONObject) = CashDay(
+        day = LocalDate.parse(json.getString("day")),
+        currency = json.getString("currency"),
+        counterMinor = json.getLong("counter_minor"),
+        tipsMinor = json.getLong("tips_minor"),
+        onlineMinor = json.getLong("online_minor"),
+        totalMinor = json.getLong("total_minor"),
+        methods = json.getJSONArray("methods").map {
+            CashMethodTotal(CounterMethod.from(it.getString("method")), it.getLong("amount_minor"), it.getLong("tip_minor"), it.getInt("count"))
+        },
+        resources = json.getJSONArray("resources").map {
+            CashResourceTotal(it.getInt("resource_id"), it.getString("name"), it.getLong("amount_minor"), it.getLong("tip_minor"))
+        },
+        payments = json.getJSONArray("payments").map(::counterPayment),
+    )
 
     fun bookedExtras(json: JSONArray?): List<BookedExtra> =
         json?.map { BookedExtra(it.getString("name"), it.getLong("price_minor"), it.optInt("minutes")) }.orEmpty()
@@ -424,6 +459,8 @@ object TurnosJson {
         paidWithPackage = json.getBoolean("paid_with_package"),
         dueMinor = json.getLong("due_minor"),
         refundDue = json.getBoolean("refund_due"),
+        paidHereMinor = json.optLong("paid_here_minor"),
+        tipsMinor = json.optLong("tips_minor"),
         payments = json.optJSONArray("payments")?.map {
             ReceiptPayment(it.instant("paid_at"), it.getLong("amount_minor"), it.getString("provider"))
         }.orEmpty(),

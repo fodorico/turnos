@@ -18,7 +18,15 @@ from pydantic import (
     model_validator,
 )
 
-from app.models import BookingSource, BookingStatus, CancelledBy, CouponKind, DepositKind, Role
+from app.models import (
+    BookingSource,
+    BookingStatus,
+    CancelledBy,
+    CounterMethod,
+    CouponKind,
+    DepositKind,
+    Role,
+)
 
 
 class ErrorRead(BaseModel):
@@ -588,6 +596,7 @@ class BookingRead(BaseModel):
     extras: list[BookedExtraRead] = []
     adjustment_minor: int = 0
     paid_in_full: bool = False
+    counter_paid_minor: int = 0
 
 
 class PanelBookingCreate(BaseModel):
@@ -1082,8 +1091,68 @@ class ReceiptRead(BaseModel):
     price_minor: int
     paid_online_minor: int
     gift_card_minor: int
+    # Paid at the business (cash, transfer, card), tips aside.
+    paid_here_minor: int = 0
+    tips_minor: int = 0
     paid_with_package: bool
     # What's left to pay at the business.
     due_minor: int
     refund_due: bool
     payments: list[ReceiptPayment]
+
+
+# Payments at the business and the day's cash
+
+
+class CounterPaymentCreate(BaseModel):
+    method: CounterMethod
+    amount_minor: int = Field(ge=0)
+    tip_minor: int = Field(default=0, ge=0)
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+
+    @model_validator(mode="after")
+    def _something(self) -> CounterPaymentCreate:
+        if self.amount_minor + self.tip_minor == 0:
+            raise ValueError("nothing paid")
+        return self
+
+
+class CounterPaymentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    booking_id: int
+    resource_id: int
+    method: CounterMethod
+    amount_minor: int
+    tip_minor: int
+    note: str
+    created_at: datetime
+
+
+class CashMethodTotal(BaseModel):
+    method: str
+    amount_minor: int
+    tip_minor: int
+    count: int
+
+
+class CashResourceTotal(BaseModel):
+    resource_id: int
+    name: str
+    amount_minor: int
+    tip_minor: int
+
+
+class CashDayRead(BaseModel):
+    """What came in on one local day: at the business by method, online, and by professional."""
+
+    day: date
+    currency: str
+    counter_minor: int
+    tips_minor: int
+    online_minor: int
+    total_minor: int
+    methods: list[CashMethodTotal]
+    resources: list[CashResourceTotal]
+    payments: list[CounterPaymentRead]

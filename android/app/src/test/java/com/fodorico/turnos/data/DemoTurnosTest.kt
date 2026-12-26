@@ -628,3 +628,33 @@ class DemoReceiptTest {
         assertEquals(withCoupon.number, demo.receipt(booked.id).number)
     }
 }
+
+/** Payments at the business and the day's cash in the demo. */
+class DemoCashTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val today = LocalDate.of(2027, 3, 1)
+
+    @Test
+    fun theRestIsPaidHereAndTheDayAddsUp() = runTest {
+        val demo = DemoTurnos(clock)
+        val ana = demo.bookings(today).first { it.customer.fullName == "Ana Gómez" }
+        val due = demo.receipt(ana.id).dueMinor
+        assertTrue(due > 0)
+        demo.takePayment(ana.id, com.fodorico.turnos.domain.CounterMethod.CASH, due - 100_000, 50_000)
+        val transfer = demo.takePayment(ana.id, com.fodorico.turnos.domain.CounterMethod.TRANSFER, 100_000, 0)
+        val receipt = demo.receipt(ana.id)
+        assertEquals(0, receipt.dueMinor)
+        assertEquals(due, receipt.paidHereMinor)
+        assertEquals(50_000, receipt.tipsMinor)
+        assertEquals(due, demo.bookings(today).first { it.id == ana.id }.counterPaidMinor)
+        val cash = demo.cash(today)
+        assertEquals(due, cash.counterMinor)
+        assertEquals(due + 50_000, cash.totalMinor)
+        assertEquals(listOf("cash", "transfer"), cash.methods.map { it.method.api })
+        assertEquals(listOf("Rosa"), cash.resources.map { it.name })
+        demo.deleteCounterPayment(transfer.id)
+        assertEquals(100_000, demo.receipt(ana.id).dueMinor)
+        assertEquals(0, demo.cash(today.plusDays(1)).totalMinor)
+    }
+}

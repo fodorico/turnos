@@ -5,7 +5,16 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Booking, Business, Customer, Payment, PaymentStatus, Resource, Service
+from app.models import (
+    Booking,
+    Business,
+    CounterPayment,
+    Customer,
+    Payment,
+    PaymentStatus,
+    Resource,
+    Service,
+)
 from app.schemas import ReceiptLine, ReceiptPayment, ReceiptRead
 
 
@@ -44,8 +53,20 @@ async def receipt(db: AsyncSession, booking: Booking, at: datetime) -> ReceiptRe
         label = f"Cupón {booking.coupon_code}" if booking.coupon_code else "Descuento"
         lines.append(ReceiptLine(label=label, amount_minor=-booking.discount_minor))
     paid_online = sum(payment.amount_minor for payment in paid)
+    here = list(
+        await db.scalars(
+            select(CounterPayment)
+            .where(CounterPayment.booking_id == booking.id)
+            .order_by(CounterPayment.created_at, CounterPayment.id)
+        )
+    )
+    paid_here = sum(item.amount_minor for item in here)
     package = booking.customer_package_id is not None
-    due = 0 if package else max(0, booking.price_minor - paid_online - booking.gift_card_minor)
+    due = (
+        0
+        if package
+        else max(0, booking.price_minor - paid_online - booking.gift_card_minor - paid_here)
+    )
     return ReceiptRead(
         number=receipt_number(business, booking),
         issued_at=at,
@@ -66,6 +87,8 @@ async def receipt(db: AsyncSession, booking: Booking, at: datetime) -> ReceiptRe
         price_minor=booking.price_minor,
         paid_online_minor=paid_online,
         gift_card_minor=booking.gift_card_minor,
+        paid_here_minor=paid_here,
+        tips_minor=sum(item.tip_minor for item in here),
         paid_with_package=package,
         due_minor=due,
         refund_due=booking.refund_due,
@@ -76,5 +99,14 @@ async def receipt(db: AsyncSession, booking: Booking, at: datetime) -> ReceiptRe
                 provider=payment.provider,
             )
             for payment in paid
+        ]
+        + [
+            ReceiptPayment(
+                paid_at=item.created_at,
+                amount_minor=item.amount_minor,
+                provider=item.method.value,
+            )
+            for item in here
+            if item.amount_minor
         ],
     )

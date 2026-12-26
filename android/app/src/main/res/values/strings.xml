@@ -472,4 +472,27 @@
     <string name="theme_auto">Automático</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
+    <!-- Payments at the business and the day's cash -->
+    <string name="method_cash">Efectivo</string>
+    <string name="method_transfer">Transferencia</string>
+    <string name="method_card">Tarjeta</string>
+    <string name="method_other">Otro</string>
+    <string name="take_payment">Cobrar</string>
+    <string name="take_payment_title">Cobrar a %1$s</string>
+    <string name="take_payment_due">Falta pagar %1$s</string>
+    <string name="take_payment_amount">Monto</string>
+    <string name="take_payment_tip">Propina (opcional)</string>
+    <string name="take_payment_save">Registrar cobro</string>
+    <string name="take_payment_done">Cobro de %1$s registrado</string>
+    <string name="agenda_paid_here">Cobrado %1$s</string>
+    <string name="cash_title">Caja del día</string>
+    <string name="cash_empty">No entró plata ese día.</string>
+    <string name="cash_tips">Propinas</string>
+    <string name="cash_online">Online</string>
+    <string name="cash_total">Total del día</string>
+    <string name="cash_by_resource">Por profesional</string>
+    <string name="cash_undo">Deshacer</string>
+    <string name="receipt_paid_here">Pagado en el local</string>
+    <string name="receipt_tips">Propina</string>
+    <string name="error_cancelled">Ese turno está cancelado.</string>
 </resources>

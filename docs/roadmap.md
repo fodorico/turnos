@@ -58,3 +58,10 @@ Tercera ronda:
 - [x] Tanda 10 (v0.12.0): extras por servicio (suman precio y tiempo) y precios por horario.
 - [x] Tanda 11 (v0.13.0): comprobante del turno (web para imprimir o guardar en PDF, y para compartir desde la app) y pago total online simulado.
 - [x] Tanda 12 (v0.14.0): web en español, inglés y portugués; tema claro u oscuro elegible en la web y la app; mejoras de accesibilidad (salto al contenido, foco visible, títulos para lectores de pantalla).
+
+Cuarta ronda:
+
+- [x] Tanda 13 (v0.15.0): cobro en el local con medio de pago y propina, y caja del día por medio y por profesional.
+- [ ] Tanda 14: pagar el resto online después de la seña.
+- [ ] Tanda 15: la app en inglés y portugués.
+- [ ] Tanda 16: respuestas del negocio a las reseñas.

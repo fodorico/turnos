@@ -1,5 +1,8 @@
 package com.fodorico.turnos.data
 
+import com.fodorico.turnos.domain.CounterPayment
+import com.fodorico.turnos.domain.CounterMethod
+import com.fodorico.turnos.domain.CashDay
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingCodes
@@ -205,6 +208,17 @@ interface Panel {
 
     /** A booking's receipt, to send the customer. */
     suspend fun receipt(bookingId: Int): Receipt
+
+    suspend fun counterPayments(bookingId: Int): List<CounterPayment>
+
+    /** Money taken at the business for the booking; 409 `cancelled` for a cancelled one. */
+    suspend fun takePayment(bookingId: Int, method: CounterMethod, amountMinor: Long, tipMinor: Long, note: String = ""): CounterPayment
+
+    /** Only the owner can undo one. */
+    suspend fun deleteCounterPayment(id: Int)
+
+    /** What came in on [day], the business's local date. */
+    suspend fun cash(day: LocalDate): CashDay
 
     suspend fun priceRules(): List<PriceRule>
 
