@@ -222,7 +222,7 @@ class BookingFlowTest {
         compose.onNodeWithTag("start_panel").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_${ana.id}") > 0 }
         compose.onNodeWithTag("booking_${ana.id}").performScrollTo().performClick()
-        compose.onNodeWithTag("action_take_payment").performScrollTo().performClick()
+        compose.onNodeWithTag("action_take_payment").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("take_payment_due") > 0 }
         compose.onNodeWithTag("method_transfer").performClick()
         compose.onNodeWithTag("take_payment_tip").performTextInput("1000")
