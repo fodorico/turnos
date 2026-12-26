@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -149,6 +150,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var phone by remember { mutableStateOf("") }
         var email by remember { mutableStateOf("") }
         var note by remember { mutableStateOf("") }
+        val answers = remember(service.id) { mutableStateListOf(*Array(service.questions.size) { "" }) }
         var sending by remember { mutableStateOf(false) }
         val slots = rememberLoad(resourceId, date) { deps.booker.availability(slug, serviceId, date, resourceId) }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -189,6 +191,15 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
+            service.questions.forEachIndexed { index, question ->
+                OutlinedTextField(
+                    answers[index],
+                    { answers[index] = it },
+                    label = { Text(if (question.required) stringResource(R.string.required_mark, question.label) else question.label) },
+                    modifier = Modifier.fillMaxWidth().testTag("book_answer_$index"),
+                )
+            }
+            val answered = service.questions.indices.all { !service.questions[it].required || answers[it].isNotBlank() }
             if (business.requiresApproval) {
                 Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
             } else if (service.depositMinor > 0) {
@@ -208,6 +219,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 picked.startsAt,
                                 CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }),
                                 note.trim(),
+                                answers.map { it.trim() },
                             )
                             deps.rememberBooking(created.token)
                             replace(Route.MyBooking(created.token))
@@ -224,7 +236,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                         }
                     }
                 },
-                enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6 && !sending,
+                enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6 && answered && !sending,
                 modifier = Modifier.fillMaxWidth().testTag("book_submit"),
             ) {
                 Text(

@@ -122,13 +122,58 @@ data class Service(
     val resourceIds: List<Int>,
     /** Time after each booking that stays blocked. */
     val bufferMinutes: Int = 0,
+    val questions: List<Question> = emptyList(),
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
         get() = Deposits.of(priceMinor, depositKind, depositValue)
 }
 
-data class Customer(val id: Int, val fullName: String, val phone: String, val email: String?)
+/** Something the business asks whoever books a service. */
+data class Question(val label: String, val required: Boolean = false)
+
+/** A question of the service with what the customer answered. */
+data class Answer(val question: String, val answer: String)
+
+data class Customer(
+    val id: Int,
+    val fullName: String,
+    val phone: String,
+    val email: String?,
+    val tags: List<String> = emptyList(),
+    /** Books online without a deposit. */
+    val trusted: Boolean = false,
+)
+
+/** A customer with what the business knows of them. */
+data class CustomerCard(
+    val id: Int,
+    val fullName: String,
+    val phone: String,
+    val email: String?,
+    val notes: String,
+    val tags: List<String>,
+    /** Can't book online. */
+    val blocked: Boolean,
+    val trusted: Boolean,
+    val bookings: Int,
+    val completed: Int,
+    val noShows: Int,
+    val cancelled: Int,
+    /** What they paid for the bookings they came to, in minor units. */
+    val spentMinor: Long,
+    val lastVisit: Instant?,
+    /** Their bookings, newest first; empty in the list. */
+    val history: List<Booking> = emptyList(),
+)
+
+/** The owner's changes to a customer; null leaves a field as it is. */
+data class CustomerUpdate(
+    val notes: String? = null,
+    val tags: List<String>? = null,
+    val blocked: Boolean? = null,
+    val trusted: Boolean? = null,
+)
 
 /** Who books, as typed on the form. */
 data class CustomerInput(val fullName: String, val phone: String, val email: String? = null)
@@ -153,6 +198,7 @@ data class Booking(
     val note: String,
     val cancelledBy: CancelledBy?,
     val online: Boolean,
+    val answers: List<Answer> = emptyList(),
 )
 
 /** A free start time and who is free then. */
@@ -169,6 +215,7 @@ data class PublicService(
     val priceMinor: Long,
     val depositMinor: Long,
     val resources: List<PublicResource>,
+    val questions: List<Question> = emptyList(),
 )
 
 /** A business's booking page. */
@@ -231,6 +278,7 @@ data class ServiceInput(
     val resourceIds: List<Int>,
     val active: Boolean = true,
     val bufferMinutes: Int = 0,
+    val questions: List<Question> = emptyList(),
 )
 
 /** A panel account. */

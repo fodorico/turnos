@@ -8,7 +8,9 @@ import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.BusinessSettings
+import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
@@ -44,12 +46,14 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         startsAt: Instant,
         customer: CustomerInput,
         note: String,
+        answers: List<String>,
     ): NewBooking {
         val body = JSONObject()
             .put("service_id", serviceId)
             .put("starts_at", startsAt.toString())
             .put("customer", TurnosJson.customerJson(customer))
             .put("note", note)
+            .put("answers", JSONArray(answers))
         resourceId?.let { body.put("resource_id", it) }
         val json = api.post("/api/public/businesses/${encode(slug)}/bookings", body) as JSONObject
         return NewBooking(json.getString("manage_token"), TurnosJson.myBooking(json))
@@ -138,6 +142,21 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
         resourceId?.let { body.put("resource_id", it) }
         return TurnosJson.booking(api.post("/api/bookings/$id/move", body, token) as JSONObject)
     }
+
+    override suspend fun customers(search: String, tag: String?): List<CustomerCard> {
+        val query = buildList {
+            if (search.isNotBlank()) add("search=${encode(search.trim())}")
+            tag?.let { add("tag=${encode(it)}") }
+        }.joinToString("&")
+        val json = api.get("/api/customers" + if (query.isEmpty()) "" else "?$query", token) as JSONArray
+        return (0 until json.length()).map { TurnosJson.customerCard(json.getJSONObject(it)) }
+    }
+
+    override suspend fun customer(id: Int): CustomerCard =
+        TurnosJson.customerCard(api.get("/api/customers/$id", token) as JSONObject)
+
+    override suspend fun updateCustomer(id: Int, update: CustomerUpdate): CustomerCard =
+        TurnosJson.customerCard(api.patch("/api/customers/$id", TurnosJson.customerUpdateJson(update), token) as JSONObject)
 
     override suspend fun services(): List<Service> {
         val json = api.get("/api/services", token) as JSONArray

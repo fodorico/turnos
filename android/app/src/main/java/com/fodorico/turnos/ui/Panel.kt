@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
@@ -38,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,6 +64,7 @@ import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Money
 import com.fodorico.turnos.domain.Profile
+import com.fodorico.turnos.domain.Question
 import com.fodorico.turnos.domain.Resource
 import com.fodorico.turnos.domain.Service
 import com.fodorico.turnos.domain.ServiceInput
@@ -74,7 +77,13 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private enum class Tab(val label: Int) { AGENDA(R.string.tab_agenda), SERVICES(R.string.tab_services), RESOURCES(R.string.tab_resources), BUSINESS(R.string.tab_business) }
+private enum class Tab(val label: Int) {
+    AGENDA(R.string.tab_agenda),
+    CUSTOMERS(R.string.tab_customers),
+    SERVICES(R.string.tab_services),
+    RESOURCES(R.string.tab_resources),
+    BUSINESS(R.string.tab_business),
+}
 
 /** The business's side: sign in on a server, then its agenda, services, resources and details. */
 @Composable
@@ -91,6 +100,7 @@ fun PanelScreen(deps: AppDeps, back: () -> Unit) {
             Loading(business) { current ->
                 when (tab) {
                     Tab.AGENDA -> AgendaTab(deps, panel, current)
+                    Tab.CUSTOMERS -> CustomersTab(deps, panel, current)
                     Tab.SERVICES -> ServicesTab(panel, current)
                     Tab.RESOURCES -> ResourcesTab(panel, current.timezone)
                     Tab.BUSINESS -> BusinessTab(deps, panel, current, onChanged = business.reload, back = back)
@@ -106,6 +116,7 @@ fun PanelScreen(deps: AppDeps, back: () -> Unit) {
                         Icon(
                             when (item) {
                                 Tab.AGENDA -> Icons.Filled.DateRange
+                                Tab.CUSTOMERS -> Icons.Filled.Face
                                 Tab.SERVICES -> Icons.Filled.List
                                 Tab.RESOURCES -> Icons.Filled.Person
                                 Tab.BUSINESS -> Icons.Filled.Home
@@ -263,6 +274,7 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
+    var card by remember { mutableStateOf(false) }
     fun change(status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null) {
         scope.launch {
             try {
@@ -281,6 +293,13 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                 Text("${booking.serviceName} · ${booking.resourceName}")
                 Text(statusLabel(booking.status))
                 Text(booking.customer.phone)
+                val tags = booking.customer.tags + listOfNotNull(stringResource(R.string.customer_trusted_badge).takeIf { booking.customer.trusted })
+                if (tags.isNotEmpty()) Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
+                if (booking.note.isNotBlank()) Text(booking.note, style = MaterialTheme.typography.bodySmall)
+                if (booking.answers.isNotEmpty()) {
+                    Text(stringResource(R.string.booking_answers), style = MaterialTheme.typography.titleSmall)
+                    booking.answers.forEach { Text("${it.question} ${it.answer.ifBlank { "–" }}", style = MaterialTheme.typography.bodySmall) }
+                }
                 Transitions.from(booking.status).forEach { next ->
                     // Confirming a booking that waits for its deposit means the deposit came another way;
                     // accepting a request leaves the deposit to be paid.
@@ -295,11 +314,17 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                         Text(stringResource(R.string.action_refunded))
                     }
                 }
-                TextButton(onClick = { deps.onDial(booking.customer.phone) }) { Text(stringResource(R.string.action_call)) }
+                Row {
+                    TextButton(onClick = { deps.onDial(booking.customer.phone) }) { Text(stringResource(R.string.action_call)) }
+                    TextButton(onClick = { card = true }, modifier = Modifier.testTag("action_customer_card")) {
+                        Text(stringResource(R.string.action_customer_card))
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
+    if (card) CustomerDialog(deps, panel, business, booking.customer.id, onDismiss = { card = false }, onChanged = onChanged)
 }
 
 @Composable
@@ -438,6 +463,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     }
     var chosen by remember { mutableStateOf(service?.resourceIds?.toSet() ?: resources.filter { it.active }.map { it.id }.toSet()) }
     var active by remember { mutableStateOf(service?.active ?: true) }
+    val questions = remember { mutableStateListOf(*service?.questions.orEmpty().toTypedArray()) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -449,7 +475,8 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
         DepositKind.FIXED -> Money.parse(depositText, currency)?.takeIf { it > 0 }
         DepositKind.PERCENT -> depositText.toLongOrNull()?.takeIf { it in 1..100 }
     }
-    val valid = name.isNotBlank() && minutes != null && minutes in 5..1440 && extra != null && priceMinor != null && depositValue != null && chosen.isNotEmpty()
+    val valid = name.isNotBlank() && minutes != null && minutes in 5..1440 && extra != null && priceMinor != null && depositValue != null && chosen.isNotEmpty() &&
+        questions.all { it.label.isNotBlank() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (service == null) R.string.service_new else R.string.service_edit)) },
@@ -503,6 +530,26 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         Text(resource.name)
                     }
                 }
+                Text(stringResource(R.string.service_questions), style = MaterialTheme.typography.labelLarge)
+                questions.forEachIndexed { index, question ->
+                    OutlinedTextField(
+                        question.label,
+                        { questions[index] = question.copy(label = it.take(120)) },
+                        label = { Text(stringResource(R.string.service_question, index + 1)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("question_$index"),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(question.required, { questions[index] = question.copy(required = it) })
+                        Text(stringResource(R.string.service_question_required))
+                        TextButton(onClick = { questions.removeAt(index) }) { Text(stringResource(R.string.service_question_remove)) }
+                    }
+                }
+                if (questions.size < 10) {
+                    TextButton(onClick = { questions += Question("") }, modifier = Modifier.testTag("question_add")) {
+                        Text(stringResource(R.string.service_question_add))
+                    }
+                }
                 if (service != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(active, { active = it })
@@ -524,6 +571,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         resourceIds = chosen.sorted(),
                         active = active,
                         bufferMinutes = extra ?: return@TextButton,
+                        questions = questions.map { it.copy(label = it.label.trim()) },
                     )
                     scope.launch {
                         try {

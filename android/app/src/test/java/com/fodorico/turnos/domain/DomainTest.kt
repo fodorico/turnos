@@ -116,3 +116,13 @@ class ContactTest {
         assertNull(Contact.instagramUrl("no válido"))
     }
 }
+
+class TagsTest {
+    @Test
+    fun tagsAreTrimmedWithoutEmptiesOrRepeats() {
+        assertEquals(listOf("VIP", "frecuente"), Tags.parse(" VIP, frecuente ,, VIP"))
+        assertEquals(emptyList<String>(), Tags.parse(" , "))
+        assertEquals(10, Tags.parse((1..15).joinToString(",") { "t$it" }).size)
+        assertEquals(30, Tags.parse("x".repeat(40)).single().length)
+    }
+}
