@@ -591,4 +591,9 @@
     <string name="repeat_title">Repetir el turno</string>
     <string name="repeat_weeks">En %1$d sem.</string>
     <string name="repeat_done">Turno repetido para el %1$s.</string>
+    <string name="summary_line">Turnos: %1$d · previsto %2$s</string>
+    <string name="summary_confirmed">confirmados: %1$d</string>
+    <string name="summary_pending">pendientes: %1$d</string>
+    <string name="summary_completed">atendidos: %1$d</string>
+    <string name="summary_no_shows">ausentes: %1$d</string>
 </resources>

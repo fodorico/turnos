@@ -567,4 +567,9 @@
     <string name="repeat_title">Repeat the booking</string>
     <string name="repeat_weeks">In %1$d wk</string>
     <string name="repeat_done">Booking repeated for %1$s.</string>
+    <string name="summary_line">Bookings: %1$d · expected %2$s</string>
+    <string name="summary_confirmed">confirmed: %1$d</string>
+    <string name="summary_pending">pending: %1$d</string>
+    <string name="summary_completed">done: %1$d</string>
+    <string name="summary_no_shows">no-shows: %1$d</string>
 </resources>

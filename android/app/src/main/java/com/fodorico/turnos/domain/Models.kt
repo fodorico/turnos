@@ -570,3 +570,31 @@ data class StaffMember(
     /** Their own resource (agenda), when linked. */
     val resourceId: Int? = null,
 )
+
+
+/** What a day in the agenda holds, for the line at its top. */
+data class DaySummary(
+    /** Bookings that weren't cancelled or expired. */
+    val bookings: Int,
+    val confirmed: Int,
+    /** Waiting for the business's yes or for the deposit. */
+    val pending: Int,
+    val completed: Int,
+    val noShows: Int,
+    /** The prices of the bookings that weren't cancelled, expired or missed. */
+    val expectedMinor: Long,
+) {
+    companion object {
+        fun of(day: List<Booking>): DaySummary {
+            val live = day.filter { it.status != BookingStatus.CANCELLED && it.status != BookingStatus.EXPIRED }
+            return DaySummary(
+                bookings = live.size,
+                confirmed = live.count { it.status == BookingStatus.CONFIRMED },
+                pending = live.count { it.status == BookingStatus.PENDING_APPROVAL || it.status == BookingStatus.PENDING_DEPOSIT },
+                completed = live.count { it.status == BookingStatus.COMPLETED },
+                noShows = live.count { it.status == BookingStatus.NO_SHOW },
+                expectedMinor = live.filter { it.status != BookingStatus.NO_SHOW }.sumOf { it.priceMinor },
+            )
+        }
+    }
+}

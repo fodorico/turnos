@@ -430,6 +430,17 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theAgendaSumsUpTheDay() {
+        val demo = DemoTurnos(clock)
+        val summary = com.fodorico.turnos.domain.DaySummary.of(runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)) })
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_summary") > 0 }
+        compose.onNodeWithText("Turnos: ${summary.bookings}", substring = true).assertExists()
+    }
+
+    @Test
     fun theCashExportsTheMonth() {
         val demo = DemoTurnos(clock)
         runBlocking { demo.addExpense(java.time.LocalDate.of(2027, 3, 1), "Alquiler", "", 300_000, com.fodorico.turnos.domain.CounterMethod.CASH) }
@@ -544,8 +555,9 @@ class BookingFlowTest {
 
         compose.onNodeWithTag("start_panel").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") > 0 }
-        compose.onNodeWithText("Ana Gómez").performClick()
-        compose.onNodeWithTag("action_completed").performClick()
+        // The day's summary sits above the list, so the card may be below the fold.
+        compose.onNodeWithText("Ana Gómez").performScrollTo().performClick()
+        compose.onNodeWithTag("action_completed").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Atendido") > 0 }
     }
 

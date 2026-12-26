@@ -1083,3 +1083,23 @@ class DemoDepositReminderTest {
         assertEquals(com.fodorico.turnos.domain.MessageStatus.CANCELLED, demo.messages().single { it.kind == "deposit_reminder" }.status)
     }
 }
+
+
+/** The line at the top of a day in the agenda. */
+class DaySummaryTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theDayIsCountedWithoutCancelledOnes() = runTest {
+        val demo = DemoTurnos(clock)
+        val today = LocalDate.of(2027, 3, 1)
+        val first = demo.bookings(today).first()
+        demo.setStatus(first.id, BookingStatus.CANCELLED)
+        val day = demo.bookings(today)
+        val summary = com.fodorico.turnos.domain.DaySummary.of(day)
+        val live = day.filter { it.status != BookingStatus.CANCELLED && it.status != BookingStatus.EXPIRED }
+        assertEquals(live.size, summary.bookings)
+        assertEquals(live.filter { it.status != BookingStatus.NO_SHOW }.sumOf { it.priceMinor }, summary.expectedMinor)
+        assertEquals(summary.bookings, summary.confirmed + summary.pending + summary.completed + summary.noShows)
+    }
+}

@@ -61,6 +61,7 @@ import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.BusinessSettings
 import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.DaySummary
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Money
@@ -248,6 +249,24 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
             }
             Loading(day) { all ->
                 val bookings = all.filter { only == null || it.resourceId == only }
+                val summary = DaySummary.of(bookings)
+                if (summary.bookings > 0) {
+                    Card(Modifier.fillMaxWidth().testTag("agenda_summary")) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                stringResource(R.string.summary_line, summary.bookings, Money.format(summary.expectedMinor, business.currency)),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            val parts = buildList {
+                                if (summary.confirmed > 0) add(stringResource(R.string.summary_confirmed, summary.confirmed))
+                                if (summary.pending > 0) add(stringResource(R.string.summary_pending, summary.pending))
+                                if (summary.completed > 0) add(stringResource(R.string.summary_completed, summary.completed))
+                                if (summary.noShows > 0) add(stringResource(R.string.summary_no_shows, summary.noShows))
+                            }
+                            if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
                 if (bookings.isEmpty()) Text(stringResource(R.string.agenda_empty))
                 bookings.forEach { booking -> BookingCard(booking, business) { open = booking } }
             }
