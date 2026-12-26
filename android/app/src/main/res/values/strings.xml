@@ -412,4 +412,14 @@
     <string name="export_customers">Exportar clientes (CSV)</string>
     <string name="error_no_recipients">Nadie que acepte promociones cumple esos filtros.</string>
     <string name="error_no_reward">Todavía no completó la tarjeta.</string>
+    <!-- Professionals -->
+    <string name="agenda_everyone">Todos</string>
+    <string name="resource_commission">Comisión: %1$d %%</string>
+    <string name="resource_commission_button">Comisión</string>
+    <string name="resource_commission_title">Comisión de %1$s</string>
+    <string name="resource_commission_field">Porcentaje de lo que cobra (0 a 100)</string>
+    <string name="team_agenda">Su agenda</string>
+    <string name="team_no_agenda">Ninguna</string>
+    <string name="report_commission">%1$s: ganó %2$s · comisión %3$s</string>
+    <string name="error_no_resource">Tu cuenta no tiene una agenda propia todavía.</string>
 </resources>

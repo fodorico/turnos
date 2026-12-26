@@ -514,3 +514,26 @@ class DemoCustomersTanda8Test {
         assertTrue("\"'=HYPERLINK(1)\"" in csv || "'=HYPERLINK(1)" in csv)
     }
 }
+
+/** Professionals in the demo: an agenda of their own and their commission in the report. */
+class DemoProfessionalsTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theOwnerLinksTheirAgendaAndSeesCommissions() = runTest {
+        val demo = DemoTurnos(clock)
+        assertEquals(null, demo.myResourceId())
+        val rosa = demo.resources().first { it.name == "Rosa" }
+        val owner = demo.staff().first { it.owner }
+        assertEquals(rosa.id, demo.linkStaff(owner.id, rosa.id).resourceId)
+        assertEquals(rosa.id, demo.myResourceId())
+        assertEquals(40, demo.setResourceCommission(rosa.id, 40).commissionPercent)
+        val today = LocalDate.of(2027, 3, 1)
+        val ana = demo.bookings(today).first { it.resourceId == rosa.id }
+        demo.setStatus(ana.id, BookingStatus.COMPLETED)
+        val row = demo.report(today, today).resources.first { it.resourceId == rosa.id }
+        assertEquals(ana.priceMinor, row.revenueMinor)
+        assertEquals((ana.priceMinor * 40 + 50) / 100, row.commissionMinor)
+        assertEquals(422, (runCatching { demo.setResourceCommission(rosa.id, 120) }.exceptionOrNull() as TurnosException).status)
+    }
+}

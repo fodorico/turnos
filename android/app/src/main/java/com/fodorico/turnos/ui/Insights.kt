@@ -96,6 +96,13 @@ private fun ReportBody(report: Report) {
             Text(stringResource(R.string.report_by_resource), style = MaterialTheme.typography.titleSmall)
             report.resources.forEach {
                 Text("${it.name}: ${it.bookings} · ${percent(it.occupancy)}", style = MaterialTheme.typography.bodySmall)
+                if (it.commissionMinor > 0) {
+                    Text(
+                        stringResource(R.string.report_commission, it.name, Money.format(it.revenueMinor, report.currency), Money.format(it.commissionMinor, report.currency)),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("report_commission"),
+                    )
+                }
             }
         }
     }
@@ -142,11 +149,13 @@ fun ReviewsDialog(panel: Panel, onDismiss: () -> Unit) {
     )
 }
 
-/** The team's accounts: add staff and turn their access off or on. */
+/** The team's accounts: add staff, turn their access off or on, and link each to its agenda. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TeamDialog(panel: Panel, onDismiss: () -> Unit) {
     var version by remember { mutableIntStateOf(0) }
     val loaded = rememberLoad(version) { panel.staff() }
+    val resources = rememberLoad(Unit) { panel.resources().filter { it.active } }
     var email by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -181,6 +190,21 @@ fun TeamDialog(panel: Panel, onDismiss: () -> Unit) {
                                     )
                                 }
                                 if (!member.owner) Switch(member.active, { active -> run { panel.setStaffActive(member.id, active) } })
+                            }
+                            val choices = (resources.state as? Load.Ready)?.value.orEmpty()
+                            if (choices.isNotEmpty()) {
+                                Text(stringResource(R.string.team_agenda), style = MaterialTheme.typography.labelSmall)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    FilterChip(member.resourceId == null, { run { panel.linkStaff(member.id, null) } }, label = { Text(stringResource(R.string.team_no_agenda)) })
+                                    choices.forEach { resource ->
+                                        FilterChip(
+                                            member.resourceId == resource.id,
+                                            { run { panel.linkStaff(member.id, resource.id) } },
+                                            label = { Text(resource.name) },
+                                            modifier = Modifier.testTag("team_link_${member.id}_${resource.id}"),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

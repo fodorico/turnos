@@ -865,11 +865,18 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 }
             }
             val mine = takesTime.filter { it.resourceId == resource.id }
-            val minutes = mine.sumOf { Duration.between(it.startsAt, it.endsAt).toMinutes().toInt() }
+            // A group class takes its time once, however many booked it.
+            val times = mine.distinctBy { b -> bookings.first { it.booking.id == b.id }.classKey ?: "booking:${b.id}" }
+            val minutes = times.sumOf { Duration.between(it.startsAt, it.endsAt).toMinutes().toInt() }
+            val earned = came.filter { it.resourceId == resource.id }.sumOf { it.priceMinor }
             if (working == 0 && mine.isEmpty()) {
                 null
             } else {
-                ResourceReport(resource.id, resource.name, inRange.count { it.resourceId == resource.id }, minutes, working, Occupancy.ratio(minutes, working))
+                ResourceReport(
+                    resource.id, resource.name, inRange.count { it.resourceId == resource.id }, minutes, working, Occupancy.ratio(minutes, working),
+                    revenueMinor = earned,
+                    commissionMinor = (earned * resource.commissionPercent + 50) / 100,
+                )
             }
         }
         val firstVisit = bookings.groupBy { it.booking.customer.id }.mapValues { (_, items) -> items.minOf { it.booking.startsAt } }
@@ -915,6 +922,22 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (staff[index].owner) fail(409, "cannot_change_owner")
         staff[index] = staff[index].copy(active = active)
         staff[index]
+    }
+
+    override suspend fun linkStaff(id: Int, resourceId: Int?): StaffMember = mutex.withLock {
+        val index = staff.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "user_not_found")
+        resourceId?.let { resource(it) }
+        staff[index] = staff[index].copy(resourceId = resourceId)
+        staff[index]
+    }
+
+    /** The demo is used as Rosa, the owner. */
+    override suspend fun myResourceId(): Int? = mutex.withLock { staff.first { it.owner }.resourceId }
+
+    override suspend fun setResourceCommission(id: Int, percent: Int): Resource = mutex.withLock {
+        if (percent !in 0..100) fail(422, "invalid_commission")
+        val index = resources.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "resource_not_found")
+        resources[index].copy(commissionPercent = percent).also { resources[index] = it }
     }
 
     override suspend fun calendarUrl(): String = mutex.withLock { "demo://agenda-$calendarVersion.ics" }

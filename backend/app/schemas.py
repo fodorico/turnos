@@ -94,6 +94,8 @@ class UserRead(BaseModel):
     email: str
     full_name: str
     role: Role
+    # Their own resource (agenda), when the owner linked one.
+    resource_id: int | None = None
 
 
 class TokenRead(BaseModel):
@@ -163,12 +165,14 @@ class BusinessUpdate(BaseModel):
 class ResourceCreate(BaseModel):
     name: ShortName
     kind: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    commission_percent: int = Field(default=0, ge=0, le=100)
 
 
 class ResourceUpdate(BaseModel):
     name: ShortName | None = None
     kind: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     is_active: bool | None = None
+    commission_percent: int | None = Field(default=None, ge=0, le=100)
 
 
 class HoursRange(BaseModel):
@@ -208,6 +212,7 @@ class ResourceRead(BaseModel):
     name: str
     kind: str
     is_active: bool
+    commission_percent: int = 0
     hours: list[HoursRange] = []
 
 
@@ -772,6 +777,9 @@ class ResourceReport(BaseModel):
     working_minutes: int
     # Booked minutes over working minutes, 0 to 1; null without working hours.
     occupancy: float | None
+    # What its attended bookings earned, and the professional's commission on it.
+    revenue_minor: int = 0
+    commission_minor: int = 0
 
 
 class ReportRead(BaseModel):
@@ -807,6 +815,8 @@ class StaffCreate(BaseModel):
     email: Email
     full_name: Name
     password: Password
+    # Their own resource, so they can see their agenda.
+    resource_id: int | None = None
 
 
 class StaffRead(BaseModel):
@@ -817,10 +827,13 @@ class StaffRead(BaseModel):
     full_name: str
     role: Role
     is_active: bool
+    resource_id: int | None = None
 
 
 class StaffUpdate(BaseModel):
-    is_active: bool
+    is_active: bool | None = None
+    # A resource id links them to it; null unlinks them. Leaving it out keeps it.
+    resource_id: int | None = None
 
 
 class CalendarRead(BaseModel):
