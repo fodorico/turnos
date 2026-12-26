@@ -172,6 +172,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium)
             DayChips(today, minOf(business.maxDaysAhead + 1, 30), date) { date = it; slot = null }
             Loading(slots) { SlotChips(it, zone, slot?.startsAt) { picked -> slot = picked } }
+            val noSlots = (slots.state as? Load.Ready)?.value?.isEmpty() == true
+            if (noSlots) Text(stringResource(R.string.waitlist_join_hint), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.your_details), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.full_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("book_name"))
             OutlinedTextField(
@@ -206,6 +208,23 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 Text(stringResource(R.string.deposit_explained), style = MaterialTheme.typography.bodySmall)
             }
             val picked = slot
+            if (noSlots) {
+                val joinedText = stringResource(R.string.waitlist_joined, service.name, date.toString())
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                deps.booker.joinWaitlist(slug, serviceId, date, CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }))
+                                snackbar.showSnackbar(joinedText)
+                            } catch (e: Exception) {
+                                snackbar.showSnackbar(errorMessage(context, e))
+                            }
+                        }
+                    },
+                    enabled = name.isNotBlank() && phone.count { it.isDigit() } >= 6,
+                    modifier = Modifier.fillMaxWidth().testTag("waitlist_join"),
+                ) { Text(stringResource(R.string.waitlist_join)) }
+            }
             Button(
                 onClick = {
                     if (picked == null) return@Button
@@ -305,6 +324,23 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                 ) { Text(stringResource(if (checkout != null) R.string.booking_pay else R.string.booking_pay_again)) }
             }
             if (booking.refundDue) Text(stringResource(R.string.booking_refund_due))
+            if (booking.attendanceConfirmedAt != null) {
+                Text(stringResource(R.string.attend_confirmed), modifier = Modifier.testTag("attend_done"))
+            } else if (booking.status == BookingStatus.CONFIRMED) {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                deps.booker.confirmAttendance(token)
+                                loaded.reload()
+                            } catch (e: Exception) {
+                                snackbar.showSnackbar(errorMessage(context, e))
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("attend"),
+                ) { Text(stringResource(R.string.attend_confirm)) }
+            }
             if (booking.canChange) {
                 Text(stringResource(R.string.booking_change_until, dayAndTime(booking.changeUntil, zone)), style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = { moving = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.booking_move)) }

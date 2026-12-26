@@ -9,6 +9,8 @@ import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.HoursRange
+import com.fodorico.turnos.domain.Message
+import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
 import com.fodorico.turnos.domain.NewBooking
@@ -58,6 +60,14 @@ interface Panel {
 
     suspend fun updateCustomer(id: Int, update: CustomerUpdate): CustomerCard
 
+    /** The outbox, newest first. */
+    suspend fun messages(): List<Message>
+
+    /** Who waits for a time, from today on. */
+    suspend fun waitlist(): List<WaitlistEntry>
+
+    suspend fun deleteWaitlistEntry(id: Int)
+
     suspend fun services(): List<Service>
 
     suspend fun createService(input: ServiceInput): Service
@@ -92,6 +102,12 @@ interface Booker {
     ): NewBooking
 
     suspend fun myBooking(token: String): MyBooking
+
+    /** The customer says they're coming. */
+    suspend fun confirmAttendance(token: String): MyBooking
+
+    /** Hear when a time frees up on [day] for the service. */
+    suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput)
 
     suspend fun cancel(token: String): MyBooking
 

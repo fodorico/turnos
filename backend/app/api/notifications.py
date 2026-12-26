@@ -1,0 +1,94 @@
+"""The outbox: every message the app sent, or would send, to the business's customers."""
+
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+
+from app.auth import CurrentUser, DbSession
+from app.bookings import now
+from app.models import Booking, Business, Customer, Notification, Service, WaitlistEntry
+from app.notify import notification_status
+from app.schemas import ErrorRead, NotificationRead, WaitlistRead
+
+router = APIRouter(tags=["messages"])
+
+
+@router.get("/api/notifications")
+async def list_notifications(
+    user: CurrentUser, db: DbSession, booking_id: int | None = None
+) -> list[NotificationRead]:
+    """The last 200 messages, newest first; `booking_id` keeps one booking's."""
+    at = now()
+    query = (
+        select(Notification, Customer.full_name, Booking)
+        .join(Customer, Customer.id == Notification.customer_id)
+        .outerjoin(Booking, Booking.id == Notification.booking_id)
+        .where(Notification.business_id == user.business_id)
+        .order_by(Notification.send_at.desc(), Notification.id.desc())
+        .limit(200)
+    )
+    if booking_id is not None:
+        query = query.where(Notification.booking_id == booking_id)
+    return [
+        NotificationRead(
+            id=notification.id,
+            kind=notification.kind,
+            channel=notification.channel,
+            to=notification.to,
+            customer_name=name,
+            booking_id=notification.booking_id,
+            body=notification.body,
+            send_at=notification.send_at,
+            status=notification_status(notification, booking, at),
+        )
+        for notification, name, booking in (await db.execute(query)).all()
+    ]
+
+
+@router.get("/api/waitlist")
+async def list_waitlist(user: CurrentUser, db: DbSession) -> list[WaitlistRead]:
+    """Who waits for a time, from today on, by day."""
+    business = await db.get_one(Business, user.business_id)
+    business_today = now().astimezone(ZoneInfo(business.timezone)).date()
+    rows = await db.execute(
+        select(WaitlistEntry, Service.name, Customer.full_name, Customer.phone)
+        .join(Service, Service.id == WaitlistEntry.service_id)
+        .join(Customer, Customer.id == WaitlistEntry.customer_id)
+        .where(
+            WaitlistEntry.business_id == user.business_id,
+            WaitlistEntry.day >= business_today,
+        )
+        .order_by(WaitlistEntry.day, WaitlistEntry.created_at)
+        .limit(500)
+    )
+    return [
+        WaitlistRead(
+            id=entry.id,
+            service_id=entry.service_id,
+            service_name=service_name,
+            day=entry.day,
+            customer_name=name,
+            customer_phone=phone,
+            notified_at=entry.notified_at,
+            created_at=entry.created_at,
+        )
+        for entry, service_name, name, phone in rows.all()
+    ]
+
+
+@router.delete(
+    "/api/waitlist/{entry_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": ErrorRead}},
+)
+async def delete_waitlist_entry(entry_id: int, user: CurrentUser, db: DbSession) -> None:
+    entry = await db.scalar(
+        select(WaitlistEntry).where(
+            WaitlistEntry.id == entry_id, WaitlistEntry.business_id == user.business_id
+        )
+    )
+    if entry is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "waitlist_entry_not_found")
+    await db.delete(entry)
+    await db.commit()

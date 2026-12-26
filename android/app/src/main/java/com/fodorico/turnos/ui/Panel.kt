@@ -244,6 +244,7 @@ private fun BookingCard(booking: Booking, business: Business, onClick: () -> Uni
             val extras = buildList {
                 if (booking.depositPaid) add(stringResource(R.string.agenda_deposit_paid) + " " + Money.format(booking.depositMinor, booking.currency))
                 if (booking.refundDue) add(stringResource(R.string.agenda_refund_due))
+                if (booking.attendanceConfirmedAt != null) add(stringResource(R.string.agenda_coming))
                 if (!booking.online) add(stringResource(R.string.agenda_from_panel))
             }
             if (extras.isNotEmpty()) Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
@@ -292,6 +293,7 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${booking.serviceName} · ${booking.resourceName}")
                 Text(statusLabel(booking.status))
+                if (booking.attendanceConfirmedAt != null) Text(stringResource(R.string.agenda_coming), style = MaterialTheme.typography.labelMedium)
                 Text(booking.customer.phone)
                 val tags = booking.customer.tags + listOfNotNull(stringResource(R.string.customer_trusted_badge).takeIf { booking.customer.trusted })
                 if (tags.isNotEmpty()) Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
@@ -794,6 +796,8 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     val shareText = stringResource(R.string.share_business_text, business.name, business.slug)
     var editing by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
+    var outbox by remember { mutableStateOf(false) }
+    var waitlist by remember { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(business.name, style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.business_link), style = MaterialTheme.typography.titleMedium)
@@ -809,8 +813,14 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         Text(stringResource(R.string.business_hold, business.depositHoldMinutes))
         Text(stringResource(R.string.business_cancel, business.cancelUntilHours))
         Text(stringResource(R.string.business_notice, business.minNoticeMinutes, business.maxDaysAhead))
+        Text(
+            if (business.reminderHours > 0) stringResource(R.string.business_reminder, business.reminderHours)
+            else stringResource(R.string.business_no_reminder),
+        )
         OutlinedButton(onClick = { editing = true }, modifier = Modifier.testTag("business_edit")) { Text(stringResource(R.string.business_edit)) }
         OutlinedButton(onClick = { closing = true }) { Text(stringResource(R.string.closures_title)) }
+        OutlinedButton(onClick = { outbox = true }, modifier = Modifier.testTag("business_messages")) { Text(stringResource(R.string.messages_title)) }
+        OutlinedButton(onClick = { waitlist = true }, modifier = Modifier.testTag("business_waitlist")) { Text(stringResource(R.string.waitlist_title)) }
         if (deps.account != null) {
             OutlinedButton(onClick = deps.onSignOut) { Text(stringResource(R.string.sign_out)) }
         }
@@ -834,6 +844,8 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             onDismiss = { closing = false },
         )
     }
+    if (outbox) MessagesDialog(panel, business, onDismiss = { outbox = false })
+    if (waitlist) WaitlistDialog(panel, onDismiss = { waitlist = false })
 }
 
 @Composable
@@ -850,6 +862,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
     var days by remember { mutableStateOf(business.maxDaysAhead.toString()) }
     var hold by remember { mutableStateOf(business.depositHoldMinutes.toString()) }
     var cancelHours by remember { mutableStateOf(business.cancelUntilHours.toString()) }
+    var reminder by remember { mutableStateOf(business.reminderHours.toString()) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -859,6 +872,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
         days.toIntOrNull()?.takeIf { it in 1..365 },
         hold.toIntOrNull()?.takeIf { it in 5..1_440 },
         cancelHours.toIntOrNull()?.takeIf { it in 0..720 },
+        reminder.toIntOrNull()?.takeIf { it in 0..168 },
     )
     val valid = name.isNotBlank() && numbers.none { it == null }
     @Composable
@@ -897,22 +911,24 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                 field(days, { days = it }, R.string.rule_days, digits = true)
                 field(hold, { hold = it }, R.string.rule_hold, digits = true)
                 field(cancelHours, { cancelHours = it }, R.string.rule_cancel, digits = true)
+                field(reminder, { reminder = it }, R.string.rule_reminder, digits = true)
                 if (!valid) Text(stringResource(R.string.rules_invalid), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val (s1, s2, s3, s4, s5) = numbers.map { it ?: return@TextButton }
+                    val values = numbers.map { it ?: return@TextButton }
                     val settings = BusinessSettings(
                         name = name.trim(),
                         profile = Profile(description.trim(), address.trim(), phone.trim(), whatsapp.trim(), instagram.trim().removePrefix("@")),
                         requiresApproval = approval,
-                        slotStepMinutes = s1,
-                        minNoticeMinutes = s2,
-                        maxDaysAhead = s3,
-                        depositHoldMinutes = s4,
-                        cancelUntilHours = s5,
+                        slotStepMinutes = values[0],
+                        minNoticeMinutes = values[1],
+                        maxDaysAhead = values[2],
+                        depositHoldMinutes = values[3],
+                        cancelUntilHours = values[4],
+                        reminderHours = values[5],
                     )
                     scope.launch {
                         try {

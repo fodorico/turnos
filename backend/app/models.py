@@ -3,13 +3,14 @@
 Each business is a tenant: everything below a business (people, services, resources, customers,
 bookings) carries its business_id, and no query from the panel crosses it."""
 
-from datetime import datetime, time
+from datetime import date, datetime, time
 from enum import StrEnum
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     Column,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -77,6 +78,8 @@ class Business(Base):
     cancel_until_hours: Mapped[int] = mapped_column(default=24)
     # Online bookings wait for the business to accept them before they count (or ask a deposit).
     requires_approval: Mapped[bool] = mapped_column(default=False)
+    # How many hours before the start the customer gets a reminder; 0 sends none.
+    reminder_hours: Mapped[int] = mapped_column(default=24)
     # What customers see on the booking page.
     description: Mapped[str] = mapped_column(String(500), default="")
     address: Mapped[str] = mapped_column(String(200), default="")
@@ -348,6 +351,8 @@ class Booking(Base):
     note: Mapped[str] = mapped_column(String(500), default="")
     # The service's questions with the customer's answers: [{"question": …, "answer": …}].
     answers: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list)
+    # When the customer said, with their link, that they're coming.
+    attendance_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_by: Mapped[CancelledBy | None] = mapped_column(_enum(CancelledBy, 10))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -391,3 +396,60 @@ class Payment(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class NotificationKind(StrEnum):
+    BOOKED = "booked"
+    REQUESTED = "requested"
+    CONFIRMED = "confirmed"
+    DEPOSIT_REQUESTED = "deposit_requested"
+    REMINDER = "reminder"
+    MOVED = "moved"
+    CANCELLED = "cancelled"
+    REJECTED = "rejected"
+    WAITLIST = "waitlist"
+
+
+class Notification(Base):
+    """A message to a customer, in the outbox. No provider is connected yet: a message counts as
+    sent (simulated) once its time comes, and the business can read them all in the panel."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"))
+    booking_id: Mapped[int | None] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[NotificationKind] = mapped_column(_enum(NotificationKind, 20))
+    channel: Mapped[str] = mapped_column(String(20), default="whatsapp")
+    to: Mapped[str] = mapped_column(String(254))
+    body: Mapped[str] = mapped_column(String(1000))
+    send_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # A reminder for a booking that moved or was cancelled before it went out.
+    cancelled: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class WaitlistEntry(Base):
+    """A customer who wants a service on a day with no free time; they hear when one frees up."""
+
+    __tablename__ = "waitlist"
+    __table_args__ = (UniqueConstraint("service_id", "customer_id", "day"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    service_id: Mapped[int] = mapped_column(ForeignKey("services.id", ondelete="CASCADE"))
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"))
+    # The day they want, in the business's time zone.
+    day: Mapped[date] = mapped_column(Date)
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    service: Mapped[Service] = relationship(lazy="raise")
+    customer: Mapped[Customer] = relationship(lazy="raise")

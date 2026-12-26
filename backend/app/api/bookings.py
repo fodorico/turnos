@@ -28,6 +28,7 @@ from app.models import (
     Resource,
     Service,
 )
+from app.notify import booking_changed
 from app.schemas import (
     BookingMove,
     BookingRead,
@@ -143,7 +144,7 @@ async def _service_and_resource(
     responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead}},
 )
 async def create_panel_booking(
-    body: PanelBookingCreate, user: CurrentUser, db: DbSession
+    body: PanelBookingCreate, user: CurrentUser, db: DbSession, settings: AppSettings
 ) -> BookingRead:
     """Book for a customer from the panel: confirmed, no deposit, outside the working hours too;
     only another active booking on the resource stops it (409 slot_taken)."""
@@ -173,6 +174,7 @@ async def create_panel_booking(
     )
     db.add(booking)
     await save_booking(db)
+    await booking_changed(db, settings, booking, None, now())
     await db.commit()
     return await _read(db, business.id, booking.id)
 
@@ -210,17 +212,27 @@ async def set_booking_status(
             business = await db.get_one(Business, user.business_id)
             booking.status = BookingStatus.PENDING_DEPOSIT
             booking.hold_expires_at = at + timedelta(minutes=business.deposit_hold_minutes)
-            await start_checkout(
+            payment = await start_checkout(
                 db, settings, payments, business, booking, booking.service.name, None
+            )
+            await booking_changed(
+                db,
+                settings,
+                booking,
+                BookingStatus.PENDING_APPROVAL,
+                at,
+                checkout_url=payment.checkout_url,
             )
             await db.commit()
             return await _read(db, user.business_id, booking.id)
+        before = booking.status
         booking.status = body.status
         if body.status == BookingStatus.CANCELLED:
             booking.cancelled_by = CancelledBy.BUSINESS
             booking.refund_due = booking.deposit_paid or bool(body.deposit_paid)
         if body.status not in ACTIVE_STATUSES or body.status == BookingStatus.CONFIRMED:
             booking.hold_expires_at = None
+        await booking_changed(db, settings, booking, before, at)
     if body.deposit_paid is not None:
         booking.deposit_paid = body.deposit_paid
     if body.refund_due is not None:
@@ -234,7 +246,7 @@ async def set_booking_status(
     responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead}},
 )
 async def move_booking(
-    booking_id: int, body: BookingMove, user: CurrentUser, db: DbSession
+    booking_id: int, body: BookingMove, user: CurrentUser, db: DbSession, settings: AppSettings
 ) -> BookingRead:
     """Move an active booking to another time or resource; only another active booking stops
     it."""
@@ -248,10 +260,13 @@ async def move_booking(
     starts_at = body.starts_at.astimezone(UTC)
     length = booking.ends_at - booking.starts_at
     extra = booking.blocked_until - booking.ends_at
+    moved_from = booking.starts_at
     booking.resource_id = resource.id
     booking.starts_at = starts_at
     booking.ends_at = starts_at + length
     booking.blocked_until = booking.ends_at + extra
     await save_booking(db)
+    if moved_from != starts_at:
+        await booking_changed(db, settings, booking, booking.status, now(), moved_from=moved_from)
     await db.commit()
     return await _read(db, user.business_id, booking.id)

@@ -67,6 +67,25 @@ class BookingFlowTest {
         compose.onNodeWithTag("pay_approve").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_status") > 0 }
         compose.onNodeWithText("Confirmado").assertExists()
+        compose.onNodeWithTag("attend").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("attend_done") > 0 }
+    }
+
+    @Test
+    fun theOwnerReadsTheMessagesSentToCustomers() {
+        val demo = DemoTurnos(clock)
+        val barba = runBlocking { demo.services().first { it.name == "Barba" } }
+        runBlocking {
+            val day = java.time.LocalDate.of(2027, 3, 3)
+            val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+            demo.book(DemoTurnos.SLUG, barba.id, null, start, com.fodorico.turnos.domain.CustomerInput("Dora Paz", "1155550009"), "")
+        }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_messages").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Dora Paz", substring = true) > 0 }
     }
 
     @Test
@@ -104,5 +123,5 @@ class BookingFlowTest {
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagCount(tag: String): Int =
     onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().size
 
-private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String): Int =
-    onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().size
+private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String, substring: Boolean = false): Int =
+    onAllNodes(androidx.compose.ui.test.hasText(text, substring = substring)).fetchSemanticsNodes().size

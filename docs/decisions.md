@@ -17,3 +17,13 @@
 | 2026-12-26 | La app trae una demo en el teléfono con las reglas del servidor | Se puede probar sin servidor hospedado |
 | 2026-12-26 | Un POST con `X-HTTP-Method-Override: PATCH` cuenta como PATCH | El cliente HTTP de Android no manda PATCH |
 | 2026-12-26 | Repo público | Actions gratis en repos públicos; el dueño lo cambió |
+
+## Mensajes a clientes (tanda 3)
+
+- No hay proveedor de mensajes conectado (WhatsApp, SMS, email). Los mensajes van a una bandeja
+  (`notifications`) y cuentan como enviados, simulados, cuando llega su hora. El negocio los lee en
+  el panel. Conectar un proveedor después es mandar lo que vence en vez de solo mostrarlo.
+- El link privado del cliente solo va en los mensajes donde el token está a mano (al reservar o
+  cuando el cliente mueve su turno), porque el servidor guarda solo el hash del token.
+- Un recordatorio por horario de turno: se reemplaza al mover y se cancela al dejar de estar activo.
+- Lista de espera por servicio y día: al liberarse un horario se avisa una vez a cada uno.

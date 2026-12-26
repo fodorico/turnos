@@ -128,6 +128,27 @@
     <string name="tab_resources">Recursos</string>
     <string name="tab_business">Negocio</string>
     <string name="tab_customers">Clientes</string>
+    <string name="rule_reminder">Recordatorio, horas antes (0 = no mandar)</string>
+    <string name="business_reminder">Recordatorio %1$d h antes del turno</string>
+    <string name="business_no_reminder">Sin recordatorio</string>
+    <string name="agenda_coming">Confirmó que viene</string>
+    <string name="messages_title">Mensajes a clientes</string>
+    <string name="messages_note">Todavía no hay WhatsApp ni email conectados: los mensajes quedan acá, como si se hubieran mandado.</string>
+    <string name="messages_empty">Todavía no hay mensajes.</string>
+    <string name="message_scheduled">Programado</string>
+    <string name="message_sent">Enviado (simulado)</string>
+    <string name="message_cancelled">Reemplazado</string>
+    <string name="message_skipped">No se mandó: el turno ya no estaba activo</string>
+    <string name="waitlist_title">Lista de espera</string>
+    <string name="waitlist_empty">Nadie en lista de espera.</string>
+    <string name="waitlist_notified">Avisado %1$s</string>
+    <string name="waitlist_waiting">Esperando</string>
+    <string name="waitlist_remove">Quitar</string>
+    <string name="waitlist_join">Avisame si se libera un horario</string>
+    <string name="waitlist_join_hint">No hay horarios ese día. Completá tus datos y te avisamos si se libera uno.</string>
+    <string name="waitlist_joined">Listo, te avisamos si se libera un horario de %1$s el %2$s.</string>
+    <string name="attend_confirm">Confirmar que voy</string>
+    <string name="attend_confirmed">Confirmaste que venís. ¡Te esperamos!</string>
     <string name="customers_empty">Todavía no hay clientes. Aparecen solos cuando alguien reserva.</string>
     <string name="customers_search">Buscar por nombre, teléfono o email</string>
     <string name="customers_all">Todos</string>

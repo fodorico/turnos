@@ -5,6 +5,7 @@ import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.Links
+import com.fodorico.turnos.domain.MessageStatus
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -191,5 +192,59 @@ class DemoCustomersTest {
         val answers = demo.bookings(tomorrow).single().answers
         assertEquals(listOf("Ninguna", ""), answers.map { it.answer })
         assertEquals("¿Tenés alguna alergia?", answers.first().question)
+    }
+}
+
+/** The outbox, reminders, attendance and the waitlist, as the server keeps them. */
+class DemoMessagesTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val day = LocalDate.of(2027, 3, 3)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+    private val bruno = CustomerInput("Bruno Díaz", "1155550002")
+
+    private fun at(hour: Int, minute: Int = 0): Instant = day.atTime(hour, minute).atZone(zone).toInstant()
+
+    @Test
+    fun aBookingSendsItsMessageAndSchedulesAReminder() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val created = demo.book(DemoTurnos.SLUG, barba.id, null, at(15), ana, "")
+        val mine = demo.messages().filter { it.customerName == "Ana Gómez" && it.body.contains("Barba") }
+        assertEquals(setOf("booked", "reminder"), mine.map { it.kind }.toSet())
+        assertTrue(mine.first { it.kind == "booked" }.body.contains(created.token))
+        assertEquals(MessageStatus.SCHEDULED, mine.first { it.kind == "reminder" }.status)
+
+        demo.move(created.token, at(16), null)
+        val reminders = demo.messages().filter { it.kind == "reminder" && it.body.contains("Barba") && it.customerName == "Ana Gómez" }
+        assertEquals(setOf(MessageStatus.SCHEDULED, MessageStatus.CANCELLED), reminders.map { it.status }.toSet())
+        demo.cancel(created.token)
+        assertTrue(demo.messages().any { it.kind == "cancelled" && it.body.contains("cancelaste") })
+    }
+
+    @Test
+    fun theCustomerConfirmsTheyAreComing() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val created = demo.book(DemoTurnos.SLUG, barba.id, null, at(15), ana, "")
+        assertNotNull(demo.confirmAttendance(created.token).attendanceConfirmedAt)
+        assertNotNull(demo.bookings(day).single().attendanceConfirmedAt)
+    }
+
+    @Test
+    fun theWaitlistHearsOnceWhenATimeFreesUp() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val first = demo.book(DemoTurnos.SLUG, barba.id, null, at(15), ana, "")
+        demo.joinWaitlist(DemoTurnos.SLUG, barba.id, day, bruno)
+        assertEquals("Bruno Díaz", demo.waitlist().single().customerName)
+        demo.cancel(first.token)
+        assertEquals(1, demo.messages().count { it.kind == "waitlist" })
+        assertNotNull(demo.waitlist().single().notifiedAt)
+        val second = demo.book(DemoTurnos.SLUG, barba.id, null, at(16), ana, "")
+        demo.cancel(second.token)
+        assertEquals(1, demo.messages().count { it.kind == "waitlist" })
+        demo.deleteWaitlistEntry(demo.waitlist().single().id)
+        assertTrue(demo.waitlist().isEmpty())
     }
 }
