@@ -415,6 +415,21 @@ class BookingFlowTest {
     }
 
     @Test
+    fun aBookingIsRepeatedAWeekLater() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)).first { it.customer.fullName == "Ana Gómez" } }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_${ana.id}") > 0 }
+        compose.onNodeWithTag("booking_${ana.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("repeat_1").performScrollTo().performClick()
+        compose.waitUntil(5_000) {
+            runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 8)) }.any { it.customer.fullName == "Ana Gómez" && it.startsAt == ana.startsAt.plus(java.time.Duration.ofDays(7)) }
+        }
+    }
+
+    @Test
     fun theCashExportsTheMonth() {
         val demo = DemoTurnos(clock)
         runBlocking { demo.addExpense(java.time.LocalDate.of(2027, 3, 1), "Alquiler", "", 300_000, com.fodorico.turnos.domain.CounterMethod.CASH) }

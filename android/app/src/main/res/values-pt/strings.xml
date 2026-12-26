@@ -564,4 +564,7 @@
     <string name="service_first_visit">Só para a primeira visita</string>
     <string name="first_visit_badge">Só para a primeira visita</string>
     <string name="error_new_customers_only">Este serviço é só para a primeira visita. Escolha outro serviço.</string>
+    <string name="repeat_title">Repetir o horário</string>
+    <string name="repeat_weeks">Em %1$d sem.</string>
+    <string name="repeat_done">Horário repetido para %1$s.</string>
 </resources>

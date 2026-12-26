@@ -91,5 +91,5 @@ Cuarta ronda:
 
 - [x] Tanda 29 (v0.31.0): servicios solo para la primera visita; online los reserva quien no tiene un turno anterior que no se haya cancelado o vencido.
 - [x] Tanda 30 (v0.32.0): aviso simulado al cliente 10 minutos antes de que venza la seña; se cancela si la paga, y no sale si la reserva dura menos de 20 minutos.
-- [ ] Tanda 31: repetir un turno desde el panel en una o más semanas.
+- [x] Tanda 31 (v0.33.0): repetir un turno desde el panel en 1 a 4 semanas, con el mismo servicio, profesional, cliente y hora.
 - [ ] Tanda 32: resumen del día arriba de la agenda.

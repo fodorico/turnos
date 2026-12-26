@@ -564,4 +564,7 @@
     <string name="service_first_visit">Only for a first visit</string>
     <string name="first_visit_badge">Only for a first visit</string>
     <string name="error_new_customers_only">This service is only for a first visit. Please pick another service.</string>
+    <string name="repeat_title">Repeat the booking</string>
+    <string name="repeat_weeks">In %1$d wk</string>
+    <string name="repeat_done">Booking repeated for %1$s.</string>
 </resources>
