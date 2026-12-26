@@ -18,7 +18,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.models import BookingSource, BookingStatus, CancelledBy, DepositKind, Role
+from app.models import BookingSource, BookingStatus, CancelledBy, CouponKind, DepositKind, Role
 
 
 class ErrorRead(BaseModel):
@@ -34,6 +34,7 @@ def _lower(value: str) -> str:
 
 
 Email = Annotated[EmailStr, AfterValidator(_lower)]
+Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=30)]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 ShortName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Slug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$")]
@@ -379,6 +380,28 @@ class PublicBookingCreate(BaseModel):
     answers: list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]] = Field(
         default=[], max_length=10
     )
+    coupon_code: Code | None = None
+    gift_card_code: Code | None = None
+    # Use a session of a package the customer (by phone) bought, when one covers the service.
+    use_package: bool = False
+
+
+class QuoteCreate(BaseModel):
+    service_id: int
+    coupon_code: Code | None = None
+    gift_card_code: Code | None = None
+
+
+class QuoteRead(BaseModel):
+    """What the booking would cost with the codes given, before booking."""
+
+    price_minor: int
+    discount_minor: int
+    deposit_minor: int
+    gift_card_minor: int
+    # What's left to pay online now.
+    to_pay_minor: int
+    gift_card_balance_minor: int | None
 
 
 class BookingMove(BaseModel):
@@ -413,6 +436,9 @@ class PublicBookingRead(BaseModel):
     change_until: datetime
     # When the customer said they're coming.
     attendance_confirmed_at: datetime | None = None
+    discount_minor: int = 0
+    gift_card_minor: int = 0
+    paid_with_package: bool = False
     # A booking they came to can get one review; null until they leave it.
     review_rating: int | None = None
 
@@ -470,6 +496,10 @@ class BookingRead(BaseModel):
     answers: list[AnswerRead]
     attendance_confirmed_at: datetime | None
     series_id: str | None
+    discount_minor: int
+    coupon_code: str | None
+    gift_card_minor: int
+    customer_package_id: int | None
     cancelled_by: CancelledBy | None
     created_at: datetime
 
@@ -715,6 +745,94 @@ class CalendarRead(BaseModel):
     # Subscribe to it from Google Calendar or the phone's calendar; anyone with it can read the
     # agenda, so it can be changed for a new one.
     url: str
+
+
+# Sales: coupons, packages, gift cards
+
+
+class CouponCreate(BaseModel):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9-]{3,30}$")]
+    kind: CouponKind
+    value: int = Field(gt=0)
+    service_ids: Annotated[list[int], Field(max_length=200)] = []
+    max_uses: int | None = Field(default=None, gt=0)
+    valid_until: date | None = None
+
+    @model_validator(mode="after")
+    def _percent_up_to_100(self) -> CouponCreate:
+        if self.kind == CouponKind.PERCENT and self.value > 100:
+            raise ValueError("a percentage is at most 100")
+        return self
+
+
+class CouponRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    kind: CouponKind
+    value: int
+    service_ids: list[int]
+    max_uses: int | None
+    uses: int
+    valid_until: date | None
+    is_active: bool
+
+
+class ActiveUpdate(BaseModel):
+    is_active: bool
+
+
+class PackageCreate(BaseModel):
+    name: ShortName
+    service_ids: Annotated[list[int], Field(max_length=200)] = []
+    sessions: int = Field(ge=1, le=500)
+    price_minor: int = Field(ge=0)
+    valid_days: int = Field(default=30, ge=1, le=730)
+
+
+class PackageRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    service_ids: list[int]
+    sessions: int
+    price_minor: int
+    valid_days: int
+    is_active: bool
+
+
+class PackageSale(BaseModel):
+    package_id: int
+
+
+class CustomerPackageRead(BaseModel):
+    id: int
+    package_id: int
+    name: str
+    sessions: int
+    sessions_left: int
+    expires_at: datetime
+
+
+class GiftCardCreate(BaseModel):
+    amount_minor: int = Field(gt=0)
+    recipient: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    expires_at: date | None = None
+
+
+class GiftCardRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    amount_minor: int
+    balance_minor: int
+    recipient: str
+    expires_at: date | None
+    is_active: bool
+    created_at: datetime
 
 
 PublicBusinessRead.model_rebuild()

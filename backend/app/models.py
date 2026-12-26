@@ -14,6 +14,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Integer,
     SmallInteger,
     String,
     Table,
@@ -245,14 +246,16 @@ class Service(Base):
 
     resources: Mapped[list[Resource]] = relationship(secondary=service_resources, lazy="raise")
 
-    def deposit_minor(self) -> int:
-        """The deposit this service asks for, in minor units, never more than its price."""
+    def deposit_minor(self, price_minor: int | None = None) -> int:
+        """The deposit this service asks for, in minor units, never more than the price: its own,
+        or `price_minor` when a discount lowered it."""
+        price = self.price_minor if price_minor is None else price_minor
         match self.deposit_kind:
             case DepositKind.FIXED:
-                return min(self.deposit_value, self.price_minor)
+                return min(self.deposit_value, price)
             case DepositKind.PERCENT:
                 # Rounded half up to the minor unit.
-                return (self.price_minor * self.deposit_value + 50) // 100
+                return (price * self.deposit_value + 50) // 100
             case _:
                 return 0
 
@@ -353,6 +356,18 @@ class Booking(Base):
     note: Mapped[str] = mapped_column(String(500), default="")
     # The service's questions with the customer's answers: [{"question": …, "answer": …}].
     answers: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list)
+    # What a coupon took off the service's price (price_minor is already the discounted one).
+    discount_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    coupon_code: Mapped[str | None] = mapped_column(String(30))
+    # A session of a package the customer bought, used for this booking: no deposit.
+    customer_package_id: Mapped[int | None] = mapped_column(
+        ForeignKey("customer_packages.id", ondelete="SET NULL")
+    )
+    # What a gift card paid of the deposit.
+    gift_card_id: Mapped[int | None] = mapped_column(
+        ForeignKey("gift_cards.id", ondelete="SET NULL")
+    )
+    gift_card_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     # Bookings made together as a weekly series ("turno fijo") share this id.
     series_id: Mapped[str | None] = mapped_column(String(32), index=True)
     # When the customer said, with their link, that they're coming.
@@ -478,4 +493,106 @@ class Review(Base):
     rating: Mapped[int] = mapped_column(SmallInteger)
     comment: Mapped[str] = mapped_column(String(500), default="")
     hidden: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CouponKind(StrEnum):
+    PERCENT = "percent"
+    FIXED = "fixed"
+
+
+class Coupon(Base):
+    """A promo code customers type when booking online: a percentage or an amount off the price."""
+
+    __tablename__ = "coupons"
+    __table_args__ = (
+        UniqueConstraint("business_id", "code"),
+        CheckConstraint("value > 0", name="coupon_value_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    # Stored in capitals; customers can type it any way.
+    code: Mapped[str] = mapped_column(String(30))
+    kind: Mapped[CouponKind] = mapped_column(_enum(CouponKind, 10))
+    # A percentage (1 to 100) or an amount in minor units.
+    value: Mapped[int] = mapped_column(BigInteger)
+    # Only for these services; empty is every service.
+    service_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
+    max_uses: Mapped[int | None] = mapped_column()
+    uses: Mapped[int] = mapped_column(default=0)
+    valid_until: Mapped[date | None] = mapped_column(Date)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    def discount(self, price_minor: int) -> int:
+        if self.kind == CouponKind.PERCENT:
+            return min(price_minor, (price_minor * self.value + 50) // 100)
+        return min(price_minor, self.value)
+
+
+class Package(Base):
+    """A bundle the business sells: a number of sessions of some services, for a price, to use
+    within some days (e.g. 10 classes for 30 days)."""
+
+    __tablename__ = "packages"
+    __table_args__ = (CheckConstraint("sessions > 0", name="sessions_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    service_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
+    sessions: Mapped[int] = mapped_column()
+    price_minor: Mapped[int] = mapped_column(BigInteger)
+    valid_days: Mapped[int] = mapped_column(default=30)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CustomerPackage(Base):
+    """A package a customer bought (paid to the business directly), with the sessions left."""
+
+    __tablename__ = "customer_packages"
+    __table_args__ = (CheckConstraint("sessions_left >= 0", name="sessions_left_not_negative"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.id", ondelete="CASCADE"), index=True
+    )
+    package_id: Mapped[int] = mapped_column(ForeignKey("packages.id", ondelete="CASCADE"))
+    sessions_left: Mapped[int] = mapped_column()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    package: Mapped[Package] = relationship(lazy="raise")
+
+
+class GiftCard(Base):
+    """A code with a balance that pays deposits; the business sells it and gives the code."""
+
+    __tablename__ = "gift_cards"
+    __table_args__ = (
+        UniqueConstraint("business_id", "code"),
+        CheckConstraint("balance_minor >= 0", name="balance_not_negative"),
+        CheckConstraint("balance_minor <= amount_minor", name="balance_within_amount"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    code: Mapped[str] = mapped_column(String(20))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    balance_minor: Mapped[int] = mapped_column(BigInteger)
+    # Who it's for, as the business writes it on the card.
+    recipient: Mapped[str] = mapped_column(String(120), default="")
+    expires_at: Mapped[date | None] = mapped_column(Date)
+    is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

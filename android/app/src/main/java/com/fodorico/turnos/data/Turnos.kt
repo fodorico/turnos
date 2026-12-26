@@ -2,12 +2,16 @@ package com.fodorico.turnos.data
 
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
+import com.fodorico.turnos.domain.BookingCodes
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.BusinessSettings
+import com.fodorico.turnos.domain.Coupon
+import com.fodorico.turnos.domain.CouponInput
 import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
+import com.fodorico.turnos.domain.GiftCard
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Message
 import com.fodorico.turnos.domain.Report
@@ -18,8 +22,12 @@ import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
 import com.fodorico.turnos.domain.NewBooking
+import com.fodorico.turnos.domain.OwnedPackage
+import com.fodorico.turnos.domain.PackageInput
 import com.fodorico.turnos.domain.PublicBusiness
+import com.fodorico.turnos.domain.Quote
 import com.fodorico.turnos.domain.Resource
+import com.fodorico.turnos.domain.SalesPackage
 import com.fodorico.turnos.domain.Service
 import com.fodorico.turnos.domain.ServiceInput
 import com.fodorico.turnos.domain.Slot
@@ -120,6 +128,34 @@ interface Panel {
 
     /** Replaces the resource's weekly hours. */
     suspend fun replaceHours(id: Int, hours: List<HoursRange>): Resource
+
+    // Sales. Creating coupons, packages and gift cards, or turning them off, is the owner's.
+
+    suspend fun coupons(): List<Coupon>
+
+    /** 409 `code_taken` when the code exists. */
+    suspend fun createCoupon(input: CouponInput): Coupon
+
+    suspend fun setCouponActive(id: Int, active: Boolean): Coupon
+
+    suspend fun packages(): List<SalesPackage>
+
+    suspend fun createPackage(input: PackageInput): SalesPackage
+
+    suspend fun setPackageActive(id: Int, active: Boolean): SalesPackage
+
+    /** The customer's packages, newest first. */
+    suspend fun customerPackages(customerId: Int): List<OwnedPackage>
+
+    /** Record that the customer bought [packageId], paid to the business. */
+    suspend fun sellPackage(customerId: Int, packageId: Int): OwnedPackage
+
+    suspend fun giftCards(): List<GiftCard>
+
+    /** A gift card with a new code to hand over. */
+    suspend fun createGiftCard(amountMinor: Long, recipient: String, expiresAt: LocalDate?): GiftCard
+
+    suspend fun setGiftCardActive(id: Int, active: Boolean): GiftCard
 }
 
 /** A customer's side: a business's page, its free times and their own bookings. */
@@ -137,7 +173,12 @@ interface Booker {
         customer: CustomerInput,
         note: String,
         answers: List<String> = emptyList(),
+        codes: BookingCodes = BookingCodes(),
     ): NewBooking
+
+    /** The price and what's left to pay with a coupon and a gift card; uses nothing up.
+     *  422 `invalid_coupon` or `invalid_gift_card` when a code can't be used. */
+    suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String): Quote
 
     suspend fun myBooking(token: String): MyBooking
 

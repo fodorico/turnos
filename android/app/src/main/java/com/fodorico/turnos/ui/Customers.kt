@@ -150,6 +150,7 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
                         Switch(blocked, { blocked = it }, modifier = Modifier.testTag("customer_blocked"))
                         Text(stringResource(R.string.customer_blocked), modifier = Modifier.padding(start = 8.dp))
                     }
+                    CustomerPackages(panel, business, card.id)
                     Text(stringResource(R.string.customer_history), style = MaterialTheme.typography.titleSmall)
                     if (card.history.isEmpty()) Text(stringResource(R.string.customer_history_empty))
                     card.history.forEach { booking ->

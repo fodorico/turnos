@@ -183,4 +183,28 @@ check(w.assigned === null, "the widget doesn't navigate away by itself");
 const viaGoogle = await open(`/turno/${JSON.parse(w.localStorage.getItem("turnos.bookings"))[0]}`);
 await waitFor(viaGoogle, () => text(viaGoogle).includes("Agregar a mi calendario"), "calendar links");
 check(true, "a live booking offers to add it to the calendar");
+
+// A coupon and a gift card: the summary shows what's left, and when nothing is, the booking is confirmed
+await api("/api/coupons", { code: "MITAD", kind: "percent", value: 50 }, cookie);
+const card = (await api("/api/gift-cards", { amount_minor: 500000 }, cookie)).data;
+w = await open(`/${slug}/reservar/${service.data.id}`);
+await waitFor(w, () => w.document.querySelectorAll(".chip").length > 5 && !text(w).includes("Buscando"), "slots for codes");
+[...w.document.querySelectorAll(".chip")][5].click();
+await sleep(100);
+await waitFor(w, () => [...w.document.querySelectorAll(".chip")].some((c) => /^\d\d:\d\d$/.test(c.textContent.trim())), "slots on day 6");
+[...w.document.querySelectorAll(".chip")].find((c) => /^\d\d:\d\d$/.test(c.textContent.trim())).click();
+const f = w.document.querySelectorAll("form input");
+set(f[0], "Eva Sol"); set(f[1], "1155550011"); set(f[3], "Alto");
+set(f[4], "nocupon");
+button(w, "Aplicar").click();
+await waitFor(w, () => w.document.getElementById("toast")?.textContent.includes("cupón"), "a wrong coupon is explained");
+check(true, "a wrong coupon is explained");
+set(f[4], "mitad"); set(f[5], card.code.toLowerCase());
+button(w, "Aplicar").click();
+await waitFor(w, () => text(w).includes("no pagás nada ahora"), "summary with codes");
+check(text(w).includes("descuento") && text(w).includes("la gift card paga"), "the summary shows the discount and the gift card");
+w.document.querySelector("form button[type=submit]").click();
+await waitFor(w, () => text(w).includes("Pagado con gift card"), "booking paid by codes");
+check(text(w).includes("Confirmado") && text(w).includes("Descuento"), "a booking fully paid by a gift card is confirmed at once");
+check(w.assigned === null || !String(w.assigned).includes("/pagar/"), "no checkout when nothing is left to pay");
 console.log("ALL OK");

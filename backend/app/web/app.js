@@ -24,6 +24,9 @@ const ERRORS = {
   not_completed: "Vas a poder dejar tu reseña después del turno.",
   already_reviewed: "Ya dejaste una reseña para este turno.",
   payment_not_found: "No encontramos ese pago.",
+  invalid_coupon: "Ese cupón no existe, venció o no sirve para este servicio.",
+  invalid_gift_card: "Esa gift card no existe, venció o no tiene saldo.",
+  no_package: "No encontramos un bono con sesiones para este servicio a tu teléfono. Revisá el número.",
 };
 
 const STATUS = {
@@ -330,6 +333,41 @@ async function bookPage(slug, serviceId) {
   const note = field("Nota para el negocio (opcional)", { multiline: true, maxlength: 500 });
   const questions = service.questions.map((question) =>
     field(question.required ? `${question.label} *` : question.label, { maxlength: 500, required: question.required }));
+  const coupon = field("Cupón de descuento", { autocomplete: "off", maxlength: 30 });
+  const gift = field("Código de gift card", { autocomplete: "off", maxlength: 30 });
+  const usePackage = el("input", { type: "checkbox" });
+  const summary = el("p", { class: "small", hidden: true });
+  const codes = () => ({
+    ...(coupon.input.value.trim() ? { coupon_code: coupon.input.value.trim() } : {}),
+    ...(gift.input.value.trim() ? { gift_card_code: gift.input.value.trim() } : {}),
+  });
+  const apply = el("button", { class: "btn secondary", type: "button" }, "Aplicar");
+  apply.addEventListener("click", async () => {
+    const given = codes();
+    if (!given.coupon_code && !given.gift_card_code) {
+      summary.hidden = true;
+      return;
+    }
+    try {
+      const quote = await api(`/api/public/businesses/${encodeURIComponent(slug)}/quote`, { service_id: service.id, ...given });
+      const cur = business.currency;
+      const lines = [`Precio ${money(quote.price_minor, cur)}`];
+      if (quote.discount_minor) lines.push(`descuento ${money(quote.discount_minor, cur)}`);
+      if (quote.deposit_minor) lines.push(`seña ${money(quote.deposit_minor, cur)}`);
+      if (quote.gift_card_minor) lines.push(`la gift card paga ${money(quote.gift_card_minor, cur)}`);
+      lines.push(quote.to_pay_minor ? `pagás ahora ${money(quote.to_pay_minor, cur)}` : "no pagás nada ahora");
+      summary.textContent = lines.join(" · ");
+      summary.hidden = false;
+    } catch (error) {
+      summary.hidden = true;
+      toast(message(error));
+    }
+  });
+  const extras = el("details", { class: "extras" },
+    el("summary", {}, "¿Tenés un cupón, gift card o bono?"),
+    coupon.node, gift.node,
+    el("label", { class: "check" }, usePackage, " Usar una sesión de mi bono"),
+    apply, summary);
   const submit = el("button", { class: "btn", type: "submit", disabled: true }, "Reservar");
   const waitlist = el("button", { class: "btn secondary", type: "button", hidden: true }, "Avisame si se libera un horario");
   const customer = () => ({ full_name: name.input.value.trim(), phone: phone.input.value.trim(), ...(email.input.value.trim() ? { email: email.input.value.trim() } : {}) });
@@ -366,6 +404,8 @@ async function bookPage(slug, serviceId) {
           customer: customer(),
           note: note.input.value.trim(),
           answers: questions.map((q) => q.input.value.trim()),
+          ...codes(),
+          ...(usePackage.checked ? { use_package: true } : {}),
         });
         saveToken(created.manage_token);
         if (EMBED) embedDone(created, business);
@@ -381,6 +421,7 @@ async function bookPage(slug, serviceId) {
     el("h2", {}, "Tus datos"),
     name.node, phone.node, email.node, note.node,
     questions.map((q) => q.node),
+    extras,
     business.requires_approval
       ? el("p", { class: "small muted" }, "El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga.")
       : service.deposit_minor > 0 && el("p", { class: "small muted" }, `Para confirmar el turno pagás una seña de ${money(service.deposit_minor, business.currency)}. Te guardamos el horario mientras pagás.`),
@@ -418,6 +459,9 @@ async function bookingPage(token) {
       el("p", {}, el("span", { class: "status", "data-status": booking.status }, STATUS[booking.status] || booking.status)),
       booking.deposit_minor > 0 && el("div", { class: "small" },
         `Seña ${money(booking.deposit_minor, booking.currency)}${booking.deposit_paid ? " · pagada" : ""}`),
+      booking.discount_minor > 0 && el("div", { class: "small" }, `Descuento ${money(booking.discount_minor, booking.currency)}`),
+      booking.gift_card_minor > 0 && el("div", { class: "small" }, `Pagado con gift card ${money(booking.gift_card_minor, booking.currency)}`),
+      booking.paid_with_package && el("div", { class: "small" }, "Usaste una sesión de tu bono"),
       booking.refund_due && el("div", { class: "small" }, "El negocio te tiene que devolver la seña."),
     ),
   ];

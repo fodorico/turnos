@@ -40,6 +40,11 @@ import com.fodorico.turnos.data.demo.DemoTurnos
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.Links
+import com.fodorico.turnos.domain.Quote
+import com.fodorico.turnos.domain.BookingCodes
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Row
 import com.fodorico.turnos.domain.Money
 import com.fodorico.turnos.domain.MyBooking
 import com.fodorico.turnos.domain.Profile
@@ -168,6 +173,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var note by remember { mutableStateOf("") }
         val answers = remember(service.id) { mutableStateListOf(*Array(service.questions.size) { "" }) }
         var sending by remember { mutableStateOf(false) }
+        var showCodes by remember { mutableStateOf(false) }
+        var coupon by remember { mutableStateOf("") }
+        var giftCard by remember { mutableStateOf("") }
+        var usePackage by remember { mutableStateOf(false) }
+        var quote by remember { mutableStateOf<Quote?>(null) }
         val slots = rememberLoad(resourceId, date) { deps.booker.availability(slug, serviceId, date, resourceId) }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${business.name} · ${service.name}", style = MaterialTheme.typography.titleLarge)
@@ -218,6 +228,58 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 )
             }
             val answered = service.questions.indices.all { !service.questions[it].required || answers[it].isNotBlank() }
+            TextButton(onClick = { showCodes = !showCodes }, modifier = Modifier.testTag("book_codes")) { Text(stringResource(R.string.codes_title)) }
+            if (showCodes) {
+                OutlinedTextField(
+                    coupon,
+                    { coupon = it; quote = null },
+                    label = { Text(stringResource(R.string.codes_coupon)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("book_coupon"),
+                )
+                OutlinedTextField(
+                    giftCard,
+                    { giftCard = it; quote = null },
+                    label = { Text(stringResource(R.string.codes_gift_card)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("book_gift_card"),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(usePackage, { usePackage = it }, modifier = Modifier.testTag("book_use_package"))
+                    Text(stringResource(R.string.codes_use_package), modifier = Modifier.padding(start = 8.dp))
+                }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                quote = deps.booker.quote(slug, serviceId, coupon, giftCard)
+                            } catch (e: Exception) {
+                                quote = null
+                                snackbar.showSnackbar(errorMessage(context, e))
+                            }
+                        }
+                    },
+                    enabled = coupon.isNotBlank() || giftCard.isNotBlank(),
+                    modifier = Modifier.testTag("book_apply"),
+                ) { Text(stringResource(R.string.codes_apply)) }
+                quote?.let { q ->
+                    val cur = business.currency
+                    val parts = buildList {
+                        add(stringResource(R.string.quote_price, Money.format(q.priceMinor, cur)))
+                        if (q.discountMinor > 0) add(stringResource(R.string.quote_discount, Money.format(q.discountMinor, cur)))
+                        if (q.depositMinor > 0) add(stringResource(R.string.quote_deposit, Money.format(q.depositMinor, cur)))
+                        if (q.giftCardMinor > 0) add(stringResource(R.string.quote_gift_card, Money.format(q.giftCardMinor, cur)))
+                        add(if (q.toPayMinor > 0) stringResource(R.string.quote_to_pay, Money.format(q.toPayMinor, cur)) else stringResource(R.string.quote_nothing))
+                    }
+                    Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_quote"))
+                }
+            }
+            // What's left to pay online now, with the codes applied.
+            val toPay = when {
+                usePackage -> 0L
+                quote != null -> quote!!.toPayMinor
+                else -> service.depositMinor
+            }
             if (business.requiresApproval) {
                 Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
             } else if (service.depositMinor > 0) {
@@ -255,6 +317,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }),
                                 note.trim(),
                                 answers.map { it.trim() },
+                                BookingCodes(coupon, giftCard, usePackage),
                             )
                             deps.rememberBooking(created.token)
                             replace(Route.MyBooking(created.token))
@@ -275,8 +338,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 modifier = Modifier.fillMaxWidth().testTag("book_submit"),
             ) {
                 Text(
-                    if (service.depositMinor > 0 && !business.requiresApproval) {
-                        stringResource(R.string.book_with_deposit, Money.format(service.depositMinor, business.currency))
+                    if (toPay > 0 && !business.requiresApproval) {
+                        stringResource(R.string.book_with_deposit, Money.format(toPay, business.currency))
                     } else {
                         stringResource(R.string.book_button, picked?.let { time(it.startsAt, zone) }.orEmpty())
                     },
@@ -317,6 +380,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                     ),
                 )
             }
+            if (booking.discountMinor > 0) Text(stringResource(R.string.booking_discount, Money.format(booking.discountMinor, booking.currency)))
+            if (booking.giftCardMinor > 0) Text(stringResource(R.string.booking_gift_card, Money.format(booking.giftCardMinor, booking.currency)))
+            if (booking.paidWithPackage) Text(stringResource(R.string.booking_package))
             if (booking.status == BookingStatus.PENDING_APPROVAL) Text(stringResource(R.string.booking_waiting_approval))
             if (booking.status == BookingStatus.PENDING_DEPOSIT) {
                 booking.holdExpiresAt?.let { Text(stringResource(R.string.booking_hold, time(it, zone))) }

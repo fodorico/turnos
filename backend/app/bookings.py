@@ -35,6 +35,7 @@ from app.models import (
 )
 from app.notify import booking_changed, manage_url
 from app.payments import CheckoutRequest, PaymentProvider, PaymentResult
+from app.sales import Credits, release_credits
 from app.schemas import CustomerIn, PublicBookingRead
 from app.security import hash_token
 
@@ -66,7 +67,21 @@ def holds_time(at: datetime) -> ColumnElement[bool]:
 
 
 async def expire_holds(db: AsyncSession, at: datetime) -> None:
-    """Free the times of pending bookings whose deposit didn't come in time."""
+    """Free the times of pending bookings whose deposit didn't come in time, and give back the
+    package session or gift card amount they held."""
+    holding = await db.scalars(
+        select(Booking).where(
+            Booking.status == BookingStatus.PENDING_DEPOSIT,
+            Booking.hold_expires_at <= at,
+            or_(
+                Booking.customer_package_id.is_not(None),
+                Booking.gift_card_minor > 0,
+                Booking.coupon_code.is_not(None),
+            ),
+        )
+    )
+    for booking in holding:
+        await release_credits(db, booking)
     await db.execute(
         update(Booking)
         .where(Booking.status == BookingStatus.PENDING_DEPOSIT, Booking.hold_expires_at <= at)
@@ -257,10 +272,12 @@ async def start_checkout(
     assert booking.hold_expires_at is not None
     reference = secrets.token_urlsafe(16)
     back_url = manage_url(settings, token) if token else settings.public_web_url
+    # A gift card may have paid part of the deposit already.
+    amount = booking.deposit_minor - booking.gift_card_minor
     request = CheckoutRequest(
         reference=reference,
         title=f"Seña: {service_name} en {business.name}",
-        amount_minor=booking.deposit_minor,
+        amount_minor=amount,
         currency=booking.currency,
         back_url=back_url,
         notification_url=f"{settings.public_api_url.rstrip('/')}/api/payments/{provider.name}",
@@ -279,7 +296,7 @@ async def start_checkout(
         booking_id=booking.id,
         provider=provider.name,
         reference=reference,
-        amount_minor=booking.deposit_minor,
+        amount_minor=amount,
         currency=booking.currency,
         checkout_url=checkout_url,
     )
@@ -300,17 +317,32 @@ async def create_online_booking(
     note: str,
     at: datetime,
     answers: list[dict[str, str]] | None = None,
+    credits: Credits | None = None,
 ) -> tuple[Booking, str, Payment | None]:
-    """A booking from the public page: confirmed at once when the service asks no deposit (or
-    the customer is trusted), otherwise pending, holding its time while the customer pays."""
+    """A booking from the public page: confirmed at once when nothing is left to pay (no
+    deposit, a trusted customer, a package session, or a gift card that covers it), otherwise
+    pending, holding its time while the customer pays.
+
+    A coupon lowers the price, and the deposit is worked out from the lower price."""
+    credits = credits or Credits()
     token = new_manage_token()
-    deposit = 0 if customer.trusted else service.deposit_minor()
+    discount = credits.coupon.discount(service.price_minor) if credits.coupon else 0
+    price = service.price_minor - discount
+    deposit = 0 if customer.trusted or credits.package else service.deposit_minor(price)
+    from_card = min(credits.gift_card.balance_minor, deposit) if credits.gift_card else 0
+    owed = deposit - from_card
+    if credits.coupon:
+        credits.coupon.uses += 1
+    if credits.package:
+        credits.package.sessions_left -= 1
+    if credits.gift_card:
+        credits.gift_card.balance_minor -= from_card
     starts_at = starts_at.astimezone(UTC)
     ends_at = starts_at + timedelta(minutes=service.duration_minutes)
     if business.requires_approval:
         status_ = BookingStatus.PENDING_APPROVAL
     else:
-        status_ = BookingStatus.PENDING_DEPOSIT if deposit else BookingStatus.CONFIRMED
+        status_ = BookingStatus.PENDING_DEPOSIT if owed else BookingStatus.CONFIRMED
     holds = status_ == BookingStatus.PENDING_DEPOSIT
     booking = Booking(
         business_id=business.id,
@@ -322,8 +354,14 @@ async def create_online_booking(
         blocked_until=ends_at + timedelta(minutes=service.buffer_minutes),
         status=status_,
         source=BookingSource.ONLINE,
-        price_minor=service.price_minor,
+        price_minor=price,
+        discount_minor=discount,
+        coupon_code=credits.coupon.code if credits.coupon else None,
+        customer_package_id=credits.package.id if credits.package else None,
+        gift_card_id=credits.gift_card.id if credits.gift_card and from_card else None,
+        gift_card_minor=from_card,
         deposit_minor=deposit,
+        deposit_paid=deposit > 0 and owed == 0,
         currency=business.currency,
         hold_expires_at=at + timedelta(minutes=business.deposit_hold_minutes) if holds else None,
         manage_token_hash=hash_token(token),
@@ -382,6 +420,9 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         can_change=can_change(business, booking, at),
         change_until=change_deadline(business, booking),
         attendance_confirmed_at=booking.attendance_confirmed_at,
+        discount_minor=booking.discount_minor,
+        gift_card_minor=booking.gift_card_minor,
+        paid_with_package=booking.customer_package_id is not None,
         review_rating=await db.scalar(select(Review.rating).where(Review.booking_id == booking.id)),
     )
 

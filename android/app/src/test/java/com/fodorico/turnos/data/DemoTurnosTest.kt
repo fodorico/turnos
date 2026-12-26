@@ -1,6 +1,7 @@
 package com.fodorico.turnos.data
 
 import com.fodorico.turnos.data.demo.DemoTurnos
+import com.fodorico.turnos.domain.BookingCodes
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
@@ -327,5 +328,71 @@ class DemoSeriesTest {
         assertEquals(1, demo.messages().count { it.kind == "booked" && it.customerName == "Bruno" })
         assertEquals(2, demo.cancelSeries(series.created[1].id))
         assertEquals(BookingStatus.CONFIRMED, demo.bookings(tuesday).first { it.seriesId != null }.status)
+    }
+}
+
+/** Coupons, packages and gift cards in the demo, with the server's rules. */
+class DemoSalesTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val day = LocalDate.of(2027, 3, 3)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    private fun at(hour: Int): Instant = day.atTime(hour, 0).atZone(zone).toInstant()
+
+    @Test
+    fun aCouponLowersThePriceAndItsUseComesBackOnCancel() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val quote = demo.quote(DemoTurnos.SLUG, corte.id, "bienvenida10", "")
+        assertEquals(1_080_000, quote.priceMinor)
+        assertEquals(120_000, quote.discountMinor)
+        assertEquals(324_000, quote.toPayMinor)
+        val booked = demo.book(DemoTurnos.SLUG, corte.id, null, at(9), ana, "", codes = BookingCodes(coupon = "Bienvenida10"))
+        assertEquals(324_000, booked.booking.depositMinor)
+        assertEquals(120_000, booked.booking.discountMinor)
+        assertEquals(1, demo.coupons().first { it.code == "BIENVENIDA10" }.uses)
+        demo.cancel(booked.token)
+        assertEquals(0, demo.coupons().first { it.code == "BIENVENIDA10" }.uses)
+        val wrong = runCatching { demo.quote(DemoTurnos.SLUG, corte.id, "NOEXISTE", "") }.exceptionOrNull() as TurnosException
+        assertEquals("invalid_coupon", wrong.code)
+    }
+
+    @Test
+    fun aPackageSessionBooksWithoutADeposit() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        demo.book(DemoTurnos.SLUG, corte.id, null, at(9), ana, "")
+        val customer = demo.customers("Ana Gómez").first { it.phone.filter(Char::isDigit).endsWith("0000") }
+        val none = runCatching { demo.book(DemoTurnos.SLUG, corte.id, null, at(10), ana, "", codes = BookingCodes(usePackage = true)) }
+        assertEquals("no_package", (none.exceptionOrNull() as TurnosException).code)
+        val pack = demo.packages().first { it.name == "4 cortes" }
+        assertEquals(4, demo.sellPackage(customer.id, pack.id).sessionsLeft)
+        val booked = demo.book(DemoTurnos.SLUG, corte.id, null, at(11), ana, "", codes = BookingCodes(usePackage = true))
+        assertEquals(BookingStatus.CONFIRMED, booked.booking.status)
+        assertEquals(0, booked.booking.depositMinor)
+        assertTrue(booked.booking.paidWithPackage)
+        assertEquals(3, demo.customerPackages(customer.id).single().sessionsLeft)
+        demo.cancel(booked.token)
+        assertEquals(4, demo.customerPackages(customer.id).single().sessionsLeft)
+    }
+
+    @Test
+    fun aGiftCardPaysPartOfTheDeposit() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val card = demo.createGiftCard(200_000, "Ana", null)
+        assertEquals(14, card.code.length)
+        val booked = demo.book(DemoTurnos.SLUG, corte.id, null, at(9), ana, "", codes = BookingCodes(giftCard = card.code.lowercase()))
+        assertEquals(BookingStatus.PENDING_DEPOSIT, booked.booking.status)
+        assertEquals(200_000, booked.booking.giftCardMinor)
+        val reference = assertNotNull(Links.mockPaymentReference(assertNotNull(booked.booking.checkoutUrl)))
+        assertEquals(160_000, demo.mockPayment(reference).amountMinor)
+        assertEquals(0, demo.giftCards().single().balanceMinor)
+        val empty = runCatching { demo.quote(DemoTurnos.SLUG, corte.id, "", card.code) }.exceptionOrNull() as TurnosException
+        assertEquals("invalid_gift_card", empty.code)
+        demo.cancel(booked.token)
+        assertEquals(200_000, demo.giftCards().single().balanceMinor)
+        assertFalse(demo.myBooking(booked.token).refundDue)
     }
 }
