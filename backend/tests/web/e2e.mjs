@@ -153,4 +153,34 @@ join.click();
 await waitFor(w, () => !w.document.getElementById("toast").hidden, "waitlist toast");
 const waitlist = await api("/api/waitlist", undefined, cookie);
 check(waitlist.data.some((e) => e.customer_name === "Carla Ruiz" && e.day === later), "the waitlist has them for that day");
+// Poster with the QR, and calendar links on a live booking
+w = await open(`/${slug}/afiche`);
+await waitFor(w, () => w.document.querySelector(".poster img"), "poster");
+check(w.document.querySelector(".poster img").getAttribute("src").endsWith("/qr.svg"), "the poster shows the QR code");
+const qr = await fetch(`${BASE}/api/public/businesses/${slug}/qr.svg`);
+check(qr.status === 200, "the QR code is served");
+w = await open(`/turno/${second.data.manage_token}`);
+await waitFor(w, () => text(w).includes("Tu reseña"), "completed booking");
+check(!text(w).includes("Agregar a mi calendario"), "a finished booking has no calendar link");
+
+// The widget: booking inside another site ends with links that open a new tab
+w = await open(`/embed/${slug}`);
+await waitFor(w, () => text(w).includes("Hora de pádel"), "embedded business page");
+check(w.document.body.classList.contains("embed"), "the widget hides the header");
+w.document.querySelector("button.card").click();
+await waitFor(w, () => w.location.pathname.startsWith("/embed/") && w.document.querySelectorAll(".chip").length > 5 && !text(w).includes("Buscando"), "embedded booking");
+[...w.document.querySelectorAll(".chip")][4].click();
+await sleep(100);
+await waitFor(w, () => [...w.document.querySelectorAll(".chip")].some((c) => /^\d\d:\d\d$/.test(c.textContent.trim())), "embedded slots");
+[...w.document.querySelectorAll(".chip")].find((c) => /^\d\d:\d\d$/.test(c.textContent.trim())).click();
+const e = w.document.querySelectorAll("form input");
+set(e[0], "Dora Paz"); set(e[1], "1155550009"); set(w.document.querySelectorAll("form input")[3], "Bajo");
+w.document.querySelector("form button[type=submit]").click();
+await waitFor(w, () => text(w).includes("¡Listo!"), "embedded done");
+const links = [...w.document.querySelectorAll("a[target=_blank]")].map((a) => a.textContent);
+check(links.includes("Pagar la seña") && links.includes("Ver mi turno"), "the widget opens the payment and the booking in a new tab");
+check(w.assigned === null, "the widget doesn't navigate away by itself");
+const viaGoogle = await open(`/turno/${JSON.parse(w.localStorage.getItem("turnos.bookings"))[0]}`);
+await waitFor(viaGoogle, () => text(viaGoogle).includes("Agregar a mi calendario"), "calendar links");
+check(true, "a live booking offers to add it to the calendar");
 console.log("ALL OK");

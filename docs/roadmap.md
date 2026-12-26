@@ -41,3 +41,13 @@ Investigado el 2026-12-26 en Fresha, Booksy, AgendaPro y Easy!Appointments.
   desde su link, lista de espera.
 - [x] Tanda 4 (v0.5.0): reseñas, reportes, calendario para el teléfono (.ics) y cuentas del equipo.
 - [ ] Después: clases grupales con cupo, paquetes y bonos, gift cards, varias sucursales.
+
+## Segunda ronda (26/12, todo simulado)
+
+Comparado con Fresha, Booksy y AgendaPro.
+
+- [x] Tanda 5 (v0.7.0): web con agregar al calendario, mapa, afiche con QR, instalable y turnero
+  para poner en otra web; turnos fijos semanales desde el panel.
+- [ ] Tanda 6: cupones, bonos de sesiones y gift cards.
+- [ ] Tanda 7: clases grupales con cupo y reservas para varias personas.
+- [ ] Tanda 8: tarjeta de sellos, clientes inactivos, campañas simuladas, exportar e importar CSV.

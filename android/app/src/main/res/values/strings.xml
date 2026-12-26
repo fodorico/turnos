@@ -128,6 +128,14 @@
     <string name="tab_resources">Recursos</string>
     <string name="tab_business">Negocio</string>
     <string name="tab_customers">Clientes</string>
+    <string name="weekly_booking">Turno fijo: repetir cada semana</string>
+    <string name="weekly_count">Cuántas semanas (2 a 52)</string>
+    <string name="weekly_done">Reservé %1$d turnos. %2$d horarios ya estaban ocupados y los salteé.</string>
+    <string name="weekly_cancel">Cancelar este y los siguientes del turno fijo</string>
+    <string name="weekly_cancelled">Cancelé %1$d turnos del turno fijo.</string>
+    <string name="agenda_weekly">Turno fijo</string>
+    <string name="business_poster_hint">Afiche con QR para imprimir: %1$s</string>
+    <string name="business_widget_share">Compartir el código para poner el turnero en tu web</string>
     <string name="reviews_summary">%1$s %2$s (%3$d reseñas)</string>
     <string name="review_ask">¿Cómo te fue?</string>
     <string name="review_comment">Comentario (opcional)</string>

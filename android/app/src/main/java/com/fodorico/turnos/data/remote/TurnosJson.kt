@@ -21,6 +21,7 @@ import com.fodorico.turnos.domain.Review
 import com.fodorico.turnos.domain.ServiceReport
 import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
+import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
@@ -192,8 +193,17 @@ object TurnosJson {
             online = json.getString("source") == "online",
             answers = json.optJSONArray("answers")?.map { Answer(it.getString("question"), it.getString("answer")) }.orEmpty(),
             attendanceConfirmedAt = json.instantOrNull("attendance_confirmed_at"),
+            seriesId = json.stringOrNull("series_id"),
         )
     }
+
+    fun weeklySeries(json: JSONObject) = WeeklySeries(
+        seriesId = json.getString("series_id"),
+        created = json.getJSONArray("created").map(::booking),
+        skipped = (0 until json.getJSONArray("skipped").length()).map {
+            OffsetDateTime.parse(json.getJSONArray("skipped").getString(it)).toInstant()
+        },
+    )
 
     fun customerCard(json: JSONObject) = CustomerCard(
         id = json.getInt("id"),

@@ -1,7 +1,7 @@
 """The business's team (staff accounts) and its calendar feed."""
 
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
@@ -9,6 +9,9 @@ from sqlalchemy.exc import IntegrityError
 
 from app.auth import AppSettings, CurrentUser, DbSession, OwnerUser
 from app.bookings import now
+from app.ics import escape as _escape
+from app.ics import fold as _fold
+from app.ics import stamp as _stamp
 from app.models import (
     ACTIVE_STATUSES,
     Booking,
@@ -101,31 +104,6 @@ async def rotate_calendar(user: OwnerUser, db: DbSession, settings: AppSettings)
     business.calendar_token = secrets.token_urlsafe(24)
     await db.commit()
     return CalendarRead(url=_calendar_url(settings, business.calendar_token))
-
-
-def _escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
-
-
-def _fold(line: str) -> str:
-    """Lines over 75 octets continue on the next one, as iCalendar asks."""
-    data = line.encode()
-    if len(data) <= 75:
-        return line
-    parts: list[str] = []
-    current = b""
-    for char in line:
-        encoded = char.encode()
-        if len(current) + len(encoded) > (75 if not parts else 74):
-            parts.append(current.decode())
-            current = b""
-        current += encoded
-    parts.append(current.decode())
-    return "\r\n ".join(parts)
-
-
-def _stamp(at: datetime) -> str:
-    return at.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
 @router.get("/api/calendar/{token}.ics", responses={404: {"model": ErrorRead}})

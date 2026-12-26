@@ -1,7 +1,9 @@
 """The business's agenda in the panel."""
 
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
@@ -13,6 +15,7 @@ from app.auth import AppSettings, CurrentUser, DbSession
 from app.bookings import (
     customer_for,
     expire_holds,
+    holds_time,
     new_manage_token,
     now,
     save_booking,
@@ -28,13 +31,16 @@ from app.models import (
     Resource,
     Service,
 )
-from app.notify import booking_changed
+from app.notify import booking_changed, schedule_reminder
 from app.schemas import (
     BookingMove,
     BookingRead,
     BookingStatusUpdate,
     ErrorRead,
     PanelBookingCreate,
+    RecurringBookingCreate,
+    RecurringBookingsRead,
+    SeriesCancelled,
 )
 from app.security import hash_token
 
@@ -177,6 +183,121 @@ async def create_panel_booking(
     await booking_changed(db, settings, booking, None, now())
     await db.commit()
     return await _read(db, business.id, booking.id)
+
+
+@router.post(
+    "/recurring",
+    status_code=status.HTTP_201_CREATED,
+    responses={404: {"model": ErrorRead}},
+)
+async def create_recurring_bookings(
+    body: RecurringBookingCreate, user: CurrentUser, db: DbSession, settings: AppSettings
+) -> RecurringBookingsRead:
+    """A weekly series ("turno fijo") booked from the panel: the same service, resource and local
+    time every `every_weeks` weeks. Times already taken are skipped and listed."""
+    at = now()
+    business = await db.get_one(Business, user.business_id)
+    service, resource = await _service_and_resource(
+        db, business.id, body.service_id, body.resource_id
+    )
+    await expire_holds(db, at)
+    customer = await customer_for(db, business, body.customer)
+    tz = ZoneInfo(business.timezone)
+    first = body.starts_at.astimezone(tz)
+    series_id = secrets.token_hex(8)
+    created: list[Booking] = []
+    skipped: list[datetime] = []
+    for n in range(body.count):
+        local = datetime.combine(
+            first.date() + timedelta(weeks=n * body.every_weeks), first.time(), tzinfo=tz
+        )
+        starts_at = local.astimezone(UTC)
+        ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+        blocked_until = ends_at + timedelta(minutes=service.buffer_minutes)
+        taken = await db.scalar(
+            select(Booking.id).where(
+                Booking.resource_id == resource.id,
+                Booking.starts_at < blocked_until,
+                Booking.blocked_until > starts_at,
+                holds_time(at),
+            )
+        )
+        if taken is not None or any(
+            b.starts_at < blocked_until and b.blocked_until > starts_at for b in created
+        ):
+            skipped.append(starts_at)
+            continue
+        booking = Booking(
+            business_id=business.id,
+            service_id=service.id,
+            resource_id=resource.id,
+            customer_id=customer.id,
+            starts_at=starts_at,
+            ends_at=ends_at,
+            blocked_until=blocked_until,
+            status=BookingStatus.CONFIRMED,
+            source=BookingSource.PANEL,
+            price_minor=service.price_minor,
+            deposit_minor=0,
+            currency=business.currency,
+            manage_token_hash=hash_token(new_manage_token()),
+            note=body.note,
+            series_id=series_id,
+        )
+        db.add(booking)
+        created.append(booking)
+    await save_booking(db)
+    for index, booking in enumerate(created):
+        if index == 0:
+            await booking_changed(db, settings, booking, None, at)
+        else:
+            # One message for the series; each booking still gets its reminder.
+            await schedule_reminder(db, business, booking, at)
+    ids = [booking.id for booking in created]
+    business_id = business.id
+    await db.commit()
+    return RecurringBookingsRead(
+        series_id=series_id,
+        created=[await _read(db, business_id, booking_id) for booking_id in ids],
+        skipped=skipped,
+    )
+
+
+@router.post(
+    "/{booking_id}/series/cancel",
+    responses={
+        404: {"model": ErrorRead},
+        409: {"model": ErrorRead, "description": "not_in_series"},
+    },
+)
+async def cancel_series(
+    booking_id: int, user: CurrentUser, db: DbSession, settings: AppSettings
+) -> SeriesCancelled:
+    """Cancel this booking and the series' later ones that are still active."""
+    at = now()
+    await expire_holds(db, at)
+    booking = await _owned(db, user.business_id, booking_id)
+    if booking.series_id is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_in_series")
+    later = list(
+        await db.scalars(
+            select(Booking).where(
+                Booking.business_id == user.business_id,
+                Booking.series_id == booking.series_id,
+                Booking.starts_at >= booking.starts_at,
+                Booking.status.in_(ACTIVE_STATUSES),
+            )
+        )
+    )
+    for item in later:
+        before = item.status
+        item.status = BookingStatus.CANCELLED
+        item.cancelled_by = CancelledBy.BUSINESS
+        item.hold_expires_at = None
+        item.refund_due = item.deposit_paid
+        await booking_changed(db, settings, item, before, at)
+    await db.commit()
+    return SeriesCancelled(cancelled=len(later))
 
 
 @router.post(

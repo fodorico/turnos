@@ -14,6 +14,7 @@ import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.Review
 import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
+import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
 import com.fodorico.turnos.domain.NewBooking
@@ -54,6 +55,20 @@ interface Panel {
     suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String): Booking
 
     suspend fun move(id: Int, startsAt: Instant, resourceId: Int?): Booking
+
+    /** The same booking every [everyWeeks] weeks, [count] times, skipping times already taken. */
+    suspend fun bookWeekly(
+        serviceId: Int,
+        resourceId: Int,
+        startsAt: Instant,
+        customer: CustomerInput,
+        note: String,
+        count: Int,
+        everyWeeks: Int = 1,
+    ): WeeklySeries
+
+    /** Cancels this booking and its series' later active ones; how many. */
+    suspend fun cancelSeries(bookingId: Int): Int
 
     /** By name; [search] matches name, phone or email, [tag] one tag. */
     suspend fun customers(search: String = "", tag: String? = null): List<CustomerCard>

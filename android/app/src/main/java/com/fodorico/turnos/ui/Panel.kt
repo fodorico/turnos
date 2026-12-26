@@ -245,6 +245,7 @@ private fun BookingCard(booking: Booking, business: Business, onClick: () -> Uni
                 if (booking.depositPaid) add(stringResource(R.string.agenda_deposit_paid) + " " + Money.format(booking.depositMinor, booking.currency))
                 if (booking.refundDue) add(stringResource(R.string.agenda_refund_due))
                 if (booking.attendanceConfirmedAt != null) add(stringResource(R.string.agenda_coming))
+                if (booking.seriesId != null) add(stringResource(R.string.agenda_weekly))
                 if (!booking.online) add(stringResource(R.string.agenda_from_panel))
             }
             if (extras.isNotEmpty()) Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
@@ -311,6 +312,22 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                         modifier = Modifier.fillMaxWidth().testTag("action_${next.api}"),
                     ) { Text(actionLabel(booking.status, next)) }
                 }
+                if (booking.seriesId != null && booking.status.active) {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    val cancelled = panel.cancelSeries(booking.id)
+                                    snackbar.showSnackbar(context.getString(R.string.weekly_cancelled, cancelled))
+                                    onChanged()
+                                } catch (e: Exception) {
+                                    snackbar.showSnackbar(errorMessage(context, e))
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("action_cancel_series"),
+                    ) { Text(stringResource(R.string.weekly_cancel)) }
+                }
                 if (booking.refundDue) {
                     OutlinedButton(onClick = { change(booking.status, refundDue = false) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.action_refunded))
@@ -337,9 +354,12 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
     var slot by remember { mutableStateOf<Slot?>(null) }
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var weekly by remember { mutableStateOf(false) }
+    var weeks by remember { mutableStateOf("8") }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
+    val count = weeks.toIntOrNull()?.takeIf { it in 2..52 }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.new_booking_title) + " · " + shortDay(date)) },
@@ -376,6 +396,19 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(weekly, { weekly = it }, modifier = Modifier.testTag("booking_weekly"))
+                        Text(stringResource(R.string.weekly_booking), modifier = Modifier.padding(start = 8.dp))
+                    }
+                    if (weekly) {
+                        OutlinedTextField(
+                            weeks,
+                            { weeks = it.filter(Char::isDigit).take(2) },
+                            label = { Text(stringResource(R.string.weekly_count)) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        )
+                    }
                 }
             }
         },
@@ -388,14 +421,20 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                     if (picked == null) return@TextButton
                     scope.launch {
                         try {
-                            panel.book(s, r, picked.startsAt, CustomerInput(name.trim(), phone.trim()), "")
+                            val who = CustomerInput(name.trim(), phone.trim())
+                            if (weekly && count != null) {
+                                val series = panel.bookWeekly(s, r, picked.startsAt, who, "", count)
+                                snackbar.showSnackbar(context.getString(R.string.weekly_done, series.created.size, series.skipped.size))
+                            } else {
+                                panel.book(s, r, picked.startsAt, who, "")
+                            }
                             onBooked()
                         } catch (e: Exception) {
                             snackbar.showSnackbar(errorMessage(context, e))
                         }
                     }
                 },
-                enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6,
+                enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6 && (!weekly || count != null),
             ) { Text(stringResource(R.string.book_for_customer)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
@@ -813,7 +852,12 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         Text(stringResource(R.string.business_link), style = MaterialTheme.typography.titleMedium)
         Text(business.slug, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("business_slug"))
         Text(stringResource(R.string.business_link_hint))
-        webLink?.let { Text(stringResource(R.string.business_web_hint, it), modifier = Modifier.testTag("business_web")) }
+        webLink?.let { link ->
+            Text(stringResource(R.string.business_web_hint, link), modifier = Modifier.testTag("business_web"))
+            val widget = "<iframe src=\"${link.substringBeforeLast('/')}/embed/${business.slug}\" width=\"100%\" height=\"720\" style=\"border:0\"></iframe>"
+            Text(stringResource(R.string.business_poster_hint, "$link/afiche"), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { deps.onShare(widget) }) { Text(stringResource(R.string.business_widget_share)) }
+        }
         Button(onClick = { deps.onShare(shareText) }) { Text(stringResource(R.string.business_share)) }
         Text(stringResource(R.string.business_profile), style = MaterialTheme.typography.titleMedium)
         with(business.profile) {
