@@ -36,6 +36,7 @@ class BookingFlowTest {
         tokens: MutableList<String>,
         themes: MutableList<String> = mutableListOf(),
         languages: MutableList<String> = mutableListOf(),
+        shared: MutableList<String> = mutableListOf(),
     ) = AppDeps(
         booker = demo,
         panel = demo,
@@ -46,7 +47,7 @@ class BookingFlowTest {
         onServerChange = {},
         onDial = {},
         onOpenUrl = {},
-        onShare = {},
+        onShare = { shared += it },
         onSignIn = { _, _ -> },
         onSignUp = { _, _, _, _ -> },
         onSignOut = {},
@@ -379,6 +380,24 @@ class BookingFlowTest {
         compose.waitUntil(5_000) { runBlocking { demo.expenses(java.time.LocalDate.of(2027, 3, 1), java.time.LocalDate.of(2027, 3, 1)) }.isNotEmpty() }
         val saved = runBlocking { demo.expenses(java.time.LocalDate.of(2027, 3, 1), java.time.LocalDate.of(2027, 3, 1)) }.single()
         assertEquals("Alquiler", saved.category)
+    }
+
+    @Test
+    fun theCashExportsTheMonth() {
+        val demo = DemoTurnos(clock)
+        runBlocking { demo.addExpense(java.time.LocalDate.of(2027, 3, 1), "Alquiler", "", 300_000, com.fodorico.turnos.domain.CounterMethod.CASH) }
+        val shared = mutableListOf<String>()
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf(), shared = shared)) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("tab_business") > 0 }
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_cash").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("cash_export_month") > 0 }
+        compose.onNodeWithTag("cash_export_month").performScrollTo().performClick()
+        compose.waitUntil(5_000) { shared.isNotEmpty() }
+        assertTrue(shared.single().startsWith("fecha,hora,tipo,medio,detalle,ingreso,gasto,propina"))
+        assertTrue(shared.single().contains("2027-03-01,,gasto,efectivo,Alquiler,,3000.00,"))
     }
 
     @Test

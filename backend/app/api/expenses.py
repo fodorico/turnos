@@ -5,10 +5,12 @@ from datetime import date, datetime, time, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.auth import DbSession, OwnerUser
+from app.csvfile import csv_response
 from app.models import (
     Booking,
     Business,
@@ -16,6 +18,7 @@ from app.models import (
     Expense,
     Payment,
     PaymentStatus,
+    Product,
     ProductSale,
 )
 from app.schemas import (
@@ -161,3 +164,130 @@ async def results(
             for day in sorted(set(income) | set(spent))
         ],
     )
+
+
+def _money(minor: int) -> str:
+    return f"{minor / 100:.2f}" if minor else ""
+
+
+METHOD_NAMES = {"cash": "efectivo", "transfer": "transferencia", "card": "tarjeta", "other": "otro"}
+
+
+@router.get(
+    "/api/cash/export.csv", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}}
+)
+async def export_cash(
+    user: OwnerUser,
+    db: DbSession,
+    from_: Annotated[date, Query(alias="from")],
+    to: Annotated[date, Query()],
+) -> Response:
+    """Every movement between two local dates, both included, as a CSV: payments at the
+    business with their tips, online payments, products sold and expenses, in time order."""
+    _range(from_, to)
+    business = await db.get_one(Business, user.business_id)
+    tz = ZoneInfo(business.timezone)
+    start = datetime.combine(from_, time(), tzinfo=tz)
+    end = datetime.combine(to + timedelta(days=1), time(), tzinfo=tz)
+    # (when, kind, method, detail, income, expense, tip); expenses have a day and no time.
+    rows: list[tuple[datetime, str, str, str, int, int, int]] = []
+    here = await db.scalars(
+        select(CounterPayment).where(
+            CounterPayment.business_id == business.id,
+            CounterPayment.created_at >= start,
+            CounterPayment.created_at < end,
+        )
+    )
+    bookings = {}
+    for item in here:
+        if item.booking_id not in bookings:
+            bookings[item.booking_id] = await db.scalar(
+                select(Booking)
+                .where(Booking.id == item.booking_id)
+                .options(selectinload(Booking.customer), selectinload(Booking.service))
+            )
+        booking = bookings[item.booking_id]
+        detail = f"{booking.customer.full_name} · {booking.service.name}" if booking else ""
+        if item.note:
+            detail = f"{detail} · {item.note}" if detail else item.note
+        rows.append(
+            (
+                item.created_at,
+                "cobro",
+                item.method.value,
+                detail,
+                item.amount_minor,
+                0,
+                item.tip_minor,
+            )
+        )
+    online = await db.execute(
+        select(Payment, Booking)
+        .join(Booking, Booking.id == Payment.booking_id)
+        .where(
+            Booking.business_id == business.id,
+            Payment.status == PaymentStatus.APPROVED,
+            Payment.updated_at >= start,
+            Payment.updated_at < end,
+        )
+        .options(selectinload(Booking.customer), selectinload(Booking.service))
+    )
+    for payment, booking in online:
+        detail = f"{booking.customer.full_name} · {booking.service.name}"
+        rows.append((payment.updated_at, "online", "", detail, payment.amount_minor, 0, 0))
+    sold = await db.execute(
+        select(ProductSale, Product.name)
+        .join(Product, Product.id == ProductSale.product_id)
+        .where(
+            ProductSale.business_id == business.id,
+            ProductSale.created_at >= start,
+            ProductSale.created_at < end,
+        )
+    )
+    for sale, name in sold:
+        rows.append(
+            (
+                sale.created_at,
+                "venta",
+                sale.method.value,
+                f"{name} x{sale.quantity}",
+                sale.quantity * sale.unit_price_minor,
+                0,
+                0,
+            )
+        )
+    spent = await db.scalars(
+        select(Expense).where(
+            Expense.business_id == business.id, Expense.day >= from_, Expense.day <= to
+        )
+    )
+    for expense in spent:
+        detail = " · ".join(part for part in (expense.category, expense.description) if part)
+        # An expense has no time: it goes first on its day.
+        rows.append(
+            (
+                datetime.combine(expense.day, time(), tzinfo=tz),
+                "gasto",
+                expense.method.value,
+                detail,
+                0,
+                expense.amount_minor,
+                0,
+            )
+        )
+    rows.sort(key=lambda row: (row[0], row[1]))
+    header = ("fecha", "hora", "tipo", "medio", "detalle", "ingreso", "gasto", "propina")
+    lines = [
+        (
+            at.astimezone(tz).date().isoformat(),
+            "" if kind == "gasto" else f"{at.astimezone(tz):%H:%M}",
+            kind,
+            METHOD_NAMES.get(method, method),
+            detail,
+            _money(income),
+            _money(expense),
+            _money(tip),
+        )
+        for at, kind, method, detail, income, expense, tip in rows
+    ]
+    return csv_response(f"caja-{from_}-{to}.csv", header, lines)

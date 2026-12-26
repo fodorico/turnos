@@ -130,6 +130,9 @@ interface Panel {
     /** All the customers as CSV text, to share or open in a spreadsheet. */
     suspend fun exportCustomers(): String
 
+    /** Every money movement between two local dates, both included, as a CSV. */
+    suspend fun exportCash(from: LocalDate, to: LocalDate): String
+
     /** With their history. */
     suspend fun customer(id: Int): CustomerCard
 
