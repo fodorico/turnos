@@ -883,7 +883,27 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                 enabled = valid,
             ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = {
+            Row {
+                if (service != null) {
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    panel.duplicateService(service.id)
+                                    snackbar.showSnackbar(context.getString(R.string.service_duplicated, service.name))
+                                    onSaved()
+                                } catch (e: Exception) {
+                                    snackbar.showSnackbar(errorMessage(context, e))
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("service_duplicate"),
+                    ) { Text(stringResource(R.string.service_duplicate)) }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            }
+        },
     )
 }
 

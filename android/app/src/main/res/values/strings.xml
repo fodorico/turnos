@@ -608,4 +608,6 @@
     <string name="policy_settings">Política para reservar</string>
     <string name="policy_field">Política que el cliente acepta</string>
     <string name="policy_hint">Por ejemplo, cómo cancelar o qué pasa si llega tarde. Vacía no pide nada.</string>
+    <string name="service_duplicate">Duplicar</string>
+    <string name="service_duplicated">Copia de %1$s creada, apagada hasta que la actives.</string>
 </resources>

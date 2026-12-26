@@ -416,6 +416,9 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
         return (0 until json.length()).map { TurnosJson.service(json.getJSONObject(it)) }
     }
 
+    override suspend fun duplicateService(id: Int): Service =
+        TurnosJson.service(api.post("/api/services/$id/duplicate", JSONObject(), token) as JSONObject)
+
     override suspend fun createService(input: ServiceInput): Service =
         TurnosJson.service(api.post("/api/services", TurnosJson.serviceJson(input), token) as JSONObject)
 

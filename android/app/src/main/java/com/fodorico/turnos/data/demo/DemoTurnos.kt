@@ -1487,6 +1487,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun services(): List<Service> = mutex.withLock { services.toList() }
 
+    override suspend fun duplicateService(id: Int): Service = mutex.withLock {
+        val original = services.firstOrNull { it.id == id } ?: fail(404, "service_not_found")
+        val copy = original.copy(id = id(), name = "${original.name} (copia)".take(80), active = false)
+        services += copy
+        extras.filter { it.serviceId == original.id }.forEach { extras += it.copy(id = id(), serviceId = copy.id) }
+        copy
+    }
+
     override suspend fun createService(input: ServiceInput): Service = mutex.withLock {
         input.resourceIds.forEach { resource(it) }
         Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty())

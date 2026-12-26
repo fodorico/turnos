@@ -584,4 +584,6 @@
     <string name="policy_settings">Política para agendar</string>
     <string name="policy_field">Política que o cliente aceita</string>
     <string name="policy_hint">Por exemplo, como cancelar ou o que acontece se atrasar. Vazia não pede nada.</string>
+    <string name="service_duplicate">Duplicar</string>
+    <string name="service_duplicated">Cópia de %1$s criada, desligada até você ativar.</string>
 </resources>

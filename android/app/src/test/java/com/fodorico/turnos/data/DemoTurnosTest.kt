@@ -1186,3 +1186,25 @@ class DemoBookingPolicyTest {
         demo.book(DemoTurnos.SLUG, barba.id, null, slot, who, "", codes = com.fodorico.turnos.domain.BookingCodes(acceptPolicy = true))
     }
 }
+
+
+/** Copying a service, in the demo. */
+class DemoDuplicateServiceTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theCopyKeepsItsExtrasAndStartsOff() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        demo.createExtra(corte.id, "Lavado", 200_000, 10)
+        val copy = demo.duplicateService(corte.id)
+        assertEquals("Corte (copia)", copy.name)
+        assertEquals(false, copy.active)
+        assertEquals(corte.resourceIds, copy.resourceIds)
+        assertEquals(corte.priceMinor, copy.priceMinor)
+        assertEquals(demo.extras(corte.id).map { it.name }.sorted(), demo.extras(copy.id).map { it.name }.sorted())
+        assertEquals(true, demo.extras(copy.id).any { it.name == "Lavado" })
+        val missing = runCatching { demo.duplicateService(999_999) }.exceptionOrNull()
+        assertEquals(404, (missing as TurnosException).status)
+    }
+}

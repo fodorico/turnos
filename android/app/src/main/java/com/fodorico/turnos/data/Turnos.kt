@@ -191,6 +191,9 @@ interface Panel {
 
     suspend fun createService(input: ServiceInput): Service
 
+    /** A copy with its resources, questions and extras, turned off until it's ready. */
+    suspend fun duplicateService(id: Int): Service
+
     suspend fun updateService(id: Int, input: ServiceInput): Service
 
     suspend fun resources(): List<Resource>
