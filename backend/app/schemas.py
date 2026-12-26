@@ -1,0 +1,431 @@
+"""Request and response bodies. Amounts are integers in minor units of the business's currency;
+datetimes are ISO 8601 with their offset."""
+
+import re
+from datetime import date, datetime, time
+from itertools import pairwise
+from typing import Annotated, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+    model_validator,
+)
+
+from app.models import BookingSource, BookingStatus, CancelledBy, DepositKind, Role
+
+
+class ErrorRead(BaseModel):
+    detail: str
+
+
+class HealthRead(BaseModel):
+    status: str
+
+
+def _lower(value: str) -> str:
+    return value.strip().lower()
+
+
+Email = Annotated[EmailStr, AfterValidator(_lower)]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+ShortName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+Slug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$")]
+Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
+Password = Annotated[str, StringConstraints(min_length=10, max_length=200)]
+
+
+def _time_zone(value: str) -> str:
+    try:
+        ZoneInfo(value)
+    except ZoneInfoNotFoundError, ValueError:
+        raise ValueError("unknown time zone") from None
+    return value
+
+
+TimeZone = Annotated[str, AfterValidator(_time_zone)]
+
+
+def _phone(value: str) -> str:
+    """Digits only, with a leading + kept, so one person is one customer however they type it."""
+    digits = re.sub(r"\D", "", value)
+    if not 6 <= len(digits) <= 20:
+        raise ValueError("invalid phone")
+    return ("+" if value.strip().startswith("+") else "") + digits
+
+
+Phone = Annotated[str, AfterValidator(_phone)]
+
+
+# Auth
+
+
+class SignupCreate(BaseModel):
+    """A new business and its owner."""
+
+    business_name: ShortName
+    # The public page's address; made from the name when missing.
+    slug: Slug | None = None
+    timezone: TimeZone = "America/Argentina/Buenos_Aires"
+    currency: Currency = "ARS"
+    full_name: Name
+    email: Email
+    password: Password
+
+
+class LoginCreate(BaseModel):
+    email: Email
+    password: str
+
+
+class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    business_id: int
+    email: str
+    full_name: str
+    role: Role
+
+
+class TokenRead(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_at: datetime
+    user: UserRead
+
+
+# Business
+
+
+class BusinessRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    slug: str
+    timezone: str
+    currency: str
+    slot_step_minutes: int
+    min_notice_minutes: int
+    max_days_ahead: int
+    deposit_hold_minutes: int
+    cancel_until_hours: int
+
+
+class BusinessUpdate(BaseModel):
+    name: ShortName | None = None
+    slug: Slug | None = None
+    timezone: TimeZone | None = None
+    slot_step_minutes: int | None = Field(default=None, ge=5, le=240)
+    min_notice_minutes: int | None = Field(default=None, ge=0, le=60 * 24 * 30)
+    max_days_ahead: int | None = Field(default=None, ge=1, le=365)
+    deposit_hold_minutes: int | None = Field(default=None, ge=5, le=60 * 24)
+    cancel_until_hours: int | None = Field(default=None, ge=0, le=24 * 30)
+
+
+# Resources
+
+
+class ResourceCreate(BaseModel):
+    name: ShortName
+    kind: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+
+
+class ResourceUpdate(BaseModel):
+    name: ShortName | None = None
+    kind: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
+    is_active: bool | None = None
+
+
+class HoursRange(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    weekday: int = Field(ge=0, le=6, description="Monday is 0.")
+    starts: time
+    ends: time
+
+    @model_validator(mode="after")
+    def _starts_before_ends(self) -> HoursRange:
+        if self.starts >= self.ends:
+            raise ValueError("starts must be before ends")
+        return self
+
+
+class HoursReplace(BaseModel):
+    hours: list[HoursRange] = Field(max_length=100)
+
+    @model_validator(mode="after")
+    def _no_overlaps(self) -> HoursReplace:
+        by_day: dict[int, list[HoursRange]] = {}
+        for item in self.hours:
+            by_day.setdefault(item.weekday, []).append(item)
+        for ranges in by_day.values():
+            ranges.sort(key=lambda item: item.starts)
+            for previous, current in pairwise(ranges):
+                if current.starts < previous.ends:
+                    raise ValueError("ranges of one day overlap")
+        return self
+
+
+class ResourceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    kind: str
+    is_active: bool
+    hours: list[HoursRange] = []
+
+
+class TimeOffCreate(BaseModel):
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+
+    @model_validator(mode="after")
+    def _starts_before_ends(self) -> TimeOffCreate:
+        if self.starts_at >= self.ends_at:
+            raise ValueError("starts_at must be before ends_at")
+        return self
+
+
+class TimeOffRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    resource_id: int
+    starts_at: datetime
+    ends_at: datetime
+    reason: str
+
+
+# Services
+
+
+class _DepositRules(BaseModel):
+    @model_validator(mode="after")
+    def _deposit_matches_kind(self) -> _DepositRules:
+        kind = getattr(self, "deposit_kind", None)
+        value = getattr(self, "deposit_value", None)
+        if kind == DepositKind.PERCENT and value is not None and not 1 <= value <= 100:
+            raise ValueError("a percent deposit goes from 1 to 100")
+        if kind == DepositKind.FIXED and value is not None and value <= 0:
+            raise ValueError("a fixed deposit must be more than 0")
+        return self
+
+
+class ServiceCreate(_DepositRules):
+    name: ShortName
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    duration_minutes: int = Field(ge=5, le=24 * 60)
+    price_minor: int = Field(ge=0)
+    deposit_kind: DepositKind = DepositKind.NONE
+    deposit_value: int = Field(default=0, ge=0)
+    # The resources that can give it (at least one).
+    resource_ids: list[int] = Field(min_length=1, max_length=200)
+
+
+class ServiceUpdate(_DepositRules):
+    name: ShortName | None = None
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = (
+        None
+    )
+    duration_minutes: int | None = Field(default=None, ge=5, le=24 * 60)
+    price_minor: int | None = Field(default=None, ge=0)
+    deposit_kind: DepositKind | None = None
+    deposit_value: int | None = Field(default=None, ge=0)
+    resource_ids: list[int] | None = Field(default=None, min_length=1, max_length=200)
+    is_active: bool | None = None
+
+
+class ServiceRead(BaseModel):
+    id: int
+    name: str
+    description: str
+    duration_minutes: int
+    price_minor: int
+    deposit_kind: DepositKind
+    deposit_value: int
+    deposit_minor: int
+    is_active: bool
+    resource_ids: list[int]
+
+
+# Public booking page
+
+
+class PublicResourceRead(BaseModel):
+    id: int
+    name: str
+    kind: str
+
+
+class PublicServiceRead(BaseModel):
+    id: int
+    name: str
+    description: str
+    duration_minutes: int
+    price_minor: int
+    deposit_minor: int
+    resources: list[PublicResourceRead]
+
+
+class PublicBusinessRead(BaseModel):
+    name: str
+    slug: str
+    timezone: str
+    currency: str
+    max_days_ahead: int
+    cancel_until_hours: int
+    services: list[PublicServiceRead]
+
+
+class SlotRead(BaseModel):
+    starts_at: datetime
+    ends_at: datetime
+    # Who is free then; booking without a resource takes the first.
+    resource_ids: list[int]
+
+
+class AvailabilityRead(BaseModel):
+    date: date
+    slots: list[SlotRead]
+
+
+class CustomerIn(BaseModel):
+    full_name: Name
+    phone: Phone
+    email: Email | None = None
+
+
+class PublicBookingCreate(BaseModel):
+    service_id: int
+    # None books whoever is free at that time.
+    resource_id: int | None = None
+    starts_at: AwareDatetime
+    customer: CustomerIn
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+
+class BookingMove(BaseModel):
+    starts_at: AwareDatetime
+    resource_id: int | None = None
+
+
+class PublicBookingRead(BaseModel):
+    """A booking as its customer sees it through their link."""
+
+    business_name: str
+    business_slug: str
+    service_name: str
+    resource_name: str
+    customer_name: str
+    status: BookingStatus
+    starts_at: datetime
+    ends_at: datetime
+    price_minor: int
+    deposit_minor: int
+    currency: str
+    deposit_paid: bool
+    refund_due: bool
+    # Until when a pending booking keeps its time without the deposit.
+    hold_expires_at: datetime | None
+    # Where to pay the deposit while it's pending.
+    checkout_url: str | None
+    # Whether the customer can still cancel or move it with the link, and until when.
+    can_change: bool
+    change_until: datetime
+
+
+class PublicBookingCreated(PublicBookingRead):
+    # The customer's private link to see, cancel or move the booking. Shown only once.
+    manage_url: str
+    manage_token: str
+
+
+# Panel bookings
+
+
+class BookingCustomerRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    phone: str
+    email: str | None
+
+
+class NamedRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+
+
+class BookingRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: BookingStatus
+    source: BookingSource
+    service: NamedRead
+    resource: NamedRead
+    customer: BookingCustomerRead
+    starts_at: datetime
+    ends_at: datetime
+    price_minor: int
+    deposit_minor: int
+    currency: str
+    deposit_paid: bool
+    refund_due: bool
+    hold_expires_at: datetime | None
+    note: str
+    cancelled_by: CancelledBy | None
+    created_at: datetime
+
+
+class PanelBookingCreate(BaseModel):
+    """A booking the business takes itself (by phone, at the counter): confirmed at once, with no
+    deposit asked, at any time the resource is free."""
+
+    service_id: int
+    resource_id: int
+    starts_at: AwareDatetime
+    customer: CustomerIn
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+
+class BookingStatusUpdate(BaseModel):
+    status: Literal[
+        BookingStatus.CONFIRMED,
+        BookingStatus.CANCELLED,
+        BookingStatus.COMPLETED,
+        BookingStatus.NO_SHOW,
+    ]
+    # Set when confirming a booking whose deposit came another way (cash, transfer).
+    deposit_paid: bool | None = None
+    # Set once the business gave a deposit back.
+    refund_due: bool | None = None
+
+
+# Payments
+
+
+class MockPaymentRead(BaseModel):
+    reference: str
+    business_name: str
+    service_name: str
+    amount_minor: int
+    currency: str
+    status: str
+
+
+class MockPaymentResult(BaseModel):
+    approved: bool

@@ -1,0 +1,93 @@
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+from app.auth import CurrentUser, DbSession, OwnerUser
+from app.models import Resource, Service
+from app.schemas import ErrorRead, ServiceCreate, ServiceRead, ServiceUpdate
+
+router = APIRouter(prefix="/api/services", tags=["services"])
+
+ERRORS: dict[int | str, dict[str, object]] = {
+    404: {"model": ErrorRead},
+    422: {"model": ErrorRead, "description": "unknown_resource: a resource of another business"},
+}
+
+
+def _read(service: Service) -> ServiceRead:
+    return ServiceRead(
+        id=service.id,
+        name=service.name,
+        description=service.description,
+        duration_minutes=service.duration_minutes,
+        price_minor=service.price_minor,
+        deposit_kind=service.deposit_kind,
+        deposit_value=service.deposit_value,
+        deposit_minor=service.deposit_minor(),
+        is_active=service.is_active,
+        resource_ids=sorted(resource.id for resource in service.resources),
+    )
+
+
+async def _resources(db: DbSession, business_id: int, ids: list[int]) -> list[Resource]:
+    resources = list(
+        await db.scalars(
+            select(Resource).where(Resource.id.in_(ids), Resource.business_id == business_id)
+        )
+    )
+    if len(resources) != len(set(ids)):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "unknown_resource")
+    return resources
+
+
+async def _owned(db: DbSession, business_id: int, service_id: int) -> Service:
+    service = await db.scalar(
+        select(Service)
+        .where(Service.id == service_id, Service.business_id == business_id)
+        .options(selectinload(Service.resources))
+    )
+    if service is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "service_not_found")
+    return service
+
+
+@router.get("")
+async def list_services(user: CurrentUser, db: DbSession) -> list[ServiceRead]:
+    services = await db.scalars(
+        select(Service)
+        .where(Service.business_id == user.business_id)
+        .options(selectinload(Service.resources))
+        .order_by(Service.id)
+    )
+    return [_read(service) for service in services]
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, responses=ERRORS)
+async def create_service(body: ServiceCreate, user: OwnerUser, db: DbSession) -> ServiceRead:
+    """What customers book, how long it takes, its price and the deposit it asks for."""
+    resources = await _resources(db, user.business_id, body.resource_ids)
+    service = Service(
+        business_id=user.business_id,
+        resources=resources,
+        **body.model_dump(exclude={"resource_ids"}),
+    )
+    db.add(service)
+    await db.commit()
+    return _read(await _owned(db, user.business_id, service.id))
+
+
+@router.patch("/{service_id}", responses=ERRORS)
+async def update_service(
+    service_id: int, body: ServiceUpdate, user: OwnerUser, db: DbSession
+) -> ServiceRead:
+    """Changes apply to new bookings; those already made keep their price and deposit."""
+    service = await _owned(db, user.business_id, service_id)
+    changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    if "resource_ids" in changes:
+        service.resources = await _resources(db, user.business_id, changes.pop("resource_ids"))
+    for field, value in changes.items():
+        setattr(service, field, value)
+    if service.deposit_kind == service.deposit_kind.PERCENT and service.deposit_value > 100:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "deposit_percent_range")
+    await db.commit()
+    return _read(await _owned(db, user.business_id, service.id))

@@ -1,0 +1,253 @@
+"""The booking page: no account needed. Customers find a business by its slug, see free times,
+book, pay the deposit and manage their booking with the private link they get."""
+
+from datetime import UTC, date, datetime, timedelta
+
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+from app.api.deps import Payments
+from app.auth import AppSettings, DbSession
+from app.bookings import (
+    active_resource_ids,
+    bookable_service,
+    can_change,
+    create_online_booking,
+    customer_for,
+    expire_holds,
+    free_slots,
+    manage_url,
+    now,
+    pick_resource,
+    public_view,
+    save_booking,
+    start_checkout,
+)
+from app.models import Booking, BookingStatus, Business, CancelledBy, Service
+from app.schemas import (
+    AvailabilityRead,
+    BookingMove,
+    ErrorRead,
+    PublicBookingCreate,
+    PublicBookingCreated,
+    PublicBookingRead,
+    PublicBusinessRead,
+    PublicResourceRead,
+    PublicServiceRead,
+    SlotRead,
+)
+from app.security import hash_token
+
+router = APIRouter(prefix="/api/public", tags=["public"])
+
+NOT_FOUND: dict[int | str, dict[str, object]] = {404: {"model": ErrorRead}}
+
+
+async def _business(db: DbSession, slug: str) -> Business:
+    business = await db.scalar(select(Business).where(Business.slug == slug))
+    if business is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "business_not_found")
+    return business
+
+
+async def _booking(db: DbSession, token: str) -> Booking:
+    booking = await db.scalar(
+        select(Booking).where(Booking.manage_token_hash == hash_token(token)).with_for_update()
+    )
+    if booking is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "booking_not_found")
+    return booking
+
+
+@router.get("/businesses/{slug}", responses=NOT_FOUND)
+async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
+    """The business and what it offers: active services with the resources that give them."""
+    business = await _business(db, slug)
+    services = await db.scalars(
+        select(Service)
+        .where(Service.business_id == business.id, Service.is_active)
+        .options(selectinload(Service.resources))
+        .order_by(Service.id)
+    )
+    return PublicBusinessRead(
+        name=business.name,
+        slug=business.slug,
+        timezone=business.timezone,
+        currency=business.currency,
+        max_days_ahead=business.max_days_ahead,
+        cancel_until_hours=business.cancel_until_hours,
+        services=[
+            PublicServiceRead(
+                id=service.id,
+                name=service.name,
+                description=service.description,
+                duration_minutes=service.duration_minutes,
+                price_minor=service.price_minor,
+                deposit_minor=service.deposit_minor(),
+                resources=[
+                    PublicResourceRead(id=resource.id, name=resource.name, kind=resource.kind)
+                    for resource in sorted(service.resources, key=lambda item: item.id)
+                    if resource.is_active
+                ],
+            )
+            for service in services
+        ],
+    )
+
+
+@router.get("/businesses/{slug}/availability", responses=NOT_FOUND)
+async def get_availability(
+    slug: str, service_id: int, day: date, db: DbSession, resource_id: int | None = None
+) -> AvailabilityRead:
+    """Free start times for the service on `day` (the business's local date), with who is free
+    at each; `resource_id` narrows it to one."""
+    business = await _business(db, slug)
+    service = await bookable_service(db, business, service_id)
+    ids = active_resource_ids(service, resource_id)
+    slots = await free_slots(db, business, service, day, ids, now())
+    length = timedelta(minutes=service.duration_minutes)
+    return AvailabilityRead(
+        date=day,
+        slots=[
+            SlotRead(starts_at=start, ends_at=start + length, resource_ids=resources)
+            for start, resources in slots.items()
+        ],
+    )
+
+
+@router.post(
+    "/businesses/{slug}/bookings",
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        404: {"model": ErrorRead},
+        409: {"model": ErrorRead, "description": "slot_taken: someone booked it just before"},
+        422: {"model": ErrorRead, "description": "slot_unavailable: not a free time"},
+        502: {"model": ErrorRead, "description": "payment_unavailable"},
+    },
+)
+async def create_booking(
+    slug: str, body: PublicBookingCreate, db: DbSession, settings: AppSettings, payments: Payments
+) -> PublicBookingCreated:
+    """Book a free time. Without a deposit the booking is confirmed; with one it holds the time
+    for the business's hold minutes and `checkout_url` is where to pay it."""
+    at = now()
+    business = await _business(db, slug)
+    service = await bookable_service(db, business, body.service_id)
+    await expire_holds(db, at)
+    resource_id = await pick_resource(db, business, service, body.starts_at, body.resource_id, at)
+    customer = await customer_for(db, business, body.customer)
+    booking, token, payment = await create_online_booking(
+        db,
+        settings,
+        payments,
+        business,
+        service,
+        resource_id,
+        body.starts_at,
+        customer,
+        body.note,
+        at,
+    )
+    await db.commit()
+    view = await public_view(db, booking, at)
+    return PublicBookingCreated(
+        **view.model_dump(exclude={"checkout_url"}),
+        checkout_url=payment.checkout_url if payment else None,
+        manage_url=manage_url(settings, token),
+        manage_token=token,
+    )
+
+
+@router.get("/bookings/{token}", responses=NOT_FOUND)
+async def get_my_booking(token: str, db: DbSession) -> PublicBookingRead:
+    """The booking behind a customer's private link."""
+    at = now()
+    await expire_holds(db, at)
+    await db.commit()
+    return await public_view(db, await _booking(db, token), at)
+
+
+def _check_can_change(business: Business, booking: Booking, at: datetime) -> None:
+    if booking.status not in (BookingStatus.PENDING_DEPOSIT, BookingStatus.CONFIRMED):
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
+    if not can_change(business, booking, at):
+        raise HTTPException(status.HTTP_409_CONFLICT, "too_late")
+
+
+CHANGE_ERRORS: dict[int | str, dict[str, object]] = {
+    404: {"model": ErrorRead},
+    409: {
+        "model": ErrorRead,
+        "description": "not_active, too_late (past the business's limit) or slot_taken",
+    },
+    422: {"model": ErrorRead, "description": "slot_unavailable"},
+}
+
+
+@router.post("/bookings/{token}/cancel", responses=CHANGE_ERRORS)
+async def cancel_my_booking(token: str, db: DbSession) -> PublicBookingRead:
+    """Cancel up to the business's limit before the start. A paid deposit is marked to give
+    back."""
+    at = now()
+    await expire_holds(db, at)
+    booking = await _booking(db, token)
+    business = await db.get_one(Business, booking.business_id)
+    _check_can_change(business, booking, at)
+    booking.status = BookingStatus.CANCELLED
+    booking.cancelled_by = CancelledBy.CUSTOMER
+    booking.hold_expires_at = None
+    booking.refund_due = booking.deposit_paid
+    await db.commit()
+    return await public_view(db, booking, at)
+
+
+@router.post("/bookings/{token}/move", responses=CHANGE_ERRORS)
+async def move_my_booking(token: str, body: BookingMove, db: DbSession) -> PublicBookingRead:
+    """Move to another free time, up to the business's limit before the current start. The
+    deposit, paid or pending, stays with the booking."""
+    at = now()
+    await expire_holds(db, at)
+    booking = await _booking(db, token)
+    business = await db.get_one(Business, booking.business_id)
+    _check_can_change(business, booking, at)
+    service = await bookable_service(db, business, booking.service_id)
+    resource_id = await pick_resource(
+        db, business, service, body.starts_at, body.resource_id, at, except_booking=booking.id
+    )
+    starts_at = body.starts_at.astimezone(UTC)
+    booking.resource_id = resource_id
+    booking.starts_at = starts_at
+    booking.ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+    await save_booking(db)
+    await db.commit()
+    return await public_view(db, booking, at)
+
+
+@router.post(
+    "/bookings/{token}/pay",
+    responses={
+        404: {"model": ErrorRead},
+        409: {"model": ErrorRead, "description": "not_pending: nothing to pay"},
+        502: {"model": ErrorRead},
+    },
+)
+async def pay_my_booking(
+    token: str, db: DbSession, settings: AppSettings, payments: Payments
+) -> PublicBookingRead:
+    """A new checkout for a pending deposit, e.g. after a rejected card."""
+    at = now()
+    await expire_holds(db, at)
+    booking = await _booking(db, token)
+    if (
+        booking.status != BookingStatus.PENDING_DEPOSIT
+        or booking.deposit_paid
+        or booking.hold_expires_at is None
+        or booking.hold_expires_at <= at
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_pending")
+    business = await db.get_one(Business, booking.business_id)
+    service = await db.get_one(Service, booking.service_id)
+    await start_checkout(db, settings, payments, business, booking, service.name, token)
+    await db.commit()
+    return await public_view(db, booking, at)

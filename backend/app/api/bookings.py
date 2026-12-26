@@ -1,0 +1,220 @@
+"""The business's agenda in the panel."""
+
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.strategy_options import _AbstractLoad
+
+from app.auth import CurrentUser, DbSession
+from app.bookings import customer_for, expire_holds, new_manage_token, now, save_booking
+from app.models import (
+    ACTIVE_STATUSES,
+    Booking,
+    BookingSource,
+    BookingStatus,
+    Business,
+    CancelledBy,
+    Resource,
+    Service,
+)
+from app.schemas import (
+    BookingMove,
+    BookingRead,
+    BookingStatusUpdate,
+    ErrorRead,
+    PanelBookingCreate,
+)
+from app.security import hash_token
+
+router = APIRouter(prefix="/api/bookings", tags=["bookings"])
+
+NOT_FOUND: dict[int | str, dict[str, object]] = {404: {"model": ErrorRead}}
+
+# Which status a booking can go to from each one, from the panel.
+TRANSITIONS: dict[BookingStatus, set[BookingStatus]] = {
+    BookingStatus.PENDING_DEPOSIT: {BookingStatus.CONFIRMED, BookingStatus.CANCELLED},
+    BookingStatus.CONFIRMED: {
+        BookingStatus.CANCELLED,
+        BookingStatus.COMPLETED,
+        BookingStatus.NO_SHOW,
+    },
+    # Corrections after the fact.
+    BookingStatus.COMPLETED: {BookingStatus.NO_SHOW},
+    BookingStatus.NO_SHOW: {BookingStatus.COMPLETED},
+    BookingStatus.CANCELLED: set(),
+    BookingStatus.EXPIRED: set(),
+}
+
+
+def _with_names() -> tuple[_AbstractLoad, ...]:
+    return (
+        selectinload(Booking.service),
+        selectinload(Booking.resource),
+        selectinload(Booking.customer),
+    )
+
+
+async def _owned(db: DbSession, business_id: int, booking_id: int) -> Booking:
+    booking = await db.scalar(
+        select(Booking)
+        .where(Booking.id == booking_id, Booking.business_id == business_id)
+        .options(*_with_names())
+        .with_for_update()
+    )
+    if booking is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "booking_not_found")
+    return booking
+
+
+async def _read(db: DbSession, business_id: int, booking_id: int) -> BookingRead:
+    db.expire_all()
+    booking = await db.scalar(
+        select(Booking)
+        .where(Booking.id == booking_id, Booking.business_id == business_id)
+        .options(*_with_names())
+    )
+    assert booking is not None
+    return BookingRead.model_validate(booking)
+
+
+@router.get("")
+async def list_bookings(
+    user: CurrentUser,
+    db: DbSession,
+    starts_from: Annotated[datetime, Query(alias="from")],
+    starts_to: Annotated[datetime, Query(alias="to")],
+    resource_id: int | None = None,
+    status_in: Annotated[list[BookingStatus] | None, Query(alias="status")] = None,
+) -> list[BookingRead]:
+    """Bookings starting in [from, to), oldest first; at most 62 days at a time."""
+    if starts_to <= starts_from or starts_to - starts_from > timedelta(days=62):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_range")
+    await expire_holds(db, now())
+    await db.commit()
+    query = (
+        select(Booking)
+        .where(
+            Booking.business_id == user.business_id,
+            Booking.starts_at >= starts_from,
+            Booking.starts_at < starts_to,
+        )
+        .options(*_with_names())
+        .order_by(Booking.starts_at, Booking.id)
+    )
+    if resource_id is not None:
+        query = query.where(Booking.resource_id == resource_id)
+    if status_in:
+        query = query.where(Booking.status.in_(status_in))
+    return [BookingRead.model_validate(booking) for booking in await db.scalars(query)]
+
+
+async def _service_and_resource(
+    db: DbSession, business_id: int, service_id: int, resource_id: int
+) -> tuple[Service, Resource]:
+    service = await db.scalar(
+        select(Service)
+        .where(Service.id == service_id, Service.business_id == business_id)
+        .options(selectinload(Service.resources))
+    )
+    if service is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "service_not_found")
+    resource = next((item for item in service.resources if item.id == resource_id), None)
+    if resource is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "resource_not_found")
+    return service, resource
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead}},
+)
+async def create_panel_booking(
+    body: PanelBookingCreate, user: CurrentUser, db: DbSession
+) -> BookingRead:
+    """Book for a customer from the panel: confirmed, no deposit, outside the working hours too;
+    only another active booking on the resource stops it (409 slot_taken)."""
+    business = await db.get_one(Business, user.business_id)
+    service, resource = await _service_and_resource(
+        db, business.id, body.service_id, body.resource_id
+    )
+    await expire_holds(db, now())
+    customer = await customer_for(db, business, body.customer)
+    starts_at = body.starts_at.astimezone(UTC)
+    booking = Booking(
+        business_id=business.id,
+        service_id=service.id,
+        resource_id=resource.id,
+        customer_id=customer.id,
+        starts_at=starts_at,
+        ends_at=starts_at + timedelta(minutes=service.duration_minutes),
+        status=BookingStatus.CONFIRMED,
+        source=BookingSource.PANEL,
+        price_minor=service.price_minor,
+        deposit_minor=0,
+        currency=business.currency,
+        manage_token_hash=hash_token(new_manage_token()),
+        note=body.note,
+    )
+    db.add(booking)
+    await save_booking(db)
+    await db.commit()
+    return await _read(db, business.id, booking.id)
+
+
+@router.post(
+    "/{booking_id}/status",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead}},
+)
+async def set_booking_status(
+    booking_id: int, body: BookingStatusUpdate, user: CurrentUser, db: DbSession
+) -> BookingRead:
+    """Confirm (e.g. the deposit came by transfer), cancel, or mark it done or a no-show. A
+    business's cancel marks a paid deposit to give back; `refund_due: false` records that it
+    was."""
+    await expire_holds(db, now())
+    booking = await _owned(db, user.business_id, booking_id)
+    if body.status != booking.status:
+        if body.status not in TRANSITIONS[booking.status]:
+            raise HTTPException(status.HTTP_409_CONFLICT, "invalid_transition")
+        booking.status = body.status
+        if body.status == BookingStatus.CANCELLED:
+            booking.cancelled_by = CancelledBy.BUSINESS
+            booking.refund_due = booking.deposit_paid or bool(body.deposit_paid)
+        if body.status not in ACTIVE_STATUSES or body.status == BookingStatus.CONFIRMED:
+            booking.hold_expires_at = None
+    if body.deposit_paid is not None:
+        booking.deposit_paid = body.deposit_paid
+    if body.refund_due is not None:
+        booking.refund_due = body.refund_due
+    await db.commit()
+    return await _read(db, user.business_id, booking.id)
+
+
+@router.post(
+    "/{booking_id}/move",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead}},
+)
+async def move_booking(
+    booking_id: int, body: BookingMove, user: CurrentUser, db: DbSession
+) -> BookingRead:
+    """Move an active booking to another time or resource; only another active booking stops
+    it."""
+    await expire_holds(db, now())
+    booking = await _owned(db, user.business_id, booking_id)
+    if booking.status not in ACTIVE_STATUSES:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
+    _, resource = await _service_and_resource(
+        db, user.business_id, booking.service_id, body.resource_id or booking.resource_id
+    )
+    starts_at = body.starts_at.astimezone(UTC)
+    length = booking.ends_at - booking.starts_at
+    booking.resource_id = resource.id
+    booking.starts_at = starts_at
+    booking.ends_at = starts_at + length
+    await save_booking(db)
+    await db.commit()
+    return await _read(db, user.business_id, booking.id)

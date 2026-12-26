@@ -1,0 +1,348 @@
+"""Database tables. Every model must be importable from here so Alembic can see it.
+
+Each business is a tenant: everything below a business (people, services, resources, customers,
+bookings) carries its business_id, and no query from the panel crosses it."""
+
+from datetime import datetime, time
+from enum import StrEnum
+
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    Column,
+    DateTime,
+    Enum,
+    ForeignKey,
+    SmallInteger,
+    String,
+    Table,
+    Time,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ExcludeConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+def _enum(enum: type[StrEnum], length: int) -> Enum:
+    """Stored as its value in a VARCHAR with a CHECK constraint, so adding a member needs no
+    PostgreSQL enum migration."""
+    return Enum(
+        enum,
+        native_enum=False,
+        create_constraint=True,
+        length=length,
+        values_callable=lambda members: [member.value for member in members],
+        validate_strings=True,
+    )
+
+
+class Role(StrEnum):
+    OWNER = "owner"
+    STAFF = "staff"
+
+
+class Business(Base):
+    """Anyone who takes bookings: a clinic, a barber, a padel club, a rehearsal room. Customers
+    book on its public page, /{slug}."""
+
+    __tablename__ = "businesses"
+    __table_args__ = (
+        CheckConstraint("slot_step_minutes > 0", name="slot_step_positive"),
+        CheckConstraint("min_notice_minutes >= 0", name="min_notice_not_negative"),
+        CheckConstraint("max_days_ahead > 0", name="max_days_ahead_positive"),
+        CheckConstraint("deposit_hold_minutes > 0", name="deposit_hold_positive"),
+        CheckConstraint("cancel_until_hours >= 0", name="cancel_until_not_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    slug: Mapped[str] = mapped_column(String(40), unique=True)
+    # IANA time zone: working hours and the booking page are in its local time.
+    timezone: Mapped[str] = mapped_column(String(64))
+    # ISO 4217; every amount of the business is in minor units of it.
+    currency: Mapped[str] = mapped_column(String(3))
+    # Bookable start times fall every this many minutes from the start of each working range.
+    slot_step_minutes: Mapped[int] = mapped_column(default=15)
+    # How long before a start time a customer can still book it.
+    min_notice_minutes: Mapped[int] = mapped_column(default=60)
+    max_days_ahead: Mapped[int] = mapped_column(default=60)
+    # How long a booking keeps its time while its deposit isn't paid.
+    deposit_hold_minutes: Mapped[int] = mapped_column(default=30)
+    # Until how many hours before the start a customer can cancel or move a booking with its link
+    # and keep the deposit (the business returns it; this app never holds the money).
+    cancel_until_hours: Mapped[int] = mapped_column(default=24)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class User(Base):
+    """Someone who runs a business in the panel: its owner, or staff."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"))
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    full_name: Mapped[str] = mapped_column(String(120))
+    password_hash: Mapped[str] = mapped_column(String(200))
+    role: Mapped[Role] = mapped_column(_enum(Role, 10))
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    business: Mapped[Business] = relationship(lazy="raise")
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # SHA-256 of the token: a leaked table doesn't hand out sessions.
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class LoginFailure(Base):
+    """A wrong password for an email, kept for the login limit's window."""
+
+    __tablename__ = "login_failures"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+service_resources = Table(
+    "service_resources",
+    Base.metadata,
+    Column("service_id", ForeignKey("services.id", ondelete="CASCADE"), primary_key=True),
+    Column("resource_id", ForeignKey("resources.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class Resource(Base):
+    """What a booking takes up for its length: a professional, a chair, a court, a room. One
+    booking at a time each. `kind` is the business's own word for it ("Profesional", "Cancha")."""
+
+    __tablename__ = "resources"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    kind: Mapped[str] = mapped_column(String(40), default="")
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class WorkingHours(Base):
+    """One range of a resource's weekly hours, in the business's local time. A day can have
+    several (e.g. 9 to 13 and 15 to 19)."""
+
+    __tablename__ = "working_hours"
+    __table_args__ = (
+        CheckConstraint("weekday BETWEEN 0 AND 6", name="weekday_range"),
+        CheckConstraint("starts < ends", name="starts_before_ends"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resource_id: Mapped[int] = mapped_column(
+        ForeignKey("resources.id", ondelete="CASCADE"), index=True
+    )
+    # Monday is 0, as in Python's date.weekday().
+    weekday: Mapped[int] = mapped_column(SmallInteger)
+    starts: Mapped[time] = mapped_column(Time)
+    ends: Mapped[time] = mapped_column(Time)
+
+
+class TimeOff(Base):
+    """A stretch a resource can't be booked: a holiday, a day off, a court under repair."""
+
+    __tablename__ = "time_off"
+    __table_args__ = (CheckConstraint("starts_at < ends_at", name="starts_before_ends"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resource_id: Mapped[int] = mapped_column(
+        ForeignKey("resources.id", ondelete="CASCADE"), index=True
+    )
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(String(120), default="")
+
+
+class DepositKind(StrEnum):
+    NONE = "none"
+    # deposit_value is an amount in minor units (capped at the price).
+    FIXED = "fixed"
+    # deposit_value is a percentage of the price, 1 to 100.
+    PERCENT = "percent"
+
+
+class Service(Base):
+    """What a customer books: a haircut, a consultation, an hour of padel."""
+
+    __tablename__ = "services"
+    __table_args__ = (
+        CheckConstraint("duration_minutes > 0", name="duration_positive"),
+        CheckConstraint("price_minor >= 0", name="price_not_negative"),
+        CheckConstraint("deposit_value >= 0", name="deposit_not_negative"),
+        CheckConstraint(
+            "deposit_kind <> 'percent' OR deposit_value <= 100", name="deposit_percent_range"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(String(500), default="")
+    duration_minutes: Mapped[int]
+    price_minor: Mapped[int] = mapped_column(BigInteger)
+    deposit_kind: Mapped[DepositKind] = mapped_column(
+        _enum(DepositKind, 10), default=DepositKind.NONE
+    )
+    deposit_value: Mapped[int] = mapped_column(BigInteger, default=0)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    resources: Mapped[list[Resource]] = relationship(secondary=service_resources, lazy="raise")
+
+    def deposit_minor(self) -> int:
+        """The deposit this service asks for, in minor units, never more than its price."""
+        match self.deposit_kind:
+            case DepositKind.FIXED:
+                return min(self.deposit_value, self.price_minor)
+            case DepositKind.PERCENT:
+                # Rounded half up to the minor unit.
+                return (self.price_minor * self.deposit_value + 50) // 100
+            case _:
+                return 0
+
+
+class Customer(Base):
+    """Someone who booked, known to one business by their phone."""
+
+    __tablename__ = "customers"
+    __table_args__ = (UniqueConstraint("business_id", "phone"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"))
+    full_name: Mapped[str] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(32))
+    email: Mapped[str | None] = mapped_column(String(254))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BookingStatus(StrEnum):
+    # Holds its time until hold_expires_at, waiting for the deposit.
+    PENDING_DEPOSIT = "pending_deposit"
+    CONFIRMED = "confirmed"
+    CANCELLED = "cancelled"
+    # The deposit didn't come in time and the time was freed.
+    EXPIRED = "expired"
+    COMPLETED = "completed"
+    NO_SHOW = "no_show"
+
+
+# Bookings in these states take up their resource's time.
+ACTIVE_STATUSES = (BookingStatus.PENDING_DEPOSIT, BookingStatus.CONFIRMED)
+
+
+class BookingSource(StrEnum):
+    ONLINE = "online"
+    PANEL = "panel"
+
+
+class CancelledBy(StrEnum):
+    CUSTOMER = "customer"
+    BUSINESS = "business"
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+    __table_args__ = (
+        CheckConstraint("starts_at < ends_at", name="starts_before_ends"),
+        CheckConstraint("deposit_minor <= price_minor", name="deposit_within_price"),
+        # Two active bookings can never overlap on one resource, even when two customers book the
+        # same time at once. Pending bookings whose hold ran out are marked expired before each
+        # new booking, so they don't keep the time.
+        ExcludeConstraint(
+            (Column("resource_id"), "="),
+            (text("tstzrange(starts_at, ends_at)"), "&&"),
+            name="ex_bookings_no_overlap",
+            using="gist",
+            where=text("status IN ('pending_deposit', 'confirmed')"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    service_id: Mapped[int] = mapped_column(ForeignKey("services.id"))
+    resource_id: Mapped[int] = mapped_column(ForeignKey("resources.id"))
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[BookingStatus] = mapped_column(_enum(BookingStatus, 20))
+    source: Mapped[BookingSource] = mapped_column(_enum(BookingSource, 10))
+    # Copied from the service when booked, so later price changes don't touch it.
+    price_minor: Mapped[int] = mapped_column(BigInteger)
+    deposit_minor: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(String(3))
+    deposit_paid: Mapped[bool] = mapped_column(default=False)
+    # The deposit was paid and has to go back to the customer: the business cancelled, the
+    # customer cancelled in time, or the payment came after the time was freed.
+    refund_due: Mapped[bool] = mapped_column(default=False)
+    hold_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # SHA-256 of the token in the customer's link to see, cancel or move the booking.
+    manage_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    note: Mapped[str] = mapped_column(String(500), default="")
+    cancelled_by: Mapped[CancelledBy | None] = mapped_column(_enum(CancelledBy, 10))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    service: Mapped[Service] = relationship(lazy="raise")
+    resource: Mapped[Resource] = relationship(lazy="raise")
+    customer: Mapped[Customer] = relationship(lazy="raise")
+
+
+class PaymentStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class Payment(Base):
+    """One attempt to pay a booking's deposit with the payment provider. The money goes straight
+    from the customer to the business's own account at the provider; this app only reads the
+    outcome."""
+
+    __tablename__ = "payments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    booking_id: Mapped[int] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE"), index=True
+    )
+    provider: Mapped[str] = mapped_column(String(20))
+    # Our id for this attempt, sent to the provider as its external reference.
+    reference: Mapped[str] = mapped_column(String(64), unique=True)
+    # The provider's id for the payment, once it reports one.
+    provider_payment_id: Mapped[str | None] = mapped_column(String(64))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(String(3))
+    status: Mapped[PaymentStatus] = mapped_column(
+        _enum(PaymentStatus, 10), default=PaymentStatus.PENDING
+    )
+    checkout_url: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
