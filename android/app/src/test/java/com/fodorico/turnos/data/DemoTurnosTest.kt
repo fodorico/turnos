@@ -1208,3 +1208,18 @@ class DemoDuplicateServiceTest {
         assertEquals(404, (missing as TurnosException).status)
     }
 }
+
+
+/** The week that holds a day, for the agenda's week view. */
+class WeekTest {
+    @Test
+    fun theWeekRunsMondayToSunday() {
+        val wednesday = LocalDate.of(2027, 3, 3)
+        assertEquals(LocalDate.of(2027, 3, 1), com.fodorico.turnos.domain.Week.start(wednesday))
+        assertEquals(LocalDate.of(2027, 3, 1), com.fodorico.turnos.domain.Week.start(LocalDate.of(2027, 3, 1)))
+        val days = com.fodorico.turnos.domain.Week.days(LocalDate.of(2027, 3, 7))
+        assertEquals(7, days.size)
+        assertEquals(LocalDate.of(2027, 3, 1), days.first())
+        assertEquals(LocalDate.of(2027, 3, 7), days.last())
+    }
+}

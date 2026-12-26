@@ -45,6 +45,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **WhatsApp desde el turno:** abre el chat del cliente con el mensaje armado.
 - **Política para reservar:** el cliente la acepta antes de reservar online.
 - **Duplicar servicios:** copia con extras y preguntas, apagada hasta activarla.
+- **Vista semanal:** la agenda de lunes a domingo, y un toque abre el día.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

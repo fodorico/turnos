@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import com.fodorico.turnos.domain.ServiceColors
+import com.fodorico.turnos.domain.Week
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -215,6 +216,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
     var only by remember { mutableStateOf<Int?>(null) }
     var picked by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
+    var weekView by remember { mutableStateOf(false) }
     var searchVersion by remember { mutableIntStateOf(0) }
     val searching = search.trim().length >= 2
     val results = rememberLoad(search.trim(), searchVersion) { if (searching) panel.searchBookings(search) else emptyList() }
@@ -241,6 +243,43 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                     found.forEach { booking ->
                         Text(day(booking.startsAt.atZone(zone).toLocalDate()), style = MaterialTheme.typography.labelMedium)
                         BookingCard(booking, business) { open = booking }
+                    }
+                }
+                Box(Modifier.padding(36.dp))
+            } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(!weekView, { weekView = false }, label = { Text(stringResource(R.string.agenda_day_view)) }, modifier = Modifier.testTag("agenda_view_day"))
+                FilterChip(weekView, { weekView = true }, label = { Text(stringResource(R.string.agenda_week_view)) }, modifier = Modifier.testTag("agenda_view_week"))
+            }
+            if (weekView) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { date = date.minusWeeks(1) }, modifier = Modifier.testTag("week_previous")) { Text("‹") }
+                    Text(
+                        stringResource(R.string.agenda_week_of, day(Week.start(date))),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { date = date.plusWeeks(1) }, modifier = Modifier.testTag("week_next")) { Text("›") }
+                }
+                val week = rememberLoad(Week.start(date)) { Week.days(date).map { it to panel.bookings(it) } }
+                Loading(week) { days ->
+                    days.forEach { (weekDay, all) ->
+                        val bookings = all.filter { (only == null || it.resourceId == only) && it.status != BookingStatus.CANCELLED && it.status != BookingStatus.EXPIRED }
+                        Card(
+                            onClick = { date = weekDay; weekView = false },
+                            modifier = Modifier.fillMaxWidth().testTag("agenda_week_day_$weekDay"),
+                        ) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    stringResource(R.string.agenda_week_day, day(weekDay), bookings.size),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                bookings.take(6).forEach {
+                                    Text("${time(it.startsAt, zone)} · ${it.customer.fullName} · ${it.serviceName}", style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (bookings.size > 6) Text(stringResource(R.string.agenda_week_more, bookings.size - 6), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 }
                 Box(Modifier.padding(36.dp))
@@ -281,6 +320,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
             }
             // Room for the button over the list.
             Box(Modifier.padding(36.dp))
+            }
             }
         }
         ExtendedFloatingActionButton(

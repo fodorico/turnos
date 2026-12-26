@@ -100,3 +100,4 @@ Cuarta ronda:
 - [x] Tanda 35 (v0.37.0): escribirle al cliente por WhatsApp desde el turno, con un mensaje ya armado con el servicio, el día y la hora.
 - [x] Tanda 36 (v0.38.0): política del negocio para reservar (cancelaciones, demoras), que el cliente acepta en la web y la app; el turno guarda cuándo la aceptó.
 - [x] Tanda 37 (v0.39.0): duplicar un servicio con sus profesionales, preguntas y extras; la copia queda apagada hasta activarla.
+- [x] Tanda 38 (v0.40.0): vista semanal de la agenda, de lunes a domingo, con los turnos de cada día; tocar un día abre ese día.
