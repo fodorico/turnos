@@ -67,7 +67,7 @@
     <string name="price_and_deposit">%1$s · seña %2$s</string>
     <string name="no_deposit">sin seña</string>
     <string name="who">¿Con quién?</string>
-    <string name="when">¿Qué día y a qué hora?</string>
+    <string name="when_label">¿Qué día y a qué hora?</string>
     <string name="your_details">Tus datos</string>
     <string name="full_name">Nombre y apellido</string>
     <string name="phone">Teléfono</string>

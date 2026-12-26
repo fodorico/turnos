@@ -145,7 +145,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     }
                 }
             }
-            Text(stringResource(R.string.when), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium)
             DayChips(today, minOf(business.maxDaysAhead + 1, 30), date) { date = it; slot = null }
             Loading(slots) { SlotChips(it, zone, slot?.startsAt) { picked -> slot = picked } }
             Text(stringResource(R.string.your_details), style = MaterialTheme.typography.titleMedium)

@@ -25,7 +25,7 @@ def database_url() -> Iterator[str]:
     with ExitStack() as stack:
         url = os.environ.get("TEST_DATABASE_URL")
         if not url:
-            from testcontainers.postgres import PostgresContainer
+            from testcontainers.community.postgres import PostgresContainer
 
             postgres = stack.enter_context(PostgresContainer("postgres:18", driver="asyncpg"))
             url = postgres.get_connection_url()
