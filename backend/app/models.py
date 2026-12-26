@@ -92,6 +92,8 @@ class Business(Base):
     # Loyalty card: every that many visits a customer comes to earns the reward (0 is no card).
     loyalty_visits: Mapped[int] = mapped_column(default=0, server_default="0")
     loyalty_reward: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    # Customers booking online can pay the whole price instead of the deposit.
+    allow_full_payment: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -389,6 +391,8 @@ class Booking(Base):
     extra_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
     # What a price rule (a time with a different price) added to the price, or took off it.
     adjustment_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # The customer chose to pay the whole price online: deposit_minor is the price.
+    paid_in_full: Mapped[bool] = mapped_column(default=False, server_default="false")
     # What a coupon took off the service's price (price_minor is already the discounted one).
     discount_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     coupon_code: Mapped[str | None] = mapped_column(String(30))

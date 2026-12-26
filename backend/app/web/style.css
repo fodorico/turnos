@@ -49,3 +49,8 @@ details.extras { margin: 12px 0; }
 details.extras summary { cursor: pointer; color: var(--accent); margin-bottom: 8px; }
 label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 label.check input { width: auto; }
+
+table.lines { width: 100%; border-collapse: collapse; margin: 12px 0; }
+table.lines td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+table.lines td.num { text-align: right; white-space: nowrap; }
+table.lines td.strong { font-weight: 700; }

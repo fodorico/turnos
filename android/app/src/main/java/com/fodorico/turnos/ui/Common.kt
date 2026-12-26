@@ -99,6 +99,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "no_reward" -> R.string.error_no_reward
         "no_resource" -> R.string.error_no_resource
         "invalid_extra" -> R.string.error_invalid_extra
+        "full_payment_off" -> R.string.error_full_payment_off
         "extra_time_class" -> R.string.error_extra_time_class
         "one_seat" -> R.string.error_one_seat
         "package_one_seat" -> R.string.error_package_one_seat

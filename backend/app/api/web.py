@@ -75,6 +75,11 @@ async def booking(token: str) -> FileResponse:
     return _page()
 
 
+@router.get("/turno/{token}/comprobante")
+async def receipt(token: str) -> FileResponse:
+    return _page()
+
+
 @router.get("/pagar/{reference}")
 async def pay(reference: str) -> FileResponse:
     return _page()

@@ -39,6 +39,7 @@ async def get_mock_payment(reference: str, db: DbSession, settings: AppSettings)
         amount_minor=payment.amount_minor,
         currency=payment.currency,
         status=payment.status,
+        paid_in_full=booking.paid_in_full,
     )
 
 

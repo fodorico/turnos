@@ -354,6 +354,9 @@ async function bookPage(slug, serviceId) {
   const coupon = field("Cupón de descuento", { autocomplete: "off", maxlength: 30 });
   const gift = field("Código de gift card", { autocomplete: "off", maxlength: 30 });
   const usePackage = el("input", { type: "checkbox" });
+  // Where the business allows it, the customer can pay the whole price now.
+  const payAll = el("input", { type: "checkbox" });
+  const canPayAll = business.allow_full_payment;
   const summary = el("p", { class: "small", hidden: true });
   const codes = () => ({
     ...(coupon.input.value.trim() ? { coupon_code: coupon.input.value.trim() } : {}),
@@ -372,10 +375,13 @@ async function bookPage(slug, serviceId) {
     box: el("input", { type: "checkbox", value: String(extra.id) }),
   }));
   const extraIds = () => addOns.filter((item) => item.box.checked).map((item) => item.extra.id);
+  // Only the latest quote draws: one that answers late is dropped.
+  let quotes = 0;
   const refreshQuote = async () => {
+    const asked = ++quotes;
     const given = codes();
     const timed = service.has_price_rules && picked;
-    if (!given.coupon_code && !given.gift_card_code && seats() === 1 && !extraIds().length && !timed) {
+    if (!given.coupon_code && !given.gift_card_code && seats() === 1 && !extraIds().length && !timed && !payAll.checked) {
       summary.hidden = true;
       total.hidden = true;
       return;
@@ -387,12 +393,14 @@ async function bookPage(slug, serviceId) {
         ...given,
         ...(extraIds().length ? { extra_ids: extraIds() } : {}),
         ...(picked ? { starts_at: picked.starts_at } : {}),
+        ...(payAll.checked ? { pay_in_full: true } : {}),
       });
+      if (asked !== quotes) return;
       if (!given.coupon_code && !given.gift_card_code) {
         total.textContent = `Total ${money(quote.price_minor, business.currency)}${seats() > 1 ? ` para ${seats()} personas` : ""}`
           + (quote.rule_name ? ` (${quote.rule_name})` : "")
           + (quote.extra_minutes ? ` · ${service.duration_minutes + quote.extra_minutes} min` : "")
-          + (quote.deposit_minor ? ` · seña ${money(quote.deposit_minor, business.currency)}` : "");
+          + (quote.deposit_minor ? ` · ${payAll.checked ? "pagás ahora" : "seña"} ${money(quote.deposit_minor, business.currency)}` : "");
         total.hidden = false;
         summary.hidden = true;
         return;
@@ -407,11 +415,13 @@ async function bookPage(slug, serviceId) {
       summary.textContent = lines.join(" · ");
       summary.hidden = false;
     } catch (error) {
+      if (asked !== quotes) return;
       summary.hidden = true;
       toast(message(error));
     }
   };
   apply.addEventListener("click", refreshQuote);
+  payAll.addEventListener("change", refreshQuote);
   const extras = el("details", { class: "extras" },
     el("summary", {}, "¿Tenés un cupón, gift card o bono?"),
     coupon.node, gift.node,
@@ -470,6 +480,7 @@ async function bookPage(slug, serviceId) {
           answers: questions.map((q) => q.input.value.trim()),
           ...(seats() > 1 ? { seats: seats() } : {}),
           ...(extraIds().length ? { extra_ids: extraIds() } : {}),
+          ...(payAll.checked && !usePackage.checked ? { pay_in_full: true } : {}),
           ...codes(),
           ...(usePackage.checked ? { use_package: true } : {}),
         });
@@ -488,6 +499,7 @@ async function bookPage(slug, serviceId) {
     name.node, phone.node, email.node, note.node,
     questions.map((q) => q.node),
     el("label", { class: "check small" }, promos, ` Quiero recibir novedades y promociones de ${business.name}`),
+    canPayAll && el("label", { class: "check" }, payAll, " Pagar el total ahora"),
     extras,
     business.requires_approval
       ? el("p", { class: "small muted" }, "El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga.")
@@ -569,6 +581,7 @@ async function bookingPage(token) {
   }
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload));
   if (["confirmed", "pending_deposit", "pending_approval"].includes(booking.status)) parts.push(calendarLinks(token, booking, business));
+  parts.push(el("p", {}, el("a", { href: `/turno/${token}/comprobante` }, "Ver comprobante")));
   if (booking.can_change) {
     parts.push(
       el("p", { class: "small muted" }, `Podés cambiarlo o cancelarlo hasta el ${when(booking.change_until, zone)}.`),
@@ -642,6 +655,37 @@ function calendarLinks(token, booking, business) {
     el("a", { class: "chip", href: google.toString(), target: "_blank", rel: "noopener" }, "Google Calendar"));
 }
 
+/** The booking's receipt, ready to print or save as PDF from the browser. */
+async function receiptPage(token) {
+  const r = await api(`/api/public/bookings/${encodeURIComponent(token)}/receipt`);
+  const cur = r.currency;
+  const row = (label, amount, strong) => el("tr", {},
+    el("td", {}, label), el("td", { class: strong ? "num strong" : "num" }, money(amount, cur)));
+  show(
+    el("p", { class: "no-print" }, el("a", { href: `/turno/${token}` }, "← Volver al turno")),
+    el("div", { class: "card receipt" },
+      el("h1", {}, r.business_name),
+      (r.business_address || r.business_phone) && el("p", { class: "small muted" }, [r.business_address, r.business_phone].filter(Boolean).join(" · ")),
+      el("h2", {}, `Comprobante ${r.number}`),
+      el("p", { class: "small" }, `${r.customer_name} · ${r.customer_phone}`),
+      el("p", {}, `${r.service_name} con ${r.resource_name}`, el("br"), when(r.starts_at, r.timezone)
+        + (r.seats > 1 ? ` · ${r.seats} personas` : "")),
+      el("p", {}, el("span", { class: "status", "data-status": r.status }, STATUS[r.status] || r.status)),
+      el("table", { class: "lines" },
+        el("tbody", {},
+          r.lines.map((line) => row(line.label, line.amount_minor)),
+          row("Total", r.price_minor, true),
+          r.paid_online_minor > 0 && row("Pagado online", -r.paid_online_minor),
+          r.gift_card_minor > 0 && row("Pagado con gift card", -r.gift_card_minor),
+          !r.paid_with_package && row("A pagar en el local", r.due_minor, true))),
+      r.paid_with_package && el("p", { class: "small" }, "Pagado con una sesión de tu bono."),
+      r.refund_due && el("p", { class: "small" }, "El negocio te tiene que devolver lo que pagaste."),
+      r.payments.length > 0 && el("p", { class: "small muted" }, r.payments.map((p) => `Pago del ${when(p.paid_at, r.timezone)}: ${money(p.amount_minor, cur)}`).join(" · ")),
+      el("p", { class: "small muted" }, `Emitido el ${when(r.issued_at, r.timezone)}. No es una factura.`)),
+    el("button", { class: "btn no-print", onclick: () => window.print() }, "Imprimir o guardar en PDF"),
+  );
+}
+
 async function posterPage(slug) {
   const business = await api(`/api/public/businesses/${encodeURIComponent(slug)}`);
   const url = `${location.origin}/${slug}`;
@@ -709,7 +753,7 @@ async function payPage(reference) {
     }
   };
   show(
-    el("h1", {}, "Pagar la seña"),
+    el("h1", {}, payment.paid_in_full ? "Pagar el turno" : "Pagar la seña"),
     el("p", { class: "notice small" }, "Pago de prueba: no se cobra nada. Cuando el negocio conecte Mercado Pago, acá vas a ver su página de pago."),
     el("div", { class: "card" },
       el("strong", {}, payment.business_name),
@@ -732,6 +776,7 @@ async function route() {
     if (path === "/") return homePage();
     if (path === "/mis-turnos") return await myBookingsPage();
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)$/))) return await bookingPage(match[1]);
+    if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)\/comprobante$/))) return await receiptPage(match[1]);
     if ((match = path.match(/^\/pagar\/([A-Za-z0-9_-]+)$/))) return await payPage(match[1]);
     if ((match = path.match(new RegExp(`^(?:/embed)?/(${SLUG})/reservar/(\\d+)$`)))) return await bookPage(match[1], match[2]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/afiche$`)))) return await posterPage(match[1]);

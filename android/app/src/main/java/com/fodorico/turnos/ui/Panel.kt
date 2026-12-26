@@ -300,6 +300,7 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     var card by remember { mutableStateOf(false) }
+    var receipt by remember { mutableStateOf(false) }
     fun change(status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null) {
         scope.launch {
             try {
@@ -361,12 +362,16 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                     TextButton(onClick = { card = true }, modifier = Modifier.testTag("action_customer_card")) {
                         Text(stringResource(R.string.action_customer_card))
                     }
+                    TextButton(onClick = { receipt = true }, modifier = Modifier.testTag("action_receipt")) {
+                        Text(stringResource(R.string.receipt_title))
+                    }
                 }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
     if (card) CustomerDialog(deps, panel, business, booking.customer.id, onDismiss = { card = false }, onChanged = onChanged)
+    if (receipt) ReceiptDialog({ panel.receipt(booking.id) }, deps.onShare) { receipt = false }
 }
 
 @Composable
@@ -1063,6 +1068,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
     var reminder by remember { mutableStateOf(business.reminderHours.toString()) }
     var loyaltyVisits by remember { mutableStateOf(business.loyaltyVisits.toString()) }
     var loyaltyReward by remember { mutableStateOf(business.loyaltyReward) }
+    var fullPayment by remember { mutableStateOf(business.allowFullPayment) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -1112,6 +1118,13 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                 field(days, { days = it }, R.string.rule_days, digits = true)
                 field(hold, { hold = it }, R.string.rule_hold, digits = true)
                 field(cancelHours, { cancelHours = it }, R.string.rule_cancel, digits = true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(fullPayment, { fullPayment = it }, modifier = Modifier.testTag("business_full_payment"))
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Text(stringResource(R.string.business_full_payment))
+                        Text(stringResource(R.string.business_full_payment_hint), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 field(reminder, { reminder = it }, R.string.rule_reminder, digits = true)
                 Text(stringResource(R.string.loyalty_title), style = MaterialTheme.typography.labelLarge)
                 field(loyaltyVisits, { loyaltyVisits = it }, R.string.loyalty_visits, digits = true)
@@ -1135,6 +1148,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         reminderHours = values[5],
                         loyaltyVisits = values[6],
                         loyaltyReward = loyaltyReward.trim(),
+                        allowFullPayment = fullPayment,
                     )
                     scope.launch {
                         try {

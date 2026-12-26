@@ -30,6 +30,7 @@ import com.fodorico.turnos.domain.OwnedPackage
 import com.fodorico.turnos.domain.PackageInput
 import com.fodorico.turnos.domain.PublicBusiness
 import com.fodorico.turnos.domain.Quote
+import com.fodorico.turnos.domain.Receipt
 import com.fodorico.turnos.domain.Resource
 import com.fodorico.turnos.domain.SalesPackage
 import com.fodorico.turnos.domain.Service
@@ -202,6 +203,9 @@ interface Panel {
 
     suspend fun setExtraActive(id: Int, active: Boolean): Extra
 
+    /** A booking's receipt, to send the customer. */
+    suspend fun receipt(bookingId: Int): Receipt
+
     suspend fun priceRules(): List<PriceRule>
 
     suspend fun createPriceRule(input: PriceRuleInput): PriceRule
@@ -235,6 +239,7 @@ interface Booker {
         codes: BookingCodes = BookingCodes(),
         seats: Int = 1,
         extraIds: List<Int> = emptyList(),
+        payInFull: Boolean = false,
     ): NewBooking
 
     /** The price and what's left to pay with a coupon and a gift card; uses nothing up.
@@ -247,7 +252,11 @@ interface Booker {
         seats: Int = 1,
         extraIds: List<Int> = emptyList(),
         startsAt: Instant? = null,
+        payInFull: Boolean = false,
     ): Quote
+
+    /** The booking's receipt: the price line by line, what was paid and what's left. */
+    suspend fun receipt(token: String): Receipt
 
     suspend fun myBooking(token: String): MyBooking
 

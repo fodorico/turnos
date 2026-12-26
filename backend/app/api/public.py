@@ -43,6 +43,7 @@ from app.models import (
 )
 from app.notify import booking_changed, manage_url, page_url
 from app.pricing import adjustment, chosen_extras, price_at, rule_at, rules_for
+from app.receipts import receipt
 from app.sales import Credits, find_coupon, find_gift_card, usable_package
 from app.schemas import (
     AvailabilityRead,
@@ -59,6 +60,7 @@ from app.schemas import (
     Question,
     QuoteCreate,
     QuoteRead,
+    ReceiptRead,
     ReviewCreate,
     SlotRead,
     WaitlistCreate,
@@ -129,6 +131,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
     return PublicBusinessRead(
         loyalty_visits=business.loyalty_visits,
         loyalty_reward=business.loyalty_reward,
+        allow_full_payment=business.allow_full_payment,
         name=business.name,
         slug=business.slug,
         description=business.description,
@@ -240,6 +243,8 @@ async def create_booking(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "one_seat")
     if body.use_package and body.seats > 1:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "package_one_seat")
+    if body.pay_in_full and not business.allow_full_payment:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "full_payment_off")
     chosen = await chosen_extras(db, service, body.extra_ids)
     pricing = await price_at(db, business, service, body.starts_at, chosen)
     resource_id = await pick_resource(
@@ -282,6 +287,7 @@ async def create_booking(
         credits,
         body.seats,
         pricing,
+        pay_in_full=body.pay_in_full and not body.use_package,
     )
     await booking_changed(db, settings, booking, None, at, token=token)
     await db.commit()
@@ -314,10 +320,12 @@ async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
     card = (
         await find_gift_card(db, business, body.gift_card_code, at) if body.gift_card_code else None
     )
+    if body.pay_in_full and not business.allow_full_payment:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "full_payment_off")
     full_price = pricing.per_person_minor * body.seats
     discount = coupon.discount(full_price) if coupon else 0
     price = full_price - discount
-    deposit = service.deposit_minor(price, body.seats)
+    deposit = price if body.pay_in_full else service.deposit_minor(price, body.seats)
     from_card = min(card.balance_minor, deposit) if card else 0
     quoted = QuoteRead(
         price_minor=price,
@@ -529,6 +537,13 @@ async def pay_my_booking(
     await start_checkout(db, settings, payments, business, booking, service.name, token)
     await db.commit()
     return await public_view(db, booking, at)
+
+
+@router.get("/bookings/{token}/receipt", responses=NOT_FOUND)
+async def my_booking_receipt(token: str, db: DbSession) -> ReceiptRead:
+    """The booking's receipt: the price line by line, what was paid online and what's left to
+    pay at the business."""
+    return await receipt(db, await _booking(db, token), now())
 
 
 @router.get("/bookings/{token}/calendar.ics", responses=NOT_FOUND)

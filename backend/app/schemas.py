@@ -134,6 +134,7 @@ class BusinessRead(BaseModel):
     cancel_until_hours: int
     loyalty_visits: int
     loyalty_reward: str
+    allow_full_payment: bool = False
 
 
 class BusinessUpdate(BaseModel):
@@ -157,6 +158,7 @@ class BusinessUpdate(BaseModel):
     loyalty_reward: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
     ) = None
+    allow_full_payment: bool | None = None
 
 
 # Resources
@@ -392,6 +394,8 @@ class PublicBusinessRead(BaseModel):
     # The loyalty card, when the business has one: every that many visits earn the reward.
     loyalty_visits: int = 0
     loyalty_reward: str = ""
+    # Customers can pay the whole price online when booking.
+    allow_full_payment: bool = False
     # Visible reviews: the average of their stars, how many, and the last ten.
     rating_average: float | None = None
     rating_count: int = 0
@@ -439,6 +443,8 @@ class PublicBookingCreate(BaseModel):
     coupon_code: Code | None = None
     gift_card_code: Code | None = None
     extra_ids: ExtraIds = []
+    # Pay the whole price online now, where the business allows it.
+    pay_in_full: bool = False
     # Use a session of a package the customer (by phone) bought, when one covers the service.
     use_package: bool = False
 
@@ -451,6 +457,7 @@ class QuoteCreate(BaseModel):
     extra_ids: ExtraIds = []
     # The time, for its price rule; without it no rule applies.
     starts_at: AwareDatetime | None = None
+    pay_in_full: bool = False
 
 
 class QuoteRead(BaseModel):
@@ -515,6 +522,7 @@ class PublicBookingRead(BaseModel):
     review_rating: int | None = None
     extras: list[BookedExtraRead] = []
     adjustment_minor: int = 0
+    paid_in_full: bool = False
 
 
 class PublicBookingCreated(PublicBookingRead):
@@ -579,6 +587,7 @@ class BookingRead(BaseModel):
     created_at: datetime
     extras: list[BookedExtraRead] = []
     adjustment_minor: int = 0
+    paid_in_full: bool = False
 
 
 class PanelBookingCreate(BaseModel):
@@ -637,6 +646,8 @@ class MockPaymentRead(BaseModel):
     amount_minor: int
     currency: str
     status: str
+    # The whole price rather than a deposit.
+    paid_in_full: bool = False
 
 
 class MockPaymentResult(BaseModel):
@@ -1031,3 +1042,48 @@ class PriceRuleRead(BaseModel):
     ends: time
     percent: int
     is_active: bool
+
+
+# Receipts
+
+
+class ReceiptLine(BaseModel):
+    label: str
+    amount_minor: int
+
+
+class ReceiptPayment(BaseModel):
+    paid_at: datetime
+    amount_minor: int
+    provider: str
+
+
+class ReceiptRead(BaseModel):
+    """A booking's receipt (comprobante): what it is, what it costs and what was paid. It's not
+    an invoice; the business issues those itself."""
+
+    number: str
+    issued_at: datetime
+    business_name: str
+    business_address: str
+    business_phone: str
+    customer_name: str
+    customer_phone: str
+    service_name: str
+    resource_name: str
+    starts_at: datetime
+    ends_at: datetime
+    timezone: str
+    status: BookingStatus
+    seats: int
+    currency: str
+    # The service, extras and what a price rule or a coupon changed, adding up to price_minor.
+    lines: list[ReceiptLine]
+    price_minor: int
+    paid_online_minor: int
+    gift_card_minor: int
+    paid_with_package: bool
+    # What's left to pay at the business.
+    due_minor: int
+    refund_due: bool
+    payments: list[ReceiptPayment]
