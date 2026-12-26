@@ -328,6 +328,14 @@ private fun BookingCard(booking: Booking, business: Business, onClick: () -> Uni
                 if (booking.counterPaidMinor > 0) add(stringResource(R.string.agenda_paid_here, Money.format(booking.counterPaidMinor, booking.currency)))
                 if (!booking.online) add(stringResource(R.string.agenda_from_panel))
             }
+            if (booking.customer.alert.isNotBlank()) {
+                Text(
+                    stringResource(R.string.customer_alert_line, booking.customer.alert),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("agenda_alert_${booking.id}"),
+                )
+            }
             if (extras.isNotEmpty()) Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
             if (booking.note.isNotBlank()) Text(booking.note, style = MaterialTheme.typography.bodySmall)
             if (booking.staffNote.isNotBlank()) {
@@ -383,6 +391,9 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                 Text(statusLabel(booking.status))
                 if (booking.attendanceConfirmedAt != null) Text(stringResource(R.string.agenda_coming), style = MaterialTheme.typography.labelMedium)
                 Text(booking.customer.phone)
+                if (booking.customer.alert.isNotBlank()) {
+                    Text(stringResource(R.string.customer_alert_line, booking.customer.alert), color = MaterialTheme.colorScheme.error)
+                }
                 val tags = booking.customer.tags + listOfNotNull(stringResource(R.string.customer_trusted_badge).takeIf { booking.customer.trusted })
                 if (tags.isNotEmpty()) Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
                 if (booking.note.isNotBlank()) Text(booking.note, style = MaterialTheme.typography.bodySmall)

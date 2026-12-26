@@ -329,6 +329,8 @@ class Customer(Base):
     email: Mapped[str | None] = mapped_column(String(254))
     # The business's own notes and labels ("alérgica al tinte", "VIP").
     notes: Mapped[str] = mapped_column(String(1000), default="")
+    # Something the team must see on every booking (an allergy, a need); empty is none.
+    alert: Mapped[str] = mapped_column(String(200), default="", server_default="")
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(30)), default=list)
     # Blocked customers can't book online; trusted ones book without a deposit.
     blocked: Mapped[bool] = mapped_column(default=False)

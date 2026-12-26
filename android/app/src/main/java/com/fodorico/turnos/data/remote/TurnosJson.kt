@@ -252,6 +252,7 @@ object TurnosJson {
                 email = customer.stringOrNull("email"),
                 tags = customer.optJSONArray("tags")?.strings().orEmpty(),
                 trusted = customer.optBoolean("trusted"),
+                alert = customer.optString("alert"),
             ),
             startsAt = json.instant("starts_at"),
             endsAt = json.instant("ends_at"),
@@ -419,6 +420,7 @@ object TurnosJson {
         loyaltyStamps = json.optInt("loyalty_stamps"),
         rewardReady = json.optBoolean("reward_ready"),
         birthday = json.stringOrNull("birthday"),
+        alert = json.optString("alert"),
     )
 
     fun campaign(json: JSONObject) = Campaign(
@@ -439,6 +441,7 @@ object TurnosJson {
 
     fun customerUpdateJson(update: CustomerUpdate): JSONObject = JSONObject().apply {
         update.notes?.let { put("notes", it) }
+        update.alert?.let { put("alert", it) }
         update.tags?.let { put("tags", JSONArray(it)) }
         update.blocked?.let { put("blocked", it) }
         update.trusted?.let { put("trusted", it) }

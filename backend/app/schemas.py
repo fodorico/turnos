@@ -619,6 +619,7 @@ class BookingCustomerRead(BaseModel):
     email: str | None
     tags: list[str]
     trusted: bool
+    alert: str = ""
 
 
 class AnswerRead(BaseModel):
@@ -755,6 +756,7 @@ class CustomerRead(BaseModel):
     phone: str
     email: str | None
     notes: str
+    alert: str = ""
     tags: list[str]
     blocked: bool
     trusted: bool
@@ -781,6 +783,8 @@ class CustomerUpdate(BaseModel):
     full_name: Name | None = None
     email: Email | None = None
     notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+    # Shown on every booking of theirs in the agenda; empty takes it off.
+    alert: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
     tags: Annotated[list[Tag], Field(max_length=10)] | None = None
     blocked: bool | None = None
     trusted: bool | None = None

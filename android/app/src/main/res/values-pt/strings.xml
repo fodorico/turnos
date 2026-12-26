@@ -574,4 +574,7 @@
     <string name="summary_no_shows">faltas: %1$d</string>
     <string name="service_color">Cor na agenda</string>
     <string name="service_color_none">Sem cor</string>
+    <string name="customer_alert">Alerta para a equipe</string>
+    <string name="customer_alert_hint">Aparece em cada horário deste cliente, por exemplo uma alergia.</string>
+    <string name="customer_alert_line">Atenção: %1$s</string>
 </resources>

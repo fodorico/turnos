@@ -465,6 +465,18 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theAgendaShowsACustomerAlert() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)).first { it.customer.fullName == "Ana Gómez" } }
+        runBlocking { demo.updateCustomer(ana.customer.id, com.fodorico.turnos.domain.CustomerUpdate(alert = "Alérgica al látex")) }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_alert_${ana.id}") > 0 }
+        compose.onNodeWithText("Atención: Alérgica al látex").assertExists()
+    }
+
+    @Test
     fun theCashExportsTheMonth() {
         val demo = DemoTurnos(clock)
         runBlocking { demo.addExpense(java.time.LocalDate.of(2027, 3, 1), "Alquiler", "", 300_000, com.fodorico.turnos.domain.CounterMethod.CASH) }

@@ -1129,3 +1129,20 @@ class DemoServiceColorTest {
         assertEquals(null, com.fodorico.turnos.domain.ServiceColors.argb("azul"))
     }
 }
+
+
+/** A customer alert on every booking of theirs, in the demo. */
+class DemoCustomerAlertTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theAlertReachesTheAgenda() = runTest {
+        val demo = DemoTurnos(clock)
+        val today = LocalDate.of(2027, 3, 1)
+        val first = demo.bookings(today).first()
+        val card = demo.updateCustomer(first.customer.id, com.fodorico.turnos.domain.CustomerUpdate(alert = " Alérgica al látex "))
+        assertEquals("Alérgica al látex", card.alert)
+        assertEquals("Alérgica al látex", demo.bookings(today).first { it.id == first.id }.customer.alert)
+        assertEquals("", demo.updateCustomer(first.customer.id, com.fodorico.turnos.domain.CustomerUpdate(alert = "")).alert)
+    }
+}
