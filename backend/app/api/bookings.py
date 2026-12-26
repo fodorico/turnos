@@ -36,12 +36,14 @@ from app.models import (
 )
 from app.notify import booking_changed, schedule_reminder
 from app.pricing import chosen_extras, price_at
+from app.receipts import receipt
 from app.schemas import (
     BookingMove,
     BookingRead,
     BookingStatusUpdate,
     ErrorRead,
     PanelBookingCreate,
+    ReceiptRead,
     RecurringBookingCreate,
     RecurringBookingsRead,
     SeriesCancelled,
@@ -452,6 +454,12 @@ async def set_booking_status(
         booking.refund_due = body.refund_due
     await db.commit()
     return await _read(db, user.business_id, booking.id)
+
+
+@router.get("/{booking_id}/receipt", responses={404: {"model": ErrorRead}})
+async def booking_receipt(booking_id: int, user: CurrentUser, db: DbSession) -> ReceiptRead:
+    """The booking's receipt, to send the customer."""
+    return await receipt(db, await _owned(db, user.business_id, booking_id), now())
 
 
 @router.post(

@@ -1,5 +1,8 @@
 package com.fodorico.turnos.data.remote
 
+import com.fodorico.turnos.domain.ReceiptPayment
+import com.fodorico.turnos.domain.ReceiptLine
+import com.fodorico.turnos.domain.Receipt
 import com.fodorico.turnos.domain.PriceRuleInput
 import com.fodorico.turnos.domain.PriceRule
 import com.fodorico.turnos.domain.Extra
@@ -102,6 +105,7 @@ object TurnosJson {
         .put("reminder_hours", settings.reminderHours)
         .put("loyalty_visits", settings.loyaltyVisits)
         .put("loyalty_reward", settings.loyaltyReward)
+        .put("allow_full_payment", settings.allowFullPayment)
 
     fun block(json: JSONObject) = Block(json.getInt("id"), json.instant("starts_at"), json.instant("ends_at"), json.optString("reason"))
 
@@ -126,6 +130,7 @@ object TurnosJson {
         reminderHours = json.optInt("reminder_hours", 24),
         loyaltyVisits = json.optInt("loyalty_visits"),
         loyaltyReward = json.optString("loyalty_reward"),
+        allowFullPayment = json.optBoolean("allow_full_payment"),
     )
 
     fun hours(json: JSONObject) = HoursRange(
@@ -325,6 +330,7 @@ object TurnosJson {
         requiresApproval = json.optBoolean("requires_approval"),
         loyaltyVisits = json.optInt("loyalty_visits"),
         loyaltyReward = json.optString("loyalty_reward"),
+        allowFullPayment = json.optBoolean("allow_full_payment"),
         services = json.getJSONArray("services").map { service ->
             PublicService(
                 id = service.getInt("id"),
@@ -392,6 +398,35 @@ object TurnosJson {
         loyaltyReward = json.optString("loyalty_reward"),
         extras = bookedExtras(json.optJSONArray("extras")),
         adjustmentMinor = json.optLong("adjustment_minor"),
+        paidInFull = json.optBoolean("paid_in_full"),
+    )
+
+    fun receipt(json: JSONObject) = Receipt(
+        number = json.getString("number"),
+        issuedAt = json.instant("issued_at"),
+        businessName = json.getString("business_name"),
+        businessAddress = json.optString("business_address"),
+        businessPhone = json.optString("business_phone"),
+        customerName = json.getString("customer_name"),
+        customerPhone = json.optString("customer_phone"),
+        serviceName = json.getString("service_name"),
+        resourceName = json.getString("resource_name"),
+        startsAt = json.instant("starts_at"),
+        endsAt = json.instant("ends_at"),
+        timezone = ZoneId.of(json.getString("timezone")),
+        status = BookingStatus.from(json.getString("status")),
+        seats = json.optInt("seats", 1),
+        currency = json.getString("currency"),
+        lines = json.getJSONArray("lines").map { ReceiptLine(it.getString("label"), it.getLong("amount_minor")) },
+        priceMinor = json.getLong("price_minor"),
+        paidOnlineMinor = json.getLong("paid_online_minor"),
+        giftCardMinor = json.getLong("gift_card_minor"),
+        paidWithPackage = json.getBoolean("paid_with_package"),
+        dueMinor = json.getLong("due_minor"),
+        refundDue = json.getBoolean("refund_due"),
+        payments = json.optJSONArray("payments")?.map {
+            ReceiptPayment(it.instant("paid_at"), it.getLong("amount_minor"), it.getString("provider"))
+        }.orEmpty(),
     )
 
     // Sales
@@ -576,5 +611,6 @@ object TurnosJson {
         amountMinor = json.getLong("amount_minor"),
         currency = json.getString("currency"),
         status = json.getString("status"),
+        paidInFull = json.optBoolean("paid_in_full"),
     )
 }

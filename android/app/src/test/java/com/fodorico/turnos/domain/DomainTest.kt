@@ -174,3 +174,28 @@ class PricingTest {
         assertEquals("invalid_percent", Pricing.validate(PriceRuleInput("X", null, listOf(0), LocalTime.of(9, 0), LocalTime.of(10, 0), 0)))
     }
 }
+
+class ReceiptsTest {
+    @Test
+    fun theTextHasTheLinesAndWhatIsLeftToPay() {
+        val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+        val receipt = Receipt(
+            number = "1-000007", issuedAt = Instant.parse("2027-03-01T12:00:00Z"),
+            businessName = "Peluquería Rosa", businessAddress = "Av. Siempre Viva 742", businessPhone = "",
+            customerName = "Ana Gómez", customerPhone = "+5491155550000",
+            serviceName = "Corte", resourceName = "Rosa",
+            startsAt = LocalDate.of(2027, 3, 2).atTime(9, 0).atZone(zone).toInstant(),
+            endsAt = LocalDate.of(2027, 3, 2).atTime(9, 30).atZone(zone).toInstant(),
+            timezone = zone, status = BookingStatus.CONFIRMED, seats = 1, currency = "ARS",
+            lines = listOf(ReceiptLine("Corte", 1_200_000), ReceiptLine("Cupón X", -120_000)),
+            priceMinor = 1_080_000, paidOnlineMinor = 324_000, giftCardMinor = 0, paidWithPackage = false,
+            dueMinor = 756_000, refundDue = false,
+        )
+        val text = Receipts.text(receipt)
+        assertTrue(text.startsWith("Peluquería Rosa\nAv. Siempre Viva 742\nComprobante 1-000007"))
+        assertTrue("Cupón X: -" in text)
+        assertTrue("Total: ${Money.format(1_080_000, "ARS")}" in text)
+        assertTrue("A pagar en el local: ${Money.format(756_000, "ARS")}" in text)
+        assertTrue(text.endsWith("No es una factura."))
+    }
+}

@@ -56,5 +56,5 @@ Tercera ronda:
 
 - [x] Tanda 9 (v0.11.0): cada cuenta del equipo con su agenda y comisión por profesional en el reporte.
 - [x] Tanda 10 (v0.12.0): extras por servicio (suman precio y tiempo) y precios por horario.
-- [ ] Tanda 11: comprobante del turno y pago total online simulado.
+- [x] Tanda 11 (v0.13.0): comprobante del turno (web para imprimir o guardar en PDF, y para compartir desde la app) y pago total online simulado.
 - [ ] Tanda 12: web en varios idiomas, modo oscuro y accesibilidad.

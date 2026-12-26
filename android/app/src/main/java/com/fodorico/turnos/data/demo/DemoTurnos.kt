@@ -3,6 +3,9 @@ package com.fodorico.turnos.data.demo
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.domain.ReceiptPayment
+import com.fodorico.turnos.domain.ReceiptLine
+import com.fodorico.turnos.domain.Receipt
 import com.fodorico.turnos.domain.Pricing
 import com.fodorico.turnos.domain.PriceRuleInput
 import com.fodorico.turnos.domain.PriceRule
@@ -127,6 +130,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val giftCardId: Int? = null,
         /** Set for a group class: what the class's bookings at one time share. */
         val classKey: String? = null,
+        /** The customer chose to pay the whole price online. */
+        val paidInFull: Boolean = false,
     )
 
     private data class DemoOwned(val customerId: Int, var owned: OwnedPackage, val serviceIds: List<Int>)
@@ -149,7 +154,13 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         var notifiedAt: Instant? = null,
     )
 
-    private data class DemoPayment(val reference: String, val bookingId: Int, val amountMinor: Long, var status: String)
+    private data class DemoPayment(
+        val reference: String,
+        val bookingId: Int,
+        val amountMinor: Long,
+        var status: String,
+        var paidAt: Instant? = null,
+    )
 
     init {
         val week = (0..5).flatMap { day ->
@@ -457,7 +468,57 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             loyaltyReward = business.loyaltyReward,
             extras = b.extras,
             adjustmentMinor = b.adjustmentMinor,
+            paidInFull = item.paidInFull,
         )
+    }
+
+    /** The receipt, worked out as the server does. */
+    private fun receiptOf(item: DemoBooking): Receipt {
+        val b = current(item.booking)
+        val paid = payments.filter { it.bookingId == b.id && it.status == "approved" }
+        val people = if (b.seats > 1) " (${b.seats} personas)" else ""
+        val extrasMinor = b.extras.sumOf { it.priceMinor } * b.seats
+        val lines = buildList {
+            add(ReceiptLine("${b.serviceName}$people", b.priceMinor + b.discountMinor - b.adjustmentMinor - extrasMinor))
+            b.extras.forEach { add(ReceiptLine("${it.name}$people", it.priceMinor * b.seats)) }
+            if (b.adjustmentMinor != 0L) add(ReceiptLine("Precio por horario", b.adjustmentMinor))
+            if (b.discountMinor > 0) add(ReceiptLine(b.couponCode?.let { "Cupón $it" } ?: "Descuento", -b.discountMinor))
+        }
+        val online = paid.sumOf { it.amountMinor }
+        val pack = b.customerPackageId != null
+        return Receipt(
+            number = "${business.id}-${b.id.toString().padStart(6, '0')}",
+            issuedAt = now(),
+            businessName = business.name,
+            businessAddress = business.profile.address,
+            businessPhone = business.profile.phone,
+            customerName = b.customer.fullName,
+            customerPhone = b.customer.phone,
+            serviceName = b.serviceName,
+            resourceName = b.resourceName,
+            startsAt = b.startsAt,
+            endsAt = b.endsAt,
+            timezone = zone,
+            status = b.status,
+            seats = b.seats,
+            currency = b.currency,
+            lines = lines,
+            priceMinor = b.priceMinor,
+            paidOnlineMinor = online,
+            giftCardMinor = b.giftCardMinor,
+            paidWithPackage = pack,
+            dueMinor = if (pack) 0 else maxOf(0, b.priceMinor - online - b.giftCardMinor),
+            refundDue = b.refundDue,
+            payments = paid.map { ReceiptPayment(it.paidAt ?: now(), it.amountMinor, "mock") },
+        )
+    }
+
+    override suspend fun receipt(token: String): Receipt = mutex.withLock {
+        receiptOf(bookings.firstOrNull { it.token == token } ?: fail(404, "booking_not_found"))
+    }
+
+    override suspend fun receipt(bookingId: Int): Receipt = mutex.withLock {
+        receiptOf(bookings.firstOrNull { it.booking.id == bookingId } ?: fail(404, "booking_not_found"))
     }
 
     private fun replace(updated: Booking): Booking {
@@ -602,6 +663,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             reminderHours = settings.reminderHours,
             loyaltyVisits = settings.loyaltyVisits.coerceIn(0, 100),
             loyaltyReward = settings.loyaltyReward.trim().take(120),
+            allowFullPayment = settings.allowFullPayment,
         )
         business
     }
@@ -1057,6 +1119,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             cancelUntilHours = business.cancelUntilHours,
             profile = business.profile,
             requiresApproval = business.requiresApproval,
+            allowFullPayment = business.allowFullPayment,
             services = services.filter { it.active }.map { service ->
                 PublicService(
                     id = service.id,
@@ -1099,6 +1162,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         codes: BookingCodes,
         seats: Int,
         extraIds: List<Int>,
+        payInFull: Boolean,
     ): NewBooking = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()
@@ -1106,6 +1170,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val day = startsAt.atZone(zone).toLocalDate()
         if (seats > 1 && !service.isClass) fail(422, "one_seat")
         if (codes.usePackage && seats > 1) fail(422, "package_one_seat")
+        if (payInFull && !business.allowFullPayment) fail(422, "full_payment_off")
         val added = chosenExtras(service, extraIds)
         val slot = slotsFor(service, day, resourceId, seats = seats, extraMinutes = added.sumOf { it.minutes })
             .firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")
@@ -1121,7 +1186,13 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val fullPrice = (service.priceMinor + adjustment + added.sumOf { it.priceMinor }) * seats
         val discount = coupon?.let { Sales.discount(fullPrice, it.kind, it.value) } ?: 0
         val price = fullPrice - discount
-        val deposit = if (who.trusted || pack != null) 0 else service.depositFor(price, seats)
+        val inFull = payInFull && pack == null
+        val deposit = when {
+            pack != null -> 0
+            inFull -> price
+            who.trusted -> 0
+            else -> service.depositFor(price, seats)
+        }
         val fromCard = card?.let { Sales.fromGiftCard(deposit, it.balanceMinor) } ?: 0
         val owed = deposit - fromCard
         coupon?.let { c -> coupons.replaceAll { if (it.id == c.id) it.copy(uses = it.uses + 1) else it } }
@@ -1168,6 +1239,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             slot.endsAt.plus(extraOf(service.id)),
             giftCardId = card?.id?.takeIf { fromCard > 0 },
             classKey = key,
+            paidInFull = inFull && deposit > 0,
         )
         bookings += item
         if (holds) newPayment(b)
@@ -1212,6 +1284,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         seats: Int,
         extraIds: List<Int>,
         startsAt: Instant?,
+        payInFull: Boolean,
     ): Quote = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         val service = service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
@@ -1223,7 +1296,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val fullPrice = (service.priceMinor + adjustment + added.sumOf { it.priceMinor }) * seats
         val discount = c?.let { Sales.discount(fullPrice, it.kind, it.value) } ?: 0
         val price = fullPrice - discount
-        val deposit = service.depositFor(price, seats)
+        if (payInFull && !business.allowFullPayment) fail(422, "full_payment_off")
+        val deposit = if (payInFull) price else service.depositFor(price, seats)
         val fromCard = card?.let { Sales.fromGiftCard(deposit, it.balanceMinor) } ?: 0
         Quote(
             price, discount, deposit, fromCard, deposit - fromCard, card?.balanceMinor,
@@ -1403,7 +1477,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     private fun mockView(payment: DemoPayment): MockPayment {
         val b = bookings.first { it.booking.id == payment.bookingId }.booking
-        return MockPayment(payment.reference, business.name, b.serviceName, payment.amountMinor, business.currency, payment.status)
+        val inFull = bookings.first { it.booking.id == payment.bookingId }.paidInFull
+        return MockPayment(payment.reference, business.name, b.serviceName, payment.amountMinor, business.currency, payment.status, inFull)
     }
 
     override suspend fun mockPayment(reference: String): MockPayment = mutex.withLock {
@@ -1414,6 +1489,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val payment = payments.firstOrNull { it.reference == reference } ?: fail(404, "payment_not_found")
         if (payment.status != "pending") return@withLock mockView(payment)
         payment.status = if (approved) "approved" else "rejected"
+        if (approved) payment.paidAt = now()
         if (approved) {
             val b = bookings.first { it.booking.id == payment.bookingId }.booking.copy(depositPaid = true)
             val updated = when {

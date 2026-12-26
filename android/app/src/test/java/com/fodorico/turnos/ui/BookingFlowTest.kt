@@ -1,5 +1,6 @@
 package com.fodorico.turnos.ui
 
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -175,6 +176,39 @@ class BookingFlowTest {
         val rule = runBlocking { demo.priceRules() }.single()
         assertEquals(-20, rule.percent)
         assertEquals(listOf(0, 1, 2, 3, 4), rule.weekdays)
+    }
+
+    @Test
+    fun aCustomerPaysInFullAndSeesTheReceipt() {
+        val demo = DemoTurnos(clock)
+        runBlocking {
+            val b = demo.business()
+            demo.updateBusiness(
+                com.fodorico.turnos.domain.BusinessSettings(
+                    b.name, b.profile, b.requiresApproval, b.slotStepMinutes, b.minNoticeMinutes, b.maxDaysAhead,
+                    b.depositHoldMinutes, b.cancelUntilHours, b.reminderHours, b.loyaltyVisits, b.loyaltyReward, allowFullPayment = true,
+                ),
+            )
+        }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.onNodeWithText("Corte").performClick()
+        compose.onNodeWithText("09:00").performScrollTo().performClick()
+        compose.onNodeWithTag("book_pay_in_full").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("book_total") > 0 }
+        compose.onNodeWithText("pagás ahora $ 12.000", substring = true).assertExists()
+        compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
+        compose.onNodeWithTag("book_phone").performScrollTo().performTextInput("1155550000")
+        compose.onNodeWithTag("book_submit").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_full") > 0 }
+        compose.onNodeWithTag("pay_approve").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("receipt_open") > 0 }
+        compose.onNodeWithTag("receipt_open").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("receipt_due") > 0 }
+        compose.onNodeWithTag("receipt_due").assertTextEquals(com.fodorico.turnos.domain.Money.format(0, "ARS"))
+        compose.onNodeWithText("Pagado online").assertExists()
     }
 
     @Test

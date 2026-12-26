@@ -2,6 +2,7 @@ package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.Receipt
 import com.fodorico.turnos.domain.PriceRuleInput
 import com.fodorico.turnos.domain.PriceRule
 import com.fodorico.turnos.domain.Extra
@@ -70,6 +71,7 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         codes: BookingCodes,
         seats: Int,
         extraIds: List<Int>,
+        payInFull: Boolean,
     ): NewBooking {
         val body = JSONObject()
             .put("service_id", serviceId)
@@ -81,16 +83,30 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         TurnosJson.putCodes(body, codes)
         if (seats > 1) body.put("seats", seats)
         if (extraIds.isNotEmpty()) body.put("extra_ids", JSONArray(extraIds))
+        if (payInFull) body.put("pay_in_full", true)
         val json = api.post("/api/public/businesses/${encode(slug)}/bookings", body) as JSONObject
         return NewBooking(json.getString("manage_token"), TurnosJson.myBooking(json))
     }
 
-    override suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String, seats: Int, extraIds: List<Int>, startsAt: Instant?): Quote {
+    override suspend fun quote(
+        slug: String,
+        serviceId: Int,
+        coupon: String,
+        giftCard: String,
+        seats: Int,
+        extraIds: List<Int>,
+        startsAt: Instant?,
+        payInFull: Boolean,
+    ): Quote {
         val body = TurnosJson.putCodes(JSONObject().put("service_id", serviceId).put("seats", seats), BookingCodes(coupon, giftCard))
         if (extraIds.isNotEmpty()) body.put("extra_ids", JSONArray(extraIds))
         startsAt?.let { body.put("starts_at", it.toString()) }
+        if (payInFull) body.put("pay_in_full", true)
         return TurnosJson.quote(api.post("/api/public/businesses/${encode(slug)}/quote", body) as JSONObject)
     }
+
+    override suspend fun receipt(token: String): Receipt =
+        TurnosJson.receipt(api.get("/api/public/bookings/${encode(token)}/receipt") as JSONObject)
 
     override suspend fun myBooking(token: String): MyBooking =
         TurnosJson.myBooking(api.get("/api/public/bookings/${encode(token)}") as JSONObject)
@@ -264,6 +280,9 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun setExtraActive(id: Int, active: Boolean): Extra =
         TurnosJson.extra(api.patch("/api/extras/$id", JSONObject().put("is_active", active), token) as JSONObject)
+
+    override suspend fun receipt(bookingId: Int): Receipt =
+        TurnosJson.receipt(api.get("/api/bookings/$bookingId/receipt", token) as JSONObject)
 
     override suspend fun priceRules(): List<PriceRule> =
         TurnosJson.priceRules(api.get("/api/price-rules", token) as JSONArray)

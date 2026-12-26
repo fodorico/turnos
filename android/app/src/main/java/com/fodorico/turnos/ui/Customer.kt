@@ -191,16 +191,17 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var quote by remember { mutableStateOf<Quote?>(null) }
         var seats by remember { mutableIntStateOf(1) }
         var promos by remember { mutableStateOf(false) }
+        var payAll by remember { mutableStateOf(false) }
         val isClass = service.capacity > 1
         // Extras the customer adds: more price, and with minutes, longer free times.
         val chosen = remember(service.id) { mutableStateListOf<Int>() }
         val extraIds = chosen.toList()
         val slots = rememberLoad(resourceId, date, seats, extraIds) { deps.booker.availability(slug, serviceId, date, resourceId, seats, extraIds) }
         // With several people, extras or a price for the time, the total comes from the server.
-        val needsQuote = seats > 1 || extraIds.isNotEmpty() || (service.hasPriceRules && slot != null)
-        LaunchedEffect(seats, extraIds, slot?.startsAt) {
+        val needsQuote = seats > 1 || extraIds.isNotEmpty() || (service.hasPriceRules && slot != null) || payAll
+        LaunchedEffect(seats, extraIds, slot?.startsAt, payAll) {
             quote = if (needsQuote) {
-                runCatching { deps.booker.quote(slug, serviceId, coupon, giftCard, seats, extraIds, slot?.startsAt) }.getOrNull()
+                runCatching { deps.booker.quote(slug, serviceId, coupon, giftCard, seats, extraIds, slot?.startsAt, payAll) }.getOrNull()
             } else {
                 null
             }
@@ -234,7 +235,9 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 val parts = buildList {
                     add(stringResource(R.string.quote_total, Money.format(q.priceMinor, business.currency)) + if (q.ruleName.isNotBlank()) " " + stringResource(R.string.quote_rule, q.ruleName) else "")
                     if (q.extraMinutes > 0) add(stringResource(R.string.minutes, service.durationMinutes + q.extraMinutes))
-                    if (q.depositMinor > 0) add(stringResource(R.string.quote_deposit, Money.format(q.depositMinor, business.currency)))
+                    if (q.depositMinor > 0) {
+                        add(stringResource(if (payAll) R.string.quote_pay_now else R.string.quote_deposit, Money.format(q.depositMinor, business.currency)))
+                    }
                 }
                 Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_total"))
             }
@@ -280,6 +283,12 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 Switch(promos, { promos = it }, modifier = Modifier.testTag("book_promos"))
                 Text(stringResource(R.string.book_promos, business.name), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
             }
+            if (business.allowFullPayment) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(payAll, { payAll = it }, modifier = Modifier.testTag("book_pay_in_full"))
+                    Text(stringResource(R.string.pay_in_full), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
             service.questions.forEachIndexed { index, question ->
                 OutlinedTextField(
                     answers[index],
@@ -313,7 +322,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     onClick = {
                         scope.launch {
                             try {
-                                quote = deps.booker.quote(slug, serviceId, coupon, giftCard, seats, extraIds, slot?.startsAt)
+                                quote = deps.booker.quote(slug, serviceId, coupon, giftCard, seats, extraIds, slot?.startsAt, payAll)
                             } catch (e: Exception) {
                                 quote = null
                                 snackbar.showSnackbar(errorMessage(context, e))
@@ -381,6 +390,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 BookingCodes(coupon, giftCard, usePackage),
                                 seats,
                                 extraIds,
+                                payAll && !usePackage,
                             )
                             deps.rememberBooking(created.token)
                             replace(Route.MyBooking(created.token))
@@ -425,6 +435,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     var cancelling by remember { mutableStateOf(false) }
+    var showReceipt by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
     Loading(loaded) { booking ->
         val page = rememberLoad(booking.businessSlug) { deps.booker.business(booking.businessSlug) }
@@ -512,7 +523,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             TextButton(onClick = loaded.reload) { Text(stringResource(R.string.refresh)) }
             val shareText = stringResource(R.string.share_booking_text, booking.businessName, booking.serviceName, dayAndTime(booking.startsAt, zone))
             TextButton(onClick = { deps.onShare(shareText) }) { Text(stringResource(R.string.booking_share)) }
+            TextButton(onClick = { showReceipt = true }, modifier = Modifier.testTag("receipt_open")) { Text(stringResource(R.string.receipt_open)) }
         }
+        if (showReceipt) ReceiptDialog({ deps.booker.receipt(token) }, deps.onShare) { showReceipt = false }
         if (cancelling) {
             AlertDialog(
                 onDismissRequest = { cancelling = false },
@@ -582,6 +595,7 @@ fun PayScreen(deps: AppDeps, reference: String, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     Loading(loaded) { payment ->
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (payment.paidInFull) Text(stringResource(R.string.pay_title_full), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("pay_full"))
             Text(
                 stringResource(R.string.pay_amount, Money.format(payment.amountMinor, payment.currency), payment.serviceName, payment.businessName),
                 style = MaterialTheme.typography.titleMedium,

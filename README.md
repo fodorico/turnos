@@ -34,6 +34,9 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Extras y precios por horario:** cada servicio puede tener extras que suman precio y
   tiempo (por ejemplo, un lavado), y el negocio puede cobrar un porcentaje menos o más según el
   día y la hora. Cada horario libre muestra su precio.
+- **Comprobante y pago total:** cada turno tiene su comprobante con el detalle del precio, lo
+  pagado online y lo que falta pagar en el local. Si el negocio lo permite, el cliente puede
+  pagar el turno completo online en vez de la seña (simulado, como la seña).
 - **Fidelidad y campañas:** tarjeta de fidelidad (cada N visitas, un premio que el negocio
   entrega), lista de clientes que dejaron de venir, y campañas simuladas que solo llegan a quien
   marcó que acepta promociones. Clientes y turnos se exportan en CSV, y los clientes se importan

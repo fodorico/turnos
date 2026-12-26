@@ -72,6 +72,8 @@ data class Business(
     /** Loyalty card: every that many visits earn [loyaltyReward]; 0 is no card. */
     val loyaltyVisits: Int = 0,
     val loyaltyReward: String = "",
+    /** Customers booking online can pay the whole price instead of the deposit. */
+    val allowFullPayment: Boolean = false,
 )
 
 /** What customers see about a business on its booking page. */
@@ -96,6 +98,7 @@ data class BusinessSettings(
     val reminderHours: Int = 24,
     val loyaltyVisits: Int = 0,
     val loyaltyReward: String = "",
+    val allowFullPayment: Boolean = false,
 )
 
 /** A stretch when a resource (time off) or the whole business (a closure) can't be booked. */
@@ -302,6 +305,7 @@ data class PublicBusiness(
     val reviews: List<PublicReview> = emptyList(),
     val loyaltyVisits: Int = 0,
     val loyaltyReward: String = "",
+    val allowFullPayment: Boolean = false,
 )
 
 /** A review on the booking page; only the first name shows who wrote it. */
@@ -341,6 +345,8 @@ data class MyBooking(
     val loyaltyReward: String = "",
     val extras: List<BookedExtra> = emptyList(),
     val adjustmentMinor: Long = 0,
+    /** They chose to pay the whole price online: [depositMinor] is the price. */
+    val paidInFull: Boolean = false,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */
@@ -354,6 +360,8 @@ data class MockPayment(
     val amountMinor: Long,
     val currency: String,
     val status: String,
+    /** The whole price rather than a deposit. */
+    val paidInFull: Boolean = false,
 )
 
 /** A new service, or the whole of an edited one. */

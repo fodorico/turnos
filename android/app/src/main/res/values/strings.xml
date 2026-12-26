@@ -449,4 +449,22 @@
     <string name="price_rule_summary">%1$s · %2$s · %3$s a %4$s · %5$s</string>
     <string name="error_invalid_extra">Ese extra ya no está disponible.</string>
     <string name="error_extra_time_class">En una clase grupal los extras no pueden sumar tiempo.</string>
+    <!-- Receipts and paying in full -->
+    <string name="receipt_title">Comprobante</string>
+    <string name="receipt_open">Ver comprobante</string>
+    <string name="receipt_number">Comprobante %1$s</string>
+    <string name="receipt_total">Total</string>
+    <string name="receipt_paid_online">Pagado online</string>
+    <string name="receipt_gift_card">Pagado con gift card</string>
+    <string name="receipt_package">Pagado con una sesión del bono.</string>
+    <string name="receipt_due">A pagar en el local</string>
+    <string name="receipt_refund">El negocio tiene que devolver lo pagado.</string>
+    <string name="receipt_not_invoice">No es una factura.</string>
+    <string name="receipt_share">Compartir</string>
+    <string name="pay_in_full">Pagar el total ahora</string>
+    <string name="quote_pay_now">pagás ahora %1$s</string>
+    <string name="pay_title_full">Pago del turno</string>
+    <string name="business_full_payment">Permitir pagar el total online</string>
+    <string name="business_full_payment_hint">Además de la seña, quien reserva puede pagar el turno completo.</string>
+    <string name="error_full_payment_off">Este negocio no acepta el pago total online.</string>
 </resources>

@@ -580,3 +580,51 @@ class DemoPricingTest {
         assertEquals(422, (runCatching { demo.createExtra(taller.id, "Hora extra", 1, 60) }.exceptionOrNull() as TurnosException).status)
     }
 }
+
+/** Paying the whole price online, and the booking's receipt, in the demo. */
+class DemoReceiptTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val tomorrow = LocalDate.of(2027, 3, 2)
+    private fun at(hour: Int, minute: Int = 0): Instant = tomorrow.atTime(hour, minute).atZone(zone).toInstant()
+
+    @Test
+    fun aCustomerPaysInFullAndTheReceiptAddsUp() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val ana = CustomerInput("Ana Gómez", "1155550000")
+        val refused = runCatching { demo.book(DemoTurnos.SLUG, corte.id, null, at(9), ana, "", payInFull = true) }.exceptionOrNull()
+        assertEquals("full_payment_off", (refused as TurnosException).code)
+        val business = demo.business()
+        demo.updateBusiness(
+            com.fodorico.turnos.domain.BusinessSettings(
+                business.name, business.profile, business.requiresApproval, business.slotStepMinutes, business.minNoticeMinutes,
+                business.maxDaysAhead, business.depositHoldMinutes, business.cancelUntilHours, business.reminderHours,
+                business.loyaltyVisits, business.loyaltyReward, allowFullPayment = true,
+            ),
+        )
+        assertTrue(demo.business(DemoTurnos.SLUG).allowFullPayment)
+        assertEquals(1_200_000, demo.quote(DemoTurnos.SLUG, corte.id, "", "", payInFull = true).depositMinor)
+        val created = demo.book(DemoTurnos.SLUG, corte.id, null, at(9), ana, "", payInFull = true)
+        assertTrue(created.booking.paidInFull)
+        assertEquals(1_200_000, created.booking.depositMinor)
+        val reference = Links.mockPaymentReference(created.booking.checkoutUrl!!)!!
+        assertTrue(demo.mockPayment(reference).paidInFull)
+        demo.completeMockPayment(reference, approved = true)
+        val receipt = demo.receipt(created.token)
+        assertEquals(1_200_000, receipt.paidOnlineMinor)
+        assertEquals(0, receipt.dueMinor)
+        assertEquals(listOf("Corte" to 1_200_000L), receipt.lines.map { it.label to it.amountMinor })
+        assertEquals(BookingStatus.CONFIRMED, receipt.status)
+
+        // A deposit leaves the rest to pay at the business, and the panel sees the same receipt.
+        val coupon = demo.book(DemoTurnos.SLUG, corte.id, null, at(10), CustomerInput("Bruno Díaz", "1155550002"), "", codes = BookingCodes(coupon = "bienvenida10"))
+        demo.completeMockPayment(Links.mockPaymentReference(coupon.booking.checkoutUrl!!)!!, approved = true)
+        val withCoupon = demo.receipt(coupon.token)
+        assertEquals(listOf("Corte" to 1_200_000L, "Cupón BIENVENIDA10" to -120_000L), withCoupon.lines.map { it.label to it.amountMinor })
+        assertEquals(324_000, withCoupon.paidOnlineMinor)
+        assertEquals(756_000, withCoupon.dueMinor)
+        val booked = demo.bookings(tomorrow).first { it.customer.fullName == "Bruno Díaz" }
+        assertEquals(withCoupon.number, demo.receipt(booked.id).number)
+    }
+}

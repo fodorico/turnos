@@ -412,9 +412,10 @@ async def start_checkout(
     back_url = manage_url(settings, token) if token else settings.public_web_url
     # A gift card may have paid part of the deposit already.
     amount = booking.deposit_minor - booking.gift_card_minor
+    what = "Pago total" if booking.paid_in_full else "Seña"
     request = CheckoutRequest(
         reference=reference,
-        title=f"Seña: {service_name} en {business.name}",
+        title=f"{what}: {service_name} en {business.name}",
         amount_minor=amount,
         currency=booking.currency,
         back_url=back_url,
@@ -458,13 +459,16 @@ async def create_online_booking(
     credits: Credits | None = None,
     seats: int = 1,
     pricing: Pricing | None = None,
+    pay_in_full: bool = False,
 ) -> tuple[Booking, str, Payment | None]:
     """A booking from the public page: confirmed at once when nothing is left to pay (no
     deposit, a trusted customer, a package session, or a gift card that covers it), otherwise
     pending, holding its time while the customer pays.
 
     The price is per person: the service's, changed by a price rule for that time, plus the
-    extras. A coupon lowers it, and the deposit is worked out from what's left."""
+    extras. A coupon lowers it, and the deposit is worked out from what's left. With
+    `pay_in_full` the customer pays the whole price online instead (a package session still
+    pays it all)."""
     credits = credits or Credits()
     pricing = pricing or Pricing(base_minor=service.price_minor)
     token = new_manage_token()
@@ -472,7 +476,12 @@ async def create_online_booking(
     full_price = pricing.per_person_minor * seats
     discount = credits.coupon.discount(full_price) if credits.coupon else 0
     price = full_price - discount
-    deposit = 0 if customer.trusted or credits.package else service.deposit_minor(price, seats)
+    if credits.package:
+        deposit = 0
+    elif pay_in_full:
+        deposit = price
+    else:
+        deposit = 0 if customer.trusted else service.deposit_minor(price, seats)
     from_card = min(credits.gift_card.balance_minor, deposit) if credits.gift_card else 0
     owed = deposit - from_card
     if credits.coupon:
@@ -516,6 +525,7 @@ async def create_online_booking(
         extras=pricing.snapshot(),
         extra_minutes=pricing.extra_minutes,
         adjustment_minor=pricing.adjustment_minor * seats,
+        paid_in_full=pay_in_full and deposit > 0,
     )
     db.add(booking)
     await save_booking(db)
@@ -579,6 +589,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         paid_with_package=booking.customer_package_id is not None,
         extras=[BookedExtraRead.model_validate(item) for item in booking.extras],
         adjustment_minor=booking.adjustment_minor,
+        paid_in_full=booking.paid_in_full,
         review_rating=await db.scalar(select(Review.rating).where(Review.booking_id == booking.id)),
     )
 
