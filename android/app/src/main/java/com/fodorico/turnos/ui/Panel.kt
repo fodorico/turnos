@@ -1,0 +1,721 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
+package com.fodorico.turnos.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.fodorico.turnos.R
+import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.Booking
+import com.fodorico.turnos.domain.BookingStatus
+import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.DepositKind
+import com.fodorico.turnos.domain.HoursRange
+import com.fodorico.turnos.domain.Money
+import com.fodorico.turnos.domain.Resource
+import com.fodorico.turnos.domain.Service
+import com.fodorico.turnos.domain.ServiceInput
+import com.fodorico.turnos.domain.Slot
+import com.fodorico.turnos.domain.Transitions
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+private enum class Tab(val label: Int) { AGENDA(R.string.tab_agenda), SERVICES(R.string.tab_services), RESOURCES(R.string.tab_resources), BUSINESS(R.string.tab_business) }
+
+/** The business's side: sign in on a server, then its agenda, services, resources and details. */
+@Composable
+fun PanelScreen(deps: AppDeps, back: () -> Unit) {
+    val panel = deps.panel
+    if (panel == null) {
+        AccountScreen(deps)
+        return
+    }
+    var tab by remember { mutableStateOf(Tab.AGENDA) }
+    val business = rememberLoad(Unit) { panel.business() }
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            Loading(business) { current ->
+                when (tab) {
+                    Tab.AGENDA -> AgendaTab(deps, panel, current)
+                    Tab.SERVICES -> ServicesTab(panel, current)
+                    Tab.RESOURCES -> ResourcesTab(panel)
+                    Tab.BUSINESS -> BusinessTab(deps, current, back)
+                }
+            }
+        }
+        NavigationBar {
+            Tab.entries.forEach { item ->
+                NavigationBarItem(
+                    selected = tab == item,
+                    onClick = { tab = item },
+                    icon = {
+                        Icon(
+                            when (item) {
+                                Tab.AGENDA -> Icons.Filled.DateRange
+                                Tab.SERVICES -> Icons.Filled.List
+                                Tab.RESOURCES -> Icons.Filled.Person
+                                Tab.BUSINESS -> Icons.Filled.Home
+                            },
+                            contentDescription = null,
+                        )
+                    },
+                    label = { Text(stringResource(item.label)) },
+                    modifier = Modifier.testTag("tab_${item.name.lowercase()}"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountScreen(deps: AppDeps) {
+    var signingUp by remember { mutableStateOf(false) }
+    var businessName by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(if (signingUp) R.string.sign_up_title else R.string.sign_in_title), style = MaterialTheme.typography.headlineSmall)
+        if (signingUp) {
+            OutlinedTextField(businessName, { businessName = it }, label = { Text(stringResource(R.string.business_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.your_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        }
+        OutlinedTextField(
+            email,
+            { email = it },
+            label = { Text(stringResource(R.string.email)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            password,
+            { password = it },
+            label = { Text(stringResource(R.string.password)) },
+            supportingText = { if (signingUp) Text(stringResource(R.string.password_hint)) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val ready = email.contains('@') && if (signingUp) password.length >= 10 && businessName.isNotBlank() && name.isNotBlank() else password.isNotEmpty()
+        Button(
+            onClick = {
+                sending = true
+                scope.launch {
+                    try {
+                        if (signingUp) deps.onSignUp(businessName.trim(), name.trim(), email.trim(), password) else deps.onSignIn(email.trim(), password)
+                    } catch (e: Exception) {
+                        snackbar.showSnackbar(errorMessage(context, e))
+                    } finally {
+                        sending = false
+                    }
+                }
+            },
+            enabled = ready && !sending,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(if (signingUp) R.string.sign_up else R.string.sign_in)) }
+        TextButton(onClick = { signingUp = !signingUp }) {
+            Text(stringResource(if (signingUp) R.string.sign_in_switch else R.string.sign_up_switch))
+        }
+    }
+}
+
+@Composable
+private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
+    val zone = business.timezone
+    var date by remember { mutableStateOf(LocalDate.now(deps.clock.withZone(zone))) }
+    val day = rememberLoad(date) { panel.bookings(date) }
+    var open by remember { mutableStateOf<Booking?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(business.name, style = MaterialTheme.typography.titleLarge)
+            DayBar(date, { date = it })
+            TextButton(onClick = { date = LocalDate.now(deps.clock.withZone(zone)) }) { Text(stringResource(R.string.today)) }
+            Loading(day) { bookings ->
+                if (bookings.isEmpty()) Text(stringResource(R.string.agenda_empty))
+                bookings.forEach { booking -> BookingCard(booking, business) { open = booking } }
+            }
+            // Room for the button over the list.
+            Box(Modifier.padding(36.dp))
+        }
+        ExtendedFloatingActionButton(
+            onClick = { adding = true },
+            icon = { Icon(Icons.Filled.Add, null) },
+            text = { Text(stringResource(R.string.agenda_new)) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("agenda_new"),
+        )
+    }
+    open?.let { booking ->
+        BookingActions(deps, panel, booking, business, onDismiss = { open = null }) {
+            open = null
+            day.reload()
+        }
+    }
+    if (adding) {
+        NewBookingDialog(deps, panel, business, date, onDismiss = { adding = false }) {
+            adding = false
+            day.reload()
+        }
+    }
+}
+
+@Composable
+private fun BookingCard(booking: Booking, business: Business, onClick: () -> Unit) {
+    val zone = business.timezone
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("booking_${booking.id}")) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${time(booking.startsAt, zone)} – ${time(booking.endsAt, zone)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(statusLabel(booking.status), style = MaterialTheme.typography.labelLarge)
+            }
+            Text(booking.customer.fullName, style = MaterialTheme.typography.bodyLarge)
+            Text("${booking.serviceName} · ${booking.resourceName}", style = MaterialTheme.typography.bodyMedium)
+            val extras = buildList {
+                if (booking.depositPaid) add(stringResource(R.string.agenda_deposit_paid) + " " + Money.format(booking.depositMinor, booking.currency))
+                if (booking.refundDue) add(stringResource(R.string.agenda_refund_due))
+                if (!booking.online) add(stringResource(R.string.agenda_from_panel))
+            }
+            if (extras.isNotEmpty()) Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            if (booking.note.isNotBlank()) Text(booking.note, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun actionLabel(status: BookingStatus): String = stringResource(
+    when (status) {
+        BookingStatus.CONFIRMED -> R.string.action_confirm
+        BookingStatus.COMPLETED -> R.string.action_complete
+        BookingStatus.NO_SHOW -> R.string.action_no_show
+        BookingStatus.CANCELLED -> R.string.action_cancel
+        else -> R.string.close
+    },
+)
+
+@Composable
+private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, business: Business, onDismiss: () -> Unit, onChanged: () -> Unit) {
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    fun change(status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null) {
+        scope.launch {
+            try {
+                panel.setStatus(booking.id, status, depositPaid, refundDue)
+                onChanged()
+            } catch (e: Exception) {
+                snackbar.showSnackbar(errorMessage(context, e))
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("${booking.customer.fullName} · ${time(booking.startsAt, business.timezone)}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${booking.serviceName} · ${booking.resourceName}")
+                Text(statusLabel(booking.status))
+                Text(booking.customer.phone)
+                Transitions.from(booking.status).forEach { next ->
+                    OutlinedButton(
+                        onClick = { change(next, depositPaid = if (next == BookingStatus.CONFIRMED && booking.depositMinor > 0) true else null) },
+                        modifier = Modifier.fillMaxWidth().testTag("action_${next.api}"),
+                    ) { Text(actionLabel(next)) }
+                }
+                if (booking.refundDue) {
+                    OutlinedButton(onClick = { change(booking.status, refundDue = false) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.action_refunded))
+                    }
+                }
+                TextButton(onClick = { deps.onDial(booking.customer.phone) }) { Text(stringResource(R.string.action_call)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+@Composable
+private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, date: LocalDate, onDismiss: () -> Unit, onBooked: () -> Unit) {
+    val catalog = rememberLoad(Unit) { panel.services().filter { it.active } to panel.resources().filter { it.active } }
+    var serviceId by remember { mutableStateOf<Int?>(null) }
+    var resourceId by remember { mutableStateOf<Int?>(null) }
+    var slot by remember { mutableStateOf<Slot?>(null) }
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.new_booking_title) + " · " + shortDay(date)) },
+        text = {
+            Loading(catalog) { (services, resources) ->
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.service), style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        services.forEach { service ->
+                            FilterChip(service.id == serviceId, { serviceId = service.id; resourceId = null; slot = null }, label = { Text(service.name) })
+                        }
+                    }
+                    val service = services.firstOrNull { it.id == serviceId }
+                    if (service != null) {
+                        Text(stringResource(R.string.resource), style = MaterialTheme.typography.labelLarge)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            resources.filter { it.id in service.resourceIds }.forEach { resource ->
+                                FilterChip(resource.id == resourceId, { resourceId = resource.id; slot = null }, label = { Text(resource.name) })
+                            }
+                        }
+                    }
+                    val pickedResource = resourceId
+                    if (service != null && pickedResource != null) {
+                        val slots = rememberLoad(service.id, pickedResource, date) {
+                            deps.booker.availability(business.slug, service.id, date, pickedResource)
+                        }
+                        Loading(slots) { SlotChips(it, business.timezone, slot?.startsAt) { picked -> slot = picked } }
+                    }
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.full_name)) }, singleLine = true)
+                    OutlinedTextField(
+                        phone,
+                        { phone = it },
+                        label = { Text(stringResource(R.string.phone)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            val picked = slot
+            TextButton(
+                onClick = {
+                    val s = serviceId ?: return@TextButton
+                    val r = resourceId ?: return@TextButton
+                    if (picked == null) return@TextButton
+                    scope.launch {
+                        try {
+                            panel.book(s, r, picked.startsAt, CustomerInput(name.trim(), phone.trim()), "")
+                            onBooked()
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        }
+                    }
+                },
+                enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6,
+            ) { Text(stringResource(R.string.book_for_customer)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun ServicesTab(panel: Panel, business: Business) {
+    var version by remember { mutableIntStateOf(0) }
+    val catalog = rememberLoad(version) { panel.services() to panel.resources() }
+    var editing by remember { mutableStateOf<Service?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        Loading(catalog) { (services, resources) ->
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (services.isEmpty()) Text(stringResource(R.string.services_empty))
+                services.forEach { service ->
+                    Card(onClick = { editing = service }, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(service.name, style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.minutes, service.durationMinutes) + " · " + Money.format(service.priceMinor, business.currency))
+                            Text(
+                                (if (service.depositMinor > 0) stringResource(R.string.deposit) + " " + Money.format(service.depositMinor, business.currency) else stringResource(R.string.no_deposit)) +
+                                    " · " + resources.filter { it.id in service.resourceIds }.joinToString { it.name },
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            if (!service.active) Text(stringResource(R.string.service_inactive), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                Box(Modifier.padding(36.dp))
+            }
+            if (adding || editing != null) {
+                ServiceDialog(panel, business, resources, editing, onDismiss = { adding = false; editing = null }) {
+                    adding = false
+                    editing = null
+                    version++
+                }
+            }
+        }
+        ExtendedFloatingActionButton(
+            onClick = { adding = true },
+            icon = { Icon(Icons.Filled.Add, null) },
+            text = { Text(stringResource(R.string.service_new)) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun ServiceDialog(panel: Panel, business: Business, resources: List<Resource>, service: Service?, onDismiss: () -> Unit, onSaved: () -> Unit) {
+    val currency = business.currency
+    var name by remember { mutableStateOf(service?.name.orEmpty()) }
+    var description by remember { mutableStateOf(service?.description.orEmpty()) }
+    var duration by remember { mutableStateOf(service?.durationMinutes?.toString() ?: "30") }
+    var price by remember { mutableStateOf(service?.let { Money.format(it.priceMinor, currency).replace("$", "").trim() }.orEmpty()) }
+    var kind by remember { mutableStateOf(service?.depositKind ?: DepositKind.NONE) }
+    var depositText by remember {
+        mutableStateOf(
+            when (service?.depositKind) {
+                DepositKind.FIXED -> Money.format(service.depositValue, currency).replace("$", "").trim()
+                DepositKind.PERCENT -> service.depositValue.toString()
+                else -> ""
+            },
+        )
+    }
+    var chosen by remember { mutableStateOf(service?.resourceIds?.toSet() ?: resources.filter { it.active }.map { it.id }.toSet()) }
+    var active by remember { mutableStateOf(service?.active ?: true) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val minutes = duration.toIntOrNull()
+    val priceMinor = Money.parse(price, currency)
+    val depositValue = when (kind) {
+        DepositKind.NONE -> 0L
+        DepositKind.FIXED -> Money.parse(depositText, currency)?.takeIf { it > 0 }
+        DepositKind.PERCENT -> depositText.toLongOrNull()?.takeIf { it in 1..100 }
+    }
+    val valid = name.isNotBlank() && minutes != null && minutes in 5..1440 && priceMinor != null && depositValue != null && chosen.isNotEmpty()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (service == null) R.string.service_new else R.string.service_edit)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.service_name)) }, singleLine = true)
+                OutlinedTextField(description, { description = it }, label = { Text(stringResource(R.string.service_description)) })
+                OutlinedTextField(
+                    duration,
+                    { duration = it.filter(Char::isDigit) },
+                    label = { Text(stringResource(R.string.service_duration)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                OutlinedTextField(
+                    price,
+                    { price = it },
+                    label = { Text(stringResource(R.string.service_price)) },
+                    prefix = { Text("$ ") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                Text(stringResource(R.string.deposit), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(DepositKind.NONE to R.string.deposit_none, DepositKind.FIXED to R.string.deposit_fixed, DepositKind.PERCENT to R.string.deposit_percent)
+                        .forEach { (option, label) ->
+                            FilterChip(kind == option, { kind = option; depositText = "" }, label = { Text(stringResource(label)) })
+                        }
+                }
+                if (kind != DepositKind.NONE) {
+                    OutlinedTextField(
+                        depositText,
+                        { depositText = it },
+                        label = { Text(stringResource(if (kind == DepositKind.FIXED) R.string.deposit_amount else R.string.deposit_percentage)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                }
+                Text(stringResource(R.string.service_resources), style = MaterialTheme.typography.labelLarge)
+                resources.forEach { resource ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(resource.id in chosen, { checked -> chosen = if (checked) chosen + resource.id else chosen - resource.id })
+                        Text(resource.name)
+                    }
+                }
+                if (service != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(active, { active = it })
+                        Text(stringResource(R.string.service_active), modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val input = ServiceInput(
+                        name = name.trim(),
+                        description = description.trim(),
+                        durationMinutes = minutes ?: return@TextButton,
+                        priceMinor = priceMinor ?: return@TextButton,
+                        depositKind = kind,
+                        depositValue = depositValue ?: return@TextButton,
+                        resourceIds = chosen.sorted(),
+                        active = active,
+                    )
+                    scope.launch {
+                        try {
+                            if (service == null) panel.createService(input) else panel.updateService(service.id, input)
+                            onSaved()
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        }
+                    }
+                },
+                enabled = valid,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun weekdayName(day: Int): String = stringResource(
+    when (day) {
+        0 -> R.string.weekday_0
+        1 -> R.string.weekday_1
+        2 -> R.string.weekday_2
+        3 -> R.string.weekday_3
+        4 -> R.string.weekday_4
+        5 -> R.string.weekday_5
+        else -> R.string.weekday_6
+    },
+)
+
+@Composable
+private fun hoursSummary(hours: List<HoursRange>): String {
+    if (hours.isEmpty()) return stringResource(R.string.resource_no_hours)
+    val names = (0..6).map { weekdayName(it) }
+    return hours.groupBy { it.weekday }.toSortedMap().entries.joinToString("; ") { (day, ranges) ->
+        names[day] + " " + ranges.joinToString(", ") { "${it.starts}–${it.ends}" }
+    }
+}
+
+@Composable
+private fun ResourcesTab(panel: Panel) {
+    var version by remember { mutableIntStateOf(0) }
+    val loaded = rememberLoad(version) { panel.resources() }
+    var adding by remember { mutableStateOf(false) }
+    var hoursOf by remember { mutableStateOf<Resource?>(null) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    Box(Modifier.fillMaxSize()) {
+        Loading(loaded) { resources ->
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (resources.isEmpty()) Text(stringResource(R.string.resources_empty))
+                resources.forEach { resource ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(resource.name, style = MaterialTheme.typography.titleMedium)
+                                    if (resource.kind.isNotBlank()) Text(resource.kind, style = MaterialTheme.typography.bodySmall)
+                                }
+                                Switch(resource.active, { on ->
+                                    scope.launch {
+                                        try {
+                                            panel.setResourceActive(resource.id, on)
+                                            version++
+                                        } catch (e: Exception) {
+                                            snackbar.showSnackbar(errorMessage(context, e))
+                                        }
+                                    }
+                                })
+                            }
+                            Text(hoursSummary(resource.hours), style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { hoursOf = resource }) { Text(stringResource(R.string.resource_hours)) }
+                        }
+                    }
+                }
+                Box(Modifier.padding(36.dp))
+            }
+        }
+        ExtendedFloatingActionButton(
+            onClick = { adding = true },
+            icon = { Icon(Icons.Filled.Add, null) },
+            text = { Text(stringResource(R.string.resource_new)) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
+    }
+    if (adding) {
+        ResourceDialog(onDismiss = { adding = false }) { name, kind ->
+            adding = false
+            scope.launch {
+                try {
+                    val created = panel.createResource(name, kind)
+                    version++
+                    hoursOf = created
+                } catch (e: Exception) {
+                    snackbar.showSnackbar(errorMessage(context, e))
+                }
+            }
+        }
+    }
+    hoursOf?.let { resource ->
+        HoursDialog(resource, onDismiss = { hoursOf = null }) { hours ->
+            hoursOf = null
+            scope.launch {
+                try {
+                    panel.replaceHours(resource.id, hours)
+                    version++
+                } catch (e: Exception) {
+                    snackbar.showSnackbar(errorMessage(context, e))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResourceDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.resource_new)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.resource_name)) }, singleLine = true)
+                OutlinedTextField(kind, { kind = it }, label = { Text(stringResource(R.string.resource_kind)) }, singleLine = true)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(name.trim(), kind.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private val clock = DateTimeFormatter.ofPattern("H:mm")
+
+private fun parseTime(text: String): LocalTime? = runCatching { LocalTime.parse(text.trim(), clock) }.getOrNull()
+
+/**
+ * The same one or two ranges on the days picked: enough for most businesses. Days with other
+ * hours can be set again day by day.
+ */
+@Composable
+private fun HoursDialog(resource: Resource, onDismiss: () -> Unit, onSave: (List<HoursRange>) -> Unit) {
+    val first = resource.hours.groupBy { it.weekday }.values.firstOrNull().orEmpty()
+    var days by remember { mutableStateOf(resource.hours.map { it.weekday }.toSet().ifEmpty { (0..4).toSet() }) }
+    var from1 by remember { mutableStateOf(first.getOrNull(0)?.starts?.toString() ?: "09:00") }
+    var to1 by remember { mutableStateOf(first.getOrNull(0)?.ends?.toString() ?: "13:00") }
+    var from2 by remember { mutableStateOf(first.getOrNull(1)?.starts?.toString() ?: "") }
+    var to2 by remember { mutableStateOf(first.getOrNull(1)?.ends?.toString() ?: "") }
+    val ranges = buildList<Pair<LocalTime, LocalTime>?> {
+        val a = parseTime(from1)
+        val b = parseTime(to1)
+        if (a == null || b == null || a >= b) {
+            add(null)
+            return@buildList
+        }
+        add(a to b)
+        if (from2.isNotBlank() || to2.isNotBlank()) {
+            val c = parseTime(from2)
+            val d = parseTime(to2)
+            add(if (c != null && d != null && c < d && c >= b) c to d else null)
+        }
+    }
+    val valid = days.isNotEmpty() && ranges.none { it == null }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.hours_title, resource.name)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.hours_days), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (0..6).forEach { day ->
+                        FilterChip(day in days, { days = if (day in days) days - day else days + day }, label = { Text(weekdayName(day)) })
+                    }
+                }
+                Text(stringResource(R.string.hours_morning), style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(from1, { from1 = it }, label = { Text(stringResource(R.string.hours_from)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(to1, { to1 = it }, label = { Text(stringResource(R.string.hours_to)) }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                Text(stringResource(R.string.hours_afternoon), style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(from2, { from2 = it }, label = { Text(stringResource(R.string.hours_from)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(to2, { to2 = it }, label = { Text(stringResource(R.string.hours_to)) }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                if (!valid) Text(stringResource(R.string.hours_invalid), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val pairs = ranges.filterNotNull()
+                    onSave(days.sorted().flatMap { day -> pairs.map { (from, to) -> HoursRange(day, from, to) } })
+                },
+                enabled = valid,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun BusinessTab(deps: AppDeps, business: Business, back: () -> Unit) {
+    val shareText = stringResource(R.string.share_business_text, business.name, business.slug)
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(business.name, style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.business_link), style = MaterialTheme.typography.titleMedium)
+        Text(business.slug, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("business_slug"))
+        Text(stringResource(R.string.business_link_hint))
+        Button(onClick = { deps.onShare(shareText) }) { Text(stringResource(R.string.business_share)) }
+        Text(stringResource(R.string.business_rules), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.business_hold, business.depositHoldMinutes))
+        Text(stringResource(R.string.business_cancel, business.cancelUntilHours))
+        Text(stringResource(R.string.business_notice, business.minNoticeMinutes, business.maxDaysAhead))
+        if (deps.account != null) {
+            OutlinedButton(onClick = deps.onSignOut) { Text(stringResource(R.string.sign_out)) }
+        }
+        TextButton(onClick = back) { Text(stringResource(R.string.back)) }
+    }
+}

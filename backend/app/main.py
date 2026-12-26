@@ -1,0 +1,70 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack, asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from app.api import auth, bookings, business, health, payments, public, resources, services
+from app.config import Settings, get_settings
+from app.db import create_engine, create_session_factory
+from app.payments import payment_provider
+
+
+def _operation_id(route: APIRoute) -> str:
+    return route.name
+
+
+class MethodOverride:
+    """A POST with `X-HTTP-Method-Override: PATCH` is handled as a PATCH: Android's built-in HTTP
+    client can't send PATCH. Only PATCH can be asked for this way."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["method"] == "POST":
+            for name, value in scope["headers"]:
+                if name == b"x-http-method-override" and value.upper() == b"PATCH":
+                    scope = {**scope, "method": "PATCH"}
+                    break
+        await self.app(scope, receive, send)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        async with AsyncExitStack() as stack:
+            engine = create_engine(settings.database_url)
+            stack.push_async_callback(engine.dispose)
+            app.state.settings = settings
+            app.state.session_factory = create_session_factory(engine)
+            app.state.payments = payment_provider(settings)
+            yield
+
+    app = FastAPI(
+        title="Turnos API",
+        version="0.1.0",
+        lifespan=lifespan,
+        # Operation IDs become the generated client's function names (e.g. getHealth).
+        generate_unique_id_function=_operation_id,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "Authorization"],
+        allow_credentials=True,
+    )
+    app.add_middleware(MethodOverride)
+    for module in (health, auth, business, resources, services, bookings, public, payments):
+        app.include_router(module.router)
+    return app
+
+
+logging.basicConfig(level=logging.INFO)
+app = create_app()

@@ -1,0 +1,86 @@
+package com.fodorico.turnos.ui
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.fodorico.turnos.data.demo.DemoTurnos
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+
+/** A customer books a haircut with a deposit on the demo business, pays it, and the owner sees it. */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "es")
+class BookingFlowTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    /** Monday 1 March 2027, 8:00 in Buenos Aires. */
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    private fun deps(demo: DemoTurnos, tokens: MutableList<String>) = AppDeps(
+        booker = demo,
+        panel = demo,
+        demo = true,
+        serverUrl = null,
+        myBookings = { tokens },
+        rememberBooking = { tokens.add(0, it) },
+        onServerChange = {},
+        onDial = {},
+        onOpenUrl = {},
+        onShare = {},
+        onSignIn = { _, _ -> },
+        onSignUp = { _, _, _, _ -> },
+        onSignOut = {},
+        account = null,
+        clock = clock,
+    )
+
+    @Test
+    fun booksPaysAndShowsUpInTheAgenda() {
+        val demo = DemoTurnos(clock)
+        val tokens = mutableListOf<String>()
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, tokens)) } }
+
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.onNodeWithText("Corte").performClick()
+        compose.onNodeWithText("09:00").performScrollTo().performClick()
+        compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
+        compose.onNodeWithTag("book_phone").performScrollTo().performTextInput("1155550000")
+        compose.onNodeWithTag("book_submit").performScrollTo().performClick()
+
+        // The simulated checkout opens by itself.
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_approve") > 0 }
+        compose.onNodeWithTag("pay_approve").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_status") > 0 }
+        compose.onNodeWithText("Confirmado").assertExists()
+    }
+
+    @Test
+    fun theOwnerMarksABookingAsDone() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") > 0 }
+        compose.onNodeWithText("Ana Gómez").performClick()
+        compose.onNodeWithTag("action_completed").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Atendido") > 0 }
+    }
+}
+
+private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagCount(tag: String): Int =
+    onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().size
+
+private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String): Int =
+    onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().size

@@ -1,0 +1,195 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.fodorico.turnos.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.fodorico.turnos.R
+import com.fodorico.turnos.data.Booker
+import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.Account
+import java.time.Clock
+
+/** Where the app is; the last one of the back stack is on screen. */
+sealed interface Route {
+    data object Start : Route
+
+    data object FindBusiness : Route
+
+    data class BusinessPage(val slug: String) : Route
+
+    data class Book(val slug: String, val serviceId: Int) : Route
+
+    data class MyBooking(val token: String) : Route
+
+    data class Pay(val reference: String) : Route
+
+    data object MyBookings : Route
+
+    data object Panel : Route
+}
+
+/** What the screens need from the phone and the server. */
+class AppDeps(
+    val booker: Booker,
+    /** The business's panel; null until the owner signs in on a server. */
+    val panel: Panel?,
+    /** No server: the demo business on this phone. */
+    val demo: Boolean,
+    val serverUrl: String?,
+    val myBookings: () -> List<String>,
+    val rememberBooking: (String) -> Unit,
+    val onServerChange: (String?) -> Unit,
+    val onDial: (String) -> Unit,
+    val onOpenUrl: (String) -> Unit,
+    val onShare: (String) -> Unit,
+    val onSignIn: suspend (email: String, password: String) -> Unit,
+    val onSignUp: suspend (business: String, name: String, email: String, password: String) -> Unit,
+    val onSignOut: () -> Unit,
+    val account: Account?,
+    /** What "today" is; tests pin it. */
+    val clock: Clock = Clock.systemUTC(),
+)
+
+@Composable
+fun TurnosApp(deps: AppDeps, start: List<Route> = listOf(Route.Start)) {
+    val stack = remember { mutableStateListOf<Route>().apply { addAll(start) } }
+    val snackbar = remember { SnackbarHostState() }
+    val go: (Route) -> Unit = { stack.add(it) }
+    val back: () -> Unit = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    /** Replaces the screen on top, so Back skips it (e.g. the booking form once booked). */
+    val replace: (Route) -> Unit = { stack[stack.lastIndex] = it }
+    BackHandler(enabled = stack.size > 1, onBack = back)
+    val route = stack.last()
+    CompositionLocalProvider(LocalSnackbar provides snackbar) {
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbar) },
+            topBar = {
+                if (route != Route.Panel) {
+                    TopAppBar(
+                        title = { Text(stringResource(titleOf(route))) },
+                        navigationIcon = {
+                            if (stack.size > 1) {
+                                IconButton(onClick = back) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                                }
+                            }
+                        },
+                    )
+                }
+            },
+        ) { padding ->
+            Column(Modifier.padding(padding).fillMaxSize()) {
+                when (route) {
+                    Route.Start -> StartScreen(deps, go)
+                    Route.FindBusiness -> FindBusinessScreen(deps, go)
+                    is Route.BusinessPage -> BusinessPageScreen(deps, route.slug, go)
+                    is Route.Book -> BookScreen(deps, route.slug, route.serviceId, replace, go)
+                    is Route.MyBooking -> MyBookingScreen(deps, route.token, go)
+                    is Route.Pay -> PayScreen(deps, route.reference, back)
+                    Route.MyBookings -> MyBookingsScreen(deps, go)
+                    Route.Panel -> PanelScreen(deps, back)
+                }
+            }
+        }
+    }
+}
+
+private fun titleOf(route: Route): Int = when (route) {
+    Route.Start -> R.string.app_name
+    Route.FindBusiness, is Route.BusinessPage, is Route.Book -> R.string.find_title
+    is Route.MyBooking -> R.string.booking_title
+    is Route.Pay -> R.string.pay_title
+    Route.MyBookings -> R.string.my_bookings_title
+    Route.Panel -> R.string.tab_agenda
+}
+
+@Composable
+private fun StartScreen(deps: AppDeps, go: (Route) -> Unit) {
+    var editing by remember { mutableStateOf(false) }
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.start_title), style = MaterialTheme.typography.headlineSmall)
+        BigChoice(R.string.start_book, R.string.start_book_detail, "start_book") { go(Route.FindBusiness) }
+        BigChoice(R.string.start_panel, R.string.start_panel_detail, "start_panel") { go(Route.Panel) }
+        TextButton(onClick = { go(Route.MyBookings) }) { Text(stringResource(R.string.start_my_bookings)) }
+        Text(
+            if (deps.demo) stringResource(R.string.server_demo) else stringResource(R.string.server_on, deps.serverUrl.orEmpty()),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        TextButton(onClick = { editing = true }) { Text(stringResource(R.string.server_change)) }
+    }
+    if (editing) {
+        ServerDialog(deps.serverUrl, onDismiss = { editing = false }) {
+            editing = false
+            deps.onServerChange(it)
+        }
+    }
+}
+
+@Composable
+private fun BigChoice(title: Int, detail: Int, tag: String, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun ServerDialog(current: String?, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+    var url by remember { mutableStateOf(current.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.server_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.server_hint))
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text(stringResource(R.string.server_label)) },
+                    placeholder = { Text("https://turnos.example.com") },
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(url.ifBlank { null }) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}

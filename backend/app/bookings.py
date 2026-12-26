@@ -1,0 +1,394 @@
+"""Booking rules shared by the public page and the panel: free times, holding a time while the
+deposit is paid, and what a payment's outcome does to its booking."""
+
+import logging
+import secrets
+from collections import defaultdict
+from datetime import UTC, date, datetime, time, timedelta
+from urllib.parse import quote
+from zoneinfo import ZoneInfo
+
+from fastapi import HTTPException, status
+from sqlalchemy import and_, or_, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql import ColumnElement
+
+from app.availability import Window, day_bounds, free_starts
+from app.config import Settings
+from app.models import (
+    Booking,
+    BookingSource,
+    BookingStatus,
+    Business,
+    Customer,
+    Payment,
+    PaymentStatus,
+    Resource,
+    Service,
+    TimeOff,
+    WorkingHours,
+)
+from app.payments import CheckoutRequest, PaymentProvider, PaymentResult
+from app.schemas import CustomerIn, PublicBookingRead
+from app.security import hash_token
+
+logger = logging.getLogger(__name__)
+
+Interval = tuple[datetime, datetime]
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+def window(business: Business, at: datetime) -> Window:
+    tz = ZoneInfo(business.timezone)
+    today = at.astimezone(tz).date()
+    return Window(
+        earliest=at + timedelta(minutes=business.min_notice_minutes),
+        last_day=today + timedelta(days=business.max_days_ahead),
+    )
+
+
+def holds_time(at: datetime) -> ColumnElement[bool]:
+    """Bookings that take up their time at `at`: confirmed ones, and pending ones whose hold
+    hasn't run out."""
+    return or_(
+        Booking.status == BookingStatus.CONFIRMED,
+        and_(Booking.status == BookingStatus.PENDING_DEPOSIT, Booking.hold_expires_at > at),
+    )
+
+
+async def expire_holds(db: AsyncSession, at: datetime) -> None:
+    """Free the times of pending bookings whose deposit didn't come in time."""
+    await db.execute(
+        update(Booking)
+        .where(Booking.status == BookingStatus.PENDING_DEPOSIT, Booking.hold_expires_at <= at)
+        .values(status=BookingStatus.EXPIRED)
+    )
+
+
+async def busy_times(
+    db: AsyncSession,
+    resource_ids: list[int],
+    start: datetime,
+    end: datetime,
+    at: datetime,
+    except_booking: int | None = None,
+) -> dict[int, list[Interval]]:
+    busy: dict[int, list[Interval]] = defaultdict(list)
+    bookings = select(Booking.resource_id, Booking.starts_at, Booking.ends_at).where(
+        Booking.resource_id.in_(resource_ids),
+        Booking.starts_at < end,
+        Booking.ends_at > start,
+        holds_time(at),
+    )
+    if except_booking is not None:
+        bookings = bookings.where(Booking.id != except_booking)
+    time_off = select(TimeOff.resource_id, TimeOff.starts_at, TimeOff.ends_at).where(
+        TimeOff.resource_id.in_(resource_ids), TimeOff.starts_at < end, TimeOff.ends_at > start
+    )
+    for query in (bookings, time_off):
+        for resource_id, busy_start, busy_end in await db.execute(query):
+            busy[resource_id].append((busy_start, busy_end))
+    return busy
+
+
+async def free_slots(
+    db: AsyncSession,
+    business: Business,
+    service: Service,
+    day: date,
+    resource_ids: list[int],
+    at: datetime,
+    except_booking: int | None = None,
+) -> dict[datetime, list[int]]:
+    """Each free start time on `day` for `service`, with the resources free then."""
+    tz = ZoneInfo(business.timezone)
+    hours: dict[int, list[tuple[time, time]]] = defaultdict(list)
+    rows = await db.execute(
+        select(WorkingHours.resource_id, WorkingHours.starts, WorkingHours.ends).where(
+            WorkingHours.resource_id.in_(resource_ids), WorkingHours.weekday == day.weekday()
+        )
+    )
+    for resource_id, starts, ends in rows:
+        hours[resource_id].append((starts, ends))
+    start, end = day_bounds(day, tz)
+    busy = await busy_times(db, resource_ids, start, end, at, except_booking)
+    slots: dict[datetime, list[int]] = defaultdict(list)
+    for resource_id in resource_ids:
+        for slot in free_starts(
+            day,
+            tz,
+            hours.get(resource_id, []),
+            busy.get(resource_id, []),
+            timedelta(minutes=service.duration_minutes),
+            timedelta(minutes=business.slot_step_minutes),
+            window(business, at),
+        ):
+            slots[slot].append(resource_id)
+    return dict(sorted(slots.items()))
+
+
+async def bookable_service(db: AsyncSession, business: Business, service_id: int) -> Service:
+    service = await db.scalar(
+        select(Service)
+        .where(Service.id == service_id, Service.business_id == business.id, Service.is_active)
+        .options(selectinload(Service.resources))
+    )
+    if service is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "service_not_found")
+    return service
+
+
+def active_resource_ids(service: Service, resource_id: int | None) -> list[int]:
+    ids = [resource.id for resource in service.resources if resource.is_active]
+    if resource_id is not None:
+        if resource_id not in ids:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "resource_not_found")
+        return [resource_id]
+    return ids
+
+
+async def pick_resource(
+    db: AsyncSession,
+    business: Business,
+    service: Service,
+    starts_at: datetime,
+    resource_id: int | None,
+    at: datetime,
+    except_booking: int | None = None,
+) -> int:
+    """The resource that takes a booking at `starts_at`: the one asked for, or the first free.
+    422 slot_unavailable when that time isn't one of the free ones."""
+    starts_at = starts_at.astimezone(UTC)
+    day = starts_at.astimezone(ZoneInfo(business.timezone)).date()
+    slots = await free_slots(
+        db,
+        business,
+        service,
+        day,
+        active_resource_ids(service, resource_id),
+        at,
+        except_booking,
+    )
+    free = slots.get(starts_at)
+    if not free:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "slot_unavailable")
+    return free[0]
+
+
+async def customer_for(db: AsyncSession, business: Business, data: CustomerIn) -> Customer:
+    """The business's customer with that phone, updated with the name and email given, or a new
+    one."""
+    customer = await db.scalar(
+        select(Customer).where(Customer.business_id == business.id, Customer.phone == data.phone)
+    )
+    if customer is None:
+        customer = Customer(business_id=business.id, phone=data.phone, full_name=data.full_name)
+        db.add(customer)
+    customer.full_name = data.full_name
+    if data.email:
+        customer.email = data.email
+    await db.flush()
+    return customer
+
+
+def new_manage_token() -> str:
+    return secrets.token_urlsafe(24)
+
+
+def manage_url(settings: Settings, token: str) -> str:
+    return f"{settings.public_web_url.rstrip('/')}/turno/{token}"
+
+
+async def save_booking(db: AsyncSession) -> None:
+    """Flush, turning a clash with another active booking (two customers booking the same time
+    at once) into 409 slot_taken."""
+    try:
+        await db.flush()
+    except IntegrityError as error:
+        await db.rollback()
+        if "ex_bookings_no_overlap" in str(error.orig):
+            raise HTTPException(status.HTTP_409_CONFLICT, "slot_taken") from None
+        raise
+
+
+async def start_checkout(
+    db: AsyncSession,
+    settings: Settings,
+    provider: PaymentProvider,
+    business: Business,
+    booking: Booking,
+    service_name: str,
+    token: str,
+) -> Payment:
+    """A new payment attempt for the booking's deposit, and where to pay it."""
+    assert booking.hold_expires_at is not None
+    reference = secrets.token_urlsafe(16)
+    back_url = manage_url(settings, token)
+    request = CheckoutRequest(
+        reference=reference,
+        title=f"Seña: {service_name} en {business.name}",
+        amount_minor=booking.deposit_minor,
+        currency=booking.currency,
+        back_url=back_url,
+        notification_url=f"{settings.public_api_url.rstrip('/')}/api/payments/{provider.name}",
+        expires_at=booking.hold_expires_at,
+    )
+    try:
+        checkout_url = await provider.create_checkout(request)
+    except Exception:
+        logger.exception("could not start a checkout with %s", provider.name)
+        await db.rollback()
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "payment_unavailable") from None
+    if provider.name == "mock":
+        # The mock checkout page needs to know where to send the customer back.
+        checkout_url = f"{checkout_url}?volver={quote(back_url, safe='')}"
+    payment = Payment(
+        booking_id=booking.id,
+        provider=provider.name,
+        reference=reference,
+        amount_minor=booking.deposit_minor,
+        currency=booking.currency,
+        checkout_url=checkout_url,
+    )
+    db.add(payment)
+    await db.flush()
+    return payment
+
+
+async def create_online_booking(
+    db: AsyncSession,
+    settings: Settings,
+    provider: PaymentProvider,
+    business: Business,
+    service: Service,
+    resource_id: int,
+    starts_at: datetime,
+    customer: Customer,
+    note: str,
+    at: datetime,
+) -> tuple[Booking, str, Payment | None]:
+    """A booking from the public page: confirmed at once when the service asks no deposit,
+    otherwise pending, holding its time while the customer pays."""
+    token = new_manage_token()
+    deposit = service.deposit_minor()
+    starts_at = starts_at.astimezone(UTC)
+    booking = Booking(
+        business_id=business.id,
+        service_id=service.id,
+        resource_id=resource_id,
+        customer_id=customer.id,
+        starts_at=starts_at,
+        ends_at=starts_at + timedelta(minutes=service.duration_minutes),
+        status=BookingStatus.PENDING_DEPOSIT if deposit else BookingStatus.CONFIRMED,
+        source=BookingSource.ONLINE,
+        price_minor=service.price_minor,
+        deposit_minor=deposit,
+        currency=business.currency,
+        hold_expires_at=at + timedelta(minutes=business.deposit_hold_minutes) if deposit else None,
+        manage_token_hash=hash_token(token),
+        note=note,
+    )
+    db.add(booking)
+    await save_booking(db)
+    payment = None
+    if deposit:
+        payment = await start_checkout(
+            db, settings, provider, business, booking, service.name, token
+        )
+    return booking, token, payment
+
+
+def change_deadline(business: Business, booking: Booking) -> datetime:
+    return booking.starts_at - timedelta(hours=business.cancel_until_hours)
+
+
+def can_change(business: Business, booking: Booking, at: datetime) -> bool:
+    return booking.status in (
+        BookingStatus.PENDING_DEPOSIT,
+        BookingStatus.CONFIRMED,
+    ) and at <= change_deadline(business, booking)
+
+
+async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> PublicBookingRead:
+    business = await db.get_one(Business, booking.business_id)
+    service = await db.get_one(Service, booking.service_id)
+    resource = await db.get_one(Resource, booking.resource_id)
+    customer = await db.get_one(Customer, booking.customer_id)
+    checkout_url = None
+    if booking.status == BookingStatus.PENDING_DEPOSIT and not booking.deposit_paid:
+        checkout_url = await db.scalar(
+            select(Payment.checkout_url)
+            .where(Payment.booking_id == booking.id, Payment.status == PaymentStatus.PENDING)
+            .order_by(Payment.id.desc())
+            .limit(1)
+        )
+    return PublicBookingRead(
+        business_name=business.name,
+        business_slug=business.slug,
+        service_id=service.id,
+        service_name=service.name,
+        resource_id=resource.id,
+        resource_name=resource.name,
+        customer_name=customer.full_name,
+        status=booking.status,
+        starts_at=booking.starts_at,
+        ends_at=booking.ends_at,
+        price_minor=booking.price_minor,
+        deposit_minor=booking.deposit_minor,
+        currency=booking.currency,
+        deposit_paid=booking.deposit_paid,
+        refund_due=booking.refund_due,
+        hold_expires_at=booking.hold_expires_at,
+        checkout_url=checkout_url,
+        can_change=can_change(business, booking, at),
+        change_until=change_deadline(business, booking),
+    )
+
+
+async def apply_payment(db: AsyncSession, result: PaymentResult) -> Payment | None:
+    """What the provider reported about a payment, applied once however many times it's told.
+
+    An approved deposit confirms its booking. If the hold ran out first and someone else took the
+    time, the booking stays expired and the deposit is marked to give back."""
+    payment = await db.scalar(
+        select(Payment).where(Payment.reference == result.reference).with_for_update()
+    )
+    if payment is None:
+        return None
+    if payment.status != PaymentStatus.PENDING:
+        return payment
+    if result.status == PaymentStatus.PENDING:
+        return payment
+    payment.provider_payment_id = result.provider_payment_id
+    if result.status == PaymentStatus.APPROVED and (
+        result.amount_minor < payment.amount_minor or result.currency != payment.currency
+    ):
+        logger.warning("payment %s approved for a different amount", payment.reference)
+        payment.status = PaymentStatus.REJECTED
+        await db.commit()
+        return payment
+    payment.status = result.status
+    if result.status == PaymentStatus.APPROVED:
+        booking = await db.scalar(
+            select(Booking).where(Booking.id == payment.booking_id).with_for_update()
+        )
+        assert booking is not None
+        booking.deposit_paid = True
+        if booking.status in (BookingStatus.PENDING_DEPOSIT, BookingStatus.EXPIRED):
+            try:
+                async with db.begin_nested():
+                    booking.status = BookingStatus.CONFIRMED
+                    booking.hold_expires_at = None
+            except IntegrityError:
+                await db.refresh(booking)
+                booking.status = BookingStatus.EXPIRED
+                booking.refund_due = True
+        elif booking.status == BookingStatus.CANCELLED:
+            booking.refund_due = True
+    await db.commit()
+    return payment

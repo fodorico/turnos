@@ -1,3 +1,61 @@
 # Turnos
 
-Turnos y reservas con seña para cualquier rubro.
+Turnos y reservas con seña para cualquier rubro: consultorios, peluquerías, canchas, salas de
+ensayo. Cada negocio tiene su página de reserva, su agenda y sus reglas, y cobra la seña con su
+propia cuenta de Mercado Pago.
+
+**App Android:** [todas las versiones](https://github.com/fodorico/turnos/releases). Sin servidor
+abre una peluquería de demo en el teléfono, con las mismas reglas que el servidor.
+
+## Qué hace (servidor)
+
+- **Negocios:** cualquiera abre su negocio gratis y queda como dueño. Cada uno ve solo lo suyo y
+  tiene su página pública `/{slug}`.
+- **Recursos:** lo que ocupa un turno, con el nombre que use el rubro (profesional, cancha,
+  sala). Cada uno tiene su horario semanal, con varios tramos por día, y bloqueos (feriados,
+  vacaciones).
+- **Servicios:** duración, precio y seña (ninguna, monto fijo o porcentaje), y qué recursos los
+  dan.
+- **Reserva del cliente:** elige servicio, día y horario libre, deja nombre y teléfono. Sin seña
+  queda confirmada; con seña guarda el horario 30 minutos (configurable) mientras paga, y si no
+  paga se libera. Recibe un link privado para ver, cancelar o mover su turno hasta el límite que
+  ponga el negocio (24 horas antes por defecto).
+- **Seña:** la paga en el checkout del proveedor y el proveedor avisa a la API. Por ahora el
+  proveedor es simulado; Mercado Pago viene después, con las credenciales de cada negocio.
+- **Agenda:** el negocio ve sus turnos, reserva a mano (por teléfono o en el mostrador),
+  confirma una seña que le llegó por transferencia, marca ausentes y atendidos, y ve qué señas
+  tiene que devolver.
+- Dos reservas activas nunca se pisan en un recurso, aunque dos clientes reserven a la vez: lo
+  impide la base de datos.
+
+## Stack
+
+- Servidor (`backend/`): FastAPI + SQLAlchemy 2 (async) + PostgreSQL. La API documenta todo en
+  `/docs` (OpenAPI).
+- App (`android/`): Kotlin + Jetpack Compose, el mismo armado que Reparto. Una sola app para el
+  cliente que reserva y el negocio que administra.
+
+## Cómo correrlo
+
+```bash
+cp .env.example .env   # opcional
+docker compose up --build   # API en http://localhost:8000/docs
+```
+
+Para desarrollo:
+
+```bash
+docker compose up db
+cd backend && uv sync && uv run alembic upgrade head && uv run uvicorn app.main:app --reload
+```
+
+## Chequeos
+
+```bash
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+```
+
+Los tests levantan PostgreSQL con Testcontainers (necesita Docker). Para usar una base propia,
+vacía y solo para tests: `TEST_DATABASE_URL=postgresql+asyncpg://... uv run pytest`.
+
+Ver [`docs/roadmap.md`](docs/roadmap.md) para lo que sigue.

@@ -1,0 +1,395 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
+package com.fodorico.turnos.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.fodorico.turnos.R
+import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.data.demo.DemoTurnos
+import com.fodorico.turnos.domain.BookingStatus
+import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.Links
+import com.fodorico.turnos.domain.Money
+import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.PublicService
+import com.fodorico.turnos.domain.Slot
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
+
+@Composable
+fun FindBusinessScreen(deps: AppDeps, go: (Route) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val slug = Links.slug(text)
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.find_hint))
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            label = { Text(stringResource(R.string.find_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("find_slug"),
+        )
+        Button(onClick = { slug?.let { go(Route.BusinessPage(it)) } }, enabled = slug != null) {
+            Text(stringResource(R.string.find_go))
+        }
+        if (deps.demo) {
+            OutlinedButton(onClick = { go(Route.BusinessPage(DemoTurnos.SLUG)) }, modifier = Modifier.testTag("find_demo")) {
+                Text(stringResource(R.string.find_demo))
+            }
+        }
+    }
+}
+
+private fun priceLine(price: Long, deposit: Long, currency: String, noDeposit: String, format: (String, String) -> String): String =
+    if (deposit > 0) format(Money.format(price, currency), Money.format(deposit, currency)) else "${Money.format(price, currency)} · $noDeposit"
+
+@Composable
+private fun priceText(price: Long, deposit: Long, currency: String): String {
+    val noDeposit = stringResource(R.string.no_deposit)
+    val template = stringResource(R.string.price_and_deposit)
+    return priceLine(price, deposit, currency, noDeposit) { a, b -> String.format(template, a, b) }
+}
+
+@Composable
+fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
+    val page = rememberLoad(slug) { deps.booker.business(slug) }
+    Loading(page) { business ->
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(business.name, style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleMedium)
+            business.services.forEach { service ->
+                ServiceCard(service, business.currency) { go(Route.Book(slug, service.id)) }
+            }
+            Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun ServiceCard(service: PublicService, currency: String, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("service_${service.id}")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(service.name, style = MaterialTheme.typography.titleMedium)
+            if (service.description.isNotBlank()) Text(service.description, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.minutes, service.durationMinutes) + " · " + priceText(service.priceMinor, service.depositMinor, currency),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+/** Who, which day and time, and the customer's details; then the booking. */
+@Composable
+fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> Unit, go: (Route) -> Unit) {
+    val page = rememberLoad(slug) { deps.booker.business(slug) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    Loading(page) { business ->
+        val service = business.services.firstOrNull { it.id == serviceId } ?: return@Loading
+        val zone = business.timezone
+        val today = LocalDate.now(deps.clock.withZone(zone))
+        var resourceId by remember { mutableStateOf<Int?>(null) }
+        var date by remember { mutableStateOf(today) }
+        var slot by remember { mutableStateOf<Slot?>(null) }
+        var name by remember { mutableStateOf("") }
+        var phone by remember { mutableStateOf("") }
+        var email by remember { mutableStateOf("") }
+        var note by remember { mutableStateOf("") }
+        var sending by remember { mutableStateOf(false) }
+        val slots = rememberLoad(resourceId, date) { deps.booker.availability(slug, serviceId, date, resourceId) }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("${business.name} · ${service.name}", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.minutes, service.durationMinutes) + " · " + priceText(service.priceMinor, service.depositMinor, business.currency))
+            if (service.resources.size > 1) {
+                Text(stringResource(R.string.who), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = resourceId == null, onClick = { resourceId = null; slot = null }, label = { Text(stringResource(R.string.anyone)) })
+                    service.resources.forEach { resource ->
+                        FilterChip(
+                            selected = resourceId == resource.id,
+                            onClick = { resourceId = resource.id; slot = null },
+                            label = { Text(resource.name) },
+                        )
+                    }
+                }
+            }
+            Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium)
+            DayChips(today, minOf(business.maxDaysAhead + 1, 30), date) { date = it; slot = null }
+            Loading(slots) { SlotChips(it, zone, slot?.startsAt) { picked -> slot = picked } }
+            Text(stringResource(R.string.your_details), style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.full_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("book_name"))
+            OutlinedTextField(
+                phone,
+                { phone = it },
+                label = { Text(stringResource(R.string.phone)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                modifier = Modifier.fillMaxWidth().testTag("book_phone"),
+            )
+            OutlinedTextField(
+                email,
+                { email = it },
+                label = { Text(stringResource(R.string.email_optional)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
+            if (service.depositMinor > 0) Text(stringResource(R.string.deposit_explained), style = MaterialTheme.typography.bodySmall)
+            val picked = slot
+            Button(
+                onClick = {
+                    if (picked == null) return@Button
+                    sending = true
+                    scope.launch {
+                        try {
+                            val created = deps.booker.book(
+                                slug,
+                                serviceId,
+                                resourceId,
+                                picked.startsAt,
+                                CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }),
+                                note.trim(),
+                            )
+                            deps.rememberBooking(created.token)
+                            replace(Route.MyBooking(created.token))
+                            created.booking.checkoutUrl?.let { url -> openCheckout(deps, url, go) }
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                            val code = (e as? TurnosException)?.code
+                            if (code == "slot_taken" || code == "slot_unavailable") {
+                                slot = null
+                                slots.reload()
+                            }
+                        } finally {
+                            sending = false
+                        }
+                    }
+                },
+                enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6 && !sending,
+                modifier = Modifier.fillMaxWidth().testTag("book_submit"),
+            ) {
+                Text(
+                    if (service.depositMinor > 0) {
+                        stringResource(R.string.book_with_deposit, Money.format(service.depositMinor, business.currency))
+                    } else {
+                        stringResource(R.string.book_button, picked?.let { time(it.startsAt, zone) }.orEmpty())
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** The simulated checkout is shown in the app; a real provider's page opens in the browser. */
+private fun openCheckout(deps: AppDeps, url: String, go: (Route) -> Unit) {
+    val reference = Links.mockPaymentReference(url)
+    if (reference != null && (deps.demo || "/pagar/" in url)) go(Route.Pay(reference)) else deps.onOpenUrl(url)
+}
+
+@Composable
+fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
+    val loaded = rememberLoad(token) { deps.booker.myBooking(token) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    var cancelling by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
+    Loading(loaded) { booking ->
+        val page = rememberLoad(booking.businessSlug) { deps.booker.business(booking.businessSlug) }
+        val zone = (page.state as? Load.Ready)?.value?.timezone ?: ZoneId.systemDefault()
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(booking.businessName, style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.booking_with, booking.serviceName, booking.resourceName), style = MaterialTheme.typography.titleMedium)
+            Text(dayAndTime(booking.startsAt, zone).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
+            Text(statusLabel(booking.status), style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("booking_status"))
+            Text(stringResource(R.string.booking_price, Money.format(booking.priceMinor, booking.currency)))
+            if (booking.depositMinor > 0) {
+                Text(
+                    stringResource(
+                        if (booking.depositPaid) R.string.booking_deposit_paid else R.string.booking_deposit_due,
+                        Money.format(booking.depositMinor, booking.currency),
+                    ),
+                )
+            }
+            if (booking.status == BookingStatus.PENDING_DEPOSIT) {
+                booking.holdExpiresAt?.let { Text(stringResource(R.string.booking_hold, time(it, zone))) }
+                val checkout = booking.checkoutUrl
+                Button(
+                    onClick = {
+                        if (checkout != null) {
+                            openCheckout(deps, checkout, go)
+                        } else {
+                            scope.launch {
+                                try {
+                                    deps.booker.pay(token).checkoutUrl?.let { openCheckout(deps, it, go) }
+                                } catch (e: Exception) {
+                                    snackbar.showSnackbar(errorMessage(context, e))
+                                    loaded.reload()
+                                }
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("booking_pay"),
+                ) { Text(stringResource(if (checkout != null) R.string.booking_pay else R.string.booking_pay_again)) }
+            }
+            if (booking.refundDue) Text(stringResource(R.string.booking_refund_due))
+            if (booking.canChange) {
+                Text(stringResource(R.string.booking_change_until, dayAndTime(booking.changeUntil, zone)), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { moving = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.booking_move)) }
+                OutlinedButton(onClick = { cancelling = true }, modifier = Modifier.fillMaxWidth().testTag("booking_cancel")) {
+                    Text(stringResource(R.string.booking_cancel))
+                }
+            }
+            // After paying in the browser, this shows whether the payment arrived.
+            TextButton(onClick = loaded.reload) { Text(stringResource(R.string.refresh)) }
+            val shareText = stringResource(R.string.share_booking_text, booking.businessName, booking.serviceName, dayAndTime(booking.startsAt, zone))
+            TextButton(onClick = { deps.onShare(shareText) }) { Text(stringResource(R.string.booking_share)) }
+        }
+        if (cancelling) {
+            AlertDialog(
+                onDismissRequest = { cancelling = false },
+                title = { Text(stringResource(R.string.booking_cancel_confirm, booking.serviceName)) },
+                text = { if (booking.depositPaid) Text(stringResource(R.string.booking_cancel_refund)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        cancelling = false
+                        scope.launch {
+                            try {
+                                deps.booker.cancel(token)
+                            } catch (e: Exception) {
+                                snackbar.showSnackbar(errorMessage(context, e))
+                            }
+                            loaded.reload()
+                        }
+                    }) { Text(stringResource(R.string.booking_cancel_yes)) }
+                },
+                dismissButton = { TextButton(onClick = { cancelling = false }) { Text(stringResource(R.string.booking_keep)) } },
+            )
+        }
+        if (moving) {
+            MoveDialog(deps, booking, zone, onDismiss = { moving = false }) { slot ->
+                moving = false
+                scope.launch {
+                    try {
+                        val moved = deps.booker.move(token, slot.startsAt, null)
+                        snackbar.showSnackbar(context.getString(R.string.booking_move_done, dayAndTime(moved.startsAt, zone)))
+                    } catch (e: Exception) {
+                        snackbar.showSnackbar(errorMessage(context, e))
+                    }
+                    loaded.reload()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoveDialog(deps: AppDeps, booking: MyBooking, zone: ZoneId, onDismiss: () -> Unit, onPick: (Slot) -> Unit) {
+    val today = LocalDate.now(deps.clock.withZone(zone))
+    var date by remember { mutableStateOf(booking.startsAt.atZone(zone).toLocalDate().coerceAtLeast(today)) }
+    var picked by remember { mutableStateOf<Slot?>(null) }
+    val slots = rememberLoad(date) { deps.booker.availability(booking.businessSlug, booking.serviceId, date, null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.booking_move_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                DayChips(today, 30, date) { date = it; picked = null }
+                Loading(slots) { SlotChips(it, zone, picked?.startsAt) { slot -> picked = slot } }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { picked?.let(onPick) }, enabled = picked != null) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** The simulated checkout: approve or reject, as a real provider would report. */
+@Composable
+fun PayScreen(deps: AppDeps, reference: String, back: () -> Unit) {
+    val loaded = rememberLoad(reference) { deps.booker.mockPayment(reference) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    Loading(loaded) { payment ->
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                stringResource(R.string.pay_amount, Money.format(payment.amountMinor, payment.currency), payment.serviceName, payment.businessName),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(stringResource(R.string.pay_simulated), style = MaterialTheme.typography.bodySmall)
+            listOf(true, false).forEach { approved ->
+                val label = stringResource(if (approved) R.string.pay_approve else R.string.pay_reject)
+                val done = stringResource(if (approved) R.string.pay_approved else R.string.pay_rejected)
+                val modifier = Modifier.fillMaxWidth().testTag(if (approved) "pay_approve" else "pay_reject")
+                val onClick: () -> Unit = {
+                    scope.launch {
+                        try {
+                            deps.booker.completeMockPayment(reference, approved)
+                            snackbar.showSnackbar(done)
+                            back()
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        }
+                    }
+                }
+                if (approved) Button(onClick, modifier) { Text(label) } else OutlinedButton(onClick, modifier) { Text(label) }
+            }
+        }
+    }
+}
+
+@Composable
+fun MyBookingsScreen(deps: AppDeps, go: (Route) -> Unit) {
+    val loaded = rememberLoad(Unit) {
+        deps.myBookings().mapNotNull { token -> runCatching { token to deps.booker.myBooking(token) }.getOrNull() }
+    }
+    Loading(loaded) { items ->
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (items.isEmpty()) Text(stringResource(R.string.my_bookings_empty))
+            items.forEach { (token, booking) ->
+                Card(onClick = { go(Route.MyBooking(token)) }, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(booking.businessName, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.booking_with, booking.serviceName, booking.resourceName))
+                        Text(dayAndTime(booking.startsAt, ZoneId.systemDefault()) + " · " + statusLabel(booking.status), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
