@@ -19,6 +19,14 @@
 - Dos reservas activas nunca se pisan en un recurso: lo garantiza la base con una exclusion
   constraint, no solo el código.
 
+## Flujo
+
+- Cambios en PRs. El dueño deja que Claude mergee sus propios PRs cuando la CI pasa
+  (2026-12-26). Al llegar a main una `versionName` nueva de `android/app/build.gradle.kts`, la CI
+  publica la release `v<versionName>` con el APK.
+- El repo es público para que Actions no gaste minutos: nunca commitear claves ni `.env`.
+- La VM de trabajo no tiene SDK de Android: la app se compila y testea en la CI.
+
 ## Estado
 
 - `docs/roadmap.md`: fases y estado.

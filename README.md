@@ -4,6 +4,9 @@ Turnos y reservas con seña para cualquier rubro: consultorios, peluquerías, ca
 ensayo. Cada negocio tiene su página de reserva, su agenda y sus reglas, y cobra la seña con su
 propia cuenta de Mercado Pago.
 
+**App Android:** [todas las versiones](https://github.com/fodorico/turnos/releases). Sin servidor
+abre una peluquería de demo en el teléfono, con las mismas reglas que el servidor.
+
 ## Qué hace (servidor)
 
 - **Negocios:** cualquiera abre su negocio gratis y queda como dueño. Cada uno ve solo lo suyo y
@@ -27,7 +30,10 @@ propia cuenta de Mercado Pago.
 
 ## Stack
 
-FastAPI + SQLAlchemy 2 (async) + PostgreSQL. La API documenta todo en `/docs` (OpenAPI).
+- Servidor (`backend/`): FastAPI + SQLAlchemy 2 (async) + PostgreSQL. La API documenta todo en
+  `/docs` (OpenAPI).
+- App (`android/`): Kotlin + Jetpack Compose, el mismo armado que Reparto. Una sola app para el
+  cliente que reserva y el negocio que administra.
 
 ## Cómo correrlo
 

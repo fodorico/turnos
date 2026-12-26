@@ -13,3 +13,7 @@
 | 2026-12-26 | Desde el panel se puede reservar fuera del horario de atención, sin seña | El negocio decide; solo se impide pisar otra reserva |
 | 2026-12-26 | Un cliente por teléfono dentro de cada negocio | Es el dato que siempre deja quien reserva |
 | 2026-12-26 | `argon2-cffi-bindings` fijado en 26.1.0, como ParcelFlow | 26.2.0 no importa en Python 3.15 beta |
+| 2026-12-26 | Android primero, en `android/` del mismo repo | Elección del dueño; la app usa la misma API |
+| 2026-12-26 | La app trae una demo en el teléfono con las reglas del servidor | Se puede probar sin servidor hospedado |
+| 2026-12-26 | Un POST con `X-HTTP-Method-Override: PATCH` cuenta como PATCH | El cliente HTTP de Android no manda PATCH |
+| 2026-12-26 | Repo público | Actions gratis en repos públicos; el dueño lo cambió |

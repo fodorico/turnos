@@ -3,10 +3,10 @@
 | # | Fase | Estado |
 |---|---|---|
 | 1 | Servidor: negocios, recursos, horarios, servicios, disponibilidad, reservas, seña simulada | En curso |
-| 2 | Web de reserva para el cliente final y panel del negocio | Sin empezar |
+| 2 | App Android: reserva del cliente y panel del negocio | En curso (v0.1.0) |
+| 2b | Web de reserva para quien no tiene la app | Sin empezar |
 | 3 | Seña real con Mercado Pago (credenciales del negocio) | Sin empezar |
 | 4 | Avisos y recordatorios (email, WhatsApp) | Sin empezar |
-| 5 | App Android sobre la misma API | Sin empezar |
 
 ## 1. Servidor
 
