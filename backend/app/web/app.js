@@ -10,6 +10,370 @@ const EMBED = location.pathname.startsWith("/embed/");
 if (EMBED) document.body.classList.add("embed");
 const base = (slug) => (EMBED ? `/embed/${slug}` : `/${slug}`);
 
+// Languages: the texts are written in Spanish, and these tables give them in English and
+// Portuguese. A text missing from a table shows in Spanish. Placeholders {0}, {1} take t()'s
+// arguments in order.
+const LANGS = { es: "Español", en: "English", pt: "Português" };
+const LOCALES = { es: "es-AR", en: "en-US", pt: "pt-BR" };
+const LANG_KEY = "turnos.lang";
+const THEME_KEY = "turnos.theme";
+
+function pickLang() {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (LANGS[saved]) return saved;
+  } catch { /* private mode */ }
+  const asked = (navigator.language || "es").slice(0, 2).toLowerCase();
+  return LANGS[asked] ? asked : "es";
+}
+
+const LANG = pickLang();
+const LOCALE = LOCALES[LANG];
+document.documentElement.lang = LANG;
+
+const TRANSLATIONS = {
+  en: {
+    "Ese horario lo acaban de tomar. Elegí otro.": "Someone just booked that time. Please pick another.",
+    "Ese horario ya no está libre. Elegí otro.": "That time is no longer free. Please pick another.",
+    "Ya pasó el límite para cambiar o cancelar este turno. Escribile al negocio.": "It's too late to change or cancel this booking. Please contact the business.",
+    "Este turno ya no está activo.": "This booking is no longer active.",
+    "No encontramos ese negocio. Revisá el link.": "We couldn't find that business. Please check the link.",
+    "No encontramos ese turno. Revisá el link.": "We couldn't find that booking. Please check the link.",
+    "No se pudo abrir el pago. Probá de nuevo en un rato.": "We couldn't open the payment. Please try again in a while.",
+    "El negocio no toma reservas online de este número. Escribile directamente.": "The business doesn't take online bookings from this number. Please contact them directly.",
+    "Falta responder una pregunta obligatoria.": "A required question is still unanswered.",
+    "Este turno no tiene una seña pendiente.": "This booking has no deposit to pay.",
+    "Vas a poder dejar tu reseña después del turno.": "You can leave a review after your appointment.",
+    "Ya dejaste una reseña para este turno.": "You already reviewed this booking.",
+    "No encontramos ese pago.": "We couldn't find that payment.",
+    "Ese cupón no existe, venció o no sirve para este servicio.": "That coupon doesn't exist, has expired or isn't valid for this service.",
+    "Esa gift card no existe, venció o no tiene saldo.": "That gift card doesn't exist, has expired or has no balance.",
+    "No encontramos un bono con sesiones para este servicio a tu teléfono. Revisá el número.": "We found no package with sessions for this service under your phone number. Please check it.",
+    "Ese extra ya no está disponible.": "That extra is no longer available.",
+    "En una clase grupal los extras no pueden sumar tiempo.": "In a group class, extras can't add time.",
+    "Este negocio no acepta el pago total online.": "This business doesn't take full payment online.",
+    "Esperando que el negocio lo acepte": "Waiting for the business to accept it",
+    "Falta la seña": "Deposit pending",
+    "Confirmado": "Confirmed",
+    "Cancelado": "Cancelled",
+    "Vencido: la seña no llegó a tiempo": "Expired: the deposit didn't arrive in time",
+    "Atendido": "Done",
+    "No asistió": "No-show",
+    "No se pudo conectar. Revisá tu conexión.": "Couldn't connect. Please check your connection.",
+    "Revisá los datos: hay alguno que no es válido.": "Please check your details: one of them isn't valid.",
+    "Algo salió mal. Probá de nuevo.": "Something went wrong. Please try again.",
+    "Link copiado.": "Link copied.",
+    "Reintentar": "Try again",
+    "Link o nombre del negocio": "Business link or name",
+    "O el link de tu turno": "Or your booking's link",
+    "Reservá tu turno": "Book your appointment",
+    "Pegá el link que te pasó el negocio, o el de un turno que ya reservaste.": "Paste the link the business gave you, or the link of a booking you already made.",
+    "Ese link no parece de un negocio.": "That link doesn't look like a business.",
+    "Ver negocio": "See business",
+    "Ese link no parece de un turno.": "That link doesn't look like a booking.",
+    "Ver mi turno": "See my booking",
+    "Mis turnos": "My bookings",
+    "Los turnos que reserves desde este navegador van a aparecer acá.": "Bookings you make from this browser will show up here.",
+    "Llamar": "Call",
+    "Ver en el mapa": "See on the map",
+    "Compartir": "Share",
+    "Afiche con QR": "QR poster",
+    "({0} reseñas)": "({0} reviews)",
+    "El negocio confirma cada pedido de turno antes de que quede reservado.": "The business confirms each request before it's booked.",
+    "Tarjeta de fidelidad: cada {0} visitas, {1}.": "Loyalty card: every {0} visits, {1}.",
+    "Tarjeta de fidelidad: cada {0} visitas tenés un premio.": "Loyalty card: every {0} visits earn a reward.",
+    "Servicios": "Services",
+    "Este negocio todavía no tiene servicios para reservar.": "This business has no services to book yet.",
+    "Clase grupal, hasta {0} personas": "Group class, up to {0} people",
+    " por persona": " per person",
+    " · seña {0}": " · deposit {0}",
+    " · sin seña": " · no deposit",
+    "Podés cancelar o cambiar tu turno hasta {0} h antes.": "You can cancel or change your booking up to {0} h before.",
+    "Reseñas": "Reviews",
+    "¿Con quién?": "With whom?",
+    "Cualquiera": "Anyone",
+    "Buscando horarios…": "Looking for times…",
+    "No hay horarios libres ese día.": "No free times that day.",
+    " · 1 lugar": " · 1 spot",
+    " · {0} lugares": " · {0} spots",
+    "Nombre y apellido": "Full name",
+    "Teléfono": "Phone",
+    "Email (opcional)": "Email (optional)",
+    "Nota para el negocio (opcional)": "Note for the business (optional)",
+    "Cupón de descuento": "Discount coupon",
+    "Código de gift card": "Gift card code",
+    "Personas": "People",
+    "1 persona": "1 person",
+    "{0} personas": "{0} people",
+    "Aplicar": "Apply",
+    " para {0} personas": " for {0} people",
+    " · pagás ahora {0}": " · you pay {0} now",
+    "Precio {0}": "Price {0}",
+    "descuento {0}": "discount {0}",
+    "seña {0}": "deposit {0}",
+    "la gift card paga {0}": "the gift card pays {0}",
+    "pagás ahora {0}": "you pay {0} now",
+    "no pagás nada ahora": "nothing to pay now",
+    "¿Tenés un cupón, gift card o bono?": "Have a coupon, gift card or package?",
+    " Usar una sesión de mi bono": " Use a session from my package",
+    "Reservar": "Book",
+    "Avisame si se libera un horario": "Let me know if a time frees up",
+    "Listo, te avisamos si se libera un horario de {0} el {1}.": "Done, we'll let you know if a {0} time frees up on {1}.",
+    "Tus datos": "Your details",
+    " Quiero recibir novedades y promociones de {0}": " I want news and offers from {0}",
+    " Pagar el total ahora": " Pay the full price now",
+    "El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga.": "The business has to accept your request. We'll let you know when it does.",
+    "Para confirmar el turno pagás una seña de {0}. Te guardamos el horario mientras pagás.": "To confirm, you pay a deposit of {0}. We hold the time while you pay.",
+    "¿Cuántas personas?": "How many people?",
+    "¿Querés agregar algo?": "Want to add something?",
+    "El precio cambia según el horario.": "The price depends on the time.",
+    "¿Cuándo?": "When?",
+    " · {0} personas": " · {0} people",
+    "Seña {0}": "Deposit {0}",
+    " · pagada": " · paid",
+    "Con {0}": "With {0}",
+    "Descuento {0}": "Discount {0}",
+    "Pagado con gift card {0}": "Paid with gift card {0}",
+    "Usaste una sesión de tu bono": "You used a session from your package",
+    "¡Completaste tu tarjeta de fidelidad!": "You completed your loyalty card!",
+    " Tu premio: {0}.": " Your reward: {0}.",
+    "Tarjeta de fidelidad: {0} de {1} visitas": "Loyalty card: {0} of {1} visits",
+    "El negocio te tiene que devolver la seña.": "The business owes you your deposit back.",
+    "Te guardamos el horario hasta las {0}.": "We hold the time until {0}.",
+    "Pagar la seña": "Pay the deposit",
+    "Intentar el pago de nuevo": "Try paying again",
+    "Te avisamos cuando el negocio acepte tu pedido.": "We'll let you know when the business accepts your request.",
+    "Confirmaste que venís. ¡Te esperamos!": "You confirmed you're coming. See you there!",
+    "Confirmar que voy": "Confirm I'm coming",
+    "Ver comprobante": "See receipt",
+    "Podés cambiarlo o cancelarlo hasta el {0}.": "You can change or cancel it until {0}.",
+    "Cambiar día u hora": "Change day or time",
+    " El negocio te devuelve la seña.": " The business gives your deposit back.",
+    "¿Cancelar tu turno de {0}?": "Cancel your {0} booking?",
+    "Cancelar turno": "Cancel booking",
+    "Actualizar": "Refresh",
+    "Guardá este link: con él ves, cambiás o cancelás tu turno.": "Keep this link: with it you see, change or cancel your booking.",
+    "Ver {0}": "See {0}",
+    "Tu reseña: ": "Your review: ",
+    ". ¡Gracias!": ". Thank you!",
+    "Comentario (opcional)": "Comment (optional)",
+    "Enviar reseña": "Send review",
+    "¿Cómo te fue?": "How did it go?",
+    "¡Listo!": "Done!",
+    "Guardá el link de tu turno: con él lo ves, cambiás o cancelás.": "Keep your booking's link: with it you see, change or cancel it.",
+    "{0} en {1}": "{0} at {1}",
+    "Agregar a mi calendario": "Add to my calendar",
+    "← Volver al turno": "← Back to the booking",
+    "Comprobante {0}": "Receipt {0}",
+    "{0} con {1}": "{0} with {1}",
+    "Pagado online": "Paid online",
+    "Pagado con gift card": "Paid with gift card",
+    "A pagar en el local": "To pay at the business",
+    "Pagado con una sesión de tu bono.": "Paid with a session from your package.",
+    "El negocio te tiene que devolver lo que pagaste.": "The business owes you back what you paid.",
+    "Pago del {0}: {1}": "Payment on {0}: {1}",
+    "Emitido el {0}. No es una factura.": "Issued on {0}. This is not an invoice.",
+    "Imprimir o guardar en PDF": "Print or save as PDF",
+    "Precio por horario": "Price by time",
+    "Descuento": "Discount",
+    "Cupón {0}": "Coupon {0}",
+    "Reservá tu turno escaneando el código": "Book your appointment by scanning the code",
+    "Código QR de {0}": "QR code for {0}",
+    "Imprimir": "Print",
+    "Para tu web, el turnero se puede poner con este código:": "For your website, add the booking widget with this code:",
+    "Este servicio ya no se puede reservar online. Escribile al negocio.": "This service can't be booked online anymore. Please contact the business.",
+    "Pasar el turno a este horario": "Move the booking to this time",
+    "Listo, cambiamos tu turno.": "Done, we moved your booking.",
+    "Cambiar turno": "Change booking",
+    "{0} · ahora: {1}": "{0} · now: {1}",
+    "Volver": "Back",
+    "Pago aprobado (simulado).": "Payment approved (simulated).",
+    "Pagar el turno": "Pay for the booking",
+    "Pago de prueba: no se cobra nada. Cuando el negocio conecte Mercado Pago, acá vas a ver su página de pago.": "Test payment: nothing is charged. When the business connects Mercado Pago, you'll see its payment page here.",
+    "Aprobar pago de prueba": "Approve test payment",
+    "Rechazar pago de prueba": "Reject test payment",
+    "Este pago ya está aprobado.": "This payment is already approved.",
+    "Este pago fue rechazado.": "This payment was rejected.",
+    "Volver al turno": "Back to the booking",
+    "No encontramos esta página": "We couldn't find this page",
+    "Ir al inicio": "Go to the start",
+    "{0} de 5": "{0} out of 5",
+    "Cargando…": "Loading…",
+    "Idioma": "Language",
+    "Tema": "Theme",
+    "Automático": "Automatic",
+    "Claro": "Light",
+    "Oscuro": "Dark",
+    "Saltar al contenido": "Skip to content",
+  },
+  pt: {
+    "Ese horario lo acaban de tomar. Elegí otro.": "Alguém acabou de reservar esse horário. Escolha outro.",
+    "Ese horario ya no está libre. Elegí otro.": "Esse horário não está mais livre. Escolha outro.",
+    "Ya pasó el límite para cambiar o cancelar este turno. Escribile al negocio.": "Já passou o prazo para mudar ou cancelar este horário. Fale com o estabelecimento.",
+    "Este turno ya no está activo.": "Este agendamento não está mais ativo.",
+    "No encontramos ese negocio. Revisá el link.": "Não encontramos esse estabelecimento. Confira o link.",
+    "No encontramos ese turno. Revisá el link.": "Não encontramos esse agendamento. Confira o link.",
+    "No se pudo abrir el pago. Probá de nuevo en un rato.": "Não foi possível abrir o pagamento. Tente de novo daqui a pouco.",
+    "El negocio no toma reservas online de este número. Escribile directamente.": "O estabelecimento não aceita reservas online deste número. Fale direto com ele.",
+    "Falta responder una pregunta obligatoria.": "Falta responder uma pergunta obrigatória.",
+    "Este turno no tiene una seña pendiente.": "Este agendamento não tem sinal pendente.",
+    "Vas a poder dejar tu reseña después del turno.": "Você poderá deixar sua avaliação depois do atendimento.",
+    "Ya dejaste una reseña para este turno.": "Você já avaliou este agendamento.",
+    "No encontramos ese pago.": "Não encontramos esse pagamento.",
+    "Ese cupón no existe, venció o no sirve para este servicio.": "Esse cupom não existe, venceu ou não vale para este serviço.",
+    "Esa gift card no existe, venció o no tiene saldo.": "Esse vale-presente não existe, venceu ou não tem saldo.",
+    "No encontramos un bono con sesiones para este servicio a tu teléfono. Revisá el número.": "Não encontramos um pacote com sessões para este serviço no seu telefone. Confira o número.",
+    "Ese extra ya no está disponible.": "Esse adicional não está mais disponível.",
+    "En una clase grupal los extras no pueden sumar tiempo.": "Em uma aula em grupo, os adicionais não podem somar tempo.",
+    "Este negocio no acepta el pago total online.": "Este estabelecimento não aceita o pagamento total online.",
+    "Esperando que el negocio lo acepte": "Aguardando o estabelecimento aceitar",
+    "Falta la seña": "Falta o sinal",
+    "Vencido: la seña no llegó a tiempo": "Vencido: o sinal não chegou a tempo",
+    "No asistió": "Não compareceu",
+    "No se pudo conectar. Revisá tu conexión.": "Não foi possível conectar. Confira sua conexão.",
+    "Revisá los datos: hay alguno que no es válido.": "Confira os dados: algum deles não é válido.",
+    "Algo salió mal. Probá de nuevo.": "Algo deu errado. Tente de novo.",
+    "Reintentar": "Tentar de novo",
+    "Link o nombre del negocio": "Link ou nome do estabelecimento",
+    "O el link de tu turno": "Ou o link do seu agendamento",
+    "Reservá tu turno": "Agende seu horário",
+    "Pegá el link que te pasó el negocio, o el de un turno que ya reservaste.": "Cole o link que o estabelecimento te passou, ou o de um horário que você já reservou.",
+    "Ese link no parece de un negocio.": "Esse link não parece de um estabelecimento.",
+    "Ver negocio": "Ver estabelecimento",
+    "Ese link no parece de un turno.": "Esse link não parece de um agendamento.",
+    "Ver mi turno": "Ver meu agendamento",
+    "Mis turnos": "Meus agendamentos",
+    "Los turnos que reserves desde este navegador van a aparecer acá.": "Os horários que você reservar neste navegador vão aparecer aqui.",
+    "Llamar": "Ligar",
+    "Ver en el mapa": "Ver no mapa",
+    "Compartir": "Compartilhar",
+    "Afiche con QR": "Cartaz com QR",
+    "({0} reseñas)": "({0} avaliações)",
+    "El negocio confirma cada pedido de turno antes de que quede reservado.": "O estabelecimento confirma cada pedido antes de ficar reservado.",
+    "Tarjeta de fidelidad: cada {0} visitas, {1}.": "Cartão fidelidade: a cada {0} visitas, {1}.",
+    "Tarjeta de fidelidad: cada {0} visitas tenés un premio.": "Cartão fidelidade: a cada {0} visitas você ganha um prêmio.",
+    "Servicios": "Serviços",
+    "Este negocio todavía no tiene servicios para reservar.": "Este estabelecimento ainda não tem serviços para reservar.",
+    "Clase grupal, hasta {0} personas": "Aula em grupo, até {0} pessoas",
+    " por persona": " por pessoa",
+    " · seña {0}": " · sinal {0}",
+    " · sin seña": " · sem sinal",
+    "Podés cancelar o cambiar tu turno hasta {0} h antes.": "Você pode cancelar ou mudar seu horário até {0} h antes.",
+    "Reseñas": "Avaliações",
+    "¿Con quién?": "Com quem?",
+    "Cualquiera": "Qualquer um",
+    "Buscando horarios…": "Buscando horários…",
+    "No hay horarios libres ese día.": "Não há horários livres nesse dia.",
+    " · 1 lugar": " · 1 vaga",
+    " · {0} lugares": " · {0} vagas",
+    "Nombre y apellido": "Nome e sobrenome",
+    "Teléfono": "Telefone",
+    "Email (opcional)": "E-mail (opcional)",
+    "Nota para el negocio (opcional)": "Observação para o estabelecimento (opcional)",
+    "Cupón de descuento": "Cupom de desconto",
+    "Código de gift card": "Código do vale-presente",
+    "Personas": "Pessoas",
+    "1 persona": "1 pessoa",
+    "{0} personas": "{0} pessoas",
+    " para {0} personas": " para {0} pessoas",
+    " · pagás ahora {0}": " · você paga {0} agora",
+    "Precio {0}": "Preço {0}",
+    "descuento {0}": "desconto {0}",
+    "seña {0}": "sinal {0}",
+    "la gift card paga {0}": "o vale-presente paga {0}",
+    "pagás ahora {0}": "você paga {0} agora",
+    "no pagás nada ahora": "nada a pagar agora",
+    "¿Tenés un cupón, gift card o bono?": "Tem um cupom, vale-presente ou pacote?",
+    " Usar una sesión de mi bono": " Usar uma sessão do meu pacote",
+    "Avisame si se libera un horario": "Me avise se liberar um horário",
+    "Listo, te avisamos si se libera un horario de {0} el {1}.": "Pronto, avisamos se liberar um horário de {0} em {1}.",
+    "Tus datos": "Seus dados",
+    " Quiero recibir novedades y promociones de {0}": " Quero receber novidades e promoções de {0}",
+    " Pagar el total ahora": " Pagar o total agora",
+    "El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga.": "O estabelecimento precisa aceitar seu pedido. Avisamos quando aceitar.",
+    "Para confirmar el turno pagás una seña de {0}. Te guardamos el horario mientras pagás.": "Para confirmar, você paga um sinal de {0}. Guardamos o horário enquanto você paga.",
+    "¿Cuántas personas?": "Quantas pessoas?",
+    "¿Querés agregar algo?": "Quer adicionar algo?",
+    "El precio cambia según el horario.": "O preço muda conforme o horário.",
+    "¿Cuándo?": "Quando?",
+    " · {0} personas": " · {0} pessoas",
+    "Seña {0}": "Sinal {0}",
+    " · pagada": " · pago",
+    "Con {0}": "Com {0}",
+    "Descuento {0}": "Desconto {0}",
+    "Pagado con gift card {0}": "Pago com vale-presente {0}",
+    "Usaste una sesión de tu bono": "Você usou uma sessão do seu pacote",
+    "¡Completaste tu tarjeta de fidelidad!": "Você completou seu cartão fidelidade!",
+    " Tu premio: {0}.": " Seu prêmio: {0}.",
+    "Tarjeta de fidelidad: {0} de {1} visitas": "Cartão fidelidade: {0} de {1} visitas",
+    "El negocio te tiene que devolver la seña.": "O estabelecimento precisa devolver seu sinal.",
+    "Te guardamos el horario hasta las {0}.": "Guardamos o horário até as {0}.",
+    "Pagar la seña": "Pagar o sinal",
+    "Intentar el pago de nuevo": "Tentar pagar de novo",
+    "Te avisamos cuando el negocio acepte tu pedido.": "Avisamos quando o estabelecimento aceitar seu pedido.",
+    "Confirmaste que venís. ¡Te esperamos!": "Você confirmou que vem. Te esperamos!",
+    "Confirmar que voy": "Confirmar que vou",
+    "Ver comprobante": "Ver comprovante",
+    "Podés cambiarlo o cancelarlo hasta el {0}.": "Você pode mudar ou cancelar até {0}.",
+    "Cambiar día u hora": "Mudar dia ou horário",
+    " El negocio te devuelve la seña.": " O estabelecimento devolve seu sinal.",
+    "¿Cancelar tu turno de {0}?": "Cancelar seu horário de {0}?",
+    "Cancelar turno": "Cancelar horário",
+    "Actualizar": "Atualizar",
+    "Guardá este link: con él ves, cambiás o cancelás tu turno.": "Guarde este link: com ele você vê, muda ou cancela seu horário.",
+    "Tu reseña: ": "Sua avaliação: ",
+    ". ¡Gracias!": ". Obrigado!",
+    "Comentario (opcional)": "Comentário (opcional)",
+    "Enviar reseña": "Enviar avaliação",
+    "¿Cómo te fue?": "Como foi?",
+    "¡Listo!": "Pronto!",
+    "Guardá el link de tu turno: con él lo ves, cambiás o cancelás.": "Guarde o link do seu horário: com ele você vê, muda ou cancela.",
+    "{0} en {1}": "{0} em {1}",
+    "Agregar a mi calendario": "Adicionar à minha agenda",
+    "← Volver al turno": "← Voltar ao agendamento",
+    "Comprobante {0}": "Comprovante {0}",
+    "{0} con {1}": "{0} com {1}",
+    "Pagado online": "Pago online",
+    "Pagado con gift card": "Pago com vale-presente",
+    "A pagar en el local": "A pagar no local",
+    "Pagado con una sesión de tu bono.": "Pago com uma sessão do seu pacote.",
+    "El negocio te tiene que devolver lo que pagaste.": "O estabelecimento precisa devolver o que você pagou.",
+    "Pago del {0}: {1}": "Pagamento de {0}: {1}",
+    "Emitido el {0}. No es una factura.": "Emitido em {0}. Não é uma nota fiscal.",
+    "Imprimir o guardar en PDF": "Imprimir ou salvar em PDF",
+    "Precio por horario": "Preço por horário",
+    "Descuento": "Desconto",
+    "Cupón {0}": "Cupom {0}",
+    "Reservá tu turno escaneando el código": "Agende seu horário escaneando o código",
+    "Para tu web, el turnero se puede poner con este código:": "Para o seu site, coloque o agendador com este código:",
+    "Este servicio ya no se puede reservar online. Escribile al negocio.": "Este serviço não pode mais ser reservado online. Fale com o estabelecimento.",
+    "Pasar el turno a este horario": "Passar o horário para este",
+    "Listo, cambiamos tu turno.": "Pronto, mudamos seu horário.",
+    "Cambiar turno": "Mudar horário",
+    "{0} · ahora: {1}": "{0} · agora: {1}",
+    "Volver": "Voltar",
+    "Pago aprobado (simulado).": "Pagamento aprovado (simulado).",
+    "Pagar el turno": "Pagar o horário",
+    "Pago de prueba: no se cobra nada. Cuando el negocio conecte Mercado Pago, acá vas a ver su página de pago.": "Pagamento de teste: nada é cobrado. Quando o estabelecimento conectar o Mercado Pago, você verá a página de pagamento aqui.",
+    "Aprobar pago de prueba": "Aprovar pagamento de teste",
+    "Rechazar pago de prueba": "Recusar pagamento de teste",
+    "Este pago ya está aprobado.": "Este pagamento já está aprovado.",
+    "Este pago fue rechazado.": "Este pagamento foi recusado.",
+    "Volver al turno": "Voltar ao agendamento",
+    "No encontramos esta página": "Não encontramos esta página",
+    "Ir al inicio": "Ir para o início",
+    "Cargando…": "Carregando…",
+    "Oscuro": "Escuro",
+    "Saltar al contenido": "Pular para o conteúdo",
+  },
+};
+
+function t(text, ...args) {
+  const table = TRANSLATIONS[LANG];
+  const shown = (table && table[text]) || text;
+  return shown.replace(/\{(\d)\}/g, (_, index) => String(args[Number(index)]));
+}
+
 const ERRORS = {
   slot_taken: "Ese horario lo acaban de tomar. Elegí otro.",
   slot_unavailable: "Ese horario ya no está libre. Elegí otro.",
@@ -27,6 +391,9 @@ const ERRORS = {
   invalid_coupon: "Ese cupón no existe, venció o no sirve para este servicio.",
   invalid_gift_card: "Esa gift card no existe, venció o no tiene saldo.",
   no_package: "No encontramos un bono con sesiones para este servicio a tu teléfono. Revisá el número.",
+  invalid_extra: "Ese extra ya no está disponible.",
+  extra_time_class: "En una clase grupal los extras no pueden sumar tiempo.",
+  full_payment_off: "Este negocio no acepta el pago total online.",
 };
 
 const STATUS = {
@@ -68,11 +435,11 @@ async function api(path, body) {
 
 function message(error) {
   if (error instanceof ApiError) {
-    if (error.code === "unreachable") return "No se pudo conectar. Revisá tu conexión.";
-    if (ERRORS[error.code]) return ERRORS[error.code];
-    if (error.status === 422) return "Revisá los datos: hay alguno que no es válido.";
+    if (error.code === "unreachable") return t("No se pudo conectar. Revisá tu conexión.");
+    if (ERRORS[error.code]) return t(ERRORS[error.code]);
+    if (error.status === 422) return t("Revisá los datos: hay alguno que no es válido.");
   }
-  return "Algo salió mal. Probá de nuevo.";
+  return t("Algo salió mal. Probá de nuevo.");
 }
 
 function toast(text) {
@@ -119,6 +486,47 @@ function el(tag, attrs = {}, ...children) {
 function show(...nodes) {
   app.replaceChildren(...nodes.flat(Infinity).filter((node) => node !== null && node !== undefined && node !== false && node !== ""));
   window.scrollTo(0, 0);
+  // A screen reader starts reading the new page from its title.
+  const title = app.querySelector("h1");
+  if (title) {
+    title.setAttribute("tabindex", "-1");
+    title.focus({ preventScroll: true });
+  }
+}
+
+/** Light or dark, or the phone's own setting ("auto"), kept in this browser. */
+function applyTheme(theme) {
+  if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+}
+
+function savedTheme() {
+  try { return localStorage.getItem(THEME_KEY) || "auto"; } catch { return "auto"; }
+}
+
+/** The header's language and theme pickers, and its texts in the chosen language. */
+function setUpHeader() {
+  applyTheme(savedTheme());
+  const header = document.querySelector("header");
+  if (!header) return;
+  const mine = header.querySelector(".mine");
+  if (mine) mine.textContent = t("Mis turnos");
+  const skip = document.querySelector(".skip");
+  if (skip) skip.textContent = t("Saltar al contenido");
+  const language = el("select", { "aria-label": t("Idioma"), class: "pref" },
+    Object.entries(LANGS).map(([code, name]) => el("option", { value: code, selected: code === LANG }, name)));
+  language.addEventListener("change", () => {
+    try { localStorage.setItem(LANG_KEY, language.value); } catch { /* private mode */ }
+    location.reload();
+  });
+  const theme = el("select", { "aria-label": t("Tema"), class: "pref" },
+    [["auto", t("Automático")], ["light", t("Claro")], ["dark", t("Oscuro")]].map(([value, label]) =>
+      el("option", { value, selected: value === savedTheme() }, label)));
+  theme.addEventListener("change", () => {
+    try { localStorage.setItem(THEME_KEY, theme.value); } catch { /* private mode */ }
+    applyTheme(theme.value);
+  });
+  header.append(el("div", { class: "prefs" }, language, theme));
 }
 
 function go(path) {
@@ -127,17 +535,17 @@ function go(path) {
 }
 
 function money(minor, currency) {
-  return new Intl.NumberFormat("es-AR", { style: "currency", currency, maximumFractionDigits: 0 }).format(minor / 100);
+  return new Intl.NumberFormat(LOCALE, { style: "currency", currency, maximumFractionDigits: 0 }).format(minor / 100);
 }
 
 function when(iso, timeZone) {
-  return new Intl.DateTimeFormat("es-AR", {
+  return new Intl.DateTimeFormat(LOCALE, {
     timeZone, weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).format(new Date(iso));
 }
 
 function clock(iso, timeZone) {
-  return new Intl.DateTimeFormat("es-AR", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(LOCALE, { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 }
 
 /** The calendar day of `date` in the business's time zone, as YYYY-MM-DD. */
@@ -147,7 +555,7 @@ function localDay(date, timeZone) {
 
 function dayLabel(isoDay) {
   const [y, m, d] = isoDay.split("-").map(Number);
-  return new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric" })
+  return new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric" })
     .format(new Date(Date.UTC(y, m - 1, d)));
 }
 
@@ -166,7 +574,7 @@ function nextDays(timeZone, count) {
 
 function stars(rating) {
   const full = Math.max(0, Math.min(5, Math.round(rating)));
-  return el("span", { class: "stars", "aria-label": `${full} de 5` }, "★".repeat(full) + "☆".repeat(5 - full));
+  return el("span", { class: "stars", "aria-label": t("{0} de 5", full) }, "★".repeat(full) + "☆".repeat(5 - full));
 }
 
 function savedTokens() {
@@ -194,17 +602,17 @@ function field(label, attrs) {
 }
 
 function failed(error) {
-  show(el("p", {}, message(error)), el("button", { class: "btn secondary", onclick: route }, "Reintentar"));
+  show(el("p", {}, message(error)), el("button", { class: "btn secondary", onclick: route }, t("Reintentar")));
 }
 
 // Pages
 
 function homePage() {
-  const slug = field("Link o nombre del negocio", { placeholder: "peluqueria-dona-rosa", autocomplete: "off" });
-  const token = field("O el link de tu turno", { placeholder: "…/turno/…", autocomplete: "off" });
+  const slug = field(t("Link o nombre del negocio"), { placeholder: "peluqueria-dona-rosa", autocomplete: "off" });
+  const token = field(t("O el link de tu turno"), { placeholder: "…/turno/…", autocomplete: "off" });
   show(
-    el("h1", {}, "Reservá tu turno"),
-    el("p", { class: "muted" }, "Pegá el link que te pasó el negocio, o el de un turno que ya reservaste."),
+    el("h1", {}, t("Reservá tu turno")),
+    el("p", { class: "muted" }, t("Pegá el link que te pasó el negocio, o el de un turno que ya reservaste.")),
     slug.node,
     el("button", {
       class: "btn",
@@ -213,7 +621,7 @@ function homePage() {
         if (/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(value)) go(`/${value}`);
         else toast("Ese link no parece de un negocio.");
       },
-    }, "Ver negocio"),
+    }, t("Ver negocio")),
     token.node,
     el("button", {
       class: "btn secondary",
@@ -223,14 +631,14 @@ function homePage() {
         if (/^[A-Za-z0-9_-]{16,}$/.test(value)) go(`/turno/${value}`);
         else toast("Ese link no parece de un turno.");
       },
-    }, "Ver mi turno"),
+    }, t("Ver mi turno")),
   );
 }
 
 async function myBookingsPage() {
   const tokens = savedTokens();
   if (!tokens.length) {
-    show(el("h1", {}, "Mis turnos"), el("p", { class: "muted" }, "Los turnos que reserves desde este navegador van a aparecer acá."));
+    show(el("h1", {}, t("Mis turnos")), el("p", { class: "muted" }, t("Los turnos que reserves desde este navegador van a aparecer acá.")));
     return;
   }
   const cards = await Promise.all(tokens.map(async (token) => {
@@ -238,13 +646,13 @@ async function myBookingsPage() {
       const booking = await api(`/api/public/bookings/${encodeURIComponent(token)}`);
       return el("button", { class: "card", onclick: () => go(`/turno/${token}`) },
         el("strong", {}, `${booking.service_name} · ${booking.business_name}`),
-        el("div", { class: "small" }, new Date(booking.starts_at).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })),
-        el("span", { class: "status" }, STATUS[booking.status] || booking.status));
+        el("div", { class: "small" }, new Date(booking.starts_at).toLocaleString(LOCALE, { dateStyle: "short", timeStyle: "short" })),
+        el("span", { class: "status" }, t(STATUS[booking.status] || booking.status)));
     } catch {
       return null;
     }
   }));
-  show(el("h1", {}, "Mis turnos"), cards.filter(Boolean));
+  show(el("h1", {}, t("Mis turnos")), cards.filter(Boolean));
 }
 
 async function businessPage(slug) {
@@ -252,32 +660,32 @@ async function businessPage(slug) {
   document.title = `${business.name} · Turnos`;
   const contact = el("div", { class: "row" },
     business.whatsapp && el("a", { class: "chip", href: `https://wa.me/${business.whatsapp.replace(/\D/g, "")}`, target: "_blank", rel: "noopener" }, "WhatsApp"),
-    business.phone && el("a", { class: "chip", href: `tel:${business.phone.replace(/[^\d+]/g, "")}` }, "Llamar"),
+    business.phone && el("a", { class: "chip", href: `tel:${business.phone.replace(/[^\d+]/g, "")}` }, t("Llamar")),
     business.instagram && el("a", { class: "chip", href: `https://instagram.com/${encodeURIComponent(business.instagram.replace(/^@/, ""))}`, target: "_blank", rel: "noopener" }, "Instagram"));
   show(
     el("h1", {}, business.name),
     business.description && el("p", {}, business.description),
     business.address && el("p", { class: "muted" }, business.address,
-      " · ", el("a", { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.address)}`, target: "_blank", rel: "noopener" }, "Ver en el mapa")),
+      " · ", el("a", { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.address)}`, target: "_blank", rel: "noopener" }, t("Ver en el mapa"))),
     contact,
     !EMBED && el("div", { class: "row no-print" },
-      el("button", { type: "button", class: "chip", onclick: () => share(business.name, `${location.origin}/${slug}`) }, "Compartir"),
-      el("a", { class: "chip", href: `/${slug}/afiche` }, "Afiche con QR")),
+      el("button", { type: "button", class: "chip", onclick: () => share(business.name, `${location.origin}/${slug}`) }, t("Compartir")),
+      el("a", { class: "chip", href: `/${slug}/afiche` }, t("Afiche con QR"))),
     business.rating_average !== null && business.rating_average !== undefined &&
-      el("p", {}, stars(business.rating_average), ` ${business.rating_average.toFixed(1).replace(".", ",")} (${business.rating_count} reseñas)`),
-    business.requires_approval && el("p", { class: "notice small" }, "El negocio confirma cada pedido de turno antes de que quede reservado."),
+      el("p", {}, stars(business.rating_average), ` ${business.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ${t("({0} reseñas)", business.rating_count)}`),
+    business.requires_approval && el("p", { class: "notice small" }, t("El negocio confirma cada pedido de turno antes de que quede reservado.")),
     business.loyalty_visits > 0 && el("p", { class: "notice small" },
-      `Tarjeta de fidelidad: cada ${business.loyalty_visits} visitas${business.loyalty_reward ? `, ${business.loyalty_reward}` : " tenés un premio"}.`),
-    el("h2", {}, "Servicios"),
-    business.services.length === 0 && el("p", { class: "muted" }, "Este negocio todavía no tiene servicios para reservar."),
+      (business.loyalty_reward ? t("Tarjeta de fidelidad: cada {0} visitas, {1}.", business.loyalty_visits, business.loyalty_reward) : t("Tarjeta de fidelidad: cada {0} visitas tenés un premio.", business.loyalty_visits))),
+    el("h2", {}, t("Servicios")),
+    business.services.length === 0 && el("p", { class: "muted" }, t("Este negocio todavía no tiene servicios para reservar.")),
     business.services.map((service) => el("button", { class: "card", onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
       el("strong", {}, service.name),
       service.description && el("div", { class: "small muted" }, service.description),
-      service.capacity > 1 && el("div", { class: "small" }, `Clase grupal, hasta ${service.capacity} personas`),
-      el("div", { class: "small" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${service.capacity > 1 ? " por persona" : ""}`
-        + (service.deposit_minor > 0 ? ` · seña ${money(service.deposit_minor, business.currency)}` : " · sin seña")))),
-    el("p", { class: "small muted" }, `Podés cancelar o cambiar tu turno hasta ${business.cancel_until_hours} h antes.`),
-    business.reviews.length > 0 && el("h2", {}, "Reseñas"),
+      service.capacity > 1 && el("div", { class: "small" }, t("Clase grupal, hasta {0} personas", service.capacity)),
+      el("div", { class: "small" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${service.capacity > 1 ? t(" por persona") : ""}`
+        + (service.deposit_minor > 0 ? t(" · seña {0}", money(service.deposit_minor, business.currency)) : t(" · sin seña"))))),
+    el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
+    business.reviews.length > 0 && el("h2", {}, t("Reseñas")),
     business.reviews.map((review) => el("div", { class: "card" },
       el("div", {}, stars(review.rating), ` ${review.first_name}`),
       review.comment && el("div", { class: "small" }, review.comment))),
@@ -300,11 +708,11 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   async function render() {
     const search = ++searches;
     if (resources) {
-      resources.replaceChildren(el("label", {}, "¿Con quién?"),
-        chips([[null, "Cualquiera"], ...service.resources.map((r) => [r.id, r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }));
+      resources.replaceChildren(el("label", {}, t("¿Con quién?")),
+        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }));
     }
     const dayChips = chips(days.map((day) => [day, dayLabel(day)]), state.day, (value) => { state.day = value; onPick(null); render(); });
-    box.replaceChildren(dayChips, el("p", { class: "muted small" }, "Buscando horarios…"));
+    box.replaceChildren(dayChips, el("p", { class: "muted small" }, t("Buscando horarios…")));
     const query = new URLSearchParams({ service_id: service.id, day: state.day });
     if (state.resource !== null) query.set("resource_id", state.resource);
     if (howMany() > 1) query.set("seats", howMany());
@@ -313,14 +721,14 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       const { slots } = await api(`/api/public/businesses/${encodeURIComponent(business.slug)}/availability?${query}`);
       if (search !== searches) return;
       if (!slots.length) {
-        box.replaceChildren(dayChips, el("p", { class: "muted" }, "No hay horarios libres ese día."));
+        box.replaceChildren(dayChips, el("p", { class: "muted" }, t("No hay horarios libres ese día.")));
         onPick(null, { empty: true, day: state.day });
         return;
       }
       let selected = null;
       // With price rules, each time says what it costs.
       const label = (slot) => clock(slot.starts_at, zone)
-        + (slot.seats_left !== null && slot.seats_left !== undefined ? ` · ${slot.seats_left} ${slot.seats_left === 1 ? "lugar" : "lugares"}` : "")
+        + (slot.seats_left !== null && slot.seats_left !== undefined ? (slot.seats_left === 1 ? t(" · 1 lugar") : t(" · {0} lugares", slot.seats_left)) : "")
         + (service.has_price_rules && slot.price_minor !== null && slot.price_minor !== undefined ? ` · ${money(slot.price_minor, business.currency)}` : "");
       const slotRow = () => chips(slots.map((slot) => [slot.starts_at, label(slot)]), selected, (value) => {
         selected = value;
@@ -345,14 +753,14 @@ async function bookPage(slug, serviceId) {
   if (!service) throw new ApiError(404, "business_not_found");
   let picked = null;
   let emptyDay = null;
-  const name = field("Nombre y apellido", { autocomplete: "name", required: true });
-  const phone = field("Teléfono", { type: "tel", autocomplete: "tel", inputmode: "tel", required: true });
-  const email = field("Email (opcional)", { type: "email", autocomplete: "email" });
-  const note = field("Nota para el negocio (opcional)", { multiline: true, maxlength: 500 });
+  const name = field(t("Nombre y apellido"), { autocomplete: "name", required: true });
+  const phone = field(t("Teléfono"), { type: "tel", autocomplete: "tel", inputmode: "tel", required: true });
+  const email = field(t("Email (opcional)"), { type: "email", autocomplete: "email" });
+  const note = field(t("Nota para el negocio (opcional)"), { multiline: true, maxlength: 500 });
   const questions = service.questions.map((question) =>
     field(question.required ? `${question.label} *` : question.label, { maxlength: 500, required: question.required }));
-  const coupon = field("Cupón de descuento", { autocomplete: "off", maxlength: 30 });
-  const gift = field("Código de gift card", { autocomplete: "off", maxlength: 30 });
+  const coupon = field(t("Cupón de descuento"), { autocomplete: "off", maxlength: 30 });
+  const gift = field(t("Código de gift card"), { autocomplete: "off", maxlength: 30 });
   const usePackage = el("input", { type: "checkbox" });
   // Where the business allows it, the customer can pay the whole price now.
   const payAll = el("input", { type: "checkbox" });
@@ -364,11 +772,11 @@ async function bookPage(slug, serviceId) {
   });
   // A group class can be booked for several people; the price is per person.
   const isClass = service.capacity > 1;
-  const seatsBox = el("select", { "aria-label": "Personas" },
-    Array.from({ length: Math.min(service.capacity, 10) }, (_, i) => el("option", { value: String(i + 1) }, i === 0 ? "1 persona" : `${i + 1} personas`)));
+  const seatsBox = el("select", { "aria-label": t("Personas") },
+    Array.from({ length: Math.min(service.capacity, 10) }, (_, i) => el("option", { value: String(i + 1) }, i === 0 ? t("1 persona") : t("{0} personas", i + 1))));
   const seats = () => (isClass ? Number(seatsBox.value) : 1);
   const total = el("p", { class: "small", hidden: true, "aria-live": "polite" });
-  const apply = el("button", { class: "btn secondary", type: "button" }, "Aplicar");
+  const apply = el("button", { class: "btn secondary", type: "button" }, t("Aplicar"));
   // Extras the customer can add: each adds to the price and maybe to the time.
   const addOns = (service.extras || []).map((extra) => ({
     extra,
@@ -397,21 +805,21 @@ async function bookPage(slug, serviceId) {
       });
       if (asked !== quotes) return;
       if (!given.coupon_code && !given.gift_card_code) {
-        total.textContent = `Total ${money(quote.price_minor, business.currency)}${seats() > 1 ? ` para ${seats()} personas` : ""}`
+        total.textContent = t("Total {0}", money(quote.price_minor, business.currency)) + (seats() > 1 ? t(" para {0} personas", seats()) : "")
           + (quote.rule_name ? ` (${quote.rule_name})` : "")
           + (quote.extra_minutes ? ` · ${service.duration_minutes + quote.extra_minutes} min` : "")
-          + (quote.deposit_minor ? ` · ${payAll.checked ? "pagás ahora" : "seña"} ${money(quote.deposit_minor, business.currency)}` : "");
+          + (quote.deposit_minor ? (payAll.checked ? t(" · pagás ahora {0}", money(quote.deposit_minor, business.currency)) : t(" · seña {0}", money(quote.deposit_minor, business.currency))) : "");
         total.hidden = false;
         summary.hidden = true;
         return;
       }
       total.hidden = true;
       const cur = business.currency;
-      const lines = [`Precio ${money(quote.price_minor, cur)}`];
-      if (quote.discount_minor) lines.push(`descuento ${money(quote.discount_minor, cur)}`);
-      if (quote.deposit_minor) lines.push(`seña ${money(quote.deposit_minor, cur)}`);
-      if (quote.gift_card_minor) lines.push(`la gift card paga ${money(quote.gift_card_minor, cur)}`);
-      lines.push(quote.to_pay_minor ? `pagás ahora ${money(quote.to_pay_minor, cur)}` : "no pagás nada ahora");
+      const lines = [t("Precio {0}", money(quote.price_minor, cur))];
+      if (quote.discount_minor) lines.push(t("descuento {0}", money(quote.discount_minor, cur)));
+      if (quote.deposit_minor) lines.push(t("seña {0}", money(quote.deposit_minor, cur)));
+      if (quote.gift_card_minor) lines.push(t("la gift card paga {0}", money(quote.gift_card_minor, cur)));
+      lines.push(quote.to_pay_minor ? t("pagás ahora {0}", money(quote.to_pay_minor, cur)) : t("no pagás nada ahora"));
       summary.textContent = lines.join(" · ");
       summary.hidden = false;
     } catch (error) {
@@ -423,12 +831,12 @@ async function bookPage(slug, serviceId) {
   apply.addEventListener("click", refreshQuote);
   payAll.addEventListener("change", refreshQuote);
   const extras = el("details", { class: "extras" },
-    el("summary", {}, "¿Tenés un cupón, gift card o bono?"),
+    el("summary", {}, t("¿Tenés un cupón, gift card o bono?")),
     coupon.node, gift.node,
-    el("label", { class: "check" }, usePackage, " Usar una sesión de mi bono"),
+    el("label", { class: "check" }, usePackage, t(" Usar una sesión de mi bono")),
     apply, summary);
-  const submit = el("button", { class: "btn", type: "submit", disabled: true }, "Reservar");
-  const waitlist = el("button", { class: "btn secondary", type: "button", hidden: true }, "Avisame si se libera un horario");
+  const submit = el("button", { class: "btn", type: "submit", disabled: true }, t("Reservar"));
+  const waitlist = el("button", { class: "btn secondary", type: "button", hidden: true }, t("Avisame si se libera un horario"));
   const promos = el("input", { type: "checkbox" });
   const customer = () => ({
     full_name: name.input.value.trim(),
@@ -460,7 +868,7 @@ async function bookPage(slug, serviceId) {
   waitlist.addEventListener("click", async () => {
     try {
       await api(`/api/public/businesses/${encodeURIComponent(slug)}/waitlist`, { service_id: service.id, day: emptyDay, customer: customer() });
-      toast(`Listo, te avisamos si se libera un horario de ${service.name} el ${dayLabel(emptyDay)}.`);
+      toast(t("Listo, te avisamos si se libera un horario de {0} el {1}.", service.name, dayLabel(emptyDay)));
     } catch (error) {
       toast(message(error));
     }
@@ -495,29 +903,29 @@ async function bookPage(slug, serviceId) {
     },
     oninput: update,
   },
-    el("h2", {}, "Tus datos"),
+    el("h2", {}, t("Tus datos")),
     name.node, phone.node, email.node, note.node,
     questions.map((q) => q.node),
-    el("label", { class: "check small" }, promos, ` Quiero recibir novedades y promociones de ${business.name}`),
-    canPayAll && el("label", { class: "check" }, payAll, " Pagar el total ahora"),
+    el("label", { class: "check small" }, promos, t(" Quiero recibir novedades y promociones de {0}", business.name)),
+    canPayAll && el("label", { class: "check" }, payAll, t(" Pagar el total ahora")),
     extras,
     business.requires_approval
-      ? el("p", { class: "small muted" }, "El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga.")
-      : service.deposit_minor > 0 && el("p", { class: "small muted" }, `Para confirmar el turno pagás una seña de ${money(service.deposit_minor, business.currency)}. Te guardamos el horario mientras pagás.`),
+      ? el("p", { class: "small muted" }, t("El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga."))
+      : service.deposit_minor > 0 && el("p", { class: "small muted" }, t("Para confirmar el turno pagás una seña de {0}. Te guardamos el horario mientras pagás.", money(service.deposit_minor, business.currency))),
     submit, waitlist);
   show(
     el("p", {}, el("a", { href: base(slug) }, `← ${business.name}`)),
     el("h1", {}, service.name),
-    el("p", { class: "muted" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${isClass ? " por persona" : ""}`),
-    isClass && el("h2", {}, "¿Cuántas personas?"),
+    el("p", { class: "muted" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${isClass ? t(" por persona") : ""}`),
+    isClass && el("h2", {}, t("¿Cuántas personas?")),
     isClass && seatsBox,
-    addOns.length > 0 && el("h2", {}, "¿Querés agregar algo?"),
+    addOns.length > 0 && el("h2", {}, t("¿Querés agregar algo?")),
     addOns.length > 0 && el("div", { class: "stack" }, addOns.map(({ extra, box }) =>
       el("label", { class: "check" }, box,
         ` ${extra.name} · +${money(extra.price_minor, business.currency)}${extra.minutes ? ` · +${extra.minutes} min` : ""}`))),
     total,
-    service.has_price_rules && el("p", { class: "small muted" }, "El precio cambia según el horario."),
-    el("h2", {}, "¿Cuándo?"),
+    service.has_price_rules && el("p", { class: "small muted" }, t("El precio cambia según el horario.")),
+    el("h2", {}, t("¿Cuándo?")),
     picker,
     form,
   );
@@ -542,25 +950,25 @@ async function bookingPage(token) {
     el("div", { class: "card" },
       el("strong", {}, booking.service_name),
       el("div", {}, `${when(booking.starts_at, zone)} · ${booking.resource_name}`),
-      el("div", { class: "small muted" }, booking.customer_name + (booking.seats > 1 ? ` · ${booking.seats} personas` : "")),
-      el("p", {}, el("span", { class: "status", "data-status": booking.status }, STATUS[booking.status] || booking.status)),
+      el("div", { class: "small muted" }, booking.customer_name + (booking.seats > 1 ? t(" · {0} personas", booking.seats) : "")),
+      el("p", {}, el("span", { class: "status", "data-status": booking.status }, t(STATUS[booking.status] || booking.status))),
       booking.deposit_minor > 0 && el("div", { class: "small" },
-        `Seña ${money(booking.deposit_minor, booking.currency)}${booking.deposit_paid ? " · pagada" : ""}`),
+        t("Seña {0}", money(booking.deposit_minor, booking.currency)) + (booking.deposit_paid ? t(" · pagada") : "")),
       (booking.extras || []).length > 0 && el("div", { class: "small" },
-        `Con ${booking.extras.map((extra) => extra.name).join(", ")}`),
-      el("div", { class: "small" }, `Precio ${money(booking.price_minor, booking.currency)}`),
-      booking.discount_minor > 0 && el("div", { class: "small" }, `Descuento ${money(booking.discount_minor, booking.currency)}`),
-      booking.gift_card_minor > 0 && el("div", { class: "small" }, `Pagado con gift card ${money(booking.gift_card_minor, booking.currency)}`),
-      booking.paid_with_package && el("div", { class: "small" }, "Usaste una sesión de tu bono"),
+        t("Con {0}", booking.extras.map((extra) => extra.name).join(", "))),
+      el("div", { class: "small" }, t("Precio {0}", money(booking.price_minor, booking.currency))),
+      booking.discount_minor > 0 && el("div", { class: "small" }, t("Descuento {0}", money(booking.discount_minor, booking.currency))),
+      booking.gift_card_minor > 0 && el("div", { class: "small" }, t("Pagado con gift card {0}", money(booking.gift_card_minor, booking.currency))),
+      booking.paid_with_package && el("div", { class: "small" }, t("Usaste una sesión de tu bono")),
       booking.loyalty_visits > 0 && el("div", { class: "small" },
         booking.loyalty_stamps >= booking.loyalty_visits
-          ? `¡Completaste tu tarjeta de fidelidad!${booking.loyalty_reward ? ` Tu premio: ${booking.loyalty_reward}.` : ""}`
-          : `Tarjeta de fidelidad: ${booking.loyalty_stamps} de ${booking.loyalty_visits} visitas`),
-      booking.refund_due && el("div", { class: "small" }, "El negocio te tiene que devolver la seña."),
+          ? t("¡Completaste tu tarjeta de fidelidad!") + (booking.loyalty_reward ? t(" Tu premio: {0}.", booking.loyalty_reward) : "")
+          : t("Tarjeta de fidelidad: {0} de {1} visitas", booking.loyalty_stamps, booking.loyalty_visits)),
+      booking.refund_due && el("div", { class: "small" }, t("El negocio te tiene que devolver la seña.")),
     ),
   ];
   if (booking.status === "pending_deposit" && !booking.deposit_paid) {
-    if (booking.hold_expires_at) parts.push(el("p", { class: "small" }, `Te guardamos el horario hasta las ${clock(booking.hold_expires_at, zone)}.`));
+    if (booking.hold_expires_at) parts.push(el("p", { class: "small" }, t("Te guardamos el horario hasta las {0}.", clock(booking.hold_expires_at, zone))));
     parts.push(el("button", {
       class: "btn",
       onclick: async () => {
@@ -571,43 +979,43 @@ async function bookingPage(token) {
           toast(message(error));
         }
       },
-    }, booking.checkout_url ? "Pagar la seña" : "Intentar el pago de nuevo"));
+    }, booking.checkout_url ? t("Pagar la seña") : t("Intentar el pago de nuevo")));
   }
-  if (booking.status === "pending_approval") parts.push(el("p", { class: "notice small" }, "Te avisamos cuando el negocio acepte tu pedido."));
+  if (booking.status === "pending_approval") parts.push(el("p", { class: "notice small" }, t("Te avisamos cuando el negocio acepte tu pedido.")));
   if (booking.status === "confirmed") {
     parts.push(booking.attendance_confirmed_at
-      ? el("p", { class: "notice" }, "Confirmaste que venís. ¡Te esperamos!")
-      : el("button", { class: "btn", onclick: act("attend", {}) }, "Confirmar que voy"));
+      ? el("p", { class: "notice" }, t("Confirmaste que venís. ¡Te esperamos!"))
+      : el("button", { class: "btn", onclick: act("attend", {}) }, t("Confirmar que voy")));
   }
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload));
   if (["confirmed", "pending_deposit", "pending_approval"].includes(booking.status)) parts.push(calendarLinks(token, booking, business));
-  parts.push(el("p", {}, el("a", { href: `/turno/${token}/comprobante` }, "Ver comprobante")));
+  parts.push(el("p", {}, el("a", { href: `/turno/${token}/comprobante` }, t("Ver comprobante"))));
   if (booking.can_change) {
     parts.push(
-      el("p", { class: "small muted" }, `Podés cambiarlo o cancelarlo hasta el ${when(booking.change_until, zone)}.`),
-      el("button", { class: "btn secondary", onclick: () => movePage(token, booking, business) }, "Cambiar día u hora"),
+      el("p", { class: "small muted" }, t("Podés cambiarlo o cancelarlo hasta el {0}.", when(booking.change_until, zone))),
+      el("button", { class: "btn secondary", onclick: () => movePage(token, booking, business) }, t("Cambiar día u hora")),
       el("button", {
         class: "btn danger",
         onclick: () => {
-          const warning = booking.deposit_paid ? " El negocio te devuelve la seña." : "";
-          if (confirm(`¿Cancelar tu turno de ${booking.service_name}?${warning}`)) act("cancel", {})();
+          const warning = booking.deposit_paid ? t(" El negocio te devuelve la seña.") : "";
+          if (confirm(t("¿Cancelar tu turno de {0}?", booking.service_name) + warning)) act("cancel", {})();
         },
-      }, "Cancelar turno"),
+      }, t("Cancelar turno")),
     );
   }
   parts.push(
-    el("button", { class: "btn secondary", onclick: reload }, "Actualizar"),
-    el("p", { class: "small muted" }, "Guardá este link: con él ves, cambiás o cancelás tu turno."),
-    el("p", {}, el("a", { href: `/${booking.business_slug}` }, `Ver ${booking.business_name}`)),
+    el("button", { class: "btn secondary", onclick: reload }, t("Actualizar")),
+    el("p", { class: "small muted" }, t("Guardá este link: con él ves, cambiás o cancelás tu turno.")),
+    el("p", {}, el("a", { href: `/${booking.business_slug}` }, t("Ver {0}", booking.business_name))),
   );
   show(...parts);
 }
 
 function reviewBox(token, given, done) {
-  if (given) return el("p", { class: "notice" }, "Tu reseña: ", stars(given), ". ¡Gracias!");
+  if (given) return el("p", { class: "notice" }, t("Tu reseña: "), stars(given), t(". ¡Gracias!"));
   let rating = 0;
-  const comment = field("Comentario (opcional)", { multiline: true, maxlength: 500 });
-  const send = el("button", { class: "btn", disabled: true }, "Enviar reseña");
+  const comment = field(t("Comentario (opcional)"), { multiline: true, maxlength: 500 });
+  const send = el("button", { class: "btn", disabled: true }, t("Enviar reseña"));
   const row = el("div");
   const renderChips = () => row.replaceChildren(chips([1, 2, 3, 4, 5].map((n) => [n, "★".repeat(n)]), rating, (value) => {
     rating = value;
@@ -623,23 +1031,23 @@ function reviewBox(token, given, done) {
       toast(message(error));
     }
   });
-  return el("div", { class: "card" }, el("h2", {}, "¿Cómo te fue?"), row, comment.node, send);
+  return el("div", { class: "card" }, el("h2", {}, t("¿Cómo te fue?")), row, comment.node, send);
 }
 
 /** In the widget the booking pages can't be framed: show the result with links that open a tab. */
 function embedDone(created, business) {
   const manage = `${location.origin}/turno/${created.manage_token}`;
   show(
-    el("h1", {}, "¡Listo!"),
+    el("h1", {}, t("¡Listo!")),
     el("div", { class: "card" },
       el("strong", {}, created.service_name),
       el("div", {}, when(created.starts_at, business.timezone)),
-      el("p", {}, el("span", { class: "status" }, STATUS[created.status] || created.status))),
+      el("p", {}, el("span", { class: "status" }, t(STATUS[created.status] || created.status)))),
     created.checkout_url
-      ? el("a", { class: "btn", href: created.checkout_url, target: "_blank", rel: "noopener" }, "Pagar la seña")
+      ? el("a", { class: "btn", href: created.checkout_url, target: "_blank", rel: "noopener" }, t("Pagar la seña"))
       : null,
-    el("a", { class: "btn secondary", href: manage, target: "_blank", rel: "noopener" }, "Ver mi turno"),
-    el("p", { class: "small muted" }, "Guardá el link de tu turno: con él lo ves, cambiás o cancelás."),
+    el("a", { class: "btn secondary", href: manage, target: "_blank", rel: "noopener" }, t("Ver mi turno")),
+    el("p", { class: "small muted" }, t("Guardá el link de tu turno: con él lo ves, cambiás o cancelás.")),
   );
 }
 
@@ -647,12 +1055,18 @@ function calendarLinks(token, booking, business) {
   const fmt = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const google = new URL("https://calendar.google.com/calendar/render");
   google.searchParams.set("action", "TEMPLATE");
-  google.searchParams.set("text", `${booking.service_name} en ${booking.business_name}`);
+  google.searchParams.set("text", t("{0} en {1}", booking.service_name, booking.business_name));
   google.searchParams.set("dates", `${fmt(booking.starts_at)}/${fmt(booking.ends_at)}`);
   if (business.address) google.searchParams.set("location", business.address);
   return el("div", { class: "row" },
-    el("a", { class: "chip", href: `/api/public/bookings/${encodeURIComponent(token)}/calendar.ics`, download: "turno.ics", target: "_self" }, "Agregar a mi calendario"),
+    el("a", { class: "chip", href: `/api/public/bookings/${encodeURIComponent(token)}/calendar.ics`, download: "turno.ics", target: "_self" }, t("Agregar a mi calendario")),
     el("a", { class: "chip", href: google.toString(), target: "_blank", rel: "noopener" }, "Google Calendar"));
+}
+
+/** The receipt's own lines come in Spanish; the service and extras are the business's names. */
+function lineLabel(label) {
+  if (label.startsWith("Cupón ")) return t("Cupón {0}", label.slice("Cupón ".length));
+  return t(label);
 }
 
 /** The booking's receipt, ready to print or save as PDF from the browser. */
@@ -662,27 +1076,27 @@ async function receiptPage(token) {
   const row = (label, amount, strong) => el("tr", {},
     el("td", {}, label), el("td", { class: strong ? "num strong" : "num" }, money(amount, cur)));
   show(
-    el("p", { class: "no-print" }, el("a", { href: `/turno/${token}` }, "← Volver al turno")),
+    el("p", { class: "no-print" }, el("a", { href: `/turno/${token}` }, t("← Volver al turno"))),
     el("div", { class: "card receipt" },
       el("h1", {}, r.business_name),
       (r.business_address || r.business_phone) && el("p", { class: "small muted" }, [r.business_address, r.business_phone].filter(Boolean).join(" · ")),
-      el("h2", {}, `Comprobante ${r.number}`),
+      el("h2", {}, t("Comprobante {0}", r.number)),
       el("p", { class: "small" }, `${r.customer_name} · ${r.customer_phone}`),
-      el("p", {}, `${r.service_name} con ${r.resource_name}`, el("br"), when(r.starts_at, r.timezone)
-        + (r.seats > 1 ? ` · ${r.seats} personas` : "")),
-      el("p", {}, el("span", { class: "status", "data-status": r.status }, STATUS[r.status] || r.status)),
+      el("p", {}, t("{0} con {1}", r.service_name, r.resource_name), el("br"), when(r.starts_at, r.timezone)
+        + (r.seats > 1 ? t(" · {0} personas", r.seats) : "")),
+      el("p", {}, el("span", { class: "status", "data-status": r.status }, t(STATUS[r.status] || r.status))),
       el("table", { class: "lines" },
         el("tbody", {},
-          r.lines.map((line) => row(line.label, line.amount_minor)),
-          row("Total", r.price_minor, true),
-          r.paid_online_minor > 0 && row("Pagado online", -r.paid_online_minor),
-          r.gift_card_minor > 0 && row("Pagado con gift card", -r.gift_card_minor),
-          !r.paid_with_package && row("A pagar en el local", r.due_minor, true))),
-      r.paid_with_package && el("p", { class: "small" }, "Pagado con una sesión de tu bono."),
-      r.refund_due && el("p", { class: "small" }, "El negocio te tiene que devolver lo que pagaste."),
-      r.payments.length > 0 && el("p", { class: "small muted" }, r.payments.map((p) => `Pago del ${when(p.paid_at, r.timezone)}: ${money(p.amount_minor, cur)}`).join(" · ")),
-      el("p", { class: "small muted" }, `Emitido el ${when(r.issued_at, r.timezone)}. No es una factura.`)),
-    el("button", { class: "btn no-print", onclick: () => window.print() }, "Imprimir o guardar en PDF"),
+          r.lines.map((line) => row(lineLabel(line.label), line.amount_minor)),
+          row(t("Total"), r.price_minor, true),
+          r.paid_online_minor > 0 && row(t("Pagado online"), -r.paid_online_minor),
+          r.gift_card_minor > 0 && row(t("Pagado con gift card"), -r.gift_card_minor),
+          !r.paid_with_package && row(t("A pagar en el local"), r.due_minor, true))),
+      r.paid_with_package && el("p", { class: "small" }, t("Pagado con una sesión de tu bono.")),
+      r.refund_due && el("p", { class: "small" }, t("El negocio te tiene que devolver lo que pagaste.")),
+      r.payments.length > 0 && el("p", { class: "small muted" }, r.payments.map((p) => t("Pago del {0}: {1}", when(p.paid_at, r.timezone), money(p.amount_minor, cur))).join(" · ")),
+      el("p", { class: "small muted" }, t("Emitido el {0}. No es una factura.", when(r.issued_at, r.timezone)))),
+    el("button", { class: "btn no-print", onclick: () => window.print() }, t("Imprimir o guardar en PDF")),
   );
 }
 
@@ -691,11 +1105,11 @@ async function posterPage(slug) {
   const url = `${location.origin}/${slug}`;
   show(el("div", { class: "poster" },
     el("h1", {}, business.name),
-    el("p", {}, "Reservá tu turno escaneando el código"),
-    el("img", { src: `/api/public/businesses/${encodeURIComponent(slug)}/qr.svg`, alt: `Código QR de ${url}` }),
+    el("p", {}, t("Reservá tu turno escaneando el código")),
+    el("img", { src: `/api/public/businesses/${encodeURIComponent(slug)}/qr.svg`, alt: t("Código QR de {0}", url) }),
     el("p", { class: "url" }, url),
-    el("button", { class: "btn no-print", onclick: () => window.print() }, "Imprimir"),
-    el("p", { class: "small muted no-print" }, "Para tu web, el turnero se puede poner con este código:"),
+    el("button", { class: "btn no-print", onclick: () => window.print() }, t("Imprimir")),
+    el("p", { class: "small muted no-print" }, t("Para tu web, el turnero se puede poner con este código:")),
     el("pre", { class: "small no-print", style: undefined }, `<iframe src="${location.origin}/embed/${slug}" width="100%" height="720" style="border:0"></iframe>`),
   ));
 }
@@ -707,7 +1121,7 @@ function movePage(token, booking, business) {
     return;
   }
   let picked = null;
-  const save = el("button", { class: "btn", disabled: true }, "Pasar el turno a este horario");
+  const save = el("button", { class: "btn", disabled: true }, t("Pasar el turno a este horario"));
   save.addEventListener("click", async () => {
     if (!picked) return;
     try {
@@ -722,11 +1136,11 @@ function movePage(token, booking, business) {
     }
   });
   show(
-    el("h1", {}, "Cambiar turno"),
-    el("p", { class: "muted" }, `${booking.service_name} · ahora: ${when(booking.starts_at, business.timezone)}`),
+    el("h1", {}, t("Cambiar turno")),
+    el("p", { class: "muted" }, t("{0} · ahora: {1}", booking.service_name, when(booking.starts_at, business.timezone))),
     slotPicker(business, service, (slot) => { picked = slot; save.disabled = !slot; }, { seats: booking.seats || 1 }),
     save,
-    el("button", { class: "btn secondary", onclick: () => bookingPage(token).catch(failed) }, "Volver"),
+    el("button", { class: "btn secondary", onclick: () => bookingPage(token).catch(failed) }, t("Volver")),
   );
 }
 
@@ -753,17 +1167,17 @@ async function payPage(reference) {
     }
   };
   show(
-    el("h1", {}, payment.paid_in_full ? "Pagar el turno" : "Pagar la seña"),
-    el("p", { class: "notice small" }, "Pago de prueba: no se cobra nada. Cuando el negocio conecte Mercado Pago, acá vas a ver su página de pago."),
+    el("h1", {}, payment.paid_in_full ? t("Pagar el turno") : t("Pagar la seña")),
+    el("p", { class: "notice small" }, t("Pago de prueba: no se cobra nada. Cuando el negocio conecte Mercado Pago, acá vas a ver su página de pago.")),
     el("div", { class: "card" },
       el("strong", {}, payment.business_name),
       el("div", {}, payment.service_name),
       el("div", { class: "small" }, money(payment.amount_minor, payment.currency))),
     payment.status === "pending"
-      ? [el("button", { class: "btn", onclick: pay(true) }, "Aprobar pago de prueba"),
-        el("button", { class: "btn secondary", onclick: pay(false) }, "Rechazar pago de prueba")]
-      : [el("p", {}, payment.status === "approved" ? "Este pago ya está aprobado." : "Este pago fue rechazado."),
-        el("button", { class: "btn", onclick: () => go(back) }, "Volver al turno")],
+      ? [el("button", { class: "btn", onclick: pay(true) }, t("Aprobar pago de prueba")),
+        el("button", { class: "btn secondary", onclick: pay(false) }, t("Rechazar pago de prueba"))]
+      : [el("p", {}, payment.status === "approved" ? t("Este pago ya está aprobado.") : t("Este pago fue rechazado.")),
+        el("button", { class: "btn", onclick: () => go(back) }, t("Volver al turno"))],
   );
 }
 
@@ -782,7 +1196,7 @@ async function route() {
     if ((match = path.match(new RegExp(`^/(${SLUG})/afiche$`)))) return await posterPage(match[1]);
     if ((match = path.match(new RegExp(`^/embed/(${SLUG})$`)))) return await businessPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})$`)))) return await businessPage(match[1]);
-    show(el("h1", {}, "No encontramos esta página"), el("p", {}, el("a", { href: "/" }, "Ir al inicio")));
+    show(el("h1", {}, t("No encontramos esta página")), el("p", {}, el("a", { href: "/" }, t("Ir al inicio"))));
   } catch (error) {
     failed(error);
   }
@@ -796,4 +1210,5 @@ document.addEventListener("click", (event) => {
   }
 });
 window.addEventListener("popstate", route);
+setUpHeader();
 route();

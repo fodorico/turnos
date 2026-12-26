@@ -31,6 +31,11 @@ class Settings(context: Context) {
         myBookings = listOf(token) + myBookings
     }
 
+    /** Light, dark, or the phone's own setting ("auto"). */
+    var theme: String
+        get() = prefs.getString(THEME, "auto") ?: "auto"
+        set(value) = prefs.edit().putString(THEME, value).apply()
+
     /** The business the customer side opened last. */
     var lastSlug: String?
         get() = prefs.getString(LAST_SLUG, null)
@@ -43,5 +48,6 @@ class Settings(context: Context) {
         const val NAME = "name"
         const val MY_BOOKINGS = "my_bookings"
         const val LAST_SLUG = "last_slug"
+        const val THEME = "theme"
     }
 }

@@ -3,6 +3,7 @@
 package com.fodorico.turnos.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,6 +83,9 @@ class AppDeps(
     val account: Account?,
     /** What "today" is; tests pin it. */
     val clock: Clock = Clock.systemUTC(),
+    /** "auto", "light" or "dark". */
+    val theme: () -> String = { "auto" },
+    val onThemeChange: (String) -> Unit = {},
 )
 
 @Composable
@@ -152,6 +157,18 @@ private fun StartScreen(deps: AppDeps, go: (Route) -> Unit) {
             style = MaterialTheme.typography.bodySmall,
         )
         TextButton(onClick = { editing = true }) { Text(stringResource(R.string.server_change)) }
+        Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.labelLarge)
+        var theme by remember { mutableStateOf(deps.theme()) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("auto" to R.string.theme_auto, "light" to R.string.theme_light, "dark" to R.string.theme_dark).forEach { (value, label) ->
+                FilterChip(
+                    theme == value,
+                    { theme = value; deps.onThemeChange(value) },
+                    label = { Text(stringResource(label)) },
+                    modifier = Modifier.testTag("theme_$value"),
+                )
+            }
+        }
     }
     if (editing) {
         ServerDialog(deps.serverUrl, onDismiss = { editing = false }) {

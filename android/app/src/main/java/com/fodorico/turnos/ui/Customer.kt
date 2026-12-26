@@ -30,6 +30,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -280,12 +282,14 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             )
             OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(promos, { promos = it }, modifier = Modifier.testTag("book_promos"))
+                val promosLabel = stringResource(R.string.book_promos, business.name)
+                Switch(promos, { promos = it }, modifier = Modifier.testTag("book_promos").semantics { contentDescription = promosLabel })
                 Text(stringResource(R.string.book_promos, business.name), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
             }
             if (business.allowFullPayment) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(payAll, { payAll = it }, modifier = Modifier.testTag("book_pay_in_full"))
+                    val payLabel = stringResource(R.string.pay_in_full)
+                    Switch(payAll, { payAll = it }, modifier = Modifier.testTag("book_pay_in_full").semantics { contentDescription = payLabel })
                     Text(stringResource(R.string.pay_in_full), modifier = Modifier.padding(start = 8.dp))
                 }
             }
@@ -315,7 +319,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     modifier = Modifier.fillMaxWidth().testTag("book_gift_card"),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(usePackage, { usePackage = it }, modifier = Modifier.testTag("book_use_package"))
+                    val packageLabel = stringResource(R.string.codes_use_package)
+                    Switch(usePackage, { usePackage = it }, modifier = Modifier.testTag("book_use_package").semantics { contentDescription = packageLabel })
                     Text(stringResource(R.string.codes_use_package), modifier = Modifier.padding(start = 8.dp))
                 }
                 OutlinedButton(
