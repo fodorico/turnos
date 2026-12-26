@@ -266,6 +266,8 @@ async function businessPage(slug) {
     business.rating_average !== null && business.rating_average !== undefined &&
       el("p", {}, stars(business.rating_average), ` ${business.rating_average.toFixed(1).replace(".", ",")} (${business.rating_count} reseñas)`),
     business.requires_approval && el("p", { class: "notice small" }, "El negocio confirma cada pedido de turno antes de que quede reservado."),
+    business.loyalty_visits > 0 && el("p", { class: "notice small" },
+      `Tarjeta de fidelidad: cada ${business.loyalty_visits} visitas${business.loyalty_reward ? `, ${business.loyalty_reward}` : " tenés un premio"}.`),
     el("h2", {}, "Servicios"),
     business.services.length === 0 && el("p", { class: "muted" }, "Este negocio todavía no tiene servicios para reservar."),
     business.services.map((service) => el("button", { class: "card", onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
@@ -394,7 +396,13 @@ async function bookPage(slug, serviceId) {
     apply, summary);
   const submit = el("button", { class: "btn", type: "submit", disabled: true }, "Reservar");
   const waitlist = el("button", { class: "btn secondary", type: "button", hidden: true }, "Avisame si se libera un horario");
-  const customer = () => ({ full_name: name.input.value.trim(), phone: phone.input.value.trim(), ...(email.input.value.trim() ? { email: email.input.value.trim() } : {}) });
+  const promos = el("input", { type: "checkbox" });
+  const customer = () => ({
+    full_name: name.input.value.trim(),
+    phone: phone.input.value.trim(),
+    ...(email.input.value.trim() ? { email: email.input.value.trim() } : {}),
+    ...(promos.checked ? { accepts_marketing: true } : {}),
+  });
   const ready = () => customer().full_name && customer().phone.replace(/\D/g, "").length >= 6;
   const answered = () => service.questions.every((q, i) => !q.required || questions[i].input.value.trim());
   const update = () => {
@@ -450,6 +458,7 @@ async function bookPage(slug, serviceId) {
     el("h2", {}, "Tus datos"),
     name.node, phone.node, email.node, note.node,
     questions.map((q) => q.node),
+    el("label", { class: "check small" }, promos, ` Quiero recibir novedades y promociones de ${business.name}`),
     extras,
     business.requires_approval
       ? el("p", { class: "small muted" }, "El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga.")
@@ -494,6 +503,10 @@ async function bookingPage(token) {
       booking.discount_minor > 0 && el("div", { class: "small" }, `Descuento ${money(booking.discount_minor, booking.currency)}`),
       booking.gift_card_minor > 0 && el("div", { class: "small" }, `Pagado con gift card ${money(booking.gift_card_minor, booking.currency)}`),
       booking.paid_with_package && el("div", { class: "small" }, "Usaste una sesión de tu bono"),
+      booking.loyalty_visits > 0 && el("div", { class: "small" },
+        booking.loyalty_stamps >= booking.loyalty_visits
+          ? `¡Completaste tu tarjeta de fidelidad!${booking.loyalty_reward ? ` Tu premio: ${booking.loyalty_reward}.` : ""}`
+          : `Tarjeta de fidelidad: ${booking.loyalty_stamps} de ${booking.loyalty_visits} visitas`),
       booking.refund_due && el("div", { class: "small" }, "El negocio te tiene que devolver la seña."),
     ),
   ];

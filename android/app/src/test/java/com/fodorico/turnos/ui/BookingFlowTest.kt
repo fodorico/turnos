@@ -115,6 +115,28 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theOwnerSendsACampaignToWhoAcceptsPromotions() {
+        val demo = DemoTurnos(clock)
+        runBlocking {
+            val barba = demo.services().first { it.name == "Barba" }
+            val day = java.time.LocalDate.of(2027, 3, 3)
+            val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+            demo.book(DemoTurnos.SLUG, barba.id, null, start, com.fodorico.turnos.domain.CustomerInput("Eva Sol", "1155550011", acceptsMarketing = true), "")
+        }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_campaigns").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("campaign_audience") > 0 }
+        compose.onNodeWithText("Le llega a 1 clientes").assertExists()
+        compose.onNodeWithTag("campaign_body").performTextInput("Hola {nombre}, 2x1 en barba")
+        compose.onNodeWithTag("campaign_send").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.campaigns().isNotEmpty() } }
+        assertTrue(runBlocking { demo.messages().any { it.kind == "campaign" && it.body.startsWith("Hola Eva, 2x1") } })
+    }
+
+    @Test
     fun theOwnerCreatesAGiftCard() {
         val demo = DemoTurnos(clock)
         compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }

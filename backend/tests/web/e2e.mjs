@@ -195,11 +195,11 @@ await waitFor(w, () => [...w.document.querySelectorAll(".chip")].some((c) => /^\
 [...w.document.querySelectorAll(".chip")].find((c) => /^\d\d:\d\d$/.test(c.textContent.trim())).click();
 const f = w.document.querySelectorAll("form input");
 set(f[0], "Eva Sol"); set(f[1], "1155550011"); set(f[3], "Alto");
-set(f[4], "nocupon");
+set(f[5], "nocupon");
 button(w, "Aplicar").click();
 await waitFor(w, () => w.document.getElementById("toast")?.textContent.includes("cupón"), "a wrong coupon is explained");
 check(true, "a wrong coupon is explained");
-set(f[4], "mitad"); set(f[5], card.code.toLowerCase());
+set(f[5], "mitad"); set(f[6], card.code.toLowerCase());
 button(w, "Aplicar").click();
 await waitFor(w, () => text(w).includes("no pagás nada ahora"), "summary with codes");
 check(text(w).includes("descuento") && text(w).includes("la gift card paga"), "the summary shows the discount and the gift card");
@@ -227,6 +227,7 @@ const classTime = classChip.textContent.trim().slice(0, 5);
 classChip.click();
 const g = w.document.querySelectorAll("form input");
 set(g[0], "Flor Sosa"); set(g[1], "1155550012");
+g[3].checked = true;
 w.document.querySelector("form button[type=submit]").click();
 await waitFor(w, () => w.assigned, "class checkout");
 w = await open(`/${slug}/reservar/${yoga.id}`);
@@ -235,4 +236,17 @@ await waitFor(w, () => w.document.querySelectorAll(".chip").length > 5 && !text(
 await sleep(100);
 await waitFor(w, () => [...w.document.querySelectorAll(".chip")].some((c) => /lugar/.test(c.textContent.trim())), "class times again");
 check([...w.document.querySelectorAll(".chip")].some((c) => c.textContent.trim() === `${classTime} · 1 lugar`), "the booked class has one place left");
+const flor = (await api("/api/customers?search=Flor", undefined, cookie)).data;
+check(flor.length === 1 && flor[0].accepts_marketing === true, "ticking the box records that they accept promotions");
+const others = (await api("/api/customers?search=Eva", undefined, cookie)).data;
+check(others.every((c) => c.accepts_marketing === false), "without ticking it they don't get promotions");
+
+// The loyalty card shows on the business page and the customer's booking
+await fetch(BASE + "/api/business", { method: "POST", headers: { "Content-Type": "application/json", "X-HTTP-Method-Override": "PATCH", cookie }, body: JSON.stringify({ loyalty_visits: 5, loyalty_reward: "una hora gratis" }) });
+w = await open(`/${slug}`);
+await waitFor(w, () => text(w).includes("Tarjeta de fidelidad"), "loyalty on the business page");
+check(text(w).includes("cada 5 visitas, una hora gratis"), "the business page explains the loyalty card");
+w = await open(`/turno/${token}`);
+await waitFor(w, () => text(w).includes("Tarjeta de fidelidad"), "loyalty on the booking");
+check(/Tarjeta de fidelidad: \d de 5 visitas/.test(text(w)), "the customer sees their stamps");
 console.log("ALL OK");

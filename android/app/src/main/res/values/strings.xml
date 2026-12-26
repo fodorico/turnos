@@ -385,4 +385,31 @@
     <string name="error_class_full">La clase ya está completa en ese horario.</string>
     <string name="error_one_seat">Este servicio es para una persona por turno.</string>
     <string name="error_package_one_seat">El bono sirve para una persona por turno.</string>
+    <!-- Loyalty, inactive customers, campaigns, CSV -->
+    <string name="loyalty_title">Tarjeta de fidelidad</string>
+    <string name="loyalty_visits">Visitas para el premio (0 sin tarjeta)</string>
+    <string name="loyalty_reward">Premio</string>
+    <string name="loyalty_rule">Tarjeta de fidelidad: cada %1$d visitas, %2$s</string>
+    <string name="loyalty_rule_no_reward">Tarjeta de fidelidad: cada %1$d visitas tienen premio</string>
+    <string name="loyalty_card">Tarjeta de fidelidad: %1$d de %2$d visitas</string>
+    <string name="loyalty_ready">Completó la tarjeta: tiene premio</string>
+    <string name="loyalty_ready_customer">¡Completaste tu tarjeta de fidelidad!</string>
+    <string name="loyalty_give">Entregar premio</string>
+    <string name="loyalty_given">Premio entregado. Empieza una tarjeta nueva.</string>
+    <string name="customer_marketing">Acepta promociones</string>
+    <string name="customer_marketing_badge">Promociones</string>
+    <string name="customers_inactive">Sin venir hace 60 días</string>
+    <string name="book_promos">Quiero recibir novedades y promociones de %1$s</string>
+    <string name="campaigns_title">Campañas</string>
+    <string name="campaigns_note">Solo llegan a quienes aceptaron promociones. Por ahora los mensajes quedan en Mensajes, simulados: no se envían de verdad.</string>
+    <string name="campaign_body">Mensaje (podés usar {nombre})</string>
+    <string name="campaign_tag">Solo con la etiqueta (opcional)</string>
+    <string name="campaign_inactive">Solo clientes que no vienen hace 60 días</string>
+    <string name="campaign_audience">Le llega a %1$d clientes</string>
+    <string name="campaign_send">Enviar a %1$d clientes</string>
+    <string name="campaign_sent">Campaña enviada a %1$d clientes</string>
+    <string name="campaign_line">%1$s · %2$d clientes</string>
+    <string name="export_customers">Exportar clientes (CSV)</string>
+    <string name="error_no_recipients">Nadie que acepte promociones cumple esos filtros.</string>
+    <string name="error_no_reward">Todavía no completó la tarjeta.</string>
 </resources>
