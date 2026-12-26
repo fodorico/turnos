@@ -43,6 +43,7 @@ from app.receipts import receipt
 from app.schemas import (
     BookingMove,
     BookingRead,
+    BookingReviewRead,
     BookingStatusUpdate,
     ErrorRead,
     PanelBookingCreate,
@@ -142,6 +143,40 @@ async def list_bookings(
     if status_in:
         query = query.where(Booking.status.in_(status_in))
     return [BookingRead.model_validate(booking) for booking in await db.scalars(query)]
+
+
+@router.get("/review")
+async def review_bookings(user: CurrentUser, db: DbSession) -> list[BookingReviewRead]:
+    """What needs a look, 100 at most: upcoming bookings waiting for approval (soonest first),
+    deposits to give back, then bookings of the last 14 days that ended without being marked
+    attended or no-show (latest first)."""
+    await expire_holds(db, now())
+    await db.commit()
+    at = now()
+    base = select(Booking).where(Booking.business_id == user.business_id).options(*_with_names())
+    approve = await db.scalars(
+        base.where(Booking.status == BookingStatus.PENDING_APPROVAL, Booking.starts_at >= at)
+        .order_by(Booking.starts_at, Booking.id)
+        .limit(100)
+    )
+    refund = await db.scalars(
+        base.where(Booking.refund_due.is_(True)).order_by(Booking.starts_at, Booking.id).limit(100)
+    )
+    close = await db.scalars(
+        base.where(
+            Booking.status == BookingStatus.CONFIRMED,
+            Booking.ends_at <= at,
+            Booking.ends_at > at - timedelta(days=14),
+        )
+        .order_by(Booking.starts_at.desc(), Booking.id.desc())
+        .limit(100)
+    )
+    items = [
+        BookingReviewRead(reason=reason, booking=BookingRead.model_validate(booking))
+        for reason, rows in (("approve", approve), ("refund", refund), ("close", close))
+        for booking in rows
+    ]
+    return items[:100]
 
 
 @router.get("/search", responses={422: {"model": ErrorRead}})

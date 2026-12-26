@@ -648,3 +648,19 @@ data class HoursShape(val days: Set<Int>, val ranges: List<Pair<java.time.LocalT
         }
     }
 }
+
+
+/** Why a booking needs a look: it waits for approval, has a deposit to give back, or ended
+ *  without being marked attended or no-show. */
+enum class ReviewReason(val wire: String) {
+    APPROVE("approve"),
+    REFUND("refund"),
+    CLOSE("close"),
+    ;
+
+    companion object {
+        fun of(wire: String): ReviewReason = entries.first { it.wire == wire }
+    }
+}
+
+data class ReviewItem(val reason: ReviewReason, val booking: Booking)

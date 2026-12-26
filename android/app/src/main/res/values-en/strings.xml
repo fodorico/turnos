@@ -596,4 +596,9 @@
     <string name="resource_prices_title">%1$s by professional</string>
     <string name="resource_prices_hint">Empty charges the service price, %1$s.</string>
     <string name="resource_prices_saved">Prices saved</string>
+    <string name="review_count">To review: %1$d</string>
+    <string name="review_open">Tap to see them</string>
+    <string name="review_approve">Approve</string>
+    <string name="review_refund">Give the deposit back</string>
+    <string name="review_close">Mark attendance</string>
 </resources>

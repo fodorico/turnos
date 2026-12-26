@@ -44,6 +44,7 @@ import com.fodorico.turnos.domain.Quote
 import com.fodorico.turnos.domain.Receipt
 import com.fodorico.turnos.domain.Resource
 import com.fodorico.turnos.domain.ResourcePrice
+import com.fodorico.turnos.domain.ReviewItem
 import com.fodorico.turnos.domain.SalesPackage
 import com.fodorico.turnos.domain.Service
 import com.fodorico.turnos.domain.ServiceInput
@@ -82,6 +83,9 @@ interface Panel {
 
     /** Bookings of customers whose name, phone or email holds the text: upcoming first, then past. */
     suspend fun searchBookings(text: String): List<Booking>
+
+    /** What needs a look: approvals, deposits to give back and ended bookings left open. */
+    suspend fun reviewBookings(): List<ReviewItem>
 
     suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null): Booking
 

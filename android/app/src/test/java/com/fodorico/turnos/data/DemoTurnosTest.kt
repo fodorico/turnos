@@ -1289,3 +1289,32 @@ class DemoResourcePriceTest {
         assertEquals(emptyList<ResourcePrice>(), demo.resourcePrices(corte.id))
     }
 }
+
+
+/** What needs a look at the top of the agenda. */
+class DemoReviewTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    @Test
+    fun endedBookingsAndRefundsNeedALook() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val resource = corte.resourceIds.first()
+        val yesterday = LocalDate.of(2027, 2, 28).atTime(19, 0).atZone(zone).toInstant()
+        val ended = demo.book(corte.id, resource, yesterday, ana, "")
+        val later = demo.book(corte.id, resource, LocalDate.of(2027, 3, 3).atTime(19, 0).atZone(zone).toInstant(), ana, "")
+        demo.setStatus(later.id, BookingStatus.CANCELLED, refundDue = true)
+        val items = demo.reviewBookings()
+        assertEquals(com.fodorico.turnos.domain.ReviewReason.CLOSE, items.first { it.booking.id == ended.id }.reason)
+        assertEquals(com.fodorico.turnos.domain.ReviewReason.REFUND, items.first { it.booking.id == later.id }.reason)
+        val order = items.map { it.reason.ordinal }
+        assertEquals(order.sorted(), order)
+        demo.setStatus(ended.id, BookingStatus.COMPLETED)
+        demo.setStatus(later.id, BookingStatus.CANCELLED, refundDue = false)
+        val after = demo.reviewBookings().map { it.booking.id }
+        assertEquals(false, ended.id in after)
+        assertEquals(false, later.id in after)
+    }
+}
