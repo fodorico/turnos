@@ -2,6 +2,7 @@ package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.BookingCodes
+import com.fodorico.turnos.domain.Campaign
 import com.fodorico.turnos.domain.Coupon
 import com.fodorico.turnos.domain.CouponInput
 import com.fodorico.turnos.domain.CouponKind
@@ -95,6 +96,8 @@ object TurnosJson {
         .put("deposit_hold_minutes", settings.depositHoldMinutes)
         .put("cancel_until_hours", settings.cancelUntilHours)
         .put("reminder_hours", settings.reminderHours)
+        .put("loyalty_visits", settings.loyaltyVisits)
+        .put("loyalty_reward", settings.loyaltyReward)
 
     fun block(json: JSONObject) = Block(json.getInt("id"), json.instant("starts_at"), json.instant("ends_at"), json.optString("reason"))
 
@@ -117,6 +120,8 @@ object TurnosJson {
         profile = profile(json),
         requiresApproval = json.optBoolean("requires_approval"),
         reminderHours = json.optInt("reminder_hours", 24),
+        loyaltyVisits = json.optInt("loyalty_visits"),
+        loyaltyReward = json.optString("loyalty_reward"),
     )
 
     fun hours(json: JSONObject) = HoursRange(
@@ -173,6 +178,7 @@ object TurnosJson {
         .put("full_name", customer.fullName)
         .put("phone", customer.phone)
         .apply { customer.email?.takeIf { it.isNotBlank() }?.let { put("email", it) } }
+        .apply { customer.acceptsMarketing?.let { put("accepts_marketing", it) } }
 
     fun booking(json: JSONObject): Booking {
         val customer = json.getJSONObject("customer")
@@ -237,13 +243,33 @@ object TurnosJson {
         spentMinor = json.getLong("spent_minor"),
         lastVisit = json.instantOrNull("last_visit"),
         history = json.optJSONArray("history")?.map(::booking).orEmpty(),
+        acceptsMarketing = json.optBoolean("accepts_marketing"),
+        loyaltyStamps = json.optInt("loyalty_stamps"),
+        rewardReady = json.optBoolean("reward_ready"),
     )
+
+    fun campaign(json: JSONObject) = Campaign(
+        id = json.getInt("id"),
+        body = json.getString("body"),
+        tag = json.stringOrNull("tag"),
+        inactiveDays = if (json.isNull("inactive_days")) null else json.getInt("inactive_days"),
+        recipients = json.getInt("recipients"),
+        createdAt = json.instant("created_at"),
+    )
+
+    fun campaigns(json: JSONArray) = json.map(::campaign)
+
+    fun audienceJson(tag: String?, inactiveDays: Int?): JSONObject = JSONObject().apply {
+        tag?.takeIf { it.isNotBlank() }?.let { put("tag", it) }
+        inactiveDays?.let { put("inactive_days", it) }
+    }
 
     fun customerUpdateJson(update: CustomerUpdate): JSONObject = JSONObject().apply {
         update.notes?.let { put("notes", it) }
         update.tags?.let { put("tags", JSONArray(it)) }
         update.blocked?.let { put("blocked", it) }
         update.trusted?.let { put("trusted", it) }
+        update.acceptsMarketing?.let { put("accepts_marketing", it) }
     }
 
     fun publicBusiness(json: JSONObject) = PublicBusiness(
@@ -255,6 +281,8 @@ object TurnosJson {
         cancelUntilHours = json.getInt("cancel_until_hours"),
         profile = profile(json),
         requiresApproval = json.optBoolean("requires_approval"),
+        loyaltyVisits = json.optInt("loyalty_visits"),
+        loyaltyReward = json.optString("loyalty_reward"),
         services = json.getJSONArray("services").map { service ->
             PublicService(
                 id = service.getInt("id"),
@@ -313,6 +341,9 @@ object TurnosJson {
         giftCardMinor = json.optLong("gift_card_minor"),
         paidWithPackage = json.optBoolean("paid_with_package"),
         seats = json.optInt("seats", 1),
+        loyaltyStamps = json.optInt("loyalty_stamps"),
+        loyaltyVisits = json.optInt("loyalty_visits"),
+        loyaltyReward = json.optString("loyalty_reward"),
     )
 
     // Sales

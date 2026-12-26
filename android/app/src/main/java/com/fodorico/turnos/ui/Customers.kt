@@ -15,6 +15,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,8 +48,9 @@ import kotlinx.coroutines.launch
 fun CustomersTab(deps: AppDeps, panel: Panel, business: Business) {
     var search by remember { mutableStateOf("") }
     var tag by remember { mutableStateOf<String?>(null) }
+    var inactive by remember { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
-    val list = rememberLoad(search, tag, version) { panel.customers(search, tag) }
+    val list = rememberLoad(search, tag, inactive, version) { panel.customers(search, tag, if (inactive) 60 else null) }
     // The tags to filter by come from the whole list, so a filter doesn't hide the others.
     val all = rememberLoad(version) { panel.customers() }
     var open by remember { mutableStateOf<Int?>(null) }
@@ -61,8 +63,9 @@ fun CustomersTab(deps: AppDeps, panel: Panel, business: Business) {
             modifier = Modifier.fillMaxWidth().testTag("customers_search"),
         )
         val tags = (all.state as? Load.Ready)?.value?.flatMap { it.tags }?.distinct()?.sorted().orEmpty()
-        if (tags.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(inactive, { inactive = !inactive }, label = { Text(stringResource(R.string.customers_inactive)) }, modifier = Modifier.testTag("customers_inactive"))
+            if (tags.isNotEmpty()) {
                 FilterChip(tag == null, { tag = null }, label = { Text(stringResource(R.string.customers_all)) })
                 tags.forEach { item -> FilterChip(tag == item, { tag = item }, label = { Text(item) }) }
             }
@@ -98,6 +101,8 @@ private fun Badges(customer: CustomerCard) {
     val badges = buildList {
         if (customer.blocked) add(stringResource(R.string.customer_blocked_badge))
         if (customer.trusted) add(stringResource(R.string.customer_trusted_badge))
+        if (customer.rewardReady) add(stringResource(R.string.loyalty_ready))
+        if (customer.acceptsMarketing) add(stringResource(R.string.customer_marketing_badge))
         addAll(customer.tags)
     }
     if (badges.isEmpty()) return
@@ -118,6 +123,7 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
     var tags by remember(customer?.id) { mutableStateOf(customer?.tags?.joinToString(", ").orEmpty()) }
     var trusted by remember(customer?.id) { mutableStateOf(customer?.trusted ?: false) }
     var blocked by remember(customer?.id) { mutableStateOf(customer?.blocked ?: false) }
+    var marketing by remember(customer?.id) { mutableStateOf(customer?.acceptsMarketing ?: false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(customer?.fullName.orEmpty()) },
@@ -150,6 +156,35 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
                         Switch(blocked, { blocked = it }, modifier = Modifier.testTag("customer_blocked"))
                         Text(stringResource(R.string.customer_blocked), modifier = Modifier.padding(start = 8.dp))
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(marketing, { marketing = it }, modifier = Modifier.testTag("customer_marketing"))
+                        Text(stringResource(R.string.customer_marketing), modifier = Modifier.padding(start = 8.dp))
+                    }
+                    if (business.loyaltyVisits > 0) {
+                        Text(
+                            if (card.rewardReady) stringResource(R.string.loyalty_ready)
+                            else stringResource(R.string.loyalty_card, card.loyaltyStamps, business.loyaltyVisits),
+                            modifier = Modifier.testTag("customer_loyalty"),
+                        )
+                        if (card.rewardReady) {
+                            val givenText = stringResource(R.string.loyalty_given)
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        try {
+                                            panel.giveReward(card.id)
+                                            snackbar.showSnackbar(givenText)
+                                            loaded.reload()
+                                            onChanged()
+                                        } catch (e: Exception) {
+                                            snackbar.showSnackbar(errorMessage(context, e))
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.testTag("customer_give_reward"),
+                            ) { Text(stringResource(R.string.loyalty_give)) }
+                        }
+                    }
                     CustomerPackages(panel, business, card.id)
                     Text(stringResource(R.string.customer_history), style = MaterialTheme.typography.titleSmall)
                     if (card.history.isEmpty()) Text(stringResource(R.string.customer_history_empty))
@@ -167,7 +202,7 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
                 onClick = {
                     scope.launch {
                         try {
-                            val update = CustomerUpdate(notes = notes, tags = Tags.parse(tags), trusted = trusted, blocked = blocked)
+                            val update = CustomerUpdate(notes = notes, tags = Tags.parse(tags), trusted = trusted, blocked = blocked, acceptsMarketing = marketing)
                             panel.updateCustomer(customerId, update)
                             onChanged()
                             onDismiss()

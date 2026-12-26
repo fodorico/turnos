@@ -89,6 +89,9 @@ class Business(Base):
     phone: Mapped[str] = mapped_column(String(32), default="")
     whatsapp: Mapped[str] = mapped_column(String(32), default="")
     instagram: Mapped[str] = mapped_column(String(60), default="")
+    # Loyalty card: every that many visits a customer comes to earns the reward (0 is no card).
+    loyalty_visits: Mapped[int] = mapped_column(default=0, server_default="0")
+    loyalty_reward: Mapped[str] = mapped_column(String(120), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -280,6 +283,12 @@ class Customer(Base):
     # Blocked customers can't book online; trusted ones book without a deposit.
     blocked: Mapped[bool] = mapped_column(default=False)
     trusted: Mapped[bool] = mapped_column(default=False)
+    # They said yes to promotions (ticking the box when booking, or telling the business);
+    # campaigns only go to them.
+    accepts_marketing: Mapped[bool] = mapped_column(default=False, server_default="false")
+    marketing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Loyalty rewards they already got.
+    rewards_used: Mapped[int] = mapped_column(default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -438,6 +447,8 @@ class NotificationKind(StrEnum):
     REJECTED = "rejected"
     WAITLIST = "waitlist"
     REVIEW_REQUEST = "review_request"
+    LOYALTY = "loyalty"
+    CAMPAIGN = "campaign"
 
 
 class Notification(Base):
@@ -605,4 +616,21 @@ class GiftCard(Base):
     recipient: Mapped[str] = mapped_column(String(120), default="")
     expires_at: Mapped[date | None] = mapped_column(Date)
     is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Campaign(Base):
+    """A promotional message sent (simulated, through the outbox) to the customers who accept
+    promotions, all of them or those with a tag or who haven't come in a while."""
+
+    __tablename__ = "campaigns"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    body: Mapped[str] = mapped_column(String(500))
+    tag: Mapped[str | None] = mapped_column(String(30))
+    inactive_days: Mapped[int | None]
+    recipients: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

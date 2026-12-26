@@ -5,13 +5,13 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.strategy_options import _AbstractLoad
 
 from app.api.deps import Payments
-from app.auth import AppSettings, CurrentUser, DbSession
+from app.auth import AppSettings, CurrentUser, DbSession, OwnerUser
 from app.bookings import (
     class_key,
     customer_for,
@@ -23,6 +23,7 @@ from app.bookings import (
     start_checkout,
     take_seats,
 )
+from app.csvfile import csv_response
 from app.models import (
     ACTIVE_STATUSES,
     Booking,
@@ -128,6 +129,66 @@ async def list_bookings(
     if status_in:
         query = query.where(Booking.status.in_(status_in))
     return [BookingRead.model_validate(booking) for booking in await db.scalars(query)]
+
+
+@router.get("/export.csv", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})
+async def export_bookings(
+    user: OwnerUser,
+    db: DbSession,
+    starts_from: Annotated[datetime, Query(alias="from")],
+    starts_to: Annotated[datetime, Query(alias="to")],
+) -> Response:
+    """Bookings starting in [from, to) as a CSV, at most 366 days, in the business's time."""
+    if starts_to <= starts_from or starts_to - starts_from > timedelta(days=366):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_range")
+    business = await db.get_one(Business, user.business_id)
+    tz = ZoneInfo(business.timezone)
+    bookings = await db.scalars(
+        select(Booking)
+        .where(
+            Booking.business_id == business.id,
+            Booking.starts_at >= starts_from,
+            Booking.starts_at < starts_to,
+        )
+        .options(*_with_names())
+        .order_by(Booking.starts_at, Booking.id)
+    )
+    rows = [
+        (
+            booking.starts_at.astimezone(tz).strftime("%Y-%m-%d"),
+            booking.starts_at.astimezone(tz).strftime("%H:%M"),
+            booking.service.name,
+            booking.resource.name,
+            booking.customer.full_name,
+            booking.customer.phone,
+            booking.seats,
+            booking.status.value,
+            "online" if booking.source == BookingSource.ONLINE else "panel",
+            f"{booking.price_minor / 100:.2f}",
+            f"{booking.deposit_minor / 100:.2f}",
+            "si" if booking.deposit_paid else "no",
+            booking.coupon_code or "",
+            booking.note,
+        )
+        for booking in bookings
+    ]
+    header = (
+        "fecha",
+        "hora",
+        "servicio",
+        "recurso",
+        "cliente",
+        "telefono",
+        "personas",
+        "estado",
+        "origen",
+        "precio",
+        "sena",
+        "sena_pagada",
+        "cupon",
+        "nota",
+    )
+    return csv_response("turnos.csv", header, rows)
 
 
 async def _service_and_resource(

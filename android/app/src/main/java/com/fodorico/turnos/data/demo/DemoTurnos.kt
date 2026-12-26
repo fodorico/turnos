@@ -7,6 +7,8 @@ import com.fodorico.turnos.domain.Availability
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingCodes
+import com.fodorico.turnos.domain.Campaign
+import com.fodorico.turnos.domain.Csv
 import com.fodorico.turnos.domain.Coupon
 import com.fodorico.turnos.domain.CouponInput
 import com.fodorico.turnos.domain.CouponKind
@@ -83,12 +85,18 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             whatsapp = "+5491100000000",
             instagram = "demo",
         ),
+        loyaltyVisits = 5,
+        loyaltyReward = "Un corte gratis",
     )
     private val resources = mutableListOf<Resource>()
     private val services = mutableListOf<Service>()
     private val customers = mutableListOf<Customer>()
     private val customerNotes = mutableMapOf<Int, String>()
     private val blockedCustomers = mutableSetOf<Int>()
+    /** Customers who said yes to promotions, and the loyalty rewards each already got. */
+    private val acceptsMarketing = mutableSetOf<Int>()
+    private val rewardsUsed = mutableMapOf<Int, Int>()
+    private val campaigns = mutableListOf<Campaign>()
     private val bookings = mutableListOf<DemoBooking>()
     private val payments = mutableListOf<DemoPayment>()
     private val closures = mutableListOf<Block>()
@@ -318,6 +326,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             Customer(id(), input.fullName.trim(), phone, input.email?.ifBlank { null })
         }
         if (existing >= 0) customers[existing] = customer else customers += customer
+        input.acceptsMarketing?.let { if (it) acceptsMarketing += customer.id else acceptsMarketing -= customer.id }
         return customer
     }
 
@@ -351,7 +360,27 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             spentMinor = completed.sumOf { it.priceMinor },
             lastVisit = completed.maxOfOrNull { it.startsAt },
             history = if (withHistory) theirs.sortedByDescending { it.startsAt }.take(100) else emptyList(),
+            acceptsMarketing = customer.id in acceptsMarketing,
+            loyaltyStamps = stamps(customer.id).first,
+            rewardReady = stamps(customer.id).second,
         )
+    }
+
+    /** Stamps on the customer's loyalty card and whether a reward waits, as the server counts. */
+    private fun stamps(customerId: Int): Pair<Int, Boolean> {
+        val visits = business.loyaltyVisits
+        if (visits <= 0) return 0 to false
+        val completed = bookings.count { it.booking.customer.id == customerId && it.booking.status == BookingStatus.COMPLETED }
+        val stamps = maxOf(0, completed - rewardsUsed.getOrDefault(customerId, 0) * visits)
+        return stamps to (stamps >= visits)
+    }
+
+    /** Customers whose last visit was at least [days] ago and have nothing booked from now on. */
+    private fun inactive(customerId: Int, days: Int): Boolean {
+        val theirs = bookings.map { it.booking }.filter { it.customer.id == customerId }
+        val last = theirs.filter { it.status == BookingStatus.COMPLETED }.maxOfOrNull { it.startsAt } ?: return false
+        val upcoming = theirs.any { it.status.active && it.startsAt.isAfter(now()) }
+        return last.isBefore(now().minus(Duration.ofDays(days.toLong()))) && !upcoming
     }
 
     private fun mine(token: String): DemoBooking = bookings.firstOrNull { it.token == token } ?: fail(404, "booking_not_found")
@@ -392,6 +421,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             giftCardMinor = b.giftCardMinor,
             paidWithPackage = b.customerPackageId != null,
             seats = b.seats,
+            loyaltyStamps = stamps(b.customer.id).first,
+            loyaltyVisits = business.loyaltyVisits,
+            loyaltyReward = business.loyaltyReward,
         )
     }
 
@@ -488,6 +520,12 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             else -> null
         }
         message?.let { (kind, body) -> queue(kind, b.customer, body, now(), b.id) }
+        if (now == BookingStatus.COMPLETED && before != now && business.loyaltyVisits > 0 &&
+            stamps(b.customer.id).first == business.loyaltyVisits
+        ) {
+            val reward = business.loyaltyReward.takeIf { it.isNotBlank() }?.let { " Tu premio: $it." }.orEmpty()
+            queue("loyalty", b.customer, "$hello, ¡completaste tu tarjeta de ${business.name}!$reward Te lo damos en tu próxima visita.", now(), b.id)
+        }
         if (before?.active == true && (now == BookingStatus.CANCELLED || now == BookingStatus.EXPIRED)) {
             val index = bookings.indexOfFirst { it.booking.id == b.id }
             bookings[index] = released(bookings[index])
@@ -529,6 +567,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             depositHoldMinutes = settings.depositHoldMinutes,
             cancelUntilHours = settings.cancelUntilHours,
             reminderHours = settings.reminderHours,
+            loyaltyVisits = settings.loyaltyVisits.coerceIn(0, 100),
+            loyaltyReward = settings.loyaltyReward.trim().take(120),
         )
         business
     }
@@ -722,12 +762,13 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         moved
     }
 
-    override suspend fun customers(search: String, tag: String?): List<CustomerCard> = mutex.withLock {
+    override suspend fun customers(search: String, tag: String?, inactiveDays: Int?): List<CustomerCard> = mutex.withLock {
         expireHolds()
         val needle = search.trim()
         customers
             .filter { c -> needle.isEmpty() || listOfNotNull(c.fullName, c.phone, c.email).any { it.contains(needle, ignoreCase = true) } }
             .filter { c -> tag == null || tag in c.tags }
+            .filter { c -> inactiveDays == null || inactive(c.id, inactiveDays) }
             .sortedBy { it.fullName }
             .map { card(it, withHistory = false) }
     }
@@ -745,7 +786,56 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         customers[index] = customer
         update.notes?.let { customerNotes[id] = it.trim() }
         update.blocked?.let { if (it) blockedCustomers += id else blockedCustomers -= id }
+        update.acceptsMarketing?.let { if (it) acceptsMarketing += id else acceptsMarketing -= id }
         card(customer, withHistory = true)
+    }
+
+    override suspend fun giveReward(customerId: Int): CustomerCard = mutex.withLock {
+        val customer = customers.firstOrNull { it.id == customerId } ?: fail(404, "customer_not_found")
+        if (!stamps(customerId).second) fail(409, "no_reward")
+        rewardsUsed[customerId] = rewardsUsed.getOrDefault(customerId, 0) + 1
+        card(customer, withHistory = true)
+    }
+
+    private fun audience(tag: String?, inactiveDays: Int?): List<Customer> = customers.filter {
+        it.id in acceptsMarketing && it.id !in blockedCustomers &&
+            (tag.isNullOrBlank() || tag in it.tags) && (inactiveDays == null || inactive(it.id, inactiveDays))
+    }
+
+    override suspend fun campaignAudience(tag: String?, inactiveDays: Int?): Int = mutex.withLock { audience(tag, inactiveDays).size }
+
+    override suspend fun sendCampaign(body: String, tag: String?, inactiveDays: Int?): Campaign = mutex.withLock {
+        val text = body.trim()
+        if (text.length !in 5..500) fail(422, "invalid_body")
+        val reached = audience(tag, inactiveDays)
+        if (reached.isEmpty()) fail(422, "no_recipients")
+        val now = now()
+        reached.forEach { customer ->
+            val first = customer.fullName.trim().split(" ").firstOrNull().orEmpty()
+            queue(
+                "campaign",
+                customer,
+                text.replace("{nombre}", first) + "\n${business.name}. Si no querés recibir más promociones, respondé BAJA.",
+                now,
+                null,
+            )
+        }
+        Campaign(id(), text, tag?.ifBlank { null }, inactiveDays, reached.size, now).also { campaigns += it }
+    }
+
+    override suspend fun campaigns(): List<Campaign> = mutex.withLock { campaigns.sortedByDescending { it.id } }
+
+    override suspend fun exportCustomers(): String = mutex.withLock {
+        val header = "nombre,telefono,email,etiquetas,notas,turnos,atendidos,ausentes,cancelados,gastado,ultima_visita,acepta_promociones"
+        val rows = customers.sortedBy { it.fullName }.map { customer ->
+            val c = card(customer, withHistory = false)
+            listOf(
+                c.fullName, c.phone, c.email.orEmpty(), c.tags.joinToString("; "), c.notes,
+                c.bookings, c.completed, c.noShows, c.cancelled, "%.2f".format(java.util.Locale.ROOT, c.spentMinor / 100.0),
+                c.lastVisit?.atZone(zone)?.toLocalDate()?.toString().orEmpty(), if (c.acceptsMarketing) "si" else "no",
+            ).joinToString(",") { Csv.cell(it.toString()) }
+        }
+        (listOf(header) + rows).joinToString("\n") + "\n"
     }
 
     override suspend fun reviews(): List<Review> = mutex.withLock { reviews.sortedByDescending { it.createdAt } }
@@ -889,6 +979,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     override suspend fun business(slug: String): PublicBusiness = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         PublicBusiness(
+            loyaltyVisits = business.loyaltyVisits,
+            loyaltyReward = business.loyaltyReward,
             name = business.name,
             slug = business.slug,
             timezone = zone,

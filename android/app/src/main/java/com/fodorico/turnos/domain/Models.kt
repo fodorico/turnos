@@ -69,6 +69,9 @@ data class Business(
     val requiresApproval: Boolean = false,
     /** Hours before the start that the customer gets a reminder; 0 sends none. */
     val reminderHours: Int = 24,
+    /** Loyalty card: every that many visits earn [loyaltyReward]; 0 is no card. */
+    val loyaltyVisits: Int = 0,
+    val loyaltyReward: String = "",
 )
 
 /** What customers see about a business on its booking page. */
@@ -91,6 +94,8 @@ data class BusinessSettings(
     val depositHoldMinutes: Int,
     val cancelUntilHours: Int,
     val reminderHours: Int = 24,
+    val loyaltyVisits: Int = 0,
+    val loyaltyReward: String = "",
 )
 
 /** A stretch when a resource (time off) or the whole business (a closure) can't be booked. */
@@ -183,6 +188,11 @@ data class CustomerCard(
     val lastVisit: Instant?,
     /** Their bookings, newest first; empty in the list. */
     val history: List<Booking> = emptyList(),
+    /** They said yes to promotions; campaigns only go to them. */
+    val acceptsMarketing: Boolean = false,
+    /** Stamps on their loyalty card, and whether a reward waits to be given. */
+    val loyaltyStamps: Int = 0,
+    val rewardReady: Boolean = false,
 )
 
 /** The owner's changes to a customer; null leaves a field as it is. */
@@ -191,10 +201,15 @@ data class CustomerUpdate(
     val tags: List<String>? = null,
     val blocked: Boolean? = null,
     val trusted: Boolean? = null,
+    val acceptsMarketing: Boolean? = null,
 )
 
-/** Who books, as typed on the form. */
-data class CustomerInput(val fullName: String, val phone: String, val email: String? = null)
+/** Who books, as typed on the form. [acceptsMarketing] true when they ticked "send me
+ *  promotions"; null keeps what they said before. */
+data class CustomerInput(val fullName: String, val phone: String, val email: String? = null, val acceptsMarketing: Boolean? = null)
+
+/** A promotional message sent to the customers who accept promotions. */
+data class Campaign(val id: Int, val body: String, val tag: String?, val inactiveDays: Int?, val recipients: Int, val createdAt: Instant)
 
 /** A booking as the business sees it in its agenda. */
 data class Booking(
@@ -274,6 +289,8 @@ data class PublicBusiness(
     val ratingAverage: Double? = null,
     val ratingCount: Int = 0,
     val reviews: List<PublicReview> = emptyList(),
+    val loyaltyVisits: Int = 0,
+    val loyaltyReward: String = "",
 )
 
 /** A review on the booking page; only the first name shows who wrote it. */
@@ -307,6 +324,10 @@ data class MyBooking(
     val giftCardMinor: Long = 0,
     val paidWithPackage: Boolean = false,
     val seats: Int = 1,
+    /** Their loyalty card at the business, when it has one: stamps so far of [loyaltyVisits]. */
+    val loyaltyStamps: Int = 0,
+    val loyaltyVisits: Int = 0,
+    val loyaltyReward: String = "",
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

@@ -17,6 +17,7 @@ from sqlalchemy.sql import ColumnElement
 
 from app.availability import Window, day_bounds, free_starts
 from app.config import Settings
+from app.loyalty import card, completed_visits
 from app.models import (
     ACTIVE_STATUSES,
     Booking,
@@ -321,6 +322,9 @@ async def customer_for(db: AsyncSession, business: Business, data: CustomerIn) -
     customer.full_name = data.full_name
     if data.email:
         customer.email = data.email
+    if data.accepts_marketing is not None and data.accepts_marketing != customer.accepts_marketing:
+        customer.accepts_marketing = data.accepts_marketing
+        customer.marketing_consent_at = now() if data.accepts_marketing else None
     await db.flush()
     return customer
 
@@ -534,7 +538,11 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
             .order_by(Payment.id.desc())
             .limit(1)
         )
+    stamps, _ = card(business, await completed_visits(db, customer), customer.rewards_used)
     return PublicBookingRead(
+        loyalty_stamps=stamps,
+        loyalty_visits=business.loyalty_visits,
+        loyalty_reward=business.loyalty_reward,
         business_name=business.name,
         business_slug=business.slug,
         service_id=service.id,

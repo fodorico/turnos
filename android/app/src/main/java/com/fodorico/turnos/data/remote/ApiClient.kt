@@ -26,6 +26,9 @@ class ApiClient(baseUrl: String, private val timeoutMillis: Int = 15_000) {
 
     suspend fun get(path: String, token: String? = null): Any = call("GET", path, null, token)
 
+    /** A text answer as it comes, like a CSV file. */
+    suspend fun getText(path: String, token: String? = null): String = call("GET", path, null, token, raw = true) as String
+
     suspend fun post(path: String, body: JSONObject? = null, token: String? = null): Any = call("POST", path, body, token)
 
     suspend fun put(path: String, body: JSONObject, token: String? = null): Any = call("PUT", path, body, token)
@@ -41,6 +44,7 @@ class ApiClient(baseUrl: String, private val timeoutMillis: Int = 15_000) {
         body: JSONObject?,
         token: String?,
         override: String? = null,
+        raw: Boolean = false,
     ): Any = withContext(Dispatchers.IO) {
         val connection = try {
             URL(base + path).openConnection() as HttpURLConnection
@@ -75,6 +79,7 @@ class ApiClient(baseUrl: String, private val timeoutMillis: Int = 15_000) {
                 val code = runCatching { JSONObject(bytes.decodeToString()).opt("detail") as? String }.getOrNull()
                 throw TurnosException(status, code)
             }
+            if (raw) return@withContext bytes.decodeToString().removePrefix("\uFEFF")
             try {
                 parse(bytes.decodeToString())
             } catch (_: JSONException) {

@@ -6,6 +6,7 @@ import com.fodorico.turnos.domain.Account
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingCodes
+import com.fodorico.turnos.domain.Campaign
 import com.fodorico.turnos.domain.Coupon
 import com.fodorico.turnos.domain.CouponInput
 import com.fodorico.turnos.domain.GiftCard
@@ -207,10 +208,11 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
         return TurnosJson.booking(api.post("/api/bookings/$id/move", body, token) as JSONObject)
     }
 
-    override suspend fun customers(search: String, tag: String?): List<CustomerCard> {
+    override suspend fun customers(search: String, tag: String?, inactiveDays: Int?): List<CustomerCard> {
         val query = buildList {
             if (search.isNotBlank()) add("search=${encode(search.trim())}")
             tag?.let { add("tag=${encode(it)}") }
+            inactiveDays?.let { add("inactive_days=$it") }
         }.joinToString("&")
         val json = api.get("/api/customers" + if (query.isEmpty()) "" else "?$query", token) as JSONArray
         return (0 until json.length()).map { TurnosJson.customerCard(json.getJSONObject(it)) }
@@ -283,6 +285,21 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun replaceHours(id: Int, hours: List<HoursRange>): Resource =
         TurnosJson.resource(api.put("/api/resources/$id/hours", TurnosJson.hoursJson(hours), token) as JSONObject)
+
+    override suspend fun giveReward(customerId: Int): CustomerCard =
+        TurnosJson.customerCard(api.post("/api/customers/$customerId/reward", token = token) as JSONObject)
+
+    override suspend fun campaignAudience(tag: String?, inactiveDays: Int?): Int =
+        (api.post("/api/campaigns/audience", TurnosJson.audienceJson(tag, inactiveDays), token) as JSONObject).getInt("recipients")
+
+    override suspend fun sendCampaign(body: String, tag: String?, inactiveDays: Int?): Campaign {
+        val json = TurnosJson.audienceJson(tag, inactiveDays).put("body", body)
+        return TurnosJson.campaign(api.post("/api/campaigns", json, token) as JSONObject)
+    }
+
+    override suspend fun campaigns(): List<Campaign> = TurnosJson.campaigns(api.get("/api/campaigns", token) as JSONArray)
+
+    override suspend fun exportCustomers(): String = api.getText("/api/customers/export.csv", token)
 
     override suspend fun coupons(): List<Coupon> = TurnosJson.coupons(api.get("/api/coupons", token) as JSONArray)
 

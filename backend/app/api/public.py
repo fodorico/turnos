@@ -107,6 +107,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         )
     ).all()
     return PublicBusinessRead(
+        loyalty_visits=business.loyalty_visits,
+        loyalty_reward=business.loyalty_reward,
         name=business.name,
         slug=business.slug,
         description=business.description,

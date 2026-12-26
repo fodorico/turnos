@@ -29,6 +29,10 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Clases grupales:** un servicio con cupo (por ejemplo yoga para 12) deja que varias personas
   reserven el mismo horario hasta llenarlo, y una reserva puede ser para varias personas. El
   precio y la seña fija son por persona, y cada horario muestra los lugares libres.
+- **Fidelidad y campañas:** tarjeta de fidelidad (cada N visitas, un premio que el negocio
+  entrega), lista de clientes que dejaron de venir, y campañas simuladas que solo llegan a quien
+  marcó que acepta promociones. Clientes y turnos se exportan en CSV, y los clientes se importan
+  desde un CSV (por ejemplo, de una planilla).
 - **Ventas:** cupones de descuento (porcentaje o monto, con vencimiento y usos máximos), bonos
   de sesiones que el negocio vende y el cliente usa al reservar sin pagar seña, y gift cards con
   saldo que paga la seña. Si el turno se cancela o la seña vence, vuelven la sesión, el saldo y

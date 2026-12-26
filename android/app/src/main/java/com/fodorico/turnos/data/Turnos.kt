@@ -6,6 +6,7 @@ import com.fodorico.turnos.domain.BookingCodes
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.BusinessSettings
+import com.fodorico.turnos.domain.Campaign
 import com.fodorico.turnos.domain.Coupon
 import com.fodorico.turnos.domain.CouponInput
 import com.fodorico.turnos.domain.CustomerCard
@@ -80,7 +81,23 @@ interface Panel {
     suspend fun cancelSeries(bookingId: Int): Int
 
     /** By name; [search] matches name, phone or email, [tag] one tag. */
-    suspend fun customers(search: String = "", tag: String? = null): List<CustomerCard>
+    /** [inactiveDays] keeps those whose last visit was at least that long ago, with nothing booked. */
+    suspend fun customers(search: String = "", tag: String? = null, inactiveDays: Int? = null): List<CustomerCard>
+
+    /** Mark the loyalty reward given; 409 `no_reward` when none waits. */
+    suspend fun giveReward(customerId: Int): CustomerCard
+
+    /** How many customers a campaign would reach. */
+    suspend fun campaignAudience(tag: String?, inactiveDays: Int?): Int
+
+    /** Send a promotion to the customers who accept them (to the outbox; simulated). {nombre}
+     *  becomes each one's first name. 422 `no_recipients` when it reaches nobody. */
+    suspend fun sendCampaign(body: String, tag: String?, inactiveDays: Int?): Campaign
+
+    suspend fun campaigns(): List<Campaign>
+
+    /** All the customers as CSV text, to share or open in a spreadsheet. */
+    suspend fun exportCustomers(): String
 
     /** With their history. */
     suspend fun customer(id: Int): CustomerCard

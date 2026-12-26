@@ -863,6 +863,10 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     var team by remember { mutableStateOf(false) }
     var calendar by remember { mutableStateOf(false) }
     var sales by remember { mutableStateOf(false) }
+    var campaigns by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(business.name, style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.business_link), style = MaterialTheme.typography.titleMedium)
@@ -888,6 +892,12 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             if (business.reminderHours > 0) stringResource(R.string.business_reminder, business.reminderHours)
             else stringResource(R.string.business_no_reminder),
         )
+        if (business.loyaltyVisits > 0) {
+            Text(
+                if (business.loyaltyReward.isNotBlank()) stringResource(R.string.loyalty_rule, business.loyaltyVisits, business.loyaltyReward)
+                else stringResource(R.string.loyalty_rule_no_reward, business.loyaltyVisits),
+            )
+        }
         OutlinedButton(onClick = { editing = true }, modifier = Modifier.testTag("business_edit")) { Text(stringResource(R.string.business_edit)) }
         OutlinedButton(onClick = { closing = true }) { Text(stringResource(R.string.closures_title)) }
         OutlinedButton(onClick = { outbox = true }, modifier = Modifier.testTag("business_messages")) { Text(stringResource(R.string.messages_title)) }
@@ -895,6 +905,19 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         OutlinedButton(onClick = { reports = true }, modifier = Modifier.testTag("business_reports")) { Text(stringResource(R.string.reports_title)) }
         OutlinedButton(onClick = { reviewing = true }, modifier = Modifier.testTag("business_reviews")) { Text(stringResource(R.string.reviews_title)) }
         OutlinedButton(onClick = { sales = true }, modifier = Modifier.testTag("business_sales")) { Text(stringResource(R.string.sales_title)) }
+        OutlinedButton(onClick = { campaigns = true }, modifier = Modifier.testTag("business_campaigns")) { Text(stringResource(R.string.campaigns_title)) }
+        OutlinedButton(
+            onClick = {
+                scope.launch {
+                    try {
+                        deps.onShare(panel.exportCustomers())
+                    } catch (e: Exception) {
+                        snackbar.showSnackbar(errorMessage(context, e))
+                    }
+                }
+            },
+            modifier = Modifier.testTag("business_export"),
+        ) { Text(stringResource(R.string.export_customers)) }
         OutlinedButton(onClick = { team = true }, modifier = Modifier.testTag("business_team")) { Text(stringResource(R.string.team_title)) }
         OutlinedButton(onClick = { calendar = true }, modifier = Modifier.testTag("business_calendar")) { Text(stringResource(R.string.calendar_title)) }
         if (deps.account != null) {
@@ -927,6 +950,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     if (team) TeamDialog(panel, onDismiss = { team = false })
     if (calendar) CalendarDialog(deps, panel, onDismiss = { calendar = false })
     if (sales) SalesDialog(deps, panel, business, onDismiss = { sales = false })
+    if (campaigns) CampaignsDialog(panel, onDismiss = { campaigns = false })
 }
 
 @Composable
@@ -944,6 +968,8 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
     var hold by remember { mutableStateOf(business.depositHoldMinutes.toString()) }
     var cancelHours by remember { mutableStateOf(business.cancelUntilHours.toString()) }
     var reminder by remember { mutableStateOf(business.reminderHours.toString()) }
+    var loyaltyVisits by remember { mutableStateOf(business.loyaltyVisits.toString()) }
+    var loyaltyReward by remember { mutableStateOf(business.loyaltyReward) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -954,6 +980,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
         hold.toIntOrNull()?.takeIf { it in 5..1_440 },
         cancelHours.toIntOrNull()?.takeIf { it in 0..720 },
         reminder.toIntOrNull()?.takeIf { it in 0..168 },
+        loyaltyVisits.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..100 },
     )
     val valid = name.isNotBlank() && numbers.none { it == null }
     @Composable
@@ -993,6 +1020,9 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                 field(hold, { hold = it }, R.string.rule_hold, digits = true)
                 field(cancelHours, { cancelHours = it }, R.string.rule_cancel, digits = true)
                 field(reminder, { reminder = it }, R.string.rule_reminder, digits = true)
+                Text(stringResource(R.string.loyalty_title), style = MaterialTheme.typography.labelLarge)
+                field(loyaltyVisits, { loyaltyVisits = it }, R.string.loyalty_visits, digits = true)
+                field(loyaltyReward, { loyaltyReward = it.take(120) }, R.string.loyalty_reward)
                 if (!valid) Text(stringResource(R.string.rules_invalid), style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -1010,6 +1040,8 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         depositHoldMinutes = values[3],
                         cancelUntilHours = values[4],
                         reminderHours = values[5],
+                        loyaltyVisits = values[6],
+                        loyaltyReward = loyaltyReward.trim(),
                     )
                     scope.launch {
                         try {

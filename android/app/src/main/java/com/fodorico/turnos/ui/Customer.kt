@@ -100,6 +100,14 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
             Text(business.name, style = MaterialTheme.typography.headlineSmall)
             ProfileBlock(deps, business.profile)
             if (business.requiresApproval) Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
+            if (business.loyaltyVisits > 0) {
+                Text(
+                    if (business.loyaltyReward.isNotBlank()) stringResource(R.string.loyalty_rule, business.loyaltyVisits, business.loyaltyReward)
+                    else stringResource(R.string.loyalty_rule_no_reward, business.loyaltyVisits),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("business_loyalty"),
+                )
+            }
             Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleMedium)
             business.services.forEach { service ->
                 ServiceCard(service, business.currency) { go(Route.Book(slug, service.id)) }
@@ -181,6 +189,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var usePackage by remember { mutableStateOf(false) }
         var quote by remember { mutableStateOf<Quote?>(null) }
         var seats by remember { mutableIntStateOf(1) }
+        var promos by remember { mutableStateOf(false) }
         val isClass = service.capacity > 1
         val slots = rememberLoad(resourceId, date, seats) { deps.booker.availability(slug, serviceId, date, resourceId, seats) }
         // For several people, the price and deposit come from the server, with any codes typed.
@@ -242,6 +251,10 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(promos, { promos = it }, modifier = Modifier.testTag("book_promos"))
+                Text(stringResource(R.string.book_promos, business.name), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+            }
             service.questions.forEachIndexed { index, question ->
                 OutlinedTextField(
                     answers[index],
@@ -337,7 +350,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 serviceId,
                                 resourceId,
                                 picked.startsAt,
-                                CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }),
+                                CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }, acceptsMarketing = promos.takeIf { it }),
                                 note.trim(),
                                 answers.map { it.trim() },
                                 BookingCodes(coupon, giftCard, usePackage),
@@ -408,6 +421,14 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             if (booking.giftCardMinor > 0) Text(stringResource(R.string.booking_gift_card, Money.format(booking.giftCardMinor, booking.currency)))
             if (booking.paidWithPackage) Text(stringResource(R.string.booking_package))
             if (booking.seats > 1) Text(stringResource(R.string.seats_many, booking.seats))
+            if (booking.loyaltyVisits > 0) {
+                Text(
+                    if (booking.loyaltyStamps >= booking.loyaltyVisits) stringResource(R.string.loyalty_ready_customer) +
+                        booking.loyaltyReward.takeIf { it.isNotBlank() }?.let { " $it." }.orEmpty()
+                    else stringResource(R.string.loyalty_card, booking.loyaltyStamps, booking.loyaltyVisits),
+                    modifier = Modifier.testTag("booking_loyalty"),
+                )
+            }
             if (booking.status == BookingStatus.PENDING_APPROVAL) Text(stringResource(R.string.booking_waiting_approval))
             if (booking.status == BookingStatus.PENDING_DEPOSIT) {
                 booking.holdExpiresAt?.let { Text(stringResource(R.string.booking_hold, time(it, zone))) }

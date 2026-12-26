@@ -130,6 +130,8 @@ class BusinessRead(BaseModel):
     max_days_ahead: int
     deposit_hold_minutes: int
     cancel_until_hours: int
+    loyalty_visits: int
+    loyalty_reward: str
 
 
 class BusinessUpdate(BaseModel):
@@ -148,6 +150,11 @@ class BusinessUpdate(BaseModel):
     max_days_ahead: int | None = Field(default=None, ge=1, le=365)
     deposit_hold_minutes: int | None = Field(default=None, ge=5, le=60 * 24)
     cancel_until_hours: int | None = Field(default=None, ge=0, le=24 * 30)
+    # Every that many visits earn the reward; 0 turns the loyalty card off.
+    loyalty_visits: int | None = Field(default=None, ge=0, le=100)
+    loyalty_reward: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
+    ) = None
 
 
 # Resources
@@ -352,6 +359,9 @@ class PublicBusinessRead(BaseModel):
     max_days_ahead: int
     cancel_until_hours: int
     services: list[PublicServiceRead]
+    # The loyalty card, when the business has one: every that many visits earn the reward.
+    loyalty_visits: int = 0
+    loyalty_reward: str = ""
     # Visible reviews: the average of their stars, how many, and the last ten.
     rating_average: float | None = None
     rating_count: int = 0
@@ -376,6 +386,8 @@ class CustomerIn(BaseModel):
     full_name: Name
     phone: Phone
     email: Email | None = None
+    # Ticked "send me promotions" when booking. Leaving it out keeps what they said before.
+    accepts_marketing: bool | None = None
 
 
 class PublicBookingCreate(BaseModel):
@@ -452,6 +464,10 @@ class PublicBookingRead(BaseModel):
     discount_minor: int = 0
     gift_card_minor: int = 0
     paid_with_package: bool = False
+    # Their loyalty card at the business, when it has one: stamps so far of how many.
+    loyalty_stamps: int = 0
+    loyalty_visits: int = 0
+    loyalty_reward: str = ""
     # A booking they came to can get one review; null until they leave it.
     review_rating: int | None = None
 
@@ -600,6 +616,10 @@ class CustomerRead(BaseModel):
     # What they paid for the bookings they came to, in minor units.
     spent_minor: int
     last_visit: datetime | None
+    accepts_marketing: bool = False
+    # Stamps on their loyalty card, and whether a reward waits to be given.
+    loyalty_stamps: int = 0
+    reward_ready: bool = False
 
 
 class CustomerDetail(CustomerRead):
@@ -613,6 +633,53 @@ class CustomerUpdate(BaseModel):
     tags: Annotated[list[Tag], Field(max_length=10)] | None = None
     blocked: bool | None = None
     trusted: bool | None = None
+    # The customer told the business they want (or don't want) promotions.
+    accepts_marketing: bool | None = None
+
+
+class CustomerImport(BaseModel):
+    """A CSV with a header row: nombre (or name), telefono (or phone) and, optionally, email,
+    etiquetas (tags, separated by ;) and notas (notes)."""
+
+    csv: Annotated[str, StringConstraints(max_length=1_000_000)]
+
+
+class ImportSkip(BaseModel):
+    line: int
+    reason: str
+
+
+class CustomerImportRead(BaseModel):
+    created: int
+    updated: int
+    skipped: list[ImportSkip]
+
+
+class CampaignAudience(BaseModel):
+    # Only customers with this tag; none is everyone who accepts promotions.
+    tag: Tag | None = None
+    # Only those whose last visit was at least this many days ago and have nothing booked.
+    inactive_days: int | None = Field(default=None, ge=7, le=3650)
+
+
+class CampaignCreate(CampaignAudience):
+    # {nombre} is replaced by each customer's first name.
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)]
+
+
+class CampaignRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    body: str
+    tag: str | None
+    inactive_days: int | None
+    recipients: int
+    created_at: datetime
+
+
+class AudienceRead(BaseModel):
+    recipients: int
 
 
 # Messages and waitlist

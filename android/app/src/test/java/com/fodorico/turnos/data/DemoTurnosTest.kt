@@ -455,3 +455,62 @@ class DemoClassesTest {
         assertEquals(2, demo.bookings(day).count { it.serviceId == taller.id })
     }
 }
+
+/** Loyalty card, inactive customers, campaigns and the CSV export in the demo. */
+class DemoCustomersTanda8Test {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val today = LocalDate.of(2027, 3, 1)
+
+    private suspend fun visit(demo: DemoTurnos, daysAgo: Long, who: CustomerInput): Int {
+        val barba = demo.services().first { it.name == "Barba" }
+        val julian = demo.resources().first { it.name == "Julián" }
+        val start = today.minusDays(daysAgo).atTime(18, 0).atZone(zone).toInstant()
+        val booking = demo.book(barba.id, julian.id, start, who, "")
+        demo.setStatus(booking.id, BookingStatus.COMPLETED)
+        return booking.customer.id
+    }
+
+    @Test
+    fun theLoyaltyCardFillsAndTheRewardIsGiven() = runTest {
+        val demo = DemoTurnos(clock)
+        val dora = CustomerInput("Dora Paz", "1155550009")
+        var id = 0
+        for (days in listOf(50L, 40, 30, 20, 10)) id = visit(demo, days, dora)
+        val card = demo.customer(id)
+        assertEquals(5, card.loyaltyStamps)
+        assertTrue(card.rewardReady)
+        assertEquals(1, demo.messages().count { it.kind == "loyalty" && it.customerName == "Dora Paz" })
+        val given = demo.giveReward(id)
+        assertEquals(0, given.loyaltyStamps)
+        assertFalse(given.rewardReady)
+        assertEquals("no_reward", (runCatching { demo.giveReward(id) }.exceptionOrNull() as TurnosException).code)
+    }
+
+    @Test
+    fun campaignsReachOnlyCustomersWhoAcceptPromotions() = runTest {
+        val demo = DemoTurnos(clock)
+        visit(demo, 90, CustomerInput("Eva Sol", "1155550011", acceptsMarketing = true))
+        visit(demo, 5, CustomerInput("Flor Sosa", "1155550012", acceptsMarketing = true))
+        visit(demo, 90, CustomerInput("Gabi Luna", "1155550013"))
+        assertEquals(2, demo.campaignAudience(null, null))
+        assertEquals(1, demo.campaignAudience(null, 60))
+        assertEquals(listOf("Eva Sol", "Gabi Luna"), demo.customers(inactiveDays = 60).map { it.fullName })
+        val sent = demo.sendCampaign("Hola {nombre}, te extrañamos: 15% off", null, 60)
+        assertEquals(1, sent.recipients)
+        val message = demo.messages().single { it.kind == "campaign" }
+        assertTrue(message.body.startsWith("Hola Eva, te extrañamos"))
+        assertTrue("BAJA" in message.body)
+        val none = runCatching { demo.sendCampaign("Promo para VIP", "VIP", null) }.exceptionOrNull() as TurnosException
+        assertEquals("no_recipients", none.code)
+    }
+
+    @Test
+    fun theExportCantRunFormulas() = runTest {
+        val demo = DemoTurnos(clock)
+        visit(demo, 3, CustomerInput("=HYPERLINK(1)", "1155550014"))
+        val csv = demo.exportCustomers()
+        assertTrue(csv.startsWith("nombre,telefono"))
+        assertTrue("\"'=HYPERLINK(1)\"" in csv || "'=HYPERLINK(1)" in csv)
+    }
+}

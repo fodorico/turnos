@@ -1,14 +1,33 @@
 """The business's customers: who they are, what they booked and the business's notes on them."""
 
-from typing import Any
+import re
+from datetime import timedelta
+from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import Select, case, func, or_, select
+from fastapi import APIRouter, HTTPException, Query, Response, status
+from pydantic import TypeAdapter, ValidationError
+from sqlalchemy import Select, and_, case, func, or_, select
 from sqlalchemy.orm import selectinload
 
-from app.auth import CurrentUser, DbSession
-from app.models import Booking, BookingStatus, Customer
-from app.schemas import BookingRead, CustomerDetail, CustomerRead, CustomerUpdate, ErrorRead
+from app.auth import CurrentUser, DbSession, OwnerUser
+from app.bookings import now
+from app.csvfile import csv_response, read_rows
+from app.loyalty import card
+from app.models import ACTIVE_STATUSES, Booking, BookingStatus, Business, Customer
+from app.schemas import (
+    BookingRead,
+    CustomerDetail,
+    CustomerImport,
+    CustomerImportRead,
+    CustomerRead,
+    CustomerUpdate,
+    Email,
+    ErrorRead,
+    ImportSkip,
+    Name,
+    Phone,
+    Tag,
+)
 
 router = APIRouter(prefix="/api/customers", tags=["customers"])
 
@@ -30,9 +49,23 @@ def _stats() -> Select[Customer, int, int, int, int, Any, Any]:
     )
 
 
-def _read(row: Any) -> CustomerRead:
+def inactive_since(cutoff: Any) -> Any:
+    """For `_stats`: customers who came at least once, last before `cutoff`, with nothing booked
+    from now on."""
+    upcoming = and_(Booking.status.in_(ACTIVE_STATUSES), Booking.starts_at > now())
+    return and_(
+        func.max(case((Booking.status == BookingStatus.COMPLETED, Booking.starts_at))) < cutoff,
+        func.count(case((upcoming, 1))) == 0,
+    )
+
+
+def _read(row: Any, business: Business) -> CustomerRead:
     customer, bookings, completed, no_shows, cancelled, spent, last_visit = row
+    stamps, ready = card(business, completed, customer.rewards_used)
     return CustomerRead(
+        accepts_marketing=customer.accepts_marketing,
+        loyalty_stamps=stamps,
+        reward_ready=ready,
         id=customer.id,
         full_name=customer.full_name,
         phone=customer.phone,
@@ -52,10 +85,19 @@ def _read(row: Any) -> CustomerRead:
 
 @router.get("")
 async def list_customers(
-    user: CurrentUser, db: DbSession, search: str | None = None, tag: str | None = None
+    user: CurrentUser,
+    db: DbSession,
+    search: str | None = None,
+    tag: str | None = None,
+    inactive_days: Annotated[int | None, Query(ge=1, le=3650)] = None,
 ) -> list[CustomerRead]:
-    """The business's customers, by name; `search` matches name, phone or email, `tag` one tag."""
+    """The business's customers, by name; `search` matches name, phone or email, `tag` one tag,
+    and `inactive_days` keeps those whose last visit was at least that long ago and have nothing
+    booked."""
+    business = await db.get_one(Business, user.business_id)
     query = _stats().where(Customer.business_id == user.business_id).order_by(Customer.full_name)
+    if inactive_days is not None:
+        query = query.having(inactive_since(now() - timedelta(days=inactive_days)))
     if search:
         pattern = f"%{search.strip()}%"
         query = query.where(
@@ -67,7 +109,109 @@ async def list_customers(
         )
     if tag:
         query = query.where(Customer.tags.contains([tag]))
-    return [_read(row) for row in (await db.execute(query.limit(500))).all()]
+    return [_read(row, business) for row in (await db.execute(query.limit(500))).all()]
+
+
+@router.get("/export.csv", responses={403: {"model": ErrorRead}})
+async def export_customers(user: OwnerUser, db: DbSession) -> Response:
+    """All the customers as a CSV, with their visits, spending and whether they accept
+    promotions. The same columns can be imported back."""
+    query = _stats().where(Customer.business_id == user.business_id).order_by(Customer.full_name)
+    rows = []
+    for customer, bookings, completed, no_shows, cancelled, spent, last_visit in (
+        await db.execute(query)
+    ).all():
+        rows.append(
+            (
+                customer.full_name,
+                customer.phone,
+                customer.email or "",
+                "; ".join(customer.tags),
+                customer.notes,
+                bookings,
+                completed,
+                no_shows,
+                cancelled,
+                f"{int(spent) / 100:.2f}",
+                last_visit.date().isoformat() if last_visit else "",
+                "si" if customer.accepts_marketing else "no",
+            )
+        )
+    header = (
+        "nombre",
+        "telefono",
+        "email",
+        "etiquetas",
+        "notas",
+        "turnos",
+        "atendidos",
+        "ausentes",
+        "cancelados",
+        "gastado",
+        "ultima_visita",
+        "acepta_promociones",
+    )
+    return csv_response("clientes.csv", header, rows)
+
+
+_name = TypeAdapter(Name)
+_phone = TypeAdapter(Phone)
+_email = TypeAdapter(Email)
+_tag = TypeAdapter(Tag)
+
+
+@router.post("/import", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})
+async def import_customers(
+    body: CustomerImport, user: OwnerUser, db: DbSession
+) -> CustomerImportRead:
+    """Bring customers in from a CSV (up to 5000 rows; tags separated by commas or semicolons).
+    A phone already there updates that customer: name, and email, tags and notes when the file
+    has them. Rows that can't be read are skipped and listed. 422 missing_columns without name
+    and phone columns."""
+    rows, fields = read_rows(body.csv, limit=5000)
+    if not {"full_name", "phone"} <= fields:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "missing_columns")
+    created = updated = 0
+    skipped: list[ImportSkip] = []
+    seen: set[str] = set()
+    for line, row in rows:
+        try:
+            name = _name.validate_python(row.get("full_name", ""))
+            phone = _phone.validate_python(row.get("phone", ""))
+            email = _email.validate_python(row["email"]) if row.get("email") else None
+            tags = [
+                _tag.validate_python(t)
+                for t in re.split(r"[;,|]", row.get("tags", ""))
+                if t.strip()
+            ]
+        except ValidationError as error:
+            field = str(error.errors()[0]["loc"][0]) if error.errors()[0]["loc"] else ""
+            skipped.append(ImportSkip(line=line, reason=f"invalid {field or 'value'}".strip()))
+            continue
+        if phone in seen:
+            skipped.append(ImportSkip(line=line, reason="repeated phone"))
+            continue
+        seen.add(phone)
+        customer = await db.scalar(
+            select(Customer).where(
+                Customer.business_id == user.business_id, Customer.phone == phone
+            )
+        )
+        if customer is None:
+            customer = Customer(business_id=user.business_id, phone=phone, full_name=name)
+            db.add(customer)
+            created += 1
+        else:
+            updated += 1
+        customer.full_name = name
+        if email:
+            customer.email = email
+        if tags:
+            customer.tags = list(dict.fromkeys([*(customer.tags or []), *tags]))[:10]
+        if row.get("notes"):
+            customer.notes = row["notes"][:1000]
+    await db.commit()
+    return CustomerImportRead(created=created, updated=updated, skipped=skipped[:200])
 
 
 async def _detail(db: DbSession, business_id: int, customer_id: int) -> CustomerDetail:
@@ -78,6 +222,7 @@ async def _detail(db: DbSession, business_id: int, customer_id: int) -> Customer
     ).one_or_none()
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "customer_not_found")
+    business = await db.get_one(Business, business_id)
     history = await db.scalars(
         select(Booking)
         .where(Booking.customer_id == customer_id, Booking.business_id == business_id)
@@ -90,7 +235,8 @@ async def _detail(db: DbSession, business_id: int, customer_id: int) -> Customer
         .limit(100)
     )
     return CustomerDetail(
-        **_read(row).model_dump(), history=[BookingRead.model_validate(b) for b in history]
+        **_read(row, business).model_dump(),
+        history=[BookingRead.model_validate(b) for b in history],
     )
 
 
@@ -112,9 +258,32 @@ async def update_customer(
     )
     if customer is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "customer_not_found")
-    for field, value in body.model_dump(exclude_unset=True, exclude_none=True).items():
+    changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    if (
+        "accepts_marketing" in changes
+        and changes["accepts_marketing"] != customer.accepts_marketing
+    ):
+        customer.marketing_consent_at = now() if changes["accepts_marketing"] else None
+    for field, value in changes.items():
         # The same tag twice counts once, in the order given.
         setattr(customer, field, list(dict.fromkeys(value)) if field == "tags" else value)
+    await db.commit()
+    db.expire_all()
+    return await _detail(db, business_id, customer_id)
+
+
+@router.post(
+    "/{customer_id}/reward",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead, "description": "no_reward"}},
+)
+async def give_reward(customer_id: int, user: CurrentUser, db: DbSession) -> CustomerDetail:
+    """Mark the loyalty reward given: a new card starts. 409 no_reward when none waits."""
+    business_id = user.business_id
+    detail = await _detail(db, business_id, customer_id)
+    if not detail.reward_ready:
+        raise HTTPException(status.HTTP_409_CONFLICT, "no_reward")
+    customer = await db.get_one(Customer, customer_id)
+    customer.rewards_used += 1
     await db.commit()
     db.expire_all()
     return await _detail(db, business_id, customer_id)

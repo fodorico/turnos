@@ -11,6 +11,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
+from app.loyalty import card, completed_visits
 from app.models import (
     ACTIVE_STATUSES,
     Booking,
@@ -194,6 +195,20 @@ async def booking_changed(
             body = (NotificationKind.CANCELLED, text)
     if body is not None:
         await queue(db, business, customer, body[0], body[1], at, booking)
+    if now_status == BookingStatus.COMPLETED and before != now_status and business.loyalty_visits:
+        stamps, _ = card(business, await completed_visits(db, customer), customer.rewards_used)
+        if stamps == business.loyalty_visits:
+            reward = f" Tu premio: {business.loyalty_reward}." if business.loyalty_reward else ""
+            await queue(
+                db,
+                business,
+                customer,
+                NotificationKind.LOYALTY,
+                f"{hello}, ¡completaste tu tarjeta de {business.name}!{reward} Te lo damos en tu "
+                "próxima visita.",
+                at,
+                booking,
+            )
 
     if now_status in ACTIVE_STATUSES:
         # One reminder per booking time: a new booking, a move, or one active again after a late
