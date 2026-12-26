@@ -38,3 +38,13 @@
   andar. Va de 30 días atrás a 180 adelante.
 - Equipo: cuentas con rol staff. Trabajan agenda, clientes y mensajes; solo la dueña o el dueño
   cambia negocio, servicios, recursos, equipo y ve reportes.
+
+## Web de reservas
+
+- La sirve el mismo servidor FastAPI (`backend/app/web/`), sin paso de build ni dependencias: una
+  página que el script llena desde `/api/public`. Así los links que mandan los mensajes y el pago
+  simulado funcionan donde sea que corra el servidor, sin un hosting aparte.
+- `PUBLIC_WEB_URL` por defecto es la misma dirección que la API.
+- Todo lo que escriben el negocio o el cliente se muestra como texto, nunca como HTML. La página
+  manda Content-Security-Policy con script solo propio y no se puede embeber en otro sitio.
+- Después de pagar, vuelve solo a direcciones del mismo sitio.

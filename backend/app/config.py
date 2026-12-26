@@ -13,11 +13,11 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://app:app@localhost:5432/app"
 
-    cors_origins: list[str] = ["http://localhost:5173"]
+    cors_origins: list[str] = ["http://localhost:8000"]
 
-    # Where customers open the booking web; links sent to them (manage a booking, come back from
-    # paying the deposit) start with it.
-    public_web_url: str = "http://localhost:5173"
+    # Where customers open the booking web, which this server also serves; links sent to them
+    # (manage a booking, pay the deposit, the waitlist) start with it.
+    public_web_url: str = "http://localhost:8000"
     # Where the payment provider can reach this API to report a payment.
     public_api_url: str = "http://localhost:8000"
 

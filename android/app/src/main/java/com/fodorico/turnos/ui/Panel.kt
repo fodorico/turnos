@@ -793,7 +793,13 @@ private fun HoursDialog(resource: Resource, onDismiss: () -> Unit, onSave: (List
 
 @Composable
 private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChanged: () -> Unit, back: () -> Unit) {
-    val shareText = stringResource(R.string.share_business_text, business.name, business.slug)
+    // With a server, the booking web is at the server's own address.
+    val webLink = deps.serverUrl?.takeIf { !deps.demo }?.trimEnd('/')?.let { "$it/${business.slug}" }
+    val shareText = if (webLink != null) {
+        stringResource(R.string.share_business_web_text, business.name, webLink)
+    } else {
+        stringResource(R.string.share_business_text, business.name, business.slug)
+    }
     var editing by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
     var outbox by remember { mutableStateOf(false) }
@@ -807,6 +813,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         Text(stringResource(R.string.business_link), style = MaterialTheme.typography.titleMedium)
         Text(business.slug, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("business_slug"))
         Text(stringResource(R.string.business_link_hint))
+        webLink?.let { Text(stringResource(R.string.business_web_hint, it), modifier = Modifier.testTag("business_web")) }
         Button(onClick = { deps.onShare(shareText) }) { Text(stringResource(R.string.business_share)) }
         Text(stringResource(R.string.business_profile), style = MaterialTheme.typography.titleMedium)
         with(business.profile) {

@@ -7,6 +7,10 @@ propia cuenta de Mercado Pago.
 **App Android:** [todas las versiones](https://github.com/fodorico/turnos/releases). Sin servidor
 abre una peluquería de demo en el teléfono, con las mismas reglas que el servidor.
 
+**Web de reservas:** el mismo servidor la sirve, así los clientes reservan desde el navegador sin
+la app. `http://localhost:8000/{slug}` es la página del negocio; los links que reciben los clientes
+(`/turno/…`, `/pagar/…`) abren ahí. Es HTML y JavaScript sin dependencias, en `backend/app/web/`.
+
 ## Qué hace (servidor)
 
 - **Negocios:** cualquiera abre su negocio gratis y queda como dueño. Cada uno ve solo lo suyo y
@@ -39,7 +43,7 @@ abre una peluquería de demo en el teléfono, con las mismas reglas que el servi
 
 ```bash
 cp .env.example .env   # opcional
-docker compose up --build   # API en http://localhost:8000/docs
+docker compose up --build   # web en http://localhost:8000, API en http://localhost:8000/docs
 ```
 
 Para desarrollo:

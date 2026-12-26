@@ -1,0 +1,43 @@
+from httpx import AsyncClient
+
+from tests.helpers import a_week_ahead, at, book, set_up_business
+
+
+async def test_the_booking_web_is_served_on_every_customer_link(client: AsyncClient) -> None:
+    for path in (
+        "/",
+        "/mis-turnos",
+        "/peluqueria-dona-rosa",
+        "/demo/reservar/3",
+        "/turno/abc",
+        "/pagar/xyz",
+    ):
+        response = await client.get(path)
+        assert response.status_code == 200, path
+        assert response.headers["content-type"].startswith("text/html")
+        assert '<script type="module" src="/static/app.js">' in response.text
+        assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+    script = await client.get("/static/app.js")
+    assert script.status_code == 200
+    assert "javascript" in script.headers["content-type"]
+    assert (await client.get("/static/style.css")).status_code == 200
+
+
+async def test_the_api_keeps_its_routes(client: AsyncClient) -> None:
+    assert (await client.get("/api/health")).json()["status"] == "ok"
+    assert (await client.get("/api/public/businesses/nadie")).status_code == 404
+    assert (await client.get("/openapi.json")).status_code == 200
+
+
+async def test_links_sent_to_customers_open_pages_of_this_web(
+    client: AsyncClient, other_client: AsyncClient
+) -> None:
+    setup = await set_up_business(client)
+    created = await book(other_client, setup, at(a_week_ahead(), 9))
+    checkout = created["checkout_url"]
+    path = checkout.split("://", 1)[1].split("/", 1)[1]
+    page = await other_client.get("/" + path)
+    assert page.status_code == 200
+    assert '<main id="app"' in page.text
+    manage = created["manage_url"].split("://", 1)[1].split("/", 1)[1]
+    assert (await other_client.get("/" + manage)).status_code == 200

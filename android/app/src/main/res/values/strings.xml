@@ -252,6 +252,7 @@
     <string name="hours_invalid">Escribí las horas como 09:00, y cada tramo tiene que terminar después de empezar.</string>
     <string name="business_link">Código para reservar</string>
     <string name="business_link_hint">Tus clientes lo escriben en la app Turnos para ver tus horarios, reservar y pagar la seña.</string>
+    <string name="business_web_hint">O reservan desde el navegador, sin la app: %1$s</string>
     <string name="business_share">Compartir el código</string>
     <string name="business_rules">Reglas</string>
     <string name="business_hold">La seña guarda el horario %1$d minutos.</string>
@@ -259,6 +260,7 @@
     <string name="business_notice">Se reserva con al menos %1$d minutos de anticipación y hasta %2$d días antes.</string>
     <string name="share_booking_text">Tengo turno en %1$s: %2$s, el %3$s.</string>
     <string name="share_business_text">Reservá tu turno en %1$s desde la app Turnos con el código %2$s</string>
+    <string name="share_business_web_text">Reservá tu turno en %1$s: %2$s</string>
 
     <!-- Tanda 1: perfil, reglas, aprobación, tiempo extra y bloqueos -->
     <string name="approval_note">El negocio confirma cada turno antes de que quede reservado.</string>

@@ -31,3 +31,49 @@ jobs:
       - run: uv run mypy
       # Tests start a real PostgreSQL with Testcontainers (Docker is available on the runner).
       - run: uv run pytest
+
+  # The booking web, run in jsdom against the server: book, pay (simulated), confirm, move,
+  # cancel, review and the waitlist.
+  web:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U app" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://app:app@localhost:5432/app
+      PUBLIC_WEB_URL: http://127.0.0.1:8000
+      PUBLIC_API_URL: http://127.0.0.1:8000
+      COOKIE_SECURE: "false"
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run alembic upgrade head
+      - run: node --check app/web/app.js
+      - run: npm ci --no-audit --no-fund
+        working-directory: backend/tests/web
+      - name: Start the server
+        run: |
+          uv run uvicorn app.main:app --port 8000 > /tmp/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/health && exit 0; sleep 1; done
+          cat /tmp/server.log
+          exit 1
+      - run: node e2e.mjs
+        working-directory: backend/tests/web
+        env:
+          BASE: http://127.0.0.1:8000
+          SCRIPT: ../../app/web/app.js
+      - if: failure()
+        run: cat /tmp/server.log
