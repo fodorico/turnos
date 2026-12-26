@@ -72,6 +72,42 @@ class BookingFlowTest {
     }
 
     @Test
+    fun aCouponLowersWhatTheCustomerPays() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.onNodeWithText("Corte").performClick()
+        compose.onNodeWithText("09:00").performScrollTo().performClick()
+        compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
+        compose.onNodeWithTag("book_phone").performScrollTo().performTextInput("1155550000")
+        compose.onNodeWithTag("book_codes").performScrollTo().performClick()
+        compose.onNodeWithTag("book_coupon").performScrollTo().performTextInput("bienvenida10")
+        compose.onNodeWithTag("book_apply").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("book_quote") > 0 }
+        compose.onNodeWithText("descuento $ 1.200", substring = true).assertExists()
+        compose.onNodeWithText("pagás ahora $ 3.240", substring = true).assertExists()
+        compose.onNodeWithTag("book_submit").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_approve") > 0 }
+        assertEquals(1, runBlocking { demo.coupons().first { it.code == "BIENVENIDA10" }.uses })
+    }
+
+    @Test
+    fun theOwnerCreatesAGiftCard() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_sales").performScrollTo().performClick()
+        compose.onNodeWithTag("gift_card_amount").performScrollTo().performTextInput("5000")
+        compose.onNodeWithTag("gift_card_add").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("gift_card_code") > 0 }
+        assertEquals(500_000L, runBlocking { demo.giftCards().single().amountMinor })
+    }
+
+    @Test
     fun theOwnerReadsTheMessagesSentToCustomers() {
         val demo = DemoTurnos(clock)
         val barba = runBlocking { demo.services().first { it.name == "Barba" } }

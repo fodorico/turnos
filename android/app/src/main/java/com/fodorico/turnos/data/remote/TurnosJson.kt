@@ -1,6 +1,15 @@
 package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.domain.Block
+import com.fodorico.turnos.domain.BookingCodes
+import com.fodorico.turnos.domain.Coupon
+import com.fodorico.turnos.domain.CouponInput
+import com.fodorico.turnos.domain.CouponKind
+import com.fodorico.turnos.domain.GiftCard
+import com.fodorico.turnos.domain.OwnedPackage
+import com.fodorico.turnos.domain.PackageInput
+import com.fodorico.turnos.domain.Quote
+import com.fodorico.turnos.domain.SalesPackage
 import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
@@ -194,6 +203,10 @@ object TurnosJson {
             answers = json.optJSONArray("answers")?.map { Answer(it.getString("question"), it.getString("answer")) }.orEmpty(),
             attendanceConfirmedAt = json.instantOrNull("attendance_confirmed_at"),
             seriesId = json.stringOrNull("series_id"),
+            discountMinor = json.optLong("discount_minor"),
+            couponCode = json.stringOrNull("coupon_code"),
+            giftCardMinor = json.optLong("gift_card_minor"),
+            customerPackageId = if (!json.has("customer_package_id") || json.isNull("customer_package_id")) null else json.getInt("customer_package_id"),
         )
     }
 
@@ -287,7 +300,98 @@ object TurnosJson {
         changeUntil = json.instant("change_until"),
         attendanceConfirmedAt = json.instantOrNull("attendance_confirmed_at"),
         reviewRating = if (json.isNull("review_rating") || !json.has("review_rating")) null else json.getInt("review_rating"),
+        discountMinor = json.optLong("discount_minor"),
+        giftCardMinor = json.optLong("gift_card_minor"),
+        paidWithPackage = json.optBoolean("paid_with_package"),
     )
+
+    // Sales
+
+    private fun JSONObject.dateOrNull(key: String): LocalDate? = stringOrNull(key)?.let(LocalDate::parse)
+
+    private fun JSONObject.intOrNull(key: String): Int? = if (!has(key) || isNull(key)) null else getInt(key)
+
+    fun coupon(json: JSONObject) = Coupon(
+        id = json.getInt("id"),
+        code = json.getString("code"),
+        kind = CouponKind.from(json.getString("kind")),
+        value = json.getLong("value"),
+        serviceIds = json.getJSONArray("service_ids").ints(),
+        maxUses = json.intOrNull("max_uses"),
+        uses = json.getInt("uses"),
+        validUntil = json.dateOrNull("valid_until"),
+        active = json.getBoolean("is_active"),
+    )
+
+    fun coupons(json: JSONArray) = json.map(::coupon)
+
+    fun couponJson(input: CouponInput): JSONObject = JSONObject()
+        .put("code", input.code)
+        .put("kind", input.kind.api)
+        .put("value", input.value)
+        .put("service_ids", JSONArray(input.serviceIds))
+        .put("max_uses", input.maxUses ?: JSONObject.NULL)
+        .put("valid_until", input.validUntil?.toString() ?: JSONObject.NULL)
+
+    fun salesPackage(json: JSONObject) = SalesPackage(
+        id = json.getInt("id"),
+        name = json.getString("name"),
+        serviceIds = json.getJSONArray("service_ids").ints(),
+        sessions = json.getInt("sessions"),
+        priceMinor = json.getLong("price_minor"),
+        validDays = json.getInt("valid_days"),
+        active = json.getBoolean("is_active"),
+    )
+
+    fun salesPackages(json: JSONArray) = json.map(::salesPackage)
+
+    fun packageJson(input: PackageInput): JSONObject = JSONObject()
+        .put("name", input.name)
+        .put("service_ids", JSONArray(input.serviceIds))
+        .put("sessions", input.sessions)
+        .put("price_minor", input.priceMinor)
+        .put("valid_days", input.validDays)
+
+    fun ownedPackage(json: JSONObject) = OwnedPackage(
+        id = json.getInt("id"),
+        packageId = json.getInt("package_id"),
+        name = json.getString("name"),
+        sessions = json.getInt("sessions"),
+        sessionsLeft = json.getInt("sessions_left"),
+        expiresAt = json.instant("expires_at"),
+    )
+
+    fun ownedPackages(json: JSONArray) = json.map(::ownedPackage)
+
+    fun giftCard(json: JSONObject) = GiftCard(
+        id = json.getInt("id"),
+        code = json.getString("code"),
+        amountMinor = json.getLong("amount_minor"),
+        balanceMinor = json.getLong("balance_minor"),
+        recipient = json.optString("recipient"),
+        expiresAt = json.dateOrNull("expires_at"),
+        active = json.getBoolean("is_active"),
+        createdAt = json.instant("created_at"),
+    )
+
+    fun giftCards(json: JSONArray) = json.map(::giftCard)
+
+    fun quote(json: JSONObject) = Quote(
+        priceMinor = json.getLong("price_minor"),
+        discountMinor = json.getLong("discount_minor"),
+        depositMinor = json.getLong("deposit_minor"),
+        giftCardMinor = json.getLong("gift_card_minor"),
+        toPayMinor = json.getLong("to_pay_minor"),
+        giftCardBalanceMinor = if (json.isNull("gift_card_balance_minor")) null else json.getLong("gift_card_balance_minor"),
+    )
+
+    /** Adds the codes the customer typed; blank ones are left out. */
+    fun putCodes(body: JSONObject, codes: BookingCodes): JSONObject {
+        if (codes.coupon.isNotBlank()) body.put("coupon_code", codes.coupon.trim())
+        if (codes.giftCard.isNotBlank()) body.put("gift_card_code", codes.giftCard.trim())
+        if (codes.usePackage) body.put("use_package", true)
+        return body
+    }
 
     private fun JSONObject.doubleOrNull(key: String): Double? = if (!has(key) || isNull(key)) null else getDouble(key)
 

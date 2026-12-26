@@ -88,6 +88,10 @@ fun errorMessage(context: Context, error: Throwable): String {
         "missing_answer" -> R.string.error_missing_answer
         "forbidden" -> R.string.error_forbidden
         "already_reviewed" -> R.string.error_already_reviewed
+        "invalid_coupon" -> R.string.error_invalid_coupon
+        "invalid_gift_card" -> R.string.error_invalid_gift_card
+        "no_package" -> R.string.error_no_package
+        "code_taken" -> R.string.error_code_taken
         else -> if ((error as? TurnosException)?.status == 422) R.string.error_invalid else null
     }
     return if (id != null) context.getString(id) else context.getString(R.string.error_generic, code ?: error.javaClass.simpleName)

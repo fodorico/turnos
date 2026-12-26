@@ -22,6 +22,7 @@ from app.models import (
     Service,
     WaitlistEntry,
 )
+from app.sales import release_credits
 
 WEEKDAYS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 
@@ -201,6 +202,9 @@ async def booking_changed(
             await schedule_reminder(db, business, booking, at)
     else:
         await cancel_reminders(db, booking, at)
+    if before in ACTIVE_STATUSES and now_status in (BookingStatus.CANCELLED, BookingStatus.EXPIRED):
+        # It won't happen: the package session, gift card amount and coupon use go back.
+        await release_credits(db, booking)
     if before in ACTIVE_STATUSES and now_status not in ACTIVE_STATUSES:
         await offer_freed_time(db, settings, business, booking.service_id, booking.starts_at, at)
     elif moved_from is not None:

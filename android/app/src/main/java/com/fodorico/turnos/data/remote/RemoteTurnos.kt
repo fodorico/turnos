@@ -5,6 +5,14 @@ import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.Account
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
+import com.fodorico.turnos.domain.BookingCodes
+import com.fodorico.turnos.domain.Coupon
+import com.fodorico.turnos.domain.CouponInput
+import com.fodorico.turnos.domain.GiftCard
+import com.fodorico.turnos.domain.OwnedPackage
+import com.fodorico.turnos.domain.PackageInput
+import com.fodorico.turnos.domain.Quote
+import com.fodorico.turnos.domain.SalesPackage
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.BusinessSettings
@@ -53,6 +61,7 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         customer: CustomerInput,
         note: String,
         answers: List<String>,
+        codes: BookingCodes,
     ): NewBooking {
         val body = JSONObject()
             .put("service_id", serviceId)
@@ -61,8 +70,14 @@ class RemoteBooker(private val api: ApiClient) : Booker {
             .put("note", note)
             .put("answers", JSONArray(answers))
         resourceId?.let { body.put("resource_id", it) }
+        TurnosJson.putCodes(body, codes)
         val json = api.post("/api/public/businesses/${encode(slug)}/bookings", body) as JSONObject
         return NewBooking(json.getString("manage_token"), TurnosJson.myBooking(json))
+    }
+
+    override suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String): Quote {
+        val body = TurnosJson.putCodes(JSONObject().put("service_id", serviceId), BookingCodes(coupon, giftCard))
+        return TurnosJson.quote(api.post("/api/public/businesses/${encode(slug)}/quote", body) as JSONObject)
     }
 
     override suspend fun myBooking(token: String): MyBooking =
@@ -264,6 +279,44 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun replaceHours(id: Int, hours: List<HoursRange>): Resource =
         TurnosJson.resource(api.put("/api/resources/$id/hours", TurnosJson.hoursJson(hours), token) as JSONObject)
+
+    override suspend fun coupons(): List<Coupon> = TurnosJson.coupons(api.get("/api/coupons", token) as JSONArray)
+
+    override suspend fun createCoupon(input: CouponInput): Coupon =
+        TurnosJson.coupon(api.post("/api/coupons", TurnosJson.couponJson(input), token) as JSONObject)
+
+    override suspend fun setCouponActive(id: Int, active: Boolean): Coupon =
+        TurnosJson.coupon(api.patch("/api/coupons/$id", JSONObject().put("is_active", active), token) as JSONObject)
+
+    override suspend fun packages(): List<SalesPackage> =
+        TurnosJson.salesPackages(api.get("/api/packages", token) as JSONArray)
+
+    override suspend fun createPackage(input: PackageInput): SalesPackage =
+        TurnosJson.salesPackage(api.post("/api/packages", TurnosJson.packageJson(input), token) as JSONObject)
+
+    override suspend fun setPackageActive(id: Int, active: Boolean): SalesPackage =
+        TurnosJson.salesPackage(api.patch("/api/packages/$id", JSONObject().put("is_active", active), token) as JSONObject)
+
+    override suspend fun customerPackages(customerId: Int): List<OwnedPackage> =
+        TurnosJson.ownedPackages(api.get("/api/customers/$customerId/packages", token) as JSONArray)
+
+    override suspend fun sellPackage(customerId: Int, packageId: Int): OwnedPackage {
+        val body = JSONObject().put("package_id", packageId)
+        return TurnosJson.ownedPackage(api.post("/api/customers/$customerId/packages", body, token) as JSONObject)
+    }
+
+    override suspend fun giftCards(): List<GiftCard> = TurnosJson.giftCards(api.get("/api/gift-cards", token) as JSONArray)
+
+    override suspend fun createGiftCard(amountMinor: Long, recipient: String, expiresAt: LocalDate?): GiftCard {
+        val body = JSONObject()
+            .put("amount_minor", amountMinor)
+            .put("recipient", recipient)
+            .put("expires_at", expiresAt?.toString() ?: JSONObject.NULL)
+        return TurnosJson.giftCard(api.post("/api/gift-cards", body, token) as JSONObject)
+    }
+
+    override suspend fun setGiftCardActive(id: Int, active: Boolean): GiftCard =
+        TurnosJson.giftCard(api.patch("/api/gift-cards/$id", JSONObject().put("is_active", active), token) as JSONObject)
 }
 
 /** Opening a business and signing in, on a Turnos server. */

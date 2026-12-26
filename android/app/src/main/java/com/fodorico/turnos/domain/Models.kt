@@ -130,6 +130,9 @@ data class Service(
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
         get() = Deposits.of(priceMinor, depositKind, depositValue)
+
+    /** The deposit when a coupon lowered the price to [discountedMinor]. */
+    fun depositFor(discountedMinor: Long): Long = Deposits.of(discountedMinor, depositKind, depositValue)
 }
 
 /** Something the business asks whoever books a service. */
@@ -206,6 +209,12 @@ data class Booking(
     val attendanceConfirmedAt: Instant? = null,
     /** Bookings of one weekly series ("turno fijo") share it. */
     val seriesId: String? = null,
+    val discountMinor: Long = 0,
+    val couponCode: String? = null,
+    /** The part of the deposit a gift card paid. */
+    val giftCardMinor: Long = 0,
+    /** Set when a session of a customer's package paid for it. */
+    val customerPackageId: Int? = null,
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */
@@ -272,6 +281,9 @@ data class MyBooking(
     val attendanceConfirmedAt: Instant? = null,
     /** Their stars, once they reviewed it. */
     val reviewRating: Int? = null,
+    val discountMinor: Long = 0,
+    val giftCardMinor: Long = 0,
+    val paidWithPackage: Boolean = false,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

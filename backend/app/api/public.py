@@ -38,6 +38,7 @@ from app.models import (
     WaitlistEntry,
 )
 from app.notify import booking_changed, manage_url, page_url
+from app.sales import Credits, find_coupon, find_gift_card, usable_package
 from app.schemas import (
     AvailabilityRead,
     BookingMove,
@@ -50,6 +51,8 @@ from app.schemas import (
     PublicReviewRead,
     PublicServiceRead,
     Question,
+    QuoteCreate,
+    QuoteRead,
     ReviewCreate,
     SlotRead,
     WaitlistCreate,
@@ -191,6 +194,17 @@ async def create_booking(
     if customer.blocked:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "customer_blocked")
     answers = answers_for(service, body.answers)
+    credits = Credits(
+        coupon=await find_coupon(db, business, body.coupon_code, service, at)
+        if body.coupon_code
+        else None,
+        package=await usable_package(db, customer, service, at) if body.use_package else None,
+        gift_card=await find_gift_card(db, business, body.gift_card_code, at)
+        if body.gift_card_code
+        else None,
+    )
+    if body.use_package and credits.package is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "no_package")
     booking, token, payment = await create_online_booking(
         db,
         settings,
@@ -203,6 +217,7 @@ async def create_booking(
         body.note,
         at,
         answers,
+        credits,
     )
     await booking_changed(db, settings, booking, None, at, token=token)
     await db.commit()
@@ -213,6 +228,38 @@ async def create_booking(
         manage_url=manage_url(settings, token),
         manage_token=token,
     )
+
+
+@router.post(
+    "/businesses/{slug}/quote",
+    responses={404: {"model": ErrorRead}, 422: {"model": ErrorRead}},
+)
+async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
+    """The price, deposit and what's left to pay with a coupon and a gift card, before booking.
+    422 invalid_coupon or invalid_gift_card when a code can't be used. Nothing is used up."""
+    at = now()
+    business = await _business(db, slug)
+    service = await bookable_service(db, business, body.service_id)
+    coupon = (
+        await find_coupon(db, business, body.coupon_code, service, at) if body.coupon_code else None
+    )
+    card = (
+        await find_gift_card(db, business, body.gift_card_code, at) if body.gift_card_code else None
+    )
+    discount = coupon.discount(service.price_minor) if coupon else 0
+    price = service.price_minor - discount
+    deposit = service.deposit_minor(price)
+    from_card = min(card.balance_minor, deposit) if card else 0
+    quoted = QuoteRead(
+        price_minor=price,
+        discount_minor=discount,
+        deposit_minor=deposit,
+        gift_card_minor=from_card,
+        to_pay_minor=deposit - from_card,
+        gift_card_balance_minor=card.balance_minor if card else None,
+    )
+    await db.rollback()
+    return quoted
 
 
 @router.get("/bookings/{token}", responses=NOT_FOUND)

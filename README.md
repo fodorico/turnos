@@ -26,6 +26,10 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
   ponga el negocio (24 horas antes por defecto).
 - **Seña:** la paga en el checkout del proveedor y el proveedor avisa a la API. Por ahora el
   proveedor es simulado; Mercado Pago viene después, con las credenciales de cada negocio.
+- **Ventas:** cupones de descuento (porcentaje o monto, con vencimiento y usos máximos), bonos
+  de sesiones que el negocio vende y el cliente usa al reservar sin pagar seña, y gift cards con
+  saldo que paga la seña. Si el turno se cancela o la seña vence, vuelven la sesión, el saldo y
+  el uso del cupón.
 - **Agenda:** el negocio ve sus turnos, reserva a mano (por teléfono o en el mostrador),
   confirma una seña que le llegó por transferencia, marca ausentes y atendidos, y ve qué señas
   tiene que devolver.

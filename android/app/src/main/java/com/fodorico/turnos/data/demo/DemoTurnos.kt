@@ -6,6 +6,16 @@ import com.fodorico.turnos.data.TurnosException
 import com.fodorico.turnos.domain.Availability
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
+import com.fodorico.turnos.domain.BookingCodes
+import com.fodorico.turnos.domain.Coupon
+import com.fodorico.turnos.domain.CouponInput
+import com.fodorico.turnos.domain.CouponKind
+import com.fodorico.turnos.domain.GiftCard
+import com.fodorico.turnos.domain.OwnedPackage
+import com.fodorico.turnos.domain.PackageInput
+import com.fodorico.turnos.domain.Quote
+import com.fodorico.turnos.domain.Sales
+import com.fodorico.turnos.domain.SalesPackage
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.BusinessSettings
@@ -87,11 +97,22 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val waiting = mutableListOf<DemoWaiting>()
     private val reviews = mutableListOf<Review>()
     private val staff = mutableListOf(StaffMember(0, "rosa@demo.invalid", "Rosa (dueña)", owner = true, active = true))
+    private val coupons = mutableListOf<Coupon>()
+    private val salesPackages = mutableListOf<SalesPackage>()
+    private val owned = mutableListOf<DemoOwned>()
+    private val giftCards = mutableListOf<GiftCard>()
     private var calendarVersion = 1
     private var nextId = 1
 
     /** [blockedUntil] is the end plus the service's extra time. */
-    private data class DemoBooking(val booking: Booking, val token: String, val blockedUntil: Instant = booking.endsAt)
+    private data class DemoBooking(
+        val booking: Booking,
+        val token: String,
+        val blockedUntil: Instant = booking.endsAt,
+        val giftCardId: Int? = null,
+    )
+
+    private data class DemoOwned(val customerId: Int, var owned: OwnedPackage, val serviceIds: List<Int>)
 
     private data class DemoMessage(
         val id: Int,
@@ -126,6 +147,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             questions = listOf(Question("¿Tenés alguna alergia?", required = true), Question("¿Qué color querés?")),
         )
         services += Service(id(), "Barba", "Perfilado y toalla caliente", 20, 600_000, DepositKind.NONE, 0, true, listOf(all[1]))
+        coupons += Coupon(id(), "BIENVENIDA10", CouponKind.PERCENT, 10, emptyList(), null, 0, null, true)
+        salesPackages += SalesPackage(id(), "4 cortes", listOf(services[0].id), 4, 4_000_000, 60, true)
         seedToday()
     }
 
@@ -179,11 +202,36 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         bookings.replaceAll { item ->
             val b = item.booking
             if (b.status == BookingStatus.PENDING_DEPOSIT && b.holdExpiresAt != null && !b.holdExpiresAt.isAfter(now)) {
-                item.copy(booking = b.copy(status = BookingStatus.EXPIRED))
+                released(item.copy(booking = b.copy(status = BookingStatus.EXPIRED)))
             } else {
                 item
             }
         }
+    }
+
+    /** A booking that won't happen gives back its package session, the gift card's amount and
+     *  the coupon's use, as the server does. Done once: the booking stops holding them. */
+    private fun released(item: DemoBooking): DemoBooking {
+        var b = item.booking
+        b.customerPackageId?.let { id ->
+            owned.firstOrNull { it.owned.id == id }?.let { it.owned = it.owned.copy(sessionsLeft = it.owned.sessionsLeft + 1) }
+            b = b.copy(customerPackageId = null)
+        }
+        if (item.giftCardId != null && b.giftCardMinor > 0) {
+            val index = giftCards.indexOfFirst { it.id == item.giftCardId }
+            if (index >= 0) {
+                val card = giftCards[index]
+                giftCards[index] = card.copy(balanceMinor = minOf(card.amountMinor, card.balanceMinor + b.giftCardMinor))
+            }
+            // Only money paid on top of the card is the business's to give back.
+            if (b.depositMinor - b.giftCardMinor <= 0) b = b.copy(refundDue = false)
+            b = b.copy(giftCardMinor = 0)
+        }
+        b.couponCode?.let { code ->
+            val index = coupons.indexOfFirst { it.code == code }
+            if (index >= 0 && coupons[index].uses > 0) coupons[index] = coupons[index].copy(uses = coupons[index].uses - 1)
+        }
+        return item.copy(booking = b)
     }
 
     private fun holdsTime(b: Booking, now: Instant): Boolean =
@@ -305,6 +353,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             changeUntil = b.startsAt.minus(Duration.ofHours(business.cancelUntilHours.toLong())),
             attendanceConfirmedAt = b.attendanceConfirmedAt,
             reviewRating = reviews.firstOrNull { it.bookingId == b.id }?.rating,
+            discountMinor = b.discountMinor,
+            giftCardMinor = b.giftCardMinor,
+            paidWithPackage = b.customerPackageId != null,
         )
     }
 
@@ -315,7 +366,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     }
 
     private fun newPayment(b: Booking) {
-        payments += DemoPayment(UUID.randomUUID().toString().replace("-", ""), b.id, b.depositMinor, "pending")
+        // A gift card may have paid part of the deposit already.
+        payments += DemoPayment(UUID.randomUUID().toString().replace("-", ""), b.id, b.depositMinor - b.giftCardMinor, "pending")
     }
 
     // Messages, as the server's outbox: nothing is really sent.
@@ -400,6 +452,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             else -> null
         }
         message?.let { (kind, body) -> queue(kind, b.customer, body, now(), b.id) }
+        if (before?.active == true && (now == BookingStatus.CANCELLED || now == BookingStatus.EXPIRED)) {
+            val index = bookings.indexOfFirst { it.booking.id == b.id }
+            bookings[index] = released(bookings[index])
+        }
         if (now.active) {
             if (before == null || movedFrom != null || !before.active) scheduleReminder(b)
         } else {
@@ -505,7 +561,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         refundDue?.let { b = b.copy(refundDue = it) }
         replace(b)
         changed(b, before)
-        b
+        bookings.first { it.booking.id == id }.booking
     }
 
     override suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String): Booking = mutex.withLock {
@@ -835,6 +891,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         customer: CustomerInput,
         note: String,
         answers: List<String>,
+        codes: BookingCodes,
     ): NewBooking = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()
@@ -845,11 +902,21 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val who = customerFor(customer)
         if (who.id in blockedCustomers) fail(403, "customer_blocked")
         val answered = answersFor(service, answers)
-        val deposit = if (who.trusted) 0 else service.depositMinor
+        val coupon = codes.coupon.takeIf { it.isNotBlank() }?.let { findCoupon(it, service) }
+        val card = codes.giftCard.takeIf { it.isNotBlank() }?.let { findGiftCard(it) }
+        val pack = if (codes.usePackage) usablePackage(who.id, service) ?: fail(422, "no_package") else null
+        val discount = coupon?.let { Sales.discount(service.priceMinor, it.kind, it.value) } ?: 0
+        val price = service.priceMinor - discount
+        val deposit = if (who.trusted || pack != null) 0 else service.depositFor(price)
+        val fromCard = card?.let { Sales.fromGiftCard(deposit, it.balanceMinor) } ?: 0
+        val owed = deposit - fromCard
+        coupon?.let { c -> coupons.replaceAll { if (it.id == c.id) it.copy(uses = it.uses + 1) else it } }
+        pack?.let { it.owned = it.owned.copy(sessionsLeft = it.owned.sessionsLeft - 1) }
+        card?.let { c -> giftCards.replaceAll { if (it.id == c.id) it.copy(balanceMinor = it.balanceMinor - fromCard) else it } }
         val now = now()
         val status = when {
             business.requiresApproval -> BookingStatus.PENDING_APPROVAL
-            deposit > 0 -> BookingStatus.PENDING_DEPOSIT
+            owed > 0 -> BookingStatus.PENDING_DEPOSIT
             else -> BookingStatus.CONFIRMED
         }
         val holds = status == BookingStatus.PENDING_DEPOSIT
@@ -863,22 +930,138 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             customer = who,
             startsAt = startsAt,
             endsAt = slot.endsAt,
-            priceMinor = service.priceMinor,
+            priceMinor = price,
             depositMinor = deposit,
             currency = business.currency,
-            depositPaid = false,
+            depositPaid = deposit > 0 && owed == 0L,
             refundDue = false,
             holdExpiresAt = if (holds) now.plus(Duration.ofMinutes(business.depositHoldMinutes.toLong())) else null,
             note = note,
             cancelledBy = null,
             online = true,
             answers = answered,
+            discountMinor = discount,
+            couponCode = coupon?.code,
+            giftCardMinor = fromCard,
+            customerPackageId = pack?.owned?.id,
         )
-        val item = DemoBooking(b, UUID.randomUUID().toString().replace("-", ""), slot.endsAt.plus(extraOf(service.id)))
+        val item = DemoBooking(
+            b,
+            UUID.randomUUID().toString().replace("-", ""),
+            slot.endsAt.plus(extraOf(service.id)),
+            giftCardId = card?.id?.takeIf { fromCard > 0 },
+        )
         bookings += item
         if (holds) newPayment(b)
         changed(b, null, token = item.token)
         NewBooking(item.token, view(item))
+    }
+
+    private fun findCoupon(code: String, service: Service): Coupon {
+        val today = LocalDate.now(clock.withZone(zone))
+        val coupon = coupons.firstOrNull { it.code == Sales.normalize(code) }
+        if (coupon == null || !coupon.active || (coupon.validUntil != null && coupon.validUntil < today) ||
+            (coupon.maxUses != null && coupon.uses >= coupon.maxUses) ||
+            (coupon.serviceIds.isNotEmpty() && service.id !in coupon.serviceIds)
+        ) {
+            fail(422, "invalid_coupon")
+        }
+        return coupon
+    }
+
+    private fun findGiftCard(code: String): GiftCard {
+        val today = LocalDate.now(clock.withZone(zone))
+        val card = giftCards.firstOrNull { it.code == Sales.normalize(code) }
+        if (card == null || !card.active || card.balanceMinor <= 0 || (card.expiresAt != null && card.expiresAt < today)) {
+            fail(422, "invalid_gift_card")
+        }
+        return card
+    }
+
+    /** The customer's package that runs out first and covers the service. */
+    private fun usablePackage(customerId: Int, service: Service): DemoOwned? = owned
+        .filter {
+            it.customerId == customerId && it.owned.sessionsLeft > 0 && it.owned.expiresAt.isAfter(now()) &&
+                (it.serviceIds.isEmpty() || service.id in it.serviceIds)
+        }
+        .minByOrNull { it.owned.expiresAt }
+
+    override suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String): Quote = mutex.withLock {
+        if (slug != business.slug) fail(404, "business_not_found")
+        val service = service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
+        val c = coupon.takeIf { it.isNotBlank() }?.let { findCoupon(it, service) }
+        val card = giftCard.takeIf { it.isNotBlank() }?.let { findGiftCard(it) }
+        val discount = c?.let { Sales.discount(service.priceMinor, it.kind, it.value) } ?: 0
+        val price = service.priceMinor - discount
+        val deposit = service.depositFor(price)
+        val fromCard = card?.let { Sales.fromGiftCard(deposit, it.balanceMinor) } ?: 0
+        Quote(price, discount, deposit, fromCard, deposit - fromCard, card?.balanceMinor)
+    }
+
+    // Sales
+
+    override suspend fun coupons(): List<Coupon> = mutex.withLock { coupons.sortedByDescending { it.id } }
+
+    override suspend fun createCoupon(input: CouponInput): Coupon = mutex.withLock {
+        val code = Sales.normalize(input.code)
+        if (code.length !in 3..30 || !code.all { it.isLetterOrDigit() || it == '-' }) fail(422, "invalid_code")
+        if (input.kind == CouponKind.PERCENT && input.value !in 1..100) fail(422, "invalid_value")
+        if (input.value <= 0) fail(422, "invalid_value")
+        if (coupons.any { it.code == code }) fail(409, "code_taken")
+        input.serviceIds.forEach { service(it) }
+        Coupon(id(), code, input.kind, input.value, input.serviceIds, input.maxUses, 0, input.validUntil, true).also { coupons += it }
+    }
+
+    override suspend fun setCouponActive(id: Int, active: Boolean): Coupon = mutex.withLock {
+        val index = coupons.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "coupon_not_found")
+        coupons[index] = coupons[index].copy(active = active)
+        coupons[index]
+    }
+
+    override suspend fun packages(): List<SalesPackage> = mutex.withLock { salesPackages.toList() }
+
+    override suspend fun createPackage(input: PackageInput): SalesPackage = mutex.withLock {
+        if (input.name.isBlank() || input.sessions < 1 || input.priceMinor < 0 || input.validDays < 1) fail(422, "invalid_package")
+        input.serviceIds.forEach { service(it) }
+        SalesPackage(id(), input.name.trim(), input.serviceIds, input.sessions, input.priceMinor, input.validDays, true)
+            .also { salesPackages += it }
+    }
+
+    override suspend fun setPackageActive(id: Int, active: Boolean): SalesPackage = mutex.withLock {
+        val index = salesPackages.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "package_not_found")
+        salesPackages[index] = salesPackages[index].copy(active = active)
+        salesPackages[index]
+    }
+
+    override suspend fun customerPackages(customerId: Int): List<OwnedPackage> = mutex.withLock {
+        customers.firstOrNull { it.id == customerId } ?: fail(404, "customer_not_found")
+        owned.filter { it.customerId == customerId }.map { it.owned }.sortedByDescending { it.id }
+    }
+
+    override suspend fun sellPackage(customerId: Int, packageId: Int): OwnedPackage = mutex.withLock {
+        customers.firstOrNull { it.id == customerId } ?: fail(404, "customer_not_found")
+        val pack = salesPackages.firstOrNull { it.id == packageId && it.active } ?: fail(404, "package_not_found")
+        val item = OwnedPackage(id(), pack.id, pack.name, pack.sessions, pack.sessions, now().plus(Duration.ofDays(pack.validDays.toLong())))
+        owned += DemoOwned(customerId, item, pack.serviceIds)
+        item
+    }
+
+    override suspend fun giftCards(): List<GiftCard> = mutex.withLock { giftCards.sortedByDescending { it.id } }
+
+    override suspend fun createGiftCard(amountMinor: Long, recipient: String, expiresAt: LocalDate?): GiftCard = mutex.withLock {
+        if (amountMinor <= 0) fail(422, "invalid_amount")
+        val letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        var code: String
+        do {
+            code = (1..3).joinToString("-") { (1..4).map { letters.random() }.joinToString("") }
+        } while (giftCards.any { it.code == code })
+        GiftCard(id(), code, amountMinor, amountMinor, recipient.trim().take(120), expiresAt, true, now()).also { giftCards += it }
+    }
+
+    override suspend fun setGiftCardActive(id: Int, active: Boolean): GiftCard = mutex.withLock {
+        val index = giftCards.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "gift_card_not_found")
+        giftCards[index] = giftCards[index].copy(active = active)
+        giftCards[index]
     }
 
     override suspend fun myBooking(token: String): MyBooking = mutex.withLock {
