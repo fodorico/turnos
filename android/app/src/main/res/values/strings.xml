@@ -422,4 +422,31 @@
     <string name="team_no_agenda">Ninguna</string>
     <string name="report_commission">%1$s: ganó %2$s · comisión %3$s</string>
     <string name="error_no_resource">Tu cuenta no tiene una agenda propia todavía.</string>
+    <!-- Extras and price rules -->
+    <string name="extras_title">¿Querés agregar algo?</string>
+    <string name="extra_label">%1$s · +%2$s</string>
+    <string name="extra_label_minutes">%1$s · +%2$s · +%3$d min</string>
+    <string name="price_by_time">El precio cambia según el horario.</string>
+    <string name="slot_price">%1$s · %2$s</string>
+    <string name="quote_total">Total %1$s</string>
+    <string name="quote_rule">(%1$s)</string>
+    <string name="booking_extras">Con %1$s</string>
+    <string name="service_extras">Extras</string>
+    <string name="service_extras_title">Extras de %1$s</string>
+    <string name="extra_new">Nuevo extra</string>
+    <string name="extra_name">Nombre</string>
+    <string name="extra_price">Precio</string>
+    <string name="extra_minutes">Minutos de más (0 si no suma tiempo)</string>
+    <string name="extras_empty">Todavía no hay extras.</string>
+    <string name="price_rules">Precios por horario</string>
+    <string name="price_rules_empty">Todavía no hay precios por horario. Sirven para cobrar menos en horarios tranquilos o más en los más pedidos.</string>
+    <string name="price_rule_new">Nuevo precio por horario</string>
+    <string name="price_rule_name">Nombre (por ejemplo, Mañanas)</string>
+    <string name="price_rule_percent">Porcentaje: negativo baja, positivo sube</string>
+    <string name="price_rule_from">Desde (HH:MM)</string>
+    <string name="price_rule_to">Hasta (HH:MM)</string>
+    <string name="price_rule_all_services">Todos los servicios</string>
+    <string name="price_rule_summary">%1$s · %2$s · %3$s a %4$s · %5$s</string>
+    <string name="error_invalid_extra">Ese extra ya no está disponible.</string>
+    <string name="error_extra_time_class">En una clase grupal los extras no pueden sumar tiempo.</string>
 </resources>

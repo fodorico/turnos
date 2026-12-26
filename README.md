@@ -31,6 +31,9 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
   precio y la seña fija son por persona, y cada horario muestra los lugares libres.
 - **Profesionales:** cada cuenta del equipo puede tener su agenda (su recurso), y el reporte
   muestra lo que ganó cada profesional y su comisión.
+- **Extras y precios por horario:** cada servicio puede tener extras que suman precio y
+  tiempo (por ejemplo, un lavado), y el negocio puede cobrar un porcentaje menos o más según el
+  día y la hora. Cada horario libre muestra su precio.
 - **Fidelidad y campañas:** tarjeta de fidelidad (cada N visitas, un premio que el negocio
   entrega), lista de clientes que dejaron de venir, y campañas simuladas que solo llegan a quien
   marcó que acepta promociones. Clientes y turnos se exportan en CSV, y los clientes se importan

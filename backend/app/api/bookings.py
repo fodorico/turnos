@@ -35,6 +35,7 @@ from app.models import (
     Service,
 )
 from app.notify import booking_changed, schedule_reminder
+from app.pricing import chosen_extras, price_at
 from app.schemas import (
     BookingMove,
     BookingRead,
@@ -230,7 +231,10 @@ async def create_panel_booking(
     await expire_holds(db, now())
     customer = await customer_for(db, business, body.customer)
     starts_at = body.starts_at.astimezone(UTC)
-    ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+    pricing = await price_at(
+        db, business, service, starts_at, await chosen_extras(db, service, body.extra_ids)
+    )
+    ends_at = starts_at + timedelta(minutes=service.duration_minutes + pricing.extra_minutes)
     key = await take_seats(db, service, resource.id, starts_at, body.seats, now())
     booking = Booking(
         business_id=business.id,
@@ -242,13 +246,16 @@ async def create_panel_booking(
         blocked_until=ends_at + timedelta(minutes=service.buffer_minutes),
         status=BookingStatus.CONFIRMED,
         source=BookingSource.PANEL,
-        price_minor=service.price_minor * body.seats,
+        price_minor=pricing.per_person_minor * body.seats,
         deposit_minor=0,
         currency=business.currency,
         manage_token_hash=hash_token(new_manage_token()),
         note=body.note,
         seats=body.seats,
         class_key=key,
+        extras=pricing.snapshot(),
+        extra_minutes=pricing.extra_minutes,
+        adjustment_minor=pricing.adjustment_minor * body.seats,
     )
     db.add(booking)
     await save_booking(db)

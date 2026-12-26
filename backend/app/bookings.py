@@ -36,8 +36,9 @@ from app.models import (
 )
 from app.notify import booking_changed, manage_url
 from app.payments import CheckoutRequest, PaymentProvider, PaymentResult
+from app.pricing import Pricing
 from app.sales import Credits, release_credits
-from app.schemas import CustomerIn, PublicBookingRead
+from app.schemas import BookedExtraRead, CustomerIn, PublicBookingRead
 from app.security import hash_token
 
 logger = logging.getLogger(__name__)
@@ -184,10 +185,14 @@ async def free_slots(
     at: datetime,
     except_booking: int | None = None,
     seats: int = 1,
+    extra_minutes: int = 0,
 ) -> dict[datetime, list[int]]:
     """Each free start time on `day` for `service`, with the resources free then. For a group
-    class, a time already booked counts as free while it has `seats` left."""
-    slots = await class_slots(db, business, service, day, resource_ids, at, except_booking, seats)
+    class, a time already booked counts as free while it has `seats` left. Extras with
+    `extra_minutes` make the service take longer."""
+    slots = await class_slots(
+        db, business, service, day, resource_ids, at, except_booking, seats, extra_minutes
+    )
     return {start: [resource for resource, _ in free] for start, free in slots.items()}
 
 
@@ -200,6 +205,7 @@ async def class_slots(
     at: datetime,
     except_booking: int | None = None,
     seats: int = 1,
+    extra_minutes: int = 0,
 ) -> dict[datetime, list[tuple[int, int]]]:
     """Like `free_slots`, with the seats left on each resource (always the service's capacity,
     1 for a service of one person at a time, on a time nobody booked yet)."""
@@ -231,7 +237,8 @@ async def class_slots(
         if is_class
         else {}
     )
-    length = timedelta(minutes=service.duration_minutes + service.buffer_minutes)
+    duration = timedelta(minutes=service.duration_minutes + extra_minutes)
+    length = duration + timedelta(minutes=service.buffer_minutes)
     slots: dict[datetime, list[tuple[int, int]]] = defaultdict(list)
     for resource_id in resource_ids:
         for slot in free_starts(
@@ -239,7 +246,7 @@ async def class_slots(
             tz,
             hours.get(resource_id, []),
             busy.get(resource_id, []),
-            timedelta(minutes=service.duration_minutes),
+            duration,
             timedelta(minutes=business.slot_step_minutes),
             window(business, at),
             timedelta(minutes=service.buffer_minutes),
@@ -288,6 +295,7 @@ async def pick_resource(
     at: datetime,
     except_booking: int | None = None,
     seats: int = 1,
+    extra_minutes: int = 0,
 ) -> int:
     """The resource that takes a booking at `starts_at`: the one asked for, or the first free.
     422 slot_unavailable when that time isn't one of the free ones (for a group class, when it
@@ -303,6 +311,7 @@ async def pick_resource(
         at,
         except_booking,
         seats,
+        extra_minutes,
     )
     free = slots.get(starts_at)
     if not free:
@@ -448,24 +457,22 @@ async def create_online_booking(
     answers: list[dict[str, str]] | None = None,
     credits: Credits | None = None,
     seats: int = 1,
+    pricing: Pricing | None = None,
 ) -> tuple[Booking, str, Payment | None]:
     """A booking from the public page: confirmed at once when nothing is left to pay (no
     deposit, a trusted customer, a package session, or a gift card that covers it), otherwise
     pending, holding its time while the customer pays.
 
-    The price is per person. A coupon lowers it, and the deposit is worked out from the lower
-    price."""
+    The price is per person: the service's, changed by a price rule for that time, plus the
+    extras. A coupon lowers it, and the deposit is worked out from what's left."""
     credits = credits or Credits()
+    pricing = pricing or Pricing(base_minor=service.price_minor)
     token = new_manage_token()
     key = await take_seats(db, service, resource_id, starts_at, seats, at)
-    full_price = service.price_minor * seats
+    full_price = pricing.per_person_minor * seats
     discount = credits.coupon.discount(full_price) if credits.coupon else 0
     price = full_price - discount
-    deposit = (
-        0
-        if customer.trusted or credits.package
-        else service.deposit_minor(price if discount else None, seats)
-    )
+    deposit = 0 if customer.trusted or credits.package else service.deposit_minor(price, seats)
     from_card = min(credits.gift_card.balance_minor, deposit) if credits.gift_card else 0
     owed = deposit - from_card
     if credits.coupon:
@@ -475,7 +482,7 @@ async def create_online_booking(
     if credits.gift_card:
         credits.gift_card.balance_minor -= from_card
     starts_at = starts_at.astimezone(UTC)
-    ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+    ends_at = starts_at + timedelta(minutes=service.duration_minutes + pricing.extra_minutes)
     if business.requires_approval:
         status_ = BookingStatus.PENDING_APPROVAL
     else:
@@ -506,6 +513,9 @@ async def create_online_booking(
         answers=answers or [],
         seats=seats,
         class_key=key,
+        extras=pricing.snapshot(),
+        extra_minutes=pricing.extra_minutes,
+        adjustment_minor=pricing.adjustment_minor * seats,
     )
     db.add(booking)
     await save_booking(db)
@@ -567,6 +577,8 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         discount_minor=booking.discount_minor,
         gift_card_minor=booking.gift_card_minor,
         paid_with_package=booking.customer_package_id is not None,
+        extras=[BookedExtraRead.model_validate(item) for item in booking.extras],
+        adjustment_minor=booking.adjustment_minor,
         review_rating=await db.scalar(select(Review.rating).where(Review.booking_id == booking.id)),
     )
 

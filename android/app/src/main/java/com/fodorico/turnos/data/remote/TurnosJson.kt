@@ -1,5 +1,9 @@
 package com.fodorico.turnos.data.remote
 
+import com.fodorico.turnos.domain.PriceRuleInput
+import com.fodorico.turnos.domain.PriceRule
+import com.fodorico.turnos.domain.Extra
+import com.fodorico.turnos.domain.BookedExtra
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.BookingCodes
 import com.fodorico.turnos.domain.Campaign
@@ -217,8 +221,45 @@ object TurnosJson {
             giftCardMinor = json.optLong("gift_card_minor"),
             customerPackageId = if (!json.has("customer_package_id") || json.isNull("customer_package_id")) null else json.getInt("customer_package_id"),
             seats = json.optInt("seats", 1),
+            extras = bookedExtras(json.optJSONArray("extras")),
+            adjustmentMinor = json.optLong("adjustment_minor"),
         )
     }
+
+    fun bookedExtras(json: JSONArray?): List<BookedExtra> =
+        json?.map { BookedExtra(it.getString("name"), it.getLong("price_minor"), it.optInt("minutes")) }.orEmpty()
+
+    fun extra(json: JSONObject) = Extra(
+        id = json.getInt("id"),
+        name = json.getString("name"),
+        priceMinor = json.getLong("price_minor"),
+        minutes = json.optInt("minutes"),
+        active = json.optBoolean("is_active", true),
+        serviceId = json.optInt("service_id"),
+    )
+
+    fun extras(json: JSONArray) = json.map(::extra)
+
+    fun priceRules(json: JSONArray) = json.map(::priceRule)
+
+    fun priceRule(json: JSONObject) = PriceRule(
+        id = json.getInt("id"),
+        name = json.getString("name"),
+        serviceId = if (!json.has("service_id") || json.isNull("service_id")) null else json.getInt("service_id"),
+        weekdays = json.getJSONArray("weekdays").ints(),
+        starts = LocalTime.parse(json.getString("starts")),
+        ends = LocalTime.parse(json.getString("ends")),
+        percent = json.getInt("percent"),
+        active = json.getBoolean("is_active"),
+    )
+
+    fun priceRuleJson(input: PriceRuleInput): JSONObject = JSONObject()
+        .put("name", input.name)
+        .put("service_id", input.serviceId ?: JSONObject.NULL)
+        .put("weekdays", JSONArray(input.weekdays))
+        .put("starts", input.starts.toString())
+        .put("ends", input.ends.toString())
+        .put("percent", input.percent)
 
     fun weeklySeries(json: JSONObject) = WeeklySeries(
         seriesId = json.getString("series_id"),
@@ -298,6 +339,8 @@ object TurnosJson {
                 },
                 questions = questions(service.optJSONArray("questions")),
                 capacity = service.optInt("capacity", 1),
+                extras = service.optJSONArray("extras")?.map(::extra).orEmpty(),
+                hasPriceRules = service.optBoolean("has_price_rules"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),
@@ -313,6 +356,8 @@ object TurnosJson {
             it.instant("ends_at"),
             it.getJSONArray("resource_ids").ints(),
             if (!it.has("seats_left") || it.isNull("seats_left")) null else it.getInt("seats_left"),
+            if (!it.has("price_minor") || it.isNull("price_minor")) null else it.getLong("price_minor"),
+            it.optString("rule_name"),
         )
     }
 
@@ -345,6 +390,8 @@ object TurnosJson {
         loyaltyStamps = json.optInt("loyalty_stamps"),
         loyaltyVisits = json.optInt("loyalty_visits"),
         loyaltyReward = json.optString("loyalty_reward"),
+        extras = bookedExtras(json.optJSONArray("extras")),
+        adjustmentMinor = json.optLong("adjustment_minor"),
     )
 
     // Sales
@@ -425,6 +472,10 @@ object TurnosJson {
         giftCardMinor = json.getLong("gift_card_minor"),
         toPayMinor = json.getLong("to_pay_minor"),
         giftCardBalanceMinor = if (json.isNull("gift_card_balance_minor")) null else json.getLong("gift_card_balance_minor"),
+        extrasMinor = json.optLong("extras_minor"),
+        adjustmentMinor = json.optLong("adjustment_minor"),
+        ruleName = json.optString("rule_name"),
+        extraMinutes = json.optInt("extra_minutes"),
     )
 
     /** Adds the codes the customer typed; blank ones are left out. */

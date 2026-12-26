@@ -380,6 +380,7 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
     var weekly by remember { mutableStateOf(false) }
     var weeks by remember { mutableStateOf("8") }
     var seats by remember { mutableIntStateOf(1) }
+    val chosenExtras = remember(serviceId) { mutableStateListOf<Int>() }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -406,10 +407,28 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                         }
                     }
                     if (service != null && service.isClass) SeatsPicker(service.capacity, seats) { seats = it; slot = null }
+                    if (service != null && !weekly) {
+                        val offered = rememberLoad(service.id) { panel.extras(service.id).filter { it.active } }
+                        val options = (offered.state as? Load.Ready)?.value.orEmpty()
+                        if (options.isNotEmpty()) {
+                            Text(stringResource(R.string.service_extras), style = MaterialTheme.typography.labelLarge)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                options.forEach { extra ->
+                                    FilterChip(
+                                        extra.id in chosenExtras,
+                                        { if (extra.id in chosenExtras) chosenExtras -= extra.id else chosenExtras += extra.id; slot = null },
+                                        label = { Text("${extra.name} +${Money.format(extra.priceMinor, business.currency)}") },
+                                        modifier = Modifier.testTag("new_booking_extra_${extra.id}"),
+                                    )
+                                }
+                            }
+                        }
+                    }
                     val pickedResource = resourceId
+                    val extraIds = if (weekly) emptyList() else chosenExtras.toList()
                     if (service != null && pickedResource != null) {
-                        val slots = rememberLoad(service.id, pickedResource, date, seats) {
-                            deps.booker.availability(business.slug, service.id, date, pickedResource, seats)
+                        val slots = rememberLoad(service.id, pickedResource, date, seats, extraIds) {
+                            deps.booker.availability(business.slug, service.id, date, pickedResource, seats, extraIds)
                         }
                         Loading(slots) { SlotChips(it, business.timezone, slot?.startsAt) { picked -> slot = picked } }
                     }
@@ -451,7 +470,7 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                                 val series = panel.bookWeekly(s, r, picked.startsAt, who, "", count)
                                 snackbar.showSnackbar(context.getString(R.string.weekly_done, series.created.size, series.skipped.size))
                             } else {
-                                panel.book(s, r, picked.startsAt, who, "", seats)
+                                panel.book(s, r, picked.startsAt, who, "", seats, chosenExtras.toList())
                             }
                             onBooked()
                         } catch (e: Exception) {
@@ -472,9 +491,12 @@ private fun ServicesTab(panel: Panel, business: Business) {
     val catalog = rememberLoad(version) { panel.services() to panel.resources() }
     var editing by remember { mutableStateOf<Service?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var extrasOf by remember { mutableStateOf<Service?>(null) }
+    var rules by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Loading(catalog) { (services, resources) ->
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { rules = true }, modifier = Modifier.testTag("price_rules_open")) { Text(stringResource(R.string.price_rules)) }
                 if (services.isEmpty()) Text(stringResource(R.string.services_empty))
                 services.forEach { service ->
                     Card(onClick = { editing = service }, modifier = Modifier.fillMaxWidth()) {
@@ -487,11 +509,16 @@ private fun ServicesTab(panel: Panel, business: Business) {
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             if (!service.active) Text(stringResource(R.string.service_inactive), style = MaterialTheme.typography.labelMedium)
+                            TextButton(onClick = { extrasOf = service }, modifier = Modifier.testTag("service_extras_${service.id}")) {
+                                Text(stringResource(R.string.service_extras))
+                            }
                         }
                     }
                 }
                 Box(Modifier.padding(36.dp))
             }
+            extrasOf?.let { service -> ExtrasDialog(panel, service, business.currency) { extrasOf = null } }
+            if (rules) PriceRulesDialog(panel, services) { rules = false }
             if (adding || editing != null) {
                 ServiceDialog(panel, business, resources, editing, onDismiss = { adding = false; editing = null }) {
                     adding = false

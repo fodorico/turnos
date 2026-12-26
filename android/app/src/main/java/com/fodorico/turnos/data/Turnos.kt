@@ -12,7 +12,10 @@ import com.fodorico.turnos.domain.CouponInput
 import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
+import com.fodorico.turnos.domain.Extra
 import com.fodorico.turnos.domain.GiftCard
+import com.fodorico.turnos.domain.PriceRule
+import com.fodorico.turnos.domain.PriceRuleInput
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Message
 import com.fodorico.turnos.domain.Report
@@ -62,7 +65,15 @@ interface Panel {
 
     /** Booked by the business itself: confirmed and without a deposit. */
     /** For a group class, [seats] people; 409 `class_full` when it has no room. */
-    suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String, seats: Int = 1): Booking
+    suspend fun book(
+        serviceId: Int,
+        resourceId: Int,
+        startsAt: Instant,
+        customer: CustomerInput,
+        note: String,
+        seats: Int = 1,
+        extraIds: List<Int> = emptyList(),
+    ): Booking
 
     suspend fun move(id: Int, startsAt: Instant, resourceId: Int?): Booking
 
@@ -182,14 +193,35 @@ interface Panel {
     suspend fun createGiftCard(amountMinor: Long, recipient: String, expiresAt: LocalDate?): GiftCard
 
     suspend fun setGiftCardActive(id: Int, active: Boolean): GiftCard
+
+    /** A service's extras, the turned-off ones too. */
+    suspend fun extras(serviceId: Int): List<Extra>
+
+    /** 422 `extra_time_class` for minutes on a group class. */
+    suspend fun createExtra(serviceId: Int, name: String, priceMinor: Long, minutes: Int): Extra
+
+    suspend fun setExtraActive(id: Int, active: Boolean): Extra
+
+    suspend fun priceRules(): List<PriceRule>
+
+    suspend fun createPriceRule(input: PriceRuleInput): PriceRule
+
+    suspend fun setPriceRuleActive(id: Int, active: Boolean): PriceRule
 }
 
 /** A customer's side: a business's page, its free times and their own bookings. */
 interface Booker {
     suspend fun business(slug: String): PublicBusiness
 
-    /** For a group class, the times with [seats] left. */
-    suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int = 1): List<Slot>
+    /** For a group class, the times with [seats] left. Extras with minutes need longer times. */
+    suspend fun availability(
+        slug: String,
+        serviceId: Int,
+        day: LocalDate,
+        resourceId: Int?,
+        seats: Int = 1,
+        extraIds: List<Int> = emptyList(),
+    ): List<Slot>
 
     /** [answers] go one per question of the service, in order. */
     suspend fun book(
@@ -202,11 +234,20 @@ interface Booker {
         answers: List<String> = emptyList(),
         codes: BookingCodes = BookingCodes(),
         seats: Int = 1,
+        extraIds: List<Int> = emptyList(),
     ): NewBooking
 
     /** The price and what's left to pay with a coupon and a gift card; uses nothing up.
      *  422 `invalid_coupon` or `invalid_gift_card` when a code can't be used. */
-    suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String, seats: Int = 1): Quote
+    suspend fun quote(
+        slug: String,
+        serviceId: Int,
+        coupon: String,
+        giftCard: String,
+        seats: Int = 1,
+        extraIds: List<Int> = emptyList(),
+        startsAt: Instant? = null,
+    ): Quote
 
     suspend fun myBooking(token: String): MyBooking
 

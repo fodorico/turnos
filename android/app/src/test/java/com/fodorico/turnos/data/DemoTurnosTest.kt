@@ -537,3 +537,46 @@ class DemoProfessionalsTest {
         assertEquals(422, (runCatching { demo.setResourceCommission(rosa.id, 120) }.exceptionOrNull() as TurnosException).status)
     }
 }
+
+/** Extras and price rules in the demo, as the server works them out. */
+class DemoPricingTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val tomorrow = LocalDate.of(2027, 3, 2)
+    private fun at(hour: Int, minute: Int = 0): Instant = tomorrow.atTime(hour, minute).atZone(zone).toInstant()
+
+    @Test
+    fun extrasAddPriceAndTimeAndRulesChangeThePrice() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.business(DemoTurnos.SLUG).services.first { it.name == "Corte" }
+        val extra = corte.extras.single()
+        assertEquals(15, extra.minutes)
+        val plain = demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null).map { it.startsAt }
+        val longer = demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null, extraIds = listOf(extra.id)).map { it.startsAt }
+        assertTrue(at(12, 30) in plain)
+        assertFalse(at(12, 30) in longer)
+        val quote = demo.quote(DemoTurnos.SLUG, corte.id, "", "", extraIds = listOf(extra.id))
+        assertEquals(1_500_000, quote.priceMinor)
+        assertEquals(450_000, quote.depositMinor)
+        assertEquals(15, quote.extraMinutes)
+
+        val rule = demo.createPriceRule(
+            com.fodorico.turnos.domain.PriceRuleInput("Mañanas", null, listOf(1), java.time.LocalTime.of(9, 0), java.time.LocalTime.of(11, 0), -20),
+        )
+        assertTrue(demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }.hasPriceRules)
+        val nine = demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null).first { it.startsAt == at(9) }
+        assertEquals(960_000L, nine.priceMinor)
+        assertEquals("Mañanas", nine.ruleName)
+        val booked = demo.book(DemoTurnos.SLUG, corte.id, null, at(9), CustomerInput("Ana Gómez", "1155550000"), "", extraIds = listOf(extra.id)).booking
+        assertEquals(1_260_000, booked.priceMinor)
+        assertEquals(-240_000, booked.adjustmentMinor)
+        assertEquals(at(9, 45), booked.endsAt)
+        assertEquals(listOf("Hidratación"), booked.extras.map { it.name })
+        demo.setPriceRuleActive(rule.id, false)
+        val afternoon = demo.book(corte.id, demo.resources().first().id, at(16), CustomerInput("Bruno Díaz", "1155550002"), "", extraIds = listOf(extra.id))
+        assertEquals(1_500_000, afternoon.priceMinor)
+        assertEquals(at(16, 45), afternoon.endsAt)
+        val taller = demo.services().first { it.isClass }
+        assertEquals(422, (runCatching { demo.createExtra(taller.id, "Hora extra", 1, 60) }.exceptionOrNull() as TurnosException).status)
+    }
+}

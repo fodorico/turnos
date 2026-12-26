@@ -246,6 +246,9 @@ data class Booking(
     val customerPackageId: Int? = null,
     /** People it's for; more than 1 only in a group class. */
     val seats: Int = 1,
+    val extras: List<BookedExtra> = emptyList(),
+    /** What a price rule added to the price, or took off it (negative). */
+    val adjustmentMinor: Long = 0,
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */
@@ -258,6 +261,9 @@ data class Slot(
     val resourceIds: List<Int>,
     /** For a group class: the most people that can still book this time on one resource. */
     val seatsLeft: Int? = null,
+    /** The price per person then, with its price rule, before extras and codes. */
+    val priceMinor: Long? = null,
+    val ruleName: String = "",
 )
 
 data class PublicResource(val id: Int, val name: String, val kind: String)
@@ -274,6 +280,9 @@ data class PublicService(
     val questions: List<Question> = emptyList(),
     /** More than 1: a group class, and the customer can book for several people. */
     val capacity: Int = 1,
+    val extras: List<Extra> = emptyList(),
+    /** Some times cost more or less; each slot says its price. */
+    val hasPriceRules: Boolean = false,
 )
 
 /** A business's booking page. */
@@ -330,6 +339,8 @@ data class MyBooking(
     val loyaltyStamps: Int = 0,
     val loyaltyVisits: Int = 0,
     val loyaltyReward: String = "",
+    val extras: List<BookedExtra> = emptyList(),
+    val adjustmentMinor: Long = 0,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */
