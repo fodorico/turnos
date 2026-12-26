@@ -27,3 +27,17 @@
 - [ ] Checkout Pro con el access token del negocio, `external_reference` = referencia del pago.
 - [ ] Webhook con verificación de firma, y consulta del pago a la API antes de aplicarlo.
 - [ ] Vencimiento del link de pago igual al vencimiento de la reserva.
+
+## Funciones de las apps de turnos (todo simulado)
+
+Investigado el 2026-12-26 en Fresha, Booksy, AgendaPro y Easy!Appointments.
+
+- [x] Tanda 1 (v0.2.0): perfil del negocio (descripción, dirección, teléfono, WhatsApp,
+  Instagram), reglas de reserva desde la app, aceptar cada turno a mano, tiempo extra después de
+  cada turno, feriados y cierres del negocio, bloqueos por recurso.
+- [ ] Tanda 2: ficha de clientes (historial, notas, etiquetas, bloqueados, de confianza sin seña)
+  y preguntas propias por servicio.
+- [ ] Tanda 3: avisos simulados (confirmación, recordatorio, cambios), confirmación del cliente
+  desde su link, lista de espera.
+- [ ] Tanda 4: reseñas, reportes, calendario para el teléfono (.ics) y cuentas del equipo.
+- [ ] Después: clases grupales con cupo, paquetes y bonos, gift cards, varias sucursales.
