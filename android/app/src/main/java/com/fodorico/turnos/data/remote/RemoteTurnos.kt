@@ -12,6 +12,8 @@ import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.HoursRange
+import com.fodorico.turnos.domain.Message
+import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
 import com.fodorico.turnos.domain.NewBooking
@@ -61,6 +63,17 @@ class RemoteBooker(private val api: ApiClient) : Booker {
 
     override suspend fun myBooking(token: String): MyBooking =
         TurnosJson.myBooking(api.get("/api/public/bookings/${encode(token)}") as JSONObject)
+
+    override suspend fun confirmAttendance(token: String): MyBooking =
+        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/attend") as JSONObject)
+
+    override suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput) {
+        val body = JSONObject()
+            .put("service_id", serviceId)
+            .put("day", day.toString())
+            .put("customer", TurnosJson.customerJson(customer))
+        api.post("/api/public/businesses/${encode(slug)}/waitlist", body)
+    }
 
     override suspend fun cancel(token: String): MyBooking =
         TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/cancel") as JSONObject)
@@ -157,6 +170,16 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun updateCustomer(id: Int, update: CustomerUpdate): CustomerCard =
         TurnosJson.customerCard(api.patch("/api/customers/$id", TurnosJson.customerUpdateJson(update), token) as JSONObject)
+
+    override suspend fun messages(): List<Message> =
+        TurnosJson.messages(api.get("/api/notifications", token) as JSONArray)
+
+    override suspend fun waitlist(): List<WaitlistEntry> =
+        TurnosJson.waitlist(api.get("/api/waitlist", token) as JSONArray)
+
+    override suspend fun deleteWaitlistEntry(id: Int) {
+        api.delete("/api/waitlist/$id", token)
+    }
 
     override suspend fun services(): List<Service> {
         val json = api.get("/api/services", token) as JSONArray

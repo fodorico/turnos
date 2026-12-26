@@ -32,6 +32,7 @@ from app.models import (
     TimeOff,
     WorkingHours,
 )
+from app.notify import booking_changed, manage_url
 from app.payments import CheckoutRequest, PaymentProvider, PaymentResult
 from app.schemas import CustomerIn, PublicBookingRead
 from app.security import hash_token
@@ -228,10 +229,6 @@ def new_manage_token() -> str:
     return secrets.token_urlsafe(24)
 
 
-def manage_url(settings: Settings, token: str) -> str:
-    return f"{settings.public_web_url.rstrip('/')}/turno/{token}"
-
-
 async def save_booking(db: AsyncSession) -> None:
     """Flush, turning a clash with another active booking (two customers booking the same time
     at once) into 409 slot_taken."""
@@ -383,10 +380,13 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         checkout_url=checkout_url,
         can_change=can_change(business, booking, at),
         change_until=change_deadline(business, booking),
+        attendance_confirmed_at=booking.attendance_confirmed_at,
     )
 
 
-async def apply_payment(db: AsyncSession, result: PaymentResult) -> Payment | None:
+async def apply_payment(
+    db: AsyncSession, settings: Settings, result: PaymentResult
+) -> Payment | None:
     """What the provider reported about a payment, applied once however many times it's told.
 
     An approved deposit confirms its booking. If the hold ran out first and someone else took the
@@ -415,6 +415,7 @@ async def apply_payment(db: AsyncSession, result: PaymentResult) -> Payment | No
         )
         assert booking is not None
         booking.deposit_paid = True
+        before = booking.status
         if booking.status in (BookingStatus.PENDING_DEPOSIT, BookingStatus.EXPIRED):
             try:
                 async with db.begin_nested():
@@ -426,5 +427,6 @@ async def apply_payment(db: AsyncSession, result: PaymentResult) -> Payment | No
                 booking.refund_due = True
         elif booking.status == BookingStatus.CANCELLED:
             booking.refund_due = True
+        await booking_changed(db, settings, booking, before, now())
     await db.commit()
     return payment

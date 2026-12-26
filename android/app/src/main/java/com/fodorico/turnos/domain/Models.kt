@@ -67,6 +67,8 @@ data class Business(
     val profile: Profile = Profile(),
     /** Online bookings wait for the business to accept them. */
     val requiresApproval: Boolean = false,
+    /** Hours before the start that the customer gets a reminder; 0 sends none. */
+    val reminderHours: Int = 24,
 )
 
 /** What customers see about a business on its booking page. */
@@ -88,6 +90,7 @@ data class BusinessSettings(
     val maxDaysAhead: Int,
     val depositHoldMinutes: Int,
     val cancelUntilHours: Int,
+    val reminderHours: Int = 24,
 )
 
 /** A stretch when a resource (time off) or the whole business (a closure) can't be booked. */
@@ -199,6 +202,8 @@ data class Booking(
     val cancelledBy: CancelledBy?,
     val online: Boolean,
     val answers: List<Answer> = emptyList(),
+    /** When the customer said, with their link, that they're coming. */
+    val attendanceConfirmedAt: Instant? = null,
 )
 
 /** A free start time and who is free then. */
@@ -252,6 +257,7 @@ data class MyBooking(
     val checkoutUrl: String?,
     val canChange: Boolean,
     val changeUntil: Instant,
+    val attendanceConfirmedAt: Instant? = null,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */
@@ -283,3 +289,43 @@ data class ServiceInput(
 
 /** A panel account. */
 data class Account(val token: String, val email: String, val fullName: String)
+
+/** Where a message stands. Nothing is really sent yet: [SENT] means it would have gone out. */
+enum class MessageStatus(val api: String) {
+    SCHEDULED("scheduled"),
+    SENT("sent"),
+
+    /** A reminder replaced because the booking moved or was cancelled. */
+    CANCELLED("cancelled"),
+
+    /** A reminder for a booking that stopped being active. */
+    SKIPPED("skipped"),
+    ;
+
+    companion object {
+        fun from(api: String): MessageStatus = entries.first { it.api == api }
+    }
+}
+
+/** A message to a customer in the outbox. [kind] is the server's name for it, like "reminder". */
+data class Message(
+    val id: Int,
+    val kind: String,
+    val to: String,
+    val customerName: String,
+    val bookingId: Int?,
+    val body: String,
+    val sendAt: Instant,
+    val status: MessageStatus,
+)
+
+/** Someone waiting for a time on a day with none free. */
+data class WaitlistEntry(
+    val id: Int,
+    val serviceId: Int,
+    val serviceName: String,
+    val day: java.time.LocalDate,
+    val customerName: String,
+    val customerPhone: String,
+    val notifiedAt: Instant?,
+)

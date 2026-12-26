@@ -13,6 +13,7 @@ from app.api import (
     business,
     customers,
     health,
+    notifications,
     payments,
     public,
     resources,
@@ -79,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         services,
         bookings,
         customers,
+        notifications,
         public,
         payments,
     ):

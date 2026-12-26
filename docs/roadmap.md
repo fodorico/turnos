@@ -37,7 +37,7 @@ Investigado el 2026-12-26 en Fresha, Booksy, AgendaPro y Easy!Appointments.
   cada turno, feriados y cierres del negocio, bloqueos por recurso.
 - [x] Tanda 2 (v0.3.0): ficha de clientes (historial, notas, etiquetas, bloqueados, de confianza sin seña)
   y preguntas propias por servicio.
-- [ ] Tanda 3: avisos simulados (confirmación, recordatorio, cambios), confirmación del cliente
+- [x] Tanda 3 (v0.4.0): avisos simulados (confirmación, recordatorio, cambios), confirmación del cliente
   desde su link, lista de espera.
 - [ ] Tanda 4: reseñas, reportes, calendario para el teléfono (.ics) y cuentas del equipo.
 - [ ] Después: clases grupales con cupo, paquetes y bonos, gift cards, varias sucursales.

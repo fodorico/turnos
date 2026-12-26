@@ -11,7 +11,10 @@ import com.fodorico.turnos.domain.Customer
 import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
+import com.fodorico.turnos.domain.Message
+import com.fodorico.turnos.domain.MessageStatus
 import com.fodorico.turnos.domain.Question
+import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
@@ -27,6 +30,7 @@ import com.fodorico.turnos.domain.Slot
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -74,6 +78,7 @@ object TurnosJson {
         .put("max_days_ahead", settings.maxDaysAhead)
         .put("deposit_hold_minutes", settings.depositHoldMinutes)
         .put("cancel_until_hours", settings.cancelUntilHours)
+        .put("reminder_hours", settings.reminderHours)
 
     fun block(json: JSONObject) = Block(json.getInt("id"), json.instant("starts_at"), json.instant("ends_at"), json.optString("reason"))
 
@@ -95,6 +100,7 @@ object TurnosJson {
         cancelUntilHours = json.getInt("cancel_until_hours"),
         profile = profile(json),
         requiresApproval = json.optBoolean("requires_approval"),
+        reminderHours = json.optInt("reminder_hours", 24),
     )
 
     fun hours(json: JSONObject) = HoursRange(
@@ -179,6 +185,7 @@ object TurnosJson {
             cancelledBy = CancelledBy.from(json.stringOrNull("cancelled_by")),
             online = json.getString("source") == "online",
             answers = json.optJSONArray("answers")?.map { Answer(it.getString("question"), it.getString("answer")) }.orEmpty(),
+            attendanceConfirmedAt = json.instantOrNull("attendance_confirmed_at"),
         )
     }
 
@@ -257,7 +264,33 @@ object TurnosJson {
         checkoutUrl = json.stringOrNull("checkout_url"),
         canChange = json.getBoolean("can_change"),
         changeUntil = json.instant("change_until"),
+        attendanceConfirmedAt = json.instantOrNull("attendance_confirmed_at"),
     )
+
+    fun messages(json: JSONArray): List<Message> = json.map {
+        Message(
+            id = it.getInt("id"),
+            kind = it.getString("kind"),
+            to = it.getString("to"),
+            customerName = it.getString("customer_name"),
+            bookingId = if (it.isNull("booking_id")) null else it.getInt("booking_id"),
+            body = it.getString("body"),
+            sendAt = it.instant("send_at"),
+            status = MessageStatus.from(it.getString("status")),
+        )
+    }
+
+    fun waitlist(json: JSONArray): List<WaitlistEntry> = json.map {
+        WaitlistEntry(
+            id = it.getInt("id"),
+            serviceId = it.getInt("service_id"),
+            serviceName = it.getString("service_name"),
+            day = LocalDate.parse(it.getString("day")),
+            customerName = it.getString("customer_name"),
+            customerPhone = it.getString("customer_phone"),
+            notifiedAt = it.instantOrNull("notified_at"),
+        )
+    }
 
     fun mockPayment(json: JSONObject) = MockPayment(
         reference = json.getString("reference"),

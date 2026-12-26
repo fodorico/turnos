@@ -120,6 +120,7 @@ class BusinessRead(BaseModel):
     whatsapp: str
     instagram: str
     requires_approval: bool
+    reminder_hours: int
     timezone: str
     currency: str
     slot_step_minutes: int
@@ -138,6 +139,7 @@ class BusinessUpdate(BaseModel):
     whatsapp: Annotated[str, StringConstraints(strip_whitespace=True, max_length=32)] | None = None
     instagram: Short | None = None
     requires_approval: bool | None = None
+    reminder_hours: int | None = Field(default=None, ge=0, le=24 * 7)
     timezone: TimeZone | None = None
     slot_step_minutes: int | None = Field(default=None, ge=5, le=240)
     min_notice_minutes: int | None = Field(default=None, ge=0, le=60 * 24 * 30)
@@ -405,6 +407,8 @@ class PublicBookingRead(BaseModel):
     # Whether the customer can still cancel or move it with the link, and until when.
     can_change: bool
     change_until: datetime
+    # When the customer said they're coming.
+    attendance_confirmed_at: datetime | None = None
 
 
 class PublicBookingCreated(PublicBookingRead):
@@ -458,6 +462,7 @@ class BookingRead(BaseModel):
     hold_expires_at: datetime | None
     note: str
     answers: list[AnswerRead]
+    attendance_confirmed_at: datetime | None
     cancelled_by: CancelledBy | None
     created_at: datetime
 
@@ -538,3 +543,43 @@ class CustomerUpdate(BaseModel):
     tags: Annotated[list[Tag], Field(max_length=10)] | None = None
     blocked: bool | None = None
     trusted: bool | None = None
+
+
+# Messages and waitlist
+
+
+class NotificationRead(BaseModel):
+    """A message in the outbox. Nothing is really sent yet: `sent` means it would have gone out."""
+
+    id: int
+    kind: str
+    channel: str
+    to: str
+    customer_name: str
+    booking_id: int | None
+    body: str
+    send_at: datetime
+    # scheduled, sent, cancelled (a reminder replaced) or skipped (the booking stopped being active)
+    status: str
+
+
+class WaitlistCreate(BaseModel):
+    service_id: int
+    day: date
+    customer: CustomerIn
+
+
+class WaitlistRead(BaseModel):
+    id: int
+    service_id: int
+    service_name: str
+    day: date
+    customer_name: str
+    customer_phone: str
+    notified_at: datetime | None
+    created_at: datetime
+
+
+class WaitlistJoined(BaseModel):
+    service_name: str
+    day: date

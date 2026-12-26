@@ -36,6 +36,7 @@ import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerUpdate
+import com.fodorico.turnos.domain.MessageStatus
 import com.fodorico.turnos.domain.Money
 import com.fodorico.turnos.domain.Tags
 import kotlinx.coroutines.launch
@@ -179,5 +180,90 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
             ) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+@Composable
+private fun messageStatus(status: MessageStatus): String = stringResource(
+    when (status) {
+        MessageStatus.SCHEDULED -> R.string.message_scheduled
+        MessageStatus.SENT -> R.string.message_sent
+        MessageStatus.CANCELLED -> R.string.message_cancelled
+        MessageStatus.SKIPPED -> R.string.message_skipped
+    },
+)
+
+/** The outbox: what the customers got, or will get, and when. */
+@Composable
+fun MessagesDialog(panel: Panel, business: Business, onDismiss: () -> Unit) {
+    val loaded = rememberLoad(Unit) { panel.messages() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.messages_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.messages_note), style = MaterialTheme.typography.bodySmall)
+                Loading(loaded) { messages ->
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (messages.isEmpty()) Text(stringResource(R.string.messages_empty))
+                        messages.forEach { message ->
+                            Column(Modifier.testTag("message_${message.id}")) {
+                                Text(
+                                    "${message.customerName} · ${shortDateTime(message.sendAt, business.timezone)} · ${messageStatus(message.status)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                                Text(message.body, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+/** Who waits for a time to free up, and whether they've heard. */
+@Composable
+fun WaitlistDialog(panel: Panel, onDismiss: () -> Unit) {
+    var version by remember { mutableIntStateOf(0) }
+    val loaded = rememberLoad(version) { panel.waitlist() }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.waitlist_title)) },
+        text = {
+            Loading(loaded) { entries ->
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (entries.isEmpty()) Text(stringResource(R.string.waitlist_empty))
+                    entries.forEach { entry ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("${entry.day} · ${entry.serviceName}", style = MaterialTheme.typography.labelLarge)
+                                Text("${entry.customerName} · ${entry.customerPhone}", style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    entry.notifiedAt?.let { stringResource(R.string.waitlist_notified, it.toString().take(16).replace('T', ' ')) }
+                                        ?: stringResource(R.string.waitlist_waiting),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            TextButton(onClick = {
+                                scope.launch {
+                                    try {
+                                        panel.deleteWaitlistEntry(entry.id)
+                                        version++
+                                    } catch (e: Exception) {
+                                        snackbar.showSnackbar(errorMessage(context, e))
+                                    }
+                                }
+                            }) { Text(stringResource(R.string.waitlist_remove)) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }

@@ -15,7 +15,10 @@ import com.fodorico.turnos.domain.Answer
 import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
+import com.fodorico.turnos.domain.Message
+import com.fodorico.turnos.domain.MessageStatus
 import com.fodorico.turnos.domain.Question
+import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
@@ -72,10 +75,30 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val payments = mutableListOf<DemoPayment>()
     private val closures = mutableListOf<Block>()
     private val timeOff = mutableMapOf<Int, MutableList<Block>>()
+    private val messages = mutableListOf<DemoMessage>()
+    private val waiting = mutableListOf<DemoWaiting>()
     private var nextId = 1
 
     /** [blockedUntil] is the end plus the service's extra time. */
     private data class DemoBooking(val booking: Booking, val token: String, val blockedUntil: Instant = booking.endsAt)
+
+    private data class DemoMessage(
+        val id: Int,
+        val kind: String,
+        val customer: Customer,
+        val bookingId: Int?,
+        val body: String,
+        val sendAt: Instant,
+        var cancelled: Boolean = false,
+    )
+
+    private data class DemoWaiting(
+        val id: Int,
+        val serviceId: Int,
+        val customerId: Int,
+        val day: LocalDate,
+        var notifiedAt: Instant? = null,
+    )
 
     private data class DemoPayment(val reference: String, val bookingId: Int, val amountMinor: Long, var status: String)
 
@@ -269,6 +292,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             checkoutUrl = checkout,
             canChange = canChange(b),
             changeUntil = b.startsAt.minus(Duration.ofHours(business.cancelUntilHours.toLong())),
+            attendanceConfirmedAt = b.attendanceConfirmedAt,
         )
     }
 
@@ -280,6 +304,108 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     private fun newPayment(b: Booking) {
         payments += DemoPayment(UUID.randomUUID().toString().replace("-", ""), b.id, b.depositMinor, "pending")
+    }
+
+    // Messages, as the server's outbox: nothing is really sent.
+
+    private fun whenText(at: Instant): String {
+        val local = at.atZone(zone)
+        val day = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")[local.dayOfWeek.value - 1]
+        return "%s %d/%d %02d:%02d".format(day, local.dayOfMonth, local.monthValue, local.hour, local.minute)
+    }
+
+    private fun queue(kind: String, customer: Customer, body: String, sendAt: Instant, bookingId: Int?) {
+        messages += DemoMessage(id(), kind, customer, bookingId, body, sendAt)
+    }
+
+    private fun cancelReminders(bookingId: Int) {
+        val now = now()
+        messages.filter { it.bookingId == bookingId && it.kind == "reminder" && it.sendAt.isAfter(now) }.forEach { it.cancelled = true }
+    }
+
+    private fun scheduleReminder(b: Booking) {
+        cancelReminders(b.id)
+        if (business.reminderHours <= 0) return
+        val sendAt = b.startsAt.minus(Duration.ofHours(business.reminderHours.toLong()))
+        if (!sendAt.isAfter(now())) return
+        queue(
+            "reminder",
+            b.customer,
+            "Hola ${b.customer.fullName}, te recordamos tu turno de ${b.serviceName} en ${business.name}: ${whenText(b.startsAt)}. " +
+                "Si no podés venir, cancelalo o confirmá que venís con el link de tu reserva.",
+            sendAt,
+            b.id,
+        )
+    }
+
+    private fun offerFreedTime(serviceId: Int, startsAt: Instant) {
+        val day = startsAt.atZone(zone).toLocalDate()
+        val service = service(serviceId)
+        waiting.filter { it.serviceId == serviceId && it.day == day && it.notifiedAt == null }.forEach { entry ->
+            val customer = customers.first { it.id == entry.customerId }
+            queue(
+                "waitlist",
+                customer,
+                "Hola ${customer.fullName}, se liberó un horario de ${service.name} en ${business.name} para el ${whenText(startsAt)}. " +
+                    "Reservalo en $WEB/${business.slug} antes de que lo tome otro.",
+                now(),
+                null,
+            )
+            entry.notifiedAt = now()
+        }
+    }
+
+    /** The messages a change sends, as the server does: [before] is null for a new booking. */
+    private fun changed(
+        b: Booking,
+        before: BookingStatus?,
+        token: String? = null,
+        movedFrom: Instant? = null,
+        byCustomer: Boolean = false,
+        checkoutUrl: String? = null,
+    ) {
+        val hello = "Hola ${b.customer.fullName}"
+        val what = "${b.serviceName} en ${business.name}, ${whenText(b.startsAt)}"
+        val link = token?.let { " Tu reserva: $WEB/turno/$it" }.orEmpty()
+        val now = b.status
+        val message: Pair<String, String>? = when {
+            before == null && now == BookingStatus.CONFIRMED -> "booked" to "$hello, tu turno de $what está confirmado.$link"
+            before == null && now == BookingStatus.PENDING_APPROVAL ->
+                "requested" to "$hello, recibimos tu pedido de turno de $what. Te avisamos cuando el negocio lo acepte.$link"
+            before == null -> null
+            movedFrom != null && now.active -> "moved" to "$hello, tu turno pasó a $what.$link"
+            before == now -> null
+            now == BookingStatus.CONFIRMED -> "confirmed" to "$hello, tu turno de $what está confirmado."
+            now == BookingStatus.PENDING_DEPOSIT && before == BookingStatus.PENDING_APPROVAL ->
+                "deposit_requested" to "$hello, el negocio aceptó tu turno de $what. Para confirmarlo falta la seña." +
+                    checkoutUrl?.let { " Pagá la seña acá: $it" }.orEmpty()
+            now == BookingStatus.CANCELLED && before == BookingStatus.PENDING_APPROVAL ->
+                "rejected" to "$hello, el negocio no pudo tomar tu turno de $what. Podés elegir otro horario en $WEB/${business.slug}"
+            now == BookingStatus.CANCELLED ->
+                "cancelled" to if (byCustomer) "$hello, cancelaste tu turno de $what." else "$hello, el negocio canceló tu turno de $what."
+            else -> null
+        }
+        message?.let { (kind, body) -> queue(kind, b.customer, body, now(), b.id) }
+        if (now.active) {
+            if (before == null || movedFrom != null || !before.active) scheduleReminder(b)
+        } else {
+            cancelReminders(b.id)
+        }
+        if (before?.active == true && !now.active) {
+            offerFreedTime(b.serviceId, b.startsAt)
+        } else if (movedFrom != null) {
+            offerFreedTime(b.serviceId, movedFrom)
+        }
+    }
+
+    private fun statusOf(message: DemoMessage): MessageStatus {
+        val booking = message.bookingId?.let { id -> bookings.firstOrNull { it.booking.id == id }?.booking }
+        return when {
+            message.cancelled -> MessageStatus.CANCELLED
+            message.sendAt.isAfter(now()) -> MessageStatus.SCHEDULED
+            message.kind == "reminder" && booking != null && !booking.status.active -> MessageStatus.SKIPPED
+            else -> MessageStatus.SENT
+        }
     }
 
     // Panel
@@ -296,6 +422,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             maxDaysAhead = settings.maxDaysAhead,
             depositHoldMinutes = settings.depositHoldMinutes,
             cancelUntilHours = settings.cancelUntilHours,
+            reminderHours = settings.reminderHours,
         )
         business
     }
@@ -337,6 +464,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     override suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean?, refundDue: Boolean?): Booking = mutex.withLock {
         expireHolds()
         var b = bookings.firstOrNull { it.booking.id == id }?.booking ?: fail(404, "booking_not_found")
+        val before = b.status
         if (status != b.status) {
             if (!Transitions.can(b.status, status)) fail(409, "invalid_transition")
             if (b.status == BookingStatus.PENDING_APPROVAL && status == BookingStatus.CONFIRMED &&
@@ -347,7 +475,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     holdExpiresAt = now().plus(Duration.ofMinutes(business.depositHoldMinutes.toLong())),
                 )
                 newPayment(waiting)
-                return@withLock replace(waiting)
+                replace(waiting)
+                changed(waiting, BookingStatus.PENDING_APPROVAL, checkoutUrl = "demo://pagar/${payments.last().reference}")
+                return@withLock waiting
             }
             val paid = b.depositPaid || depositPaid == true
             b = b.copy(
@@ -360,6 +490,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         depositPaid?.let { b = b.copy(depositPaid = it) }
         refundDue?.let { b = b.copy(refundDue = it) }
         replace(b)
+        changed(b, before)
+        b
     }
 
     override suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String): Booking = mutex.withLock {
@@ -391,6 +523,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             online = false,
         )
         bookings += DemoBooking(b, UUID.randomUUID().toString(), blockedUntil)
+        changed(b, null)
         b
     }
 
@@ -405,7 +538,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (clashes(target.id, startsAt, blockedUntil, b.id)) fail(409, "slot_taken")
         val index = bookings.indexOfFirst { it.booking.id == id }
         bookings[index] = bookings[index].copy(blockedUntil = blockedUntil)
-        replace(b.copy(resourceId = target.id, resourceName = target.name, startsAt = startsAt, endsAt = end))
+        val moved = replace(b.copy(resourceId = target.id, resourceName = target.name, startsAt = startsAt, endsAt = end))
+        if (startsAt != b.startsAt) changed(moved, b.status, movedFrom = b.startsAt)
+        moved
     }
 
     override suspend fun customers(search: String, tag: String?): List<CustomerCard> = mutex.withLock {
@@ -432,6 +567,25 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         update.notes?.let { customerNotes[id] = it.trim() }
         update.blocked?.let { if (it) blockedCustomers += id else blockedCustomers -= id }
         card(customer, withHistory = true)
+    }
+
+    override suspend fun messages(): List<Message> = mutex.withLock {
+        expireHolds()
+        messages.sortedWith(compareByDescending<DemoMessage> { it.sendAt }.thenByDescending { it.id }).map {
+            Message(it.id, it.kind, it.customer.phone, it.customer.fullName, it.bookingId, it.body, it.sendAt, statusOf(it))
+        }
+    }
+
+    override suspend fun waitlist(): List<WaitlistEntry> = mutex.withLock {
+        val today = LocalDate.now(clock.withZone(zone))
+        waiting.filter { !it.day.isBefore(today) }.sortedBy { it.day }.map { entry ->
+            val customer = customers.first { it.id == entry.customerId }
+            WaitlistEntry(entry.id, entry.serviceId, service(entry.serviceId).name, entry.day, customer.fullName, customer.phone, entry.notifiedAt)
+        }
+    }
+
+    override suspend fun deleteWaitlistEntry(id: Int) = mutex.withLock {
+        if (!waiting.removeAll { it.id == id }) fail(404, "waitlist_entry_not_found")
     }
 
     override suspend fun services(): List<Service> = mutex.withLock { services.toList() }
@@ -550,6 +704,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val item = DemoBooking(b, UUID.randomUUID().toString().replace("-", ""), slot.endsAt.plus(extraOf(service.id)))
         bookings += item
         if (holds) newPayment(b)
+        changed(b, null, token = item.token)
         NewBooking(item.token, view(item))
     }
 
@@ -558,13 +713,31 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         view(mine(token))
     }
 
+    override suspend fun confirmAttendance(token: String): MyBooking = mutex.withLock {
+        expireHolds()
+        val b = mine(token).booking
+        if (!b.status.active) fail(409, "not_active")
+        if (b.attendanceConfirmedAt == null) replace(b.copy(attendanceConfirmedAt = now()))
+        view(mine(token))
+    }
+
+    override suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput) = mutex.withLock {
+        if (slug != business.slug) fail(404, "business_not_found")
+        service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
+        val who = customerFor(customer)
+        if (who.id in blockedCustomers) fail(403, "customer_blocked")
+        val existing = waiting.firstOrNull { it.serviceId == serviceId && it.customerId == who.id && it.day == day }
+        if (existing != null) existing.notifiedAt = null else waiting += DemoWaiting(id(), serviceId, who.id, day)
+    }
+
     override suspend fun cancel(token: String): MyBooking = mutex.withLock {
         expireHolds()
         val item = mine(token)
         val b = item.booking
         if (!b.status.active) fail(409, "not_active")
         if (!canChange(b)) fail(409, "too_late")
-        replace(b.copy(status = BookingStatus.CANCELLED, cancelledBy = CancelledBy.CUSTOMER, holdExpiresAt = null, refundDue = b.depositPaid))
+        val cancelled = replace(b.copy(status = BookingStatus.CANCELLED, cancelledBy = CancelledBy.CUSTOMER, holdExpiresAt = null, refundDue = b.depositPaid))
+        changed(cancelled, b.status, byCustomer = true)
         view(mine(token))
     }
 
@@ -579,7 +752,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val resource = resource(slot.resourceIds.first())
         val index = bookings.indexOfFirst { it.token == token }
         bookings[index] = bookings[index].copy(blockedUntil = slot.endsAt.plus(extraOf(service.id)))
-        replace(b.copy(resourceId = resource.id, resourceName = resource.name, startsAt = startsAt, endsAt = slot.endsAt))
+        val moved = replace(b.copy(resourceId = resource.id, resourceName = resource.name, startsAt = startsAt, endsAt = slot.endsAt))
+        if (startsAt != b.startsAt) changed(moved, b.status, token = token, movedFrom = b.startsAt)
         view(mine(token))
     }
 
@@ -606,7 +780,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         payment.status = if (approved) "approved" else "rejected"
         if (approved) {
             val b = bookings.first { it.booking.id == payment.bookingId }.booking.copy(depositPaid = true)
-            when {
+            val updated = when {
                 b.status == BookingStatus.CANCELLED -> replace(b.copy(refundDue = true))
                 b.status == BookingStatus.PENDING_DEPOSIT || b.status == BookingStatus.EXPIRED ->
                     if (clashes(b.resourceId, b.startsAt, b.endsAt.plus(extraOf(b.serviceId)), b.id)) {
@@ -616,6 +790,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     }
                 else -> replace(b)
             }
+            changed(updated, b.status)
         }
         mockView(payment)
     }
@@ -623,5 +798,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     companion object {
         /** The demo business's page; the customer side opens it by default. */
         const val SLUG = "demo"
+
+        /** Where the demo's links point; the app opens them itself, like the simulated checkout. */
+        private const val WEB = "demo:/"
     }
 }

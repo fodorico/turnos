@@ -50,6 +50,7 @@ async def complete_mock_payment(
     payment = await _mock_payment(db, settings, reference)
     await apply_payment(
         db,
+        settings,
         PaymentResult(
             reference=reference,
             status=PaymentStatus.APPROVED if body.approved else PaymentStatus.REJECTED,

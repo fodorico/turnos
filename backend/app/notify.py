@@ -1,0 +1,218 @@
+"""Messages to customers about their bookings, and the waitlist.
+
+No messaging provider is connected yet (WhatsApp, SMS or email): messages go to an outbox, count
+as sent (simulated) once their time comes, and the business reads them in the panel. Plugging a
+provider in later means sending what's due instead of only showing it."""
+
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import Settings
+from app.models import (
+    ACTIVE_STATUSES,
+    Booking,
+    BookingStatus,
+    Business,
+    Customer,
+    Notification,
+    NotificationKind,
+    Service,
+    WaitlistEntry,
+)
+
+WEEKDAYS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+
+
+def when(business: Business, at: datetime) -> str:
+    """ "mar 2/3 09:30", in the business's time zone."""
+    local = at.astimezone(ZoneInfo(business.timezone))
+    return f"{WEEKDAYS[local.weekday()]} {local.day}/{local.month} {local:%H:%M}"
+
+
+def manage_url(settings: Settings, token: str) -> str:
+    return f"{settings.public_web_url.rstrip('/')}/turno/{token}"
+
+
+def page_url(settings: Settings, business: Business) -> str:
+    return f"{settings.public_web_url.rstrip('/')}/{business.slug}"
+
+
+async def queue(
+    db: AsyncSession,
+    business: Business,
+    customer: Customer,
+    kind: NotificationKind,
+    body: str,
+    send_at: datetime,
+    booking: Booking | None = None,
+) -> Notification:
+    notification = Notification(
+        business_id=business.id,
+        customer_id=customer.id,
+        booking_id=booking.id if booking else None,
+        kind=kind,
+        to=customer.phone,
+        body=body,
+        send_at=send_at,
+    )
+    db.add(notification)
+    await db.flush()
+    return notification
+
+
+async def cancel_reminders(db: AsyncSession, booking: Booking, at: datetime) -> None:
+    await db.execute(
+        update(Notification)
+        .where(
+            Notification.booking_id == booking.id,
+            Notification.kind == NotificationKind.REMINDER,
+            Notification.send_at > at,
+            Notification.cancelled.is_(False),
+        )
+        .values(cancelled=True)
+    )
+
+
+async def schedule_reminder(
+    db: AsyncSession, business: Business, booking: Booking, at: datetime
+) -> None:
+    """The reminder for the booking's current time, replacing one not yet sent."""
+    await cancel_reminders(db, booking, at)
+    if business.reminder_hours <= 0:
+        return
+    send_at = booking.starts_at - timedelta(hours=business.reminder_hours)
+    if send_at <= at:
+        return
+    customer = await db.get_one(Customer, booking.customer_id)
+    service = await db.get_one(Service, booking.service_id)
+    body = (
+        f"Hola {customer.full_name}, te recordamos tu turno de {service.name} en "
+        f"{business.name}: {when(business, booking.starts_at)}. Si no podés venir, cancelalo "
+        f"o confirmá que venís con el link de tu reserva."
+    )
+    await queue(db, business, customer, NotificationKind.REMINDER, body, send_at, booking)
+
+
+async def offer_freed_time(
+    db: AsyncSession,
+    settings: Settings,
+    business: Business,
+    service_id: int,
+    starts_at: datetime,
+    at: datetime,
+) -> None:
+    """Tell whoever waits for that service on that day that a time may be free."""
+    day = starts_at.astimezone(ZoneInfo(business.timezone)).date()
+    waiting = await db.scalars(
+        select(WaitlistEntry).where(
+            WaitlistEntry.business_id == business.id,
+            WaitlistEntry.service_id == service_id,
+            WaitlistEntry.day == day,
+            WaitlistEntry.notified_at.is_(None),
+        )
+    )
+    service = await db.get_one(Service, service_id)
+    for entry in waiting:
+        customer = await db.get_one(Customer, entry.customer_id)
+        body = (
+            f"Hola {customer.full_name}, se liberó un horario de {service.name} en "
+            f"{business.name} para el {when(business, starts_at)}. Reservalo en "
+            f"{page_url(settings, business)} antes de que lo tome otro."
+        )
+        await queue(db, business, customer, NotificationKind.WAITLIST, body, at)
+        entry.notified_at = at
+
+
+async def booking_changed(
+    db: AsyncSession,
+    settings: Settings,
+    booking: Booking,
+    before: BookingStatus | None,
+    at: datetime,
+    *,
+    token: str | None = None,
+    moved_from: datetime | None = None,
+    by_customer: bool = False,
+    checkout_url: str | None = None,
+) -> None:
+    """The messages a change to a booking sends: `before` is its status before (None for a new
+    one), `moved_from` its start before a move. `token` adds the customer's link when known."""
+    business = await db.get_one(Business, booking.business_id)
+    customer = await db.get_one(Customer, booking.customer_id)
+    service = await db.get_one(Service, booking.service_id)
+    hello = f"Hola {customer.full_name}"
+    what = f"{service.name} en {business.name}, {when(business, booking.starts_at)}"
+    link = f" Tu reserva: {manage_url(settings, token)}" if token else ""
+    now_status = booking.status
+    body: tuple[NotificationKind, str] | None = None
+
+    if before is None:
+        if now_status == BookingStatus.CONFIRMED:
+            body = (NotificationKind.BOOKED, f"{hello}, tu turno de {what} está confirmado.{link}")
+        elif now_status == BookingStatus.PENDING_APPROVAL:
+            body = (
+                NotificationKind.REQUESTED,
+                f"{hello}, recibimos tu pedido de turno de {what}. Te avisamos cuando el negocio "
+                f"lo acepte.{link}",
+            )
+    elif moved_from is not None and now_status in ACTIVE_STATUSES:
+        body = (NotificationKind.MOVED, f"{hello}, tu turno pasó a {what}.{link}")
+    elif before != now_status:
+        if now_status == BookingStatus.CONFIRMED:
+            body = (NotificationKind.CONFIRMED, f"{hello}, tu turno de {what} está confirmado.")
+        elif (
+            now_status == BookingStatus.PENDING_DEPOSIT and before == BookingStatus.PENDING_APPROVAL
+        ):
+            pay = f" Pagá la seña acá: {checkout_url}" if checkout_url else ""
+            body = (
+                NotificationKind.DEPOSIT_REQUESTED,
+                f"{hello}, el negocio aceptó tu turno de {what}. Para confirmarlo falta la seña."
+                f"{pay}",
+            )
+        elif now_status == BookingStatus.CANCELLED and before == BookingStatus.PENDING_APPROVAL:
+            body = (
+                NotificationKind.REJECTED,
+                f"{hello}, el negocio no pudo tomar tu turno de {what}. Podés elegir otro horario "
+                f"en {page_url(settings, business)}",
+            )
+        elif now_status == BookingStatus.CANCELLED:
+            text = (
+                f"{hello}, cancelaste tu turno de {what}."
+                if by_customer
+                else f"{hello}, el negocio canceló tu turno de {what}."
+            )
+            body = (NotificationKind.CANCELLED, text)
+    if body is not None:
+        await queue(db, business, customer, body[0], body[1], at, booking)
+
+    if now_status in ACTIVE_STATUSES:
+        # One reminder per booking time: a new booking, a move, or one active again after a late
+        # payment gets it; going from pending to confirmed keeps the one it has.
+        if before is None or moved_from is not None or before not in ACTIVE_STATUSES:
+            await schedule_reminder(db, business, booking, at)
+    else:
+        await cancel_reminders(db, booking, at)
+    if before in ACTIVE_STATUSES and now_status not in ACTIVE_STATUSES:
+        await offer_freed_time(db, settings, business, booking.service_id, booking.starts_at, at)
+    elif moved_from is not None:
+        # The old time is free now; tell whoever waits for that day.
+        await offer_freed_time(db, settings, business, booking.service_id, moved_from, at)
+
+
+def notification_status(notification: Notification, booking: Booking | None, at: datetime) -> str:
+    """scheduled, sent (simulated), cancelled, or skipped: a reminder for a booking that stopped
+    being active."""
+    if notification.cancelled:
+        return "cancelled"
+    if notification.send_at > at:
+        return "scheduled"
+    if (
+        notification.kind == NotificationKind.REMINDER
+        and booking is not None
+        and booking.status not in ACTIVE_STATUSES
+    ):
+        return "skipped"
+    return "sent"

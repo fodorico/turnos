@@ -18,14 +18,22 @@ from app.bookings import (
     customer_for,
     expire_holds,
     free_slots,
-    manage_url,
     now,
     pick_resource,
     public_view,
     save_booking,
     start_checkout,
 )
-from app.models import ACTIVE_STATUSES, Booking, BookingStatus, Business, CancelledBy, Service
+from app.models import (
+    ACTIVE_STATUSES,
+    Booking,
+    BookingStatus,
+    Business,
+    CancelledBy,
+    Service,
+    WaitlistEntry,
+)
+from app.notify import booking_changed, manage_url
 from app.schemas import (
     AvailabilityRead,
     BookingMove,
@@ -38,6 +46,8 @@ from app.schemas import (
     PublicServiceRead,
     Question,
     SlotRead,
+    WaitlistCreate,
+    WaitlistJoined,
 )
 from app.security import hash_token
 
@@ -164,6 +174,7 @@ async def create_booking(
         at,
         answers,
     )
+    await booking_changed(db, settings, booking, None, at, token=token)
     await db.commit()
     view = await public_view(db, booking, at)
     return PublicBookingCreated(
@@ -201,7 +212,7 @@ CHANGE_ERRORS: dict[int | str, dict[str, object]] = {
 
 
 @router.post("/bookings/{token}/cancel", responses=CHANGE_ERRORS)
-async def cancel_my_booking(token: str, db: DbSession) -> PublicBookingRead:
+async def cancel_my_booking(token: str, db: DbSession, settings: AppSettings) -> PublicBookingRead:
     """Cancel up to the business's limit before the start. A paid deposit is marked to give
     back."""
     at = now()
@@ -209,16 +220,20 @@ async def cancel_my_booking(token: str, db: DbSession) -> PublicBookingRead:
     booking = await _booking(db, token)
     business = await db.get_one(Business, booking.business_id)
     _check_can_change(business, booking, at)
+    before = booking.status
     booking.status = BookingStatus.CANCELLED
     booking.cancelled_by = CancelledBy.CUSTOMER
     booking.hold_expires_at = None
     booking.refund_due = booking.deposit_paid
+    await booking_changed(db, settings, booking, before, at, by_customer=True)
     await db.commit()
     return await public_view(db, booking, at)
 
 
 @router.post("/bookings/{token}/move", responses=CHANGE_ERRORS)
-async def move_my_booking(token: str, body: BookingMove, db: DbSession) -> PublicBookingRead:
+async def move_my_booking(
+    token: str, body: BookingMove, db: DbSession, settings: AppSettings
+) -> PublicBookingRead:
     """Move to another free time, up to the business's limit before the current start. The
     deposit, paid or pending, stays with the booking."""
     at = now()
@@ -231,13 +246,67 @@ async def move_my_booking(token: str, body: BookingMove, db: DbSession) -> Publi
         db, business, service, body.starts_at, body.resource_id, at, except_booking=booking.id
     )
     starts_at = body.starts_at.astimezone(UTC)
+    moved_from = booking.starts_at
     booking.resource_id = resource_id
     booking.starts_at = starts_at
     booking.ends_at = starts_at + timedelta(minutes=service.duration_minutes)
     booking.blocked_until = booking.ends_at + timedelta(minutes=service.buffer_minutes)
     await save_booking(db)
+    if moved_from != starts_at:
+        await booking_changed(
+            db, settings, booking, booking.status, at, token=token, moved_from=moved_from
+        )
     await db.commit()
     return await public_view(db, booking, at)
+
+
+@router.post(
+    "/bookings/{token}/attend",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead, "description": "not_active"}},
+)
+async def confirm_attendance(token: str, db: DbSession) -> PublicBookingRead:
+    """The customer says they're coming; the business sees it in its agenda."""
+    at = now()
+    await expire_holds(db, at)
+    booking = await _booking(db, token)
+    if booking.status not in ACTIVE_STATUSES:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
+    if booking.attendance_confirmed_at is None:
+        booking.attendance_confirmed_at = at
+    await db.commit()
+    return await public_view(db, booking, at)
+
+
+@router.post(
+    "/businesses/{slug}/waitlist",
+    status_code=status.HTTP_201_CREATED,
+    responses={403: {"model": ErrorRead}, 404: {"model": ErrorRead}},
+)
+async def join_waitlist(slug: str, body: WaitlistCreate, db: DbSession) -> WaitlistJoined:
+    """Wait for a time on a day with none free; the customer hears as soon as one frees up.
+    Asking twice for the same service and day counts once."""
+    business = await _business(db, slug)
+    service = await bookable_service(db, business, body.service_id)
+    customer = await customer_for(db, business, body.customer)
+    if customer.blocked:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "customer_blocked")
+    entry = await db.scalar(
+        select(WaitlistEntry).where(
+            WaitlistEntry.service_id == service.id,
+            WaitlistEntry.customer_id == customer.id,
+            WaitlistEntry.day == body.day,
+        )
+    )
+    if entry is None:
+        entry = WaitlistEntry(
+            business_id=business.id, service_id=service.id, customer_id=customer.id, day=body.day
+        )
+        db.add(entry)
+    else:
+        # Asking again means they still want to hear.
+        entry.notified_at = None
+    await db.commit()
+    return WaitlistJoined(service_name=service.name, day=body.day)
 
 
 @router.post(
