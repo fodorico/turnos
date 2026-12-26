@@ -98,6 +98,48 @@ async def schedule_reminder(
     await queue(db, business, customer, NotificationKind.REMINDER, body, send_at, booking)
 
 
+# A deposit reminder goes out this long before the hold ends, when the hold leaves room for it.
+DEPOSIT_REMINDER_BEFORE = timedelta(minutes=10)
+
+
+async def schedule_deposit_reminder(
+    db: AsyncSession,
+    business: Business,
+    customer: Customer,
+    service: Service,
+    booking: Booking,
+    at: datetime,
+    link: str,
+) -> None:
+    """A heads-up shortly before an unpaid deposit frees the time. Holds too short to leave
+    room for it get none."""
+    if booking.hold_expires_at is None:
+        return
+    send_at = booking.hold_expires_at - DEPOSIT_REMINDER_BEFORE
+    if send_at - at < DEPOSIT_REMINDER_BEFORE:
+        return
+    until = booking.hold_expires_at.astimezone(ZoneInfo(business.timezone))
+    body = (
+        f"Hola {customer.full_name}, tu turno de {service.name} en {business.name} sigue "
+        f"reservado hasta las {until:%H:%M}. Si no se paga la seña antes, el horario se "
+        f"libera.{link}"
+    )
+    await queue(db, business, customer, NotificationKind.DEPOSIT_REMINDER, body, send_at, booking)
+
+
+async def cancel_deposit_reminders(db: AsyncSession, booking: Booking, at: datetime) -> None:
+    await db.execute(
+        update(Notification)
+        .where(
+            Notification.booking_id == booking.id,
+            Notification.kind == NotificationKind.DEPOSIT_REMINDER,
+            Notification.send_at > at,
+            Notification.cancelled.is_(False),
+        )
+        .values(cancelled=True)
+    )
+
+
 async def schedule_rebook(
     db: AsyncSession,
     settings: Settings,
@@ -260,6 +302,11 @@ async def booking_changed(
         # They booked again: no need to invite them back.
         await cancel_rebook(db, customer=customer, at=at)
 
+    if now_status == BookingStatus.PENDING_DEPOSIT and before != now_status:
+        await schedule_deposit_reminder(db, business, customer, service, booking, at, link)
+    elif before == BookingStatus.PENDING_DEPOSIT and now_status != before:
+        await cancel_deposit_reminders(db, booking, at)
+
     if now_status in ACTIVE_STATUSES:
         # One reminder per booking time: a new booking, a move, or one active again after a late
         # payment gets it; going from pending to confirmed keeps the one it has.
@@ -288,6 +335,12 @@ def notification_status(notification: Notification, booking: Booking | None, at:
         notification.kind == NotificationKind.REMINDER
         and booking is not None
         and booking.status not in ACTIVE_STATUSES
+    ):
+        return "skipped"
+    if (
+        notification.kind == NotificationKind.DEPOSIT_REMINDER
+        and booking is not None
+        and booking.status != BookingStatus.PENDING_DEPOSIT
     ):
         return "skipped"
     return "sent"

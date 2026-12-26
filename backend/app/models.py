@@ -526,6 +526,7 @@ class NotificationKind(StrEnum):
     CAMPAIGN = "campaign"
     REBOOK = "rebook"
     BIRTHDAY = "birthday"
+    DEPOSIT_REMINDER = "deposit_reminder"
 
 
 class Notification(Base):
