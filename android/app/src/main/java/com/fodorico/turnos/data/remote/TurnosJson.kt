@@ -1,0 +1,188 @@
+package com.fodorico.turnos.data.remote
+
+import com.fodorico.turnos.domain.Booking
+import com.fodorico.turnos.domain.BookingStatus
+import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.CancelledBy
+import com.fodorico.turnos.domain.Customer
+import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.DepositKind
+import com.fodorico.turnos.domain.HoursRange
+import com.fodorico.turnos.domain.MockPayment
+import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.PublicBusiness
+import com.fodorico.turnos.domain.PublicResource
+import com.fodorico.turnos.domain.PublicService
+import com.fodorico.turnos.domain.Resource
+import com.fodorico.turnos.domain.Service
+import com.fodorico.turnos.domain.ServiceInput
+import com.fodorico.turnos.domain.Slot
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+
+/** The server's JSON, to and from the app's types. */
+object TurnosJson {
+    private fun JSONObject.instant(key: String): Instant = OffsetDateTime.parse(getString(key)).toInstant()
+
+    private fun JSONObject.instantOrNull(key: String): Instant? =
+        if (isNull(key) || !has(key)) null else instant(key)
+
+    private fun JSONObject.stringOrNull(key: String): String? =
+        if (isNull(key) || !has(key)) null else getString(key)
+
+    private inline fun <T> JSONArray.map(read: (JSONObject) -> T): List<T> = (0 until length()).map { read(getJSONObject(it)) }
+
+    private fun JSONArray.ints(): List<Int> = (0 until length()).map { getInt(it) }
+
+    fun business(json: JSONObject) = Business(
+        id = json.getInt("id"),
+        name = json.getString("name"),
+        slug = json.getString("slug"),
+        timezone = ZoneId.of(json.getString("timezone")),
+        currency = json.getString("currency"),
+        slotStepMinutes = json.getInt("slot_step_minutes"),
+        minNoticeMinutes = json.getInt("min_notice_minutes"),
+        maxDaysAhead = json.getInt("max_days_ahead"),
+        depositHoldMinutes = json.getInt("deposit_hold_minutes"),
+        cancelUntilHours = json.getInt("cancel_until_hours"),
+    )
+
+    fun hours(json: JSONObject) = HoursRange(
+        weekday = json.getInt("weekday"),
+        starts = LocalTime.parse(json.getString("starts")),
+        ends = LocalTime.parse(json.getString("ends")),
+    )
+
+    fun hoursJson(hours: List<HoursRange>): JSONObject = JSONObject().put(
+        "hours",
+        JSONArray(
+            hours.map {
+                JSONObject().put("weekday", it.weekday).put("starts", it.starts.toString()).put("ends", it.ends.toString())
+            },
+        ),
+    )
+
+    fun resource(json: JSONObject) = Resource(
+        id = json.getInt("id"),
+        name = json.getString("name"),
+        kind = json.getString("kind"),
+        active = json.getBoolean("is_active"),
+        hours = json.optJSONArray("hours")?.map(::hours).orEmpty(),
+    )
+
+    fun service(json: JSONObject) = Service(
+        id = json.getInt("id"),
+        name = json.getString("name"),
+        description = json.getString("description"),
+        durationMinutes = json.getInt("duration_minutes"),
+        priceMinor = json.getLong("price_minor"),
+        depositKind = DepositKind.from(json.getString("deposit_kind")),
+        depositValue = json.getLong("deposit_value"),
+        active = json.getBoolean("is_active"),
+        resourceIds = json.getJSONArray("resource_ids").ints(),
+    )
+
+    fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
+        .put("name", input.name)
+        .put("description", input.description)
+        .put("duration_minutes", input.durationMinutes)
+        .put("price_minor", input.priceMinor)
+        .put("deposit_kind", input.depositKind.api)
+        .put("deposit_value", if (input.depositKind == DepositKind.NONE) 0 else input.depositValue)
+        .put("resource_ids", JSONArray(input.resourceIds))
+
+    fun customerJson(customer: CustomerInput): JSONObject = JSONObject()
+        .put("full_name", customer.fullName)
+        .put("phone", customer.phone)
+        .apply { customer.email?.takeIf { it.isNotBlank() }?.let { put("email", it) } }
+
+    fun booking(json: JSONObject): Booking {
+        val customer = json.getJSONObject("customer")
+        return Booking(
+            id = json.getInt("id"),
+            status = BookingStatus.from(json.getString("status")),
+            serviceId = json.getJSONObject("service").getInt("id"),
+            serviceName = json.getJSONObject("service").getString("name"),
+            resourceId = json.getJSONObject("resource").getInt("id"),
+            resourceName = json.getJSONObject("resource").getString("name"),
+            customer = Customer(
+                id = customer.getInt("id"),
+                fullName = customer.getString("full_name"),
+                phone = customer.getString("phone"),
+                email = customer.stringOrNull("email"),
+            ),
+            startsAt = json.instant("starts_at"),
+            endsAt = json.instant("ends_at"),
+            priceMinor = json.getLong("price_minor"),
+            depositMinor = json.getLong("deposit_minor"),
+            currency = json.getString("currency"),
+            depositPaid = json.getBoolean("deposit_paid"),
+            refundDue = json.getBoolean("refund_due"),
+            holdExpiresAt = json.instantOrNull("hold_expires_at"),
+            note = json.optString("note"),
+            cancelledBy = CancelledBy.from(json.stringOrNull("cancelled_by")),
+            online = json.getString("source") == "online",
+        )
+    }
+
+    fun publicBusiness(json: JSONObject) = PublicBusiness(
+        name = json.getString("name"),
+        slug = json.getString("slug"),
+        timezone = ZoneId.of(json.getString("timezone")),
+        currency = json.getString("currency"),
+        maxDaysAhead = json.getInt("max_days_ahead"),
+        cancelUntilHours = json.getInt("cancel_until_hours"),
+        services = json.getJSONArray("services").map { service ->
+            PublicService(
+                id = service.getInt("id"),
+                name = service.getString("name"),
+                description = service.getString("description"),
+                durationMinutes = service.getInt("duration_minutes"),
+                priceMinor = service.getLong("price_minor"),
+                depositMinor = service.getLong("deposit_minor"),
+                resources = service.getJSONArray("resources").map {
+                    PublicResource(it.getInt("id"), it.getString("name"), it.getString("kind"))
+                },
+            )
+        },
+    )
+
+    fun slots(json: JSONObject): List<Slot> = json.getJSONArray("slots").map {
+        Slot(it.instant("starts_at"), it.instant("ends_at"), it.getJSONArray("resource_ids").ints())
+    }
+
+    fun myBooking(json: JSONObject) = MyBooking(
+        businessName = json.getString("business_name"),
+        businessSlug = json.getString("business_slug"),
+        serviceId = json.getInt("service_id"),
+        serviceName = json.getString("service_name"),
+        resourceId = json.getInt("resource_id"),
+        resourceName = json.getString("resource_name"),
+        customerName = json.getString("customer_name"),
+        status = BookingStatus.from(json.getString("status")),
+        startsAt = json.instant("starts_at"),
+        endsAt = json.instant("ends_at"),
+        priceMinor = json.getLong("price_minor"),
+        depositMinor = json.getLong("deposit_minor"),
+        currency = json.getString("currency"),
+        depositPaid = json.getBoolean("deposit_paid"),
+        refundDue = json.getBoolean("refund_due"),
+        holdExpiresAt = json.instantOrNull("hold_expires_at"),
+        checkoutUrl = json.stringOrNull("checkout_url"),
+        canChange = json.getBoolean("can_change"),
+        changeUntil = json.instant("change_until"),
+    )
+
+    fun mockPayment(json: JSONObject) = MockPayment(
+        reference = json.getString("reference"),
+        businessName = json.getString("business_name"),
+        serviceName = json.getString("service_name"),
+        amountMinor = json.getLong("amount_minor"),
+        currency = json.getString("currency"),
+        status = json.getString("status"),
+    )
+}

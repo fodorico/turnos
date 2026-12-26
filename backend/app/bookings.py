@@ -330,7 +330,9 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
     return PublicBookingRead(
         business_name=business.name,
         business_slug=business.slug,
+        service_id=service.id,
         service_name=service.name,
+        resource_id=resource.id,
         resource_name=resource.name,
         customer_name=customer.full_name,
         status=booking.status,

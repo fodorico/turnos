@@ -140,3 +140,14 @@ async def test_status_changes_follow_the_allowed_steps(client: AsyncClient) -> N
 
 async def test_staff_only_area_needs_a_session(other_client: AsyncClient) -> None:
     assert (await other_client.get("/api/business")).status_code == 401
+
+
+async def test_a_post_can_stand_for_a_patch(client: AsyncClient) -> None:
+    setup = await set_up_business(client)
+    response = await client.post(
+        f"/api/resources/{setup['resource_id']}",
+        json={"name": "Rosa P."},
+        headers={"X-HTTP-Method-Override": "PATCH"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["name"] == "Rosa P."

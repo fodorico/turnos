@@ -1,9 +1,11 @@
-name: CI
+name: Server
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
+    paths: ["backend/**", ".github/workflows/ci.yml"]
   pull_request:
+    paths: ["backend/**", ".github/workflows/ci.yml"]
 
 permissions:
   contents: read

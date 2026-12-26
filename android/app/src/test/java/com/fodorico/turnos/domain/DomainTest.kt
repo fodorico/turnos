@@ -1,0 +1,108 @@
+package com.fodorico.turnos.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+
+/** The same cases as the server's tests/test_availability.py, so both sides agree. */
+class AvailabilityTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val day = LocalDate.of(2027, 3, 1)
+    private val far = Availability.Window(Instant.parse("2000-01-01T00:00:00Z"), LocalDate.of(2100, 1, 1))
+
+    private fun local(hour: Int, minute: Int = 0): Instant = day.atTime(hour, minute).atZone(zone).toInstant()
+
+    private fun starts(
+        hours: List<HoursRange> = listOf(HoursRange(0, LocalTime.of(9, 0), LocalTime.of(12, 0))),
+        busy: List<Pair<Instant, Instant>> = emptyList(),
+        window: Availability.Window = far,
+    ) = Availability.freeStarts(day, zone, hours, busy, Duration.ofMinutes(60), Duration.ofMinutes(30), window)
+
+    @Test
+    fun startsEveryStepWhileTheBookingFits() {
+        assertEquals(listOf(local(9), local(9, 30), local(10), local(10, 30), local(11)), starts())
+    }
+
+    @Test
+    fun aBusyStretchTakesOutEveryStartThatOverlapsIt() {
+        assertEquals(listOf(local(9), local(10, 30), local(11)), starts(busy = listOf(local(10) to local(10, 30))))
+    }
+
+    @Test
+    fun severalRangesInADay() {
+        val hours = listOf(HoursRange(0, LocalTime.of(9, 0), LocalTime.of(10, 0)), HoursRange(0, LocalTime.of(15, 0), LocalTime.of(16, 30)))
+        assertEquals(listOf(local(9), local(15), local(15, 30)), starts(hours = hours))
+    }
+
+    @Test
+    fun nothingBeforeTheNoticeOrAfterTheLastDay() {
+        assertEquals(listOf(local(10, 30), local(11)), starts(window = Availability.Window(local(10, 15), day)))
+        assertEquals(emptyList<Instant>(), starts(window = Availability.Window(far.earliest, day.minusDays(1))))
+    }
+
+    @Test
+    fun mondayIsZero() {
+        assertEquals(0, Availability.weekday(day))
+    }
+}
+
+class DepositsTest {
+    @Test
+    fun percentRoundsHalfUpAndFixedNeverPassesThePrice() {
+        assertEquals(300_000, Deposits.of(1_000_000, DepositKind.PERCENT, 30))
+        assertEquals(1, Deposits.of(5, DepositKind.PERCENT, 10))
+        assertEquals(1_000_000, Deposits.of(1_000_000, DepositKind.FIXED, 5_000_000))
+        assertEquals(0, Deposits.of(1_000_000, DepositKind.NONE, 30))
+    }
+}
+
+class MoneyTest {
+    @Test
+    fun pesosWithoutCentsUnlessThereAreSome() {
+        val tenThousand = Money.format(1_000_000, "ARS")
+        assertTrue(tenThousand, tenThousand.startsWith("$") && tenThousand.endsWith("10.000"))
+        assertTrue(Money.format(123_450, "ARS").endsWith("1.234,50"))
+    }
+
+    @Test
+    fun readsWhatPeopleType() {
+        assertEquals(1_000_000L, Money.parse("10000", "ARS"))
+        assertEquals(1_000_000L, Money.parse("10.000", "ARS"))
+        assertEquals(123_450L, Money.parse("1.234,5", "ARS"))
+        assertNull(Money.parse("diez", "ARS"))
+        assertNull(Money.parse("-5", "ARS"))
+    }
+}
+
+class LinksTest {
+    @Test
+    fun aSlugFromALinkOrTyped() {
+        assertEquals("peluqueria-dona-rosa", Links.slug("https://turnos.example.com/peluqueria-dona-rosa/"))
+        assertEquals("demo", Links.slug(" Demo "))
+        assertNull(Links.slug("a"))
+    }
+
+    @Test
+    fun theSimulatedCheckoutIsShownInTheApp() {
+        assertEquals("abc", Links.mockPaymentReference("http://localhost:5173/pagar/abc?volver=x"))
+        assertEquals("abc", Links.mockPaymentReference("demo://pagar/abc"))
+        assertNull(Links.mockPaymentReference("https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=1"))
+    }
+}
+
+class TransitionsTest {
+    @Test
+    fun followsTheServersSteps() {
+        assertTrue(Transitions.can(BookingStatus.PENDING_DEPOSIT, BookingStatus.CONFIRMED))
+        assertTrue(Transitions.can(BookingStatus.COMPLETED, BookingStatus.NO_SHOW))
+        assertFalse(Transitions.can(BookingStatus.COMPLETED, BookingStatus.CONFIRMED))
+        assertTrue(Transitions.from(BookingStatus.EXPIRED).isEmpty())
+    }
+}

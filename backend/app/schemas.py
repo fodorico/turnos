@@ -324,7 +324,9 @@ class PublicBookingRead(BaseModel):
 
     business_name: str
     business_slug: str
+    service_id: int
     service_name: str
+    resource_id: int
     resource_name: str
     customer_name: str
     status: BookingStatus

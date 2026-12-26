@@ -1,0 +1,168 @@
+package com.fodorico.turnos.data.remote
+
+import com.fodorico.turnos.data.Booker
+import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.Account
+import com.fodorico.turnos.domain.Booking
+import com.fodorico.turnos.domain.BookingStatus
+import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.HoursRange
+import com.fodorico.turnos.domain.MockPayment
+import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.NewBooking
+import com.fodorico.turnos.domain.PublicBusiness
+import com.fodorico.turnos.domain.Resource
+import com.fodorico.turnos.domain.Service
+import com.fodorico.turnos.domain.ServiceInput
+import com.fodorico.turnos.domain.Slot
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URLEncoder
+import java.time.Instant
+import java.time.LocalDate
+
+private fun encode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8)
+
+/** The customer's side, against a Turnos server; needs no account. */
+class RemoteBooker(private val api: ApiClient) : Booker {
+    override suspend fun business(slug: String): PublicBusiness =
+        TurnosJson.publicBusiness(api.get("/api/public/businesses/${encode(slug)}") as JSONObject)
+
+    override suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?): List<Slot> {
+        val resource = resourceId?.let { "&resource_id=$it" }.orEmpty()
+        val path = "/api/public/businesses/${encode(slug)}/availability?service_id=$serviceId&day=$day$resource"
+        return TurnosJson.slots(api.get(path) as JSONObject)
+    }
+
+    override suspend fun book(
+        slug: String,
+        serviceId: Int,
+        resourceId: Int?,
+        startsAt: Instant,
+        customer: CustomerInput,
+        note: String,
+    ): NewBooking {
+        val body = JSONObject()
+            .put("service_id", serviceId)
+            .put("starts_at", startsAt.toString())
+            .put("customer", TurnosJson.customerJson(customer))
+            .put("note", note)
+        resourceId?.let { body.put("resource_id", it) }
+        val json = api.post("/api/public/businesses/${encode(slug)}/bookings", body) as JSONObject
+        return NewBooking(json.getString("manage_token"), TurnosJson.myBooking(json))
+    }
+
+    override suspend fun myBooking(token: String): MyBooking =
+        TurnosJson.myBooking(api.get("/api/public/bookings/${encode(token)}") as JSONObject)
+
+    override suspend fun cancel(token: String): MyBooking =
+        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/cancel") as JSONObject)
+
+    override suspend fun move(token: String, startsAt: Instant, resourceId: Int?): MyBooking {
+        val body = JSONObject().put("starts_at", startsAt.toString())
+        resourceId?.let { body.put("resource_id", it) }
+        return TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/move", body) as JSONObject)
+    }
+
+    override suspend fun pay(token: String): MyBooking =
+        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/pay") as JSONObject)
+
+    override suspend fun mockPayment(reference: String): MockPayment =
+        TurnosJson.mockPayment(api.get("/api/payments/mock/${encode(reference)}") as JSONObject)
+
+    override suspend fun completeMockPayment(reference: String, approved: Boolean): MockPayment =
+        TurnosJson.mockPayment(
+            api.post("/api/payments/mock/${encode(reference)}", JSONObject().put("approved", approved)) as JSONObject,
+        )
+}
+
+/** The business's side, with the owner's session [token]. */
+class RemotePanel(private val api: ApiClient, private val token: String) : Panel {
+    private var cached: Business? = null
+
+    override suspend fun business(): Business =
+        TurnosJson.business(api.get("/api/business", token) as JSONObject).also { cached = it }
+
+    override suspend fun bookings(day: LocalDate): List<Booking> {
+        val zone = (cached ?: business()).timezone
+        val from = day.atStartOfDay(zone).toInstant()
+        val to = day.plusDays(1).atStartOfDay(zone).toInstant()
+        val json = api.get("/api/bookings?from=${encode(from.toString())}&to=${encode(to.toString())}", token) as JSONArray
+        return (0 until json.length()).map { TurnosJson.booking(json.getJSONObject(it)) }
+    }
+
+    override suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean?, refundDue: Boolean?): Booking {
+        val body = JSONObject().put("status", status.api)
+        depositPaid?.let { body.put("deposit_paid", it) }
+        refundDue?.let { body.put("refund_due", it) }
+        return TurnosJson.booking(api.post("/api/bookings/$id/status", body, token) as JSONObject)
+    }
+
+    override suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String): Booking {
+        val body = JSONObject()
+            .put("service_id", serviceId)
+            .put("resource_id", resourceId)
+            .put("starts_at", startsAt.toString())
+            .put("customer", TurnosJson.customerJson(customer))
+            .put("note", note)
+        return TurnosJson.booking(api.post("/api/bookings", body, token) as JSONObject)
+    }
+
+    override suspend fun move(id: Int, startsAt: Instant, resourceId: Int?): Booking {
+        val body = JSONObject().put("starts_at", startsAt.toString())
+        resourceId?.let { body.put("resource_id", it) }
+        return TurnosJson.booking(api.post("/api/bookings/$id/move", body, token) as JSONObject)
+    }
+
+    override suspend fun services(): List<Service> {
+        val json = api.get("/api/services", token) as JSONArray
+        return (0 until json.length()).map { TurnosJson.service(json.getJSONObject(it)) }
+    }
+
+    override suspend fun createService(input: ServiceInput): Service =
+        TurnosJson.service(api.post("/api/services", TurnosJson.serviceJson(input), token) as JSONObject)
+
+    override suspend fun updateService(id: Int, input: ServiceInput): Service {
+        val body = TurnosJson.serviceJson(input).put("is_active", input.active)
+        return TurnosJson.service(api.patch("/api/services/$id", body, token) as JSONObject)
+    }
+
+    override suspend fun resources(): List<Resource> {
+        val json = api.get("/api/resources", token) as JSONArray
+        return (0 until json.length()).map { TurnosJson.resource(json.getJSONObject(it)) }
+    }
+
+    override suspend fun createResource(name: String, kind: String): Resource =
+        TurnosJson.resource(api.post("/api/resources", JSONObject().put("name", name).put("kind", kind), token) as JSONObject)
+
+    override suspend fun setResourceActive(id: Int, active: Boolean): Resource =
+        TurnosJson.resource(api.patch("/api/resources/$id", JSONObject().put("is_active", active), token) as JSONObject)
+
+    override suspend fun replaceHours(id: Int, hours: List<HoursRange>): Resource =
+        TurnosJson.resource(api.put("/api/resources/$id/hours", TurnosJson.hoursJson(hours), token) as JSONObject)
+}
+
+/** Opening a business and signing in, on a Turnos server. */
+class Accounts(private val api: ApiClient) {
+    suspend fun signIn(email: String, password: String): Account {
+        val json = api.post("/api/auth/token", JSONObject().put("email", email).put("password", password)) as JSONObject
+        val user = json.getJSONObject("user")
+        return Account(json.getString("access_token"), user.getString("email"), user.getString("full_name"))
+    }
+
+    /** Opens a business with its owner, then signs in as them. */
+    suspend fun signUp(businessName: String, fullName: String, email: String, password: String): Account {
+        val body = JSONObject()
+            .put("business_name", businessName)
+            .put("full_name", fullName)
+            .put("email", email)
+            .put("password", password)
+        api.post("/api/auth/signup", body)
+        return signIn(email, password)
+    }
+
+    suspend fun signOut(account: Account) {
+        api.post("/api/auth/logout", token = account.token)
+    }
+}

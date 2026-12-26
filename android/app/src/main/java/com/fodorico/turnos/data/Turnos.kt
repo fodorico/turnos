@@ -1,0 +1,72 @@
+package com.fodorico.turnos.data
+
+import com.fodorico.turnos.domain.Booking
+import com.fodorico.turnos.domain.BookingStatus
+import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.HoursRange
+import com.fodorico.turnos.domain.MockPayment
+import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.NewBooking
+import com.fodorico.turnos.domain.PublicBusiness
+import com.fodorico.turnos.domain.Resource
+import com.fodorico.turnos.domain.Service
+import com.fodorico.turnos.domain.ServiceInput
+import com.fodorico.turnos.domain.Slot
+import java.time.Instant
+import java.time.LocalDate
+
+/** A business's side: its agenda, services and resources. */
+interface Panel {
+    suspend fun business(): Business
+
+    /** Bookings starting on [day] in the business's local time, earliest first. */
+    suspend fun bookings(day: LocalDate): List<Booking>
+
+    suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null): Booking
+
+    /** Booked by the business itself: confirmed and without a deposit. */
+    suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String): Booking
+
+    suspend fun move(id: Int, startsAt: Instant, resourceId: Int?): Booking
+
+    suspend fun services(): List<Service>
+
+    suspend fun createService(input: ServiceInput): Service
+
+    suspend fun updateService(id: Int, input: ServiceInput): Service
+
+    suspend fun resources(): List<Resource>
+
+    suspend fun createResource(name: String, kind: String): Resource
+
+    suspend fun setResourceActive(id: Int, active: Boolean): Resource
+
+    /** Replaces the resource's weekly hours. */
+    suspend fun replaceHours(id: Int, hours: List<HoursRange>): Resource
+}
+
+/** A customer's side: a business's page, its free times and their own bookings. */
+interface Booker {
+    suspend fun business(slug: String): PublicBusiness
+
+    suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?): List<Slot>
+
+    suspend fun book(slug: String, serviceId: Int, resourceId: Int?, startsAt: Instant, customer: CustomerInput, note: String): NewBooking
+
+    suspend fun myBooking(token: String): MyBooking
+
+    suspend fun cancel(token: String): MyBooking
+
+    suspend fun move(token: String, startsAt: Instant, resourceId: Int?): MyBooking
+
+    /** A new checkout for a pending deposit, e.g. after a rejected card. */
+    suspend fun pay(token: String): MyBooking
+
+    suspend fun mockPayment(reference: String): MockPayment
+
+    suspend fun completeMockPayment(reference: String, approved: Boolean): MockPayment
+}
+
+/** The server said no; [code] is its reason (e.g. `slot_taken`). */
+class TurnosException(val status: Int, val code: String?) : Exception("HTTP $status ${code.orEmpty()}".trim())

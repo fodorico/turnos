@@ -5,6 +5,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.api import auth, bookings, business, health, payments, public, resources, services
 from app.config import Settings, get_settings
@@ -14,6 +15,22 @@ from app.payments import payment_provider
 
 def _operation_id(route: APIRoute) -> str:
     return route.name
+
+
+class MethodOverride:
+    """A POST with `X-HTTP-Method-Override: PATCH` is handled as a PATCH: Android's built-in HTTP
+    client can't send PATCH. Only PATCH can be asked for this way."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["method"] == "POST":
+            for name, value in scope["headers"]:
+                if name == b"x-http-method-override" and value.upper() == b"PATCH":
+                    scope = {**scope, "method": "PATCH"}
+                    break
+        await self.app(scope, receive, send)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -43,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type", "Authorization"],
         allow_credentials=True,
     )
+    app.add_middleware(MethodOverride)
     for module in (health, auth, business, resources, services, bookings, public, payments):
         app.include_router(module.router)
     return app

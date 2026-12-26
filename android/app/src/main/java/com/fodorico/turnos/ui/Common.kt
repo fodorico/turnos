@@ -1,0 +1,182 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
+package com.fodorico.turnos.ui
+
+import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.fodorico.turnos.R
+import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.data.remote.ServerUnreachable
+import com.fodorico.turnos.domain.BookingStatus
+import com.fodorico.turnos.domain.Slot
+import kotlinx.coroutines.CancellationException
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** Where screens show a short message, such as an error after a tap. */
+val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("no snackbar host") }
+
+private val spanish: Locale = Locale.forLanguageTag("es-AR")
+private val timeFormat = DateTimeFormatter.ofPattern("HH:mm", spanish)
+private val dayFormat = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", spanish)
+private val shortDayFormat = DateTimeFormatter.ofPattern("EEE d", spanish)
+
+fun time(instant: Instant, zone: ZoneId): String = timeFormat.format(instant.atZone(zone))
+
+fun day(date: LocalDate): String = dayFormat.format(date)
+
+fun dayAndTime(instant: Instant, zone: ZoneId): String = "${day(instant.atZone(zone).toLocalDate())}, ${time(instant, zone)}"
+
+fun shortDay(date: LocalDate): String = shortDayFormat.format(date)
+
+/** What went wrong, in words the person can act on. */
+fun errorMessage(context: Context, error: Throwable): String {
+    if (error is ServerUnreachable) return context.getString(R.string.error_unreachable)
+    val code = (error as? TurnosException)?.code
+    val id = when (code) {
+        "slot_taken" -> R.string.error_slot_taken
+        "slot_unavailable" -> R.string.error_slot_unavailable
+        "too_late" -> R.string.error_too_late
+        "not_active", "not_pending" -> R.string.error_not_active
+        "invalid_credentials" -> R.string.error_invalid_credentials
+        "too_many_attempts" -> R.string.error_too_many_attempts
+        "email_taken" -> R.string.error_email_taken
+        "business_not_found" -> R.string.error_business_not_found
+        "booking_not_found" -> R.string.error_booking_not_found
+        "payment_unavailable" -> R.string.error_payment_unavailable
+        "invalid_transition" -> R.string.error_invalid_transition
+        else -> if ((error as? TurnosException)?.status == 422) R.string.error_invalid else null
+    }
+    return if (id != null) context.getString(id) else context.getString(R.string.error_generic, code ?: error.javaClass.simpleName)
+}
+
+@Composable
+fun statusLabel(status: BookingStatus): String = stringResource(
+    when (status) {
+        BookingStatus.PENDING_DEPOSIT -> R.string.status_pending_deposit
+        BookingStatus.CONFIRMED -> R.string.status_confirmed
+        BookingStatus.CANCELLED -> R.string.status_cancelled
+        BookingStatus.EXPIRED -> R.string.status_expired
+        BookingStatus.COMPLETED -> R.string.status_completed
+        BookingStatus.NO_SHOW -> R.string.status_no_show
+    },
+)
+
+/** Something read from the server or the demo, and how to read it again. */
+sealed interface Load<out T> {
+    data object Loading : Load<Nothing>
+
+    data class Ready<T>(val value: T) : Load<T>
+
+    data class Failed(val error: Throwable) : Load<Nothing>
+}
+
+class Loaded<T>(val state: Load<T>, val reload: () -> Unit)
+
+/** Runs [load] when [keys] change or on reload, keeping the last value shown while it reloads. */
+@Composable
+fun <T> rememberLoad(vararg keys: Any?, load: suspend () -> T): Loaded<T> {
+    var tick by remember { mutableIntStateOf(0) }
+    var state by remember(*keys) { mutableStateOf<Load<T>>(Load.Loading) }
+    LaunchedEffect(*keys, tick) {
+        state = try {
+            Load.Ready(load())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Load.Failed(e)
+        }
+    }
+    return Loaded(state) { tick++ }
+}
+
+/** Shows a spinner while loading and the error with a retry when it failed. */
+@Composable
+fun <T> Loading(loaded: Loaded<T>, content: @Composable (T) -> Unit) {
+    when (val state = loaded.state) {
+        Load.Loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        is Load.Failed -> Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(errorMessage(androidx.compose.ui.platform.LocalContext.current, state.error))
+            Button(onClick = loaded.reload) { Text(stringResource(R.string.retry)) }
+        }
+        is Load.Ready<*> -> {
+            @Suppress("UNCHECKED_CAST")
+            content((state as Load.Ready<T>).value)
+        }
+    }
+}
+
+/** A day with arrows to the one before and after; never before [first]. */
+@Composable
+fun DayBar(date: LocalDate, onChange: (LocalDate) -> Unit, first: LocalDate? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        IconButton(onClick = { onChange(date.minusDays(1)) }, enabled = first == null || date > first) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_day))
+        }
+        Text(day(date).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        IconButton(onClick = { onChange(date.plusDays(1)) }) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_day))
+        }
+    }
+}
+
+/** The next [count] days from [from], as chips. */
+@Composable
+fun DayChips(from: LocalDate, count: Int, selected: LocalDate, onSelect: (LocalDate) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items((0 until count).map { from.plusDays(it.toLong()) }) { date ->
+            FilterChip(selected = date == selected, onClick = { onSelect(date) }, label = { Text(shortDay(date)) })
+        }
+    }
+}
+
+/** Free start times to pick one. */
+@Composable
+fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, onSelect: (Slot) -> Unit) {
+    if (slots.isEmpty()) {
+        Text(stringResource(R.string.no_slots), style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        slots.forEach { slot ->
+            FilterChip(selected = slot.startsAt == selected, onClick = { onSelect(slot) }, label = { Text(time(slot.startsAt, zone)) })
+        }
+    }
+}
