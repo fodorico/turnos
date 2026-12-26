@@ -334,7 +334,11 @@ data class Slot(
     val ruleName: String = "",
 )
 
-data class PublicResource(val id: Int, val name: String, val kind: String)
+/** `priceMinor`: what the service costs with this professional, when it's their own price. */
+data class PublicResource(val id: Int, val name: String, val kind: String, val priceMinor: Long? = null)
+
+/** What a service costs with one professional. */
+data class ResourcePrice(val resourceId: Int, val priceMinor: Long)
 
 data class PublicService(
     val id: Int,

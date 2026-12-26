@@ -38,6 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.fodorico.turnos.R
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.Money
+import com.fodorico.turnos.domain.ResourcePrice
+import com.fodorico.turnos.domain.Resource
+import androidx.compose.runtime.mutableStateMapOf
 import com.fodorico.turnos.domain.PriceRule
 import com.fodorico.turnos.domain.PriceRuleInput
 import com.fodorico.turnos.domain.Pricing
@@ -54,6 +57,64 @@ private val WEEKDAYS = listOf(
     R.string.weekday_0, R.string.weekday_1, R.string.weekday_2, R.string.weekday_3,
     R.string.weekday_4, R.string.weekday_5, R.string.weekday_6,
 )
+
+/** What the service costs with each professional; empty is the service's own price. */
+@Composable
+fun ResourcePricesDialog(panel: Panel, service: Service, resources: List<Resource>, currency: String, onDismiss: () -> Unit) {
+    val loaded = rememberLoad(service.id) { panel.resourcePrices(service.id) }
+    val texts = remember(service.id) { mutableStateMapOf<Int, String>() }
+    var filled by remember(service.id) { mutableStateOf(false) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val parsed = resources.associate { r -> r.id to texts[r.id].orEmpty().trim().let { if (it.isEmpty()) null else Money.parse(it, currency)?.takeIf { p -> p >= 0 } ?: -1L } }
+    val valid = parsed.values.none { it == -1L }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.resource_prices_title, service.name)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.resource_prices_hint, Money.format(service.priceMinor, currency)), style = MaterialTheme.typography.bodySmall)
+                Loading(loaded) { prices ->
+                    if (!filled) {
+                        prices.forEach { texts[it.resourceId] = Money.format(it.priceMinor, currency).replace("$", "").trim() }
+                        filled = true
+                    }
+                    resources.forEach { resource ->
+                        OutlinedTextField(
+                            texts[resource.id].orEmpty(),
+                            { texts[resource.id] = it },
+                            label = { Text(resource.name) },
+                            singleLine = true,
+                            isError = parsed[resource.id] == -1L,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth().testTag("resource_price_${resource.id}"),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val prices = parsed.mapNotNull { (id, price) -> price?.let { ResourcePrice(id, it) } }
+                    scope.launch {
+                        try {
+                            panel.setResourcePrices(service.id, prices)
+                            onDismiss()
+                            snackbar.showSnackbar(context.getString(R.string.resource_prices_saved))
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        }
+                    }
+                },
+                enabled = valid && filled,
+                modifier = Modifier.testTag("resource_prices_save"),
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
 
 /** A service's extras: add one, or turn one off or on. */
 @Composable

@@ -694,6 +694,7 @@ private fun ServicesTab(panel: Panel, business: Business) {
     var editing by remember { mutableStateOf<Service?>(null) }
     var adding by remember { mutableStateOf(false) }
     var extrasOf by remember { mutableStateOf<Service?>(null) }
+    var pricesOf by remember { mutableStateOf<Service?>(null) }
     var rules by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Loading(catalog) { (services, resources) ->
@@ -711,8 +712,15 @@ private fun ServicesTab(panel: Panel, business: Business) {
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             if (!service.active) Text(stringResource(R.string.service_inactive), style = MaterialTheme.typography.labelMedium)
-                            TextButton(onClick = { extrasOf = service }, modifier = Modifier.testTag("service_extras_${service.id}")) {
-                                Text(stringResource(R.string.service_extras))
+                            Row {
+                                TextButton(onClick = { extrasOf = service }, modifier = Modifier.testTag("service_extras_${service.id}")) {
+                                    Text(stringResource(R.string.service_extras))
+                                }
+                                if (service.resourceIds.isNotEmpty()) {
+                                    TextButton(onClick = { pricesOf = service }, modifier = Modifier.testTag("service_prices_${service.id}")) {
+                                        Text(stringResource(R.string.resource_prices))
+                                    }
+                                }
                             }
                         }
                     }
@@ -720,6 +728,9 @@ private fun ServicesTab(panel: Panel, business: Business) {
                 Box(Modifier.padding(36.dp))
             }
             extrasOf?.let { service -> ExtrasDialog(panel, service, business.currency) { extrasOf = null } }
+            pricesOf?.let { service ->
+                ResourcePricesDialog(panel, service, resources.filter { it.id in service.resourceIds }, business.currency) { pricesOf = null }
+            }
             if (rules) PriceRulesDialog(panel, services) { rules = false }
             if (adding || editing != null) {
                 ServiceDialog(panel, business, resources, editing, onDismiss = { adding = false; editing = null }) {

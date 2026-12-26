@@ -9,7 +9,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Business, PriceRule, Service, ServiceExtra
+from app.models import Business, PriceRule, ResourcePrice, Service, ServiceExtra
 
 
 @dataclass
@@ -94,22 +94,41 @@ async def chosen_extras(db: AsyncSession, service: Service, ids: list[int]) -> l
     return extras
 
 
+async def resource_prices(db: AsyncSession, service_ids: list[int]) -> dict[tuple[int, int], int]:
+    """The professionals' own prices for these services, by (service, resource)."""
+    if not service_ids:
+        return {}
+    rows = await db.scalars(select(ResourcePrice).where(ResourcePrice.service_id.in_(service_ids)))
+    return {(row.service_id, row.resource_id): row.price_minor for row in rows}
+
+
+async def base_price(db: AsyncSession, service: Service, resource_id: int | None) -> int:
+    """The service's price with that professional: their own price if they have one."""
+    if resource_id is None:
+        return service.price_minor
+    own = await db.get(ResourcePrice, (service.id, resource_id))
+    return own.price_minor if own is not None else service.price_minor
+
+
 async def price_at(
     db: AsyncSession,
     business: Business,
     service: Service,
     starts_at: datetime | None,
     extras: list[ServiceExtra],
+    resource_id: int | None = None,
 ) -> Pricing:
-    """The price per person for a booking starting then (without a time, no rule applies)."""
+    """The price per person for a booking starting then (without a time, no rule applies), with
+    the professional's own price when one is given and has it."""
     rule = (
         rule_at(await rules_for(db, business, service), business, starts_at)
         if starts_at is not None
         else None
     )
+    base = await base_price(db, service, resource_id)
     return Pricing(
-        base_minor=service.price_minor,
-        adjustment_minor=adjustment(service.price_minor, rule),
+        base_minor=base,
+        adjustment_minor=adjustment(base, rule),
         rule=rule,
         extras=extras,
     )

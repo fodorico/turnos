@@ -409,6 +409,19 @@ class PublicResourceRead(BaseModel):
     id: int
     name: str
     kind: str
+    # In a service: what it costs with this professional, when it's their own price.
+    price_minor: int | None = None
+
+
+class ResourcePriceItem(BaseModel):
+    """What the service costs with one professional."""
+
+    resource_id: int
+    price_minor: int = Field(ge=0, le=10**12)
+
+
+class ResourcePricesUpdate(BaseModel):
+    prices: list[ResourcePriceItem] = Field(max_length=100)
 
 
 class ExtraRead(BaseModel):
@@ -538,6 +551,8 @@ class QuoteCreate(BaseModel):
     # The time, for its price rule; without it no rule applies.
     starts_at: AwareDatetime | None = None
     pay_in_full: bool = False
+    # The professional the customer picked, for their own price.
+    resource_id: int | None = None
 
 
 class QuoteRead(BaseModel):

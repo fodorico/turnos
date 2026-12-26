@@ -73,6 +73,7 @@ import com.fodorico.turnos.domain.NewBooking
 import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.PublicBusiness
 import com.fodorico.turnos.domain.PublicResource
+import com.fodorico.turnos.domain.ResourcePrice
 import com.fodorico.turnos.domain.PublicService
 import com.fodorico.turnos.domain.Resource
 import com.fodorico.turnos.domain.Service
@@ -137,6 +138,11 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val owned = mutableListOf<DemoOwned>()
     private val giftCards = mutableListOf<GiftCard>()
     private val extras = mutableListOf<Extra>()
+    private val resourcePrices = mutableMapOf<Pair<Int, Int>, Long>()
+
+    /** The service's price with that professional: their own price if they have one. */
+    private fun basePrice(service: Service, resourceId: Int?): Long =
+        resourceId?.let { resourcePrices[service.id to it] } ?: service.priceMinor
     private val priceRules = mutableListOf<PriceRule>()
     private val counter = mutableListOf<CounterPayment>()
     private val products = mutableListOf<Product>()
@@ -388,7 +394,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             val rule = ruleFor(service, start)
             Slot(
                 start, start.plus(duration), free.map { it.first }, if (service.isClass) free.maxOf { it.second } else null,
-                priceMinor = service.priceMinor + Pricing.adjustment(service.priceMinor, rule?.percent),
+                priceMinor = basePrice(service, resourceId).let { it + Pricing.adjustment(it, rule?.percent) },
                 ruleName = rule?.name.orEmpty(),
             )
         }
@@ -1086,7 +1092,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (resourceId !in service.resourceIds) fail(404, "resource_not_found")
         val resource = resource(resourceId)
         val added = chosenExtras(service, extraIds)
-        val adjustment = Pricing.adjustment(service.priceMinor, ruleFor(service, startsAt)?.percent)
+        val base = basePrice(service, resourceId)
+        val adjustment = Pricing.adjustment(base, ruleFor(service, startsAt)?.percent)
         val end = startsAt.plus(Duration.ofMinutes((service.durationMinutes + added.sumOf { it.minutes }).toLong()))
         val blockedUntil = end.plus(Duration.ofMinutes(service.bufferMinutes.toLong()))
         val key = takeSeats(service, resourceId, startsAt, seats)
@@ -1101,7 +1108,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             customer = customerFor(customer),
             startsAt = startsAt,
             endsAt = end,
-            priceMinor = (service.priceMinor + adjustment + added.sumOf { it.priceMinor }) * seats,
+            priceMinor = (base + adjustment + added.sumOf { it.priceMinor }) * seats,
             depositMinor = 0,
             currency = business.currency,
             depositPaid = false,
@@ -1492,6 +1499,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val copy = original.copy(id = id(), name = "${original.name} (copia)".take(80), active = false)
         services += copy
         extras.filter { it.serviceId == original.id }.forEach { extras += it.copy(id = id(), serviceId = copy.id) }
+        resourcePrices.filterKeys { it.first == original.id }.forEach { (key, price) -> resourcePrices[copy.id to key.second] = price }
         copy
     }
 
@@ -1568,7 +1576,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     bufferMinutes = service.bufferMinutes,
                     priceMinor = service.priceMinor,
                     depositMinor = service.depositMinor,
-                    resources = service.resourceIds.map(::resource).filter { it.active }.map { PublicResource(it.id, it.name, it.kind) },
+                    resources = service.resourceIds.map(::resource).filter { it.active }.map { PublicResource(it.id, it.name, it.kind, resourcePrices[service.id to it.id]) },
                     questions = service.questions,
                     capacity = service.capacity,
                     extras = extras.filter { it.serviceId == service.id && it.active },
@@ -1615,7 +1623,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val added = chosenExtras(service, extraIds)
         val slot = slotsFor(service, day, resourceId, seats = seats, extraMinutes = added.sumOf { it.minutes })
             .firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")
-        val adjustment = Pricing.adjustment(service.priceMinor, ruleFor(service, startsAt)?.percent)
+        val base = basePrice(service, resourceId)
+        val adjustment = Pricing.adjustment(base, ruleFor(service, startsAt)?.percent)
         val resource = resource(slot.resourceIds.first())
         val who = customerFor(customer)
         if (who.id in blockedCustomers) fail(403, "customer_blocked")
@@ -1634,7 +1643,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val coupon = codes.coupon.takeIf { it.isNotBlank() }?.let { findCoupon(it, service) }
         val card = codes.giftCard.takeIf { it.isNotBlank() }?.let { findGiftCard(it) }
         val pack = if (codes.usePackage) usablePackage(who.id, service) ?: fail(422, "no_package") else null
-        val fullPrice = (service.priceMinor + adjustment + added.sumOf { it.priceMinor }) * seats
+        val fullPrice = (base + adjustment + added.sumOf { it.priceMinor }) * seats
         val discount = coupon?.let { Sales.discount(fullPrice, it.kind, it.value) } ?: 0
         val price = fullPrice - discount
         val inFull = payInFull && pack == null
@@ -1737,15 +1746,18 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         extraIds: List<Int>,
         startsAt: Instant?,
         payInFull: Boolean,
+        resourceId: Int?,
     ): Quote = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         val service = service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
+        if (resourceId != null && resourceId !in service.resourceIds) fail(404, "resource_not_found")
         val added = chosenExtras(service, extraIds)
         val rule = ruleFor(service, startsAt)
-        val adjustment = Pricing.adjustment(service.priceMinor, rule?.percent)
+        val base = basePrice(service, resourceId)
+        val adjustment = Pricing.adjustment(base, rule?.percent)
         val c = coupon.takeIf { it.isNotBlank() }?.let { findCoupon(it, service) }
         val card = giftCard.takeIf { it.isNotBlank() }?.let { findGiftCard(it) }
-        val fullPrice = (service.priceMinor + adjustment + added.sumOf { it.priceMinor }) * seats
+        val fullPrice = (base + adjustment + added.sumOf { it.priceMinor }) * seats
         val discount = c?.let { Sales.discount(fullPrice, it.kind, it.value) } ?: 0
         val price = fullPrice - discount
         if (payInFull && !business.allowFullPayment) fail(422, "full_payment_off")
@@ -1827,6 +1839,21 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     }
 
     // Extras and price rules
+
+    override suspend fun resourcePrices(serviceId: Int): List<ResourcePrice> = mutex.withLock {
+        service(serviceId)
+        resourcePrices.filterKeys { it.first == serviceId }.map { (key, price) -> ResourcePrice(key.second, price) }.sortedBy { it.resourceId }
+    }
+
+    override suspend fun setResourcePrices(serviceId: Int, prices: List<ResourcePrice>): List<ResourcePrice> = mutex.withLock {
+        val service = service(serviceId)
+        val ids = prices.map { it.resourceId }
+        if (ids.toSet().size != ids.size || !service.resourceIds.containsAll(ids)) fail(422, "unknown_resource")
+        if (prices.any { it.priceMinor < 0 }) fail(422, "invalid_price")
+        resourcePrices.keys.removeAll { it.first == serviceId }
+        prices.forEach { resourcePrices[serviceId to it.resourceId] = it.priceMinor }
+        prices.sortedBy { it.resourceId }
+    }
 
     override suspend fun extras(serviceId: Int): List<Extra> = mutex.withLock {
         service(serviceId)

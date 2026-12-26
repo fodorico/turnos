@@ -726,6 +726,21 @@ class Campaign(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ResourcePrice(Base):
+    """What a service costs with one professional, when it isn't the service's own price."""
+
+    __tablename__ = "resource_prices"
+    __table_args__ = (CheckConstraint("price_minor >= 0", name="resource_price_not_negative"),)
+
+    service_id: Mapped[int] = mapped_column(
+        ForeignKey("services.id", ondelete="CASCADE"), primary_key=True
+    )
+    resource_id: Mapped[int] = mapped_column(
+        ForeignKey("resources.id", ondelete="CASCADE"), primary_key=True
+    )
+    price_minor: Mapped[int] = mapped_column(BigInteger)
+
+
 class ServiceExtra(Base):
     """Something a customer can add to a service when booking (e.g. a hair wash): it adds to the
     price per person and, with minutes, to how long it takes."""

@@ -45,7 +45,7 @@ async def test_the_page_lists_services_with_price_and_deposit(
     assert service["price_minor"] == 1_000_000
     assert service["deposit_minor"] == 300_000
     assert service["resources"] == [
-        {"id": setup["resource_id"], "name": "Rosa", "kind": "Profesional"}
+        {"id": setup["resource_id"], "name": "Rosa", "kind": "Profesional", "price_minor": None}
     ]
 
 

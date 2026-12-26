@@ -740,6 +740,11 @@ async function businessPage(slug) {
 /** Free times for a service: day chips, then the slots of the chosen day. */
 // For a group class, `seats` says for how many people to look (a number or a function).
 // `extraIds` (a function) gives the extras chosen: those with minutes need a longer time.
+// Some professionals charge their own price for the service.
+function ownPrices(service) {
+  return service.resources.some((r) => r.price_minor !== null && r.price_minor !== undefined);
+}
+
 function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds = () => [] } = {}) {
   const howMany = () => (typeof seats === "function" ? seats() : seats);
   const zone = business.timezone;
@@ -754,7 +759,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
     const search = ++searches;
     if (resources) {
       resources.replaceChildren(el("label", {}, t("¿Con quién?")),
-        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }));
+        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }));
     }
     const dayChips = chips(days.map((day) => [day, dayLabel(day)]), state.day, (value) => { state.day = value; onPick(null); render(); });
     box.replaceChildren(dayChips, el("p", { class: "muted small" }, t("Buscando horarios…")));
@@ -774,7 +779,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       // With price rules, each time says what it costs.
       const label = (slot) => clock(slot.starts_at, zone)
         + (slot.seats_left !== null && slot.seats_left !== undefined ? (slot.seats_left === 1 ? t(" · 1 lugar") : t(" · {0} lugares", slot.seats_left)) : "")
-        + (service.has_price_rules && slot.price_minor !== null && slot.price_minor !== undefined ? ` · ${money(slot.price_minor, business.currency)}` : "");
+        + ((service.has_price_rules || ownPrices(service)) && slot.price_minor !== null && slot.price_minor !== undefined ? ` · ${money(slot.price_minor, business.currency)}` : "");
       const slotRow = () => chips(slots.map((slot) => [slot.starts_at, label(slot)]), selected, (value) => {
         selected = value;
         box.lastChild.replaceWith(slotRow());
@@ -833,7 +838,7 @@ async function bookPage(slug, serviceId) {
   const refreshQuote = async () => {
     const asked = ++quotes;
     const given = codes();
-    const timed = service.has_price_rules && picked;
+    const timed = (service.has_price_rules || ownPrices(service)) && picked;
     if (!given.coupon_code && !given.gift_card_code && seats() === 1 && !extraIds().length && !timed && !payAll.checked) {
       summary.hidden = true;
       total.hidden = true;
@@ -846,6 +851,7 @@ async function bookPage(slug, serviceId) {
         ...given,
         ...(extraIds().length ? { extra_ids: extraIds() } : {}),
         ...(picked ? { starts_at: picked.starts_at } : {}),
+        ...(picked && picked.resource_id !== null && picked.resource_id !== undefined ? { resource_id: picked.resource_id } : {}),
         ...(payAll.checked ? { pay_in_full: true } : {}),
       });
       if (asked !== quotes) return;
@@ -901,7 +907,7 @@ async function bookPage(slug, serviceId) {
     picked = slot;
     emptyDay = info.empty ? info.day : null;
     update();
-    if (service.has_price_rules && slot) refreshQuote();
+    if ((service.has_price_rules || ownPrices(service)) && slot) refreshQuote();
   }, { seats, extraIds });
   addOns.forEach(({ box }) => box.addEventListener("change", () => {
     picker.refresh();

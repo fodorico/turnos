@@ -208,10 +208,12 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         val extraIds = chosen.toList()
         val slots = rememberLoad(resourceId, date, seats, extraIds) { deps.booker.availability(slug, serviceId, date, resourceId, seats, extraIds) }
         // With several people, extras or a price for the time, the total comes from the server.
-        val needsQuote = seats > 1 || extraIds.isNotEmpty() || (service.hasPriceRules && slot != null) || payAll
-        LaunchedEffect(seats, extraIds, slot?.startsAt, payAll) {
+        // Some professionals charge their own price.
+        val ownPrices = service.resources.any { it.priceMinor != null }
+        val needsQuote = seats > 1 || extraIds.isNotEmpty() || ((service.hasPriceRules || ownPrices) && slot != null) || payAll
+        LaunchedEffect(seats, extraIds, slot?.startsAt, payAll, resourceId) {
             quote = if (needsQuote) {
-                runCatching { deps.booker.quote(slug, serviceId, coupon, giftCard, seats, extraIds, slot?.startsAt, payAll) }.getOrNull()
+                runCatching { deps.booker.quote(slug, serviceId, coupon, giftCard, seats, extraIds, slot?.startsAt, payAll, resourceId) }.getOrNull()
             } else {
                 null
             }
@@ -260,14 +262,15 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                         FilterChip(
                             selected = resourceId == resource.id,
                             onClick = { resourceId = resource.id; slot = null },
-                            label = { Text(resource.name) },
+                            label = { Text(resource.priceMinor?.let { "${resource.name} · ${Money.format(it, business.currency)}" } ?: resource.name) },
+                            modifier = Modifier.testTag("book_resource_${resource.id}"),
                         )
                     }
                 }
             }
             Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium)
             DayChips(today, minOf(business.maxDaysAhead + 1, 30), date) { date = it; slot = null }
-            Loading(slots) { SlotChips(it, zone, slot?.startsAt, business.currency.takeIf { service.hasPriceRules }) { picked -> slot = picked } }
+            Loading(slots) { SlotChips(it, zone, slot?.startsAt, business.currency.takeIf { service.hasPriceRules || ownPrices }) { picked -> slot = picked } }
             val noSlots = (slots.state as? Load.Ready)?.value?.isEmpty() == true
             if (noSlots) Text(stringResource(R.string.waitlist_join_hint), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.your_details), style = MaterialTheme.typography.titleMedium)
@@ -344,7 +347,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     onClick = {
                         scope.launch {
                             try {
-                                quote = deps.booker.quote(slug, serviceId, coupon, giftCard, seats, extraIds, slot?.startsAt, payAll)
+                                quote = deps.booker.quote(slug, serviceId, coupon, giftCard, seats, extraIds, slot?.startsAt, payAll, resourceId)
                             } catch (e: Exception) {
                                 quote = null
                                 snackbar.showSnackbar(errorMessage(context, e))

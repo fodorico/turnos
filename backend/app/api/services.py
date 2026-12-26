@@ -3,8 +3,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.auth import CurrentUser, DbSession, OwnerUser
-from app.models import Resource, Service, ServiceExtra
-from app.schemas import ErrorRead, Question, ServiceCreate, ServiceRead, ServiceUpdate
+from app.models import Resource, ResourcePrice, Service, ServiceExtra
+from app.schemas import (
+    ErrorRead,
+    Question,
+    ResourcePriceItem,
+    ResourcePricesUpdate,
+    ServiceCreate,
+    ServiceRead,
+    ServiceUpdate,
+)
 
 router = APIRouter(prefix="/api/services", tags=["services"])
 
@@ -126,8 +134,56 @@ async def duplicate_service(service_id: int, user: OwnerUser, db: DbSession) -> 
                 is_active=extra.is_active,
             )
         )
+    for own in await db.scalars(
+        select(ResourcePrice).where(ResourcePrice.service_id == original.id)
+    ):
+        db.add(
+            ResourcePrice(
+                service_id=copy.id, resource_id=own.resource_id, price_minor=own.price_minor
+            )
+        )
     await db.commit()
     return _read(await _owned(db, user.business_id, copy.id))
+
+
+@router.get("/{service_id}/resource-prices", responses=ERRORS)
+async def list_resource_prices(
+    service_id: int, user: CurrentUser, db: DbSession
+) -> list[ResourcePriceItem]:
+    """The professionals with their own price for the service; the rest charge its price."""
+    service = await _owned(db, user.business_id, service_id)
+    rows = await db.scalars(
+        select(ResourcePrice)
+        .where(ResourcePrice.service_id == service.id)
+        .order_by(ResourcePrice.resource_id)
+    )
+    return [ResourcePriceItem(resource_id=r.resource_id, price_minor=r.price_minor) for r in rows]
+
+
+@router.put("/{service_id}/resource-prices", responses=ERRORS)
+async def replace_resource_prices(
+    service_id: int, body: ResourcePricesUpdate, user: OwnerUser, db: DbSession
+) -> list[ResourcePriceItem]:
+    """Replaces the professionals' own prices. Each must do the service (422 unknown_resource).
+    Bookings already made keep their price."""
+    service = await _owned(db, user.business_id, service_id)
+    offered = {resource.id for resource in service.resources}
+    ids = [item.resource_id for item in body.prices]
+    if len(set(ids)) != len(ids) or not set(ids) <= offered:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "unknown_resource")
+    for old in await db.scalars(
+        select(ResourcePrice).where(ResourcePrice.service_id == service.id)
+    ):
+        await db.delete(old)
+    await db.flush()
+    for item in body.prices:
+        db.add(
+            ResourcePrice(
+                service_id=service.id, resource_id=item.resource_id, price_minor=item.price_minor
+            )
+        )
+    await db.commit()
+    return sorted(body.prices, key=lambda item: item.resource_id)
 
 
 @router.patch("/{service_id}", responses=ERRORS)
