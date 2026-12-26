@@ -50,6 +50,10 @@ import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.Results
+import com.fodorico.turnos.domain.ResultDay
+import com.fodorico.turnos.domain.Expense
+import com.fodorico.turnos.domain.CategoryTotal
 import com.fodorico.turnos.domain.ProductSale
 import com.fodorico.turnos.domain.Product
 import com.fodorico.turnos.domain.NoShowRule
@@ -289,6 +293,32 @@ object TurnosJson {
         payments = json.getJSONArray("payments").map(::counterPayment),
         productsMinor = json.optLong("products_minor"),
         sales = json.optJSONArray("sales")?.map(::productSale).orEmpty(),
+        expensesMinor = json.optLong("expenses_minor"),
+        netMinor = json.optLong("net_minor"),
+        expenses = json.optJSONArray("expenses")?.map(::expense).orEmpty(),
+    )
+
+    fun expense(json: JSONObject) = Expense(
+        id = json.getInt("id"),
+        day = LocalDate.parse(json.getString("day")),
+        category = json.getString("category"),
+        description = json.optString("description"),
+        amountMinor = json.getLong("amount_minor"),
+        method = CounterMethod.from(json.getString("method")),
+    )
+
+    fun expenses(json: JSONArray): List<Expense> = json.map(::expense)
+
+    fun results(json: JSONObject) = Results(
+        from = LocalDate.parse(json.getString("from")),
+        to = LocalDate.parse(json.getString("to")),
+        currency = json.getString("currency"),
+        incomeMinor = json.getLong("income_minor"),
+        tipsMinor = json.getLong("tips_minor"),
+        expensesMinor = json.getLong("expenses_minor"),
+        netMinor = json.getLong("net_minor"),
+        categories = json.getJSONArray("categories").map { CategoryTotal(it.getString("category"), it.getLong("amount_minor")) },
+        days = json.getJSONArray("days").map { ResultDay(LocalDate.parse(it.getString("day")), it.getLong("income_minor"), it.getLong("expenses_minor")) },
     )
 
     fun product(json: JSONObject) = Product(

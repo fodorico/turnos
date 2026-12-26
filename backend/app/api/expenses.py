@@ -1,0 +1,163 @@
+"""What the business spends, and what's left of a day's or a month's income."""
+
+from collections import defaultdict
+from datetime import date, datetime, time, timedelta
+from typing import Annotated
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import select
+
+from app.auth import DbSession, OwnerUser
+from app.models import (
+    Booking,
+    Business,
+    CounterPayment,
+    Expense,
+    Payment,
+    PaymentStatus,
+    ProductSale,
+)
+from app.schemas import (
+    CategoryTotal,
+    ErrorRead,
+    ExpenseCreate,
+    ExpenseRead,
+    ResultDay,
+    ResultsRead,
+)
+
+router = APIRouter(tags=["expenses"])
+
+LONGEST_RANGE_DAYS = 366
+
+
+def _range(from_: date, to: date) -> None:
+    if to < from_ or (to - from_).days >= LONGEST_RANGE_DAYS:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_range")
+
+
+@router.get("/api/expenses", responses={422: {"model": ErrorRead}})
+async def list_expenses(
+    user: OwnerUser,
+    db: DbSession,
+    from_: Annotated[date, Query(alias="from")],
+    to: Annotated[date, Query()],
+) -> list[ExpenseRead]:
+    """The expenses between two local dates, both included, newest first."""
+    _range(from_, to)
+    items = await db.scalars(
+        select(Expense)
+        .where(Expense.business_id == user.business_id, Expense.day >= from_, Expense.day <= to)
+        .order_by(Expense.day.desc(), Expense.id.desc())
+    )
+    return [ExpenseRead.model_validate(item) for item in items]
+
+
+@router.post(
+    "/api/expenses", status_code=status.HTTP_201_CREATED, responses={403: {"model": ErrorRead}}
+)
+async def add_expense(body: ExpenseCreate, user: OwnerUser, db: DbSession) -> ExpenseRead:
+    expense = Expense(business_id=user.business_id, created_by=user.id, **body.model_dump())
+    db.add(expense)
+    await db.commit()
+    return ExpenseRead.model_validate(expense)
+
+
+@router.delete(
+    "/api/expenses/{expense_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={403: {"model": ErrorRead}, 404: {"model": ErrorRead}},
+)
+async def delete_expense(expense_id: int, user: OwnerUser, db: DbSession) -> None:
+    expense = await db.scalar(
+        select(Expense).where(Expense.id == expense_id, Expense.business_id == user.business_id)
+    )
+    if expense is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "expense_not_found")
+    await db.delete(expense)
+    await db.commit()
+
+
+@router.get("/api/results", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})
+async def results(
+    user: OwnerUser,
+    db: DbSession,
+    from_: Annotated[date, Query(alias="from")],
+    to: Annotated[date, Query()],
+) -> ResultsRead:
+    """Income, tips and expenses between two local dates, both included, with the net, the
+    expenses by category and each day's totals."""
+    _range(from_, to)
+    business = await db.get_one(Business, user.business_id)
+    tz = ZoneInfo(business.timezone)
+    start = datetime.combine(from_, time(), tzinfo=tz)
+    end = datetime.combine(to + timedelta(days=1), time(), tzinfo=tz)
+    income: dict[date, int] = defaultdict(int)
+    tips = 0
+
+    def local(at: datetime) -> date:
+        return at.astimezone(tz).date()
+
+    here = await db.execute(
+        select(
+            CounterPayment.created_at, CounterPayment.amount_minor, CounterPayment.tip_minor
+        ).where(
+            CounterPayment.business_id == business.id,
+            CounterPayment.created_at >= start,
+            CounterPayment.created_at < end,
+        )
+    )
+    for at, amount, tip in here:
+        income[local(at)] += amount
+        tips += tip
+    online = await db.execute(
+        select(Payment.updated_at, Payment.amount_minor)
+        .join(Booking, Booking.id == Payment.booking_id)
+        .where(
+            Booking.business_id == business.id,
+            Payment.status == PaymentStatus.APPROVED,
+            Payment.updated_at >= start,
+            Payment.updated_at < end,
+        )
+    )
+    for at, amount in online:
+        income[local(at)] += amount
+    sold = await db.execute(
+        select(ProductSale.created_at, ProductSale.quantity, ProductSale.unit_price_minor).where(
+            ProductSale.business_id == business.id,
+            ProductSale.created_at >= start,
+            ProductSale.created_at < end,
+        )
+    )
+    for at, quantity, price in sold:
+        income[local(at)] += quantity * price
+    spent: dict[date, int] = defaultdict(int)
+    categories: dict[str, int] = defaultdict(int)
+    expenses = await db.scalars(
+        select(Expense).where(
+            Expense.business_id == business.id, Expense.day >= from_, Expense.day <= to
+        )
+    )
+    for expense in expenses:
+        spent[expense.day] += expense.amount_minor
+        categories[expense.category] += expense.amount_minor
+    income_minor = sum(income.values())
+    expenses_minor = sum(spent.values())
+    return ResultsRead(
+        from_=from_,
+        to=to,
+        currency=business.currency,
+        income_minor=income_minor,
+        tips_minor=tips,
+        expenses_minor=expenses_minor,
+        net_minor=income_minor - expenses_minor,
+        categories=[
+            CategoryTotal(category=name, amount_minor=amount)
+            for name, amount in sorted(categories.items(), key=lambda kv: (-kv[1], kv[0]))
+        ],
+        days=[
+            ResultDay(day=day, income_minor=income.get(day, 0), expenses_minor=spent.get(day, 0))
+            for day in sorted(set(income) | set(spent))
+        ],
+    )

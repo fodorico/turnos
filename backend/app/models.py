@@ -836,3 +836,23 @@ class ProductSale(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )
+
+
+class Expense(Base):
+    """Money the business spent on a local date (rent, supplies, a supplier), so the day's and the
+    month's results can show what's left."""
+
+    __tablename__ = "expenses"
+    __table_args__ = (CheckConstraint("amount_minor > 0", name="expense_amount_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    day: Mapped[date] = mapped_column(Date, index=True)
+    category: Mapped[str] = mapped_column(String(40))
+    description: Mapped[str] = mapped_column(String(200), default="")
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    method: Mapped[CounterMethod] = mapped_column(_enum(CounterMethod, 10))
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

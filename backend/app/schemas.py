@@ -1244,6 +1244,51 @@ class ProductSaleRead(BaseModel):
     created_at: datetime
 
 
+class ExpenseCreate(BaseModel):
+    day: date
+    category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    amount_minor: int = Field(gt=0)
+    method: CounterMethod = CounterMethod.CASH
+
+
+class ExpenseRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    day: date
+    category: str
+    description: str
+    amount_minor: int
+    method: CounterMethod
+
+
+class CategoryTotal(BaseModel):
+    category: str
+    amount_minor: int
+
+
+class ResultDay(BaseModel):
+    day: date
+    income_minor: int
+    expenses_minor: int
+
+
+class ResultsRead(BaseModel):
+    """What came in and went out between two local dates, both included. Income is what was
+    paid online, at the business and for products; tips go to the team and stay apart."""
+
+    from_: date = Field(serialization_alias="from")
+    to: date
+    currency: str
+    income_minor: int
+    tips_minor: int
+    expenses_minor: int
+    net_minor: int
+    categories: list[CategoryTotal]
+    days: list[ResultDay]
+
+
 class CashDayRead(BaseModel):
     """What came in on one local day: at the business by method, online, and by professional."""
 
@@ -1259,3 +1304,7 @@ class CashDayRead(BaseModel):
     resources: list[CashResourceTotal]
     payments: list[CounterPaymentRead]
     sales: list[ProductSaleRead] = []
+    expenses_minor: int = 0
+    # Income without tips, minus the day's expenses.
+    net_minor: int = 0
+    expenses: list[ExpenseRead] = []
