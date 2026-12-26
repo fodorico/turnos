@@ -25,8 +25,39 @@ HEADERS = {
 }
 
 
-def _page() -> FileResponse:
-    return FileResponse(WEB_DIR / "index.html", media_type="text/html", headers=HEADERS)
+# The widget other sites put in an iframe: the same page, which any site may frame.
+EMBED_HEADERS = {
+    **HEADERS,
+    "Content-Security-Policy": HEADERS["Content-Security-Policy"].replace(
+        "frame-ancestors 'none'", "frame-ancestors *"
+    ),
+}
+
+
+def _page(embed: bool = False) -> FileResponse:
+    return FileResponse(
+        WEB_DIR / "index.html", media_type="text/html", headers=EMBED_HEADERS if embed else HEADERS
+    )
+
+
+@router.get("/manifest.webmanifest")
+async def manifest() -> FileResponse:
+    return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@router.get("/embed/{slug}")
+async def embed(slug: str) -> FileResponse:
+    return _page(embed=True)
+
+
+@router.get("/embed/{slug}/reservar/{service_id}")
+async def embed_book(slug: str, service_id: int) -> FileResponse:
+    return _page(embed=True)
+
+
+@router.get("/{slug}/afiche")
+async def poster(slug: str) -> FileResponse:
+    return _page()
 
 
 @router.get("/")

@@ -469,6 +469,7 @@ class BookingRead(BaseModel):
     note: str
     answers: list[AnswerRead]
     attendance_confirmed_at: datetime | None
+    series_id: str | None
     cancelled_by: CancelledBy | None
     created_at: datetime
 
@@ -482,6 +483,24 @@ class PanelBookingCreate(BaseModel):
     starts_at: AwareDatetime
     customer: CustomerIn
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+
+class RecurringBookingCreate(PanelBookingCreate):
+    """The same booking every `every_weeks` weeks, `count` times in all, at the same local time."""
+
+    every_weeks: int = Field(default=1, ge=1, le=4)
+    count: int = Field(ge=2, le=52)
+
+
+class RecurringBookingsRead(BaseModel):
+    series_id: str
+    created: list[BookingRead]
+    # The times that were already taken, so they weren't booked.
+    skipped: list[datetime]
+
+
+class SeriesCancelled(BaseModel):
+    cancelled: int
 
 
 class BookingStatusUpdate(BaseModel):

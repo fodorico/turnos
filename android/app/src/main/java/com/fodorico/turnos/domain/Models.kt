@@ -204,7 +204,12 @@ data class Booking(
     val answers: List<Answer> = emptyList(),
     /** When the customer said, with their link, that they're coming. */
     val attendanceConfirmedAt: Instant? = null,
+    /** Bookings of one weekly series ("turno fijo") share it. */
+    val seriesId: String? = null,
 )
+
+/** A weekly series booked from the panel: what got booked, and the times already taken. */
+data class WeeklySeries(val seriesId: String, val created: List<Booking>, val skipped: List<Instant>)
 
 /** A free start time and who is free then. */
 data class Slot(val startsAt: Instant, val endsAt: Instant, val resourceIds: List<Int>)

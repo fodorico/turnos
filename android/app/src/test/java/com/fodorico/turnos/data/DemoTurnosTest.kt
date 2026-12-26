@@ -305,3 +305,27 @@ class DemoInsightsTest {
         assertTrue(demo.rotateCalendar() != first)
     }
 }
+
+/** Weekly series ("turno fijo") in the demo, as the server books them. */
+class DemoSeriesTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun aSeriesSkipsTakenTimesAndCancelsFromOneOn() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val julian = demo.resources().first { it.name == "Julián" }
+        val tuesday = LocalDate.of(2027, 3, 2)
+        // Someone already has the third Tuesday at 15:00.
+        val third = tuesday.plusWeeks(2).atTime(15, 0).atZone(zone).toInstant()
+        demo.book(barba.id, julian.id, third, CustomerInput("Otra", "1155550001"), "")
+        val series = demo.bookWeekly(barba.id, julian.id, tuesday.atTime(15, 0).atZone(zone).toInstant(), CustomerInput("Bruno", "1155550002"), "", count = 4)
+        assertEquals(3, series.created.size)
+        assertEquals(listOf(third), series.skipped)
+        assertTrue(series.created.all { it.startsAt.atZone(zone).hour == 15 && it.seriesId == series.seriesId })
+        assertEquals(1, demo.messages().count { it.kind == "booked" && it.customerName == "Bruno" })
+        assertEquals(2, demo.cancelSeries(series.created[1].id))
+        assertEquals(BookingStatus.CONFIRMED, demo.bookings(tuesday).first { it.seriesId != null }.status)
+    }
+}

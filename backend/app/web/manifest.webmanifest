@@ -1,0 +1,15 @@
+{
+  "name": "Turnos",
+  "short_name": "Turnos",
+  "description": "Reservá tu turno y manejalo desde el teléfono.",
+  "lang": "es",
+  "start_url": "/mis-turnos",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafaf7",
+  "theme_color": "#2f6f5e",
+  "icons": [
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -26,6 +26,7 @@ import com.fodorico.turnos.domain.Review
 import com.fodorico.turnos.domain.ServiceReport
 import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
+import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
@@ -538,6 +539,74 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         bookings += DemoBooking(b, UUID.randomUUID().toString(), blockedUntil)
         changed(b, null)
         b
+    }
+
+    override suspend fun bookWeekly(
+        serviceId: Int,
+        resourceId: Int,
+        startsAt: Instant,
+        customer: CustomerInput,
+        note: String,
+        count: Int,
+        everyWeeks: Int,
+    ): WeeklySeries = mutex.withLock {
+        if (count !in 2..52 || everyWeeks !in 1..4) fail(422, "invalid_series")
+        expireHolds()
+        val service = service(serviceId)
+        if (resourceId !in service.resourceIds) fail(404, "resource_not_found")
+        val resource = resource(resourceId)
+        val who = customerFor(customer)
+        val first = startsAt.atZone(zone)
+        val seriesId = UUID.randomUUID().toString().replace("-", "").take(16)
+        val created = mutableListOf<Booking>()
+        val skipped = mutableListOf<Instant>()
+        for (n in 0 until count) {
+            val start = first.plusWeeks((n * everyWeeks).toLong()).toInstant()
+            val end = start.plus(Duration.ofMinutes(service.durationMinutes.toLong()))
+            val blockedUntil = end.plus(Duration.ofMinutes(service.bufferMinutes.toLong()))
+            if (clashes(resourceId, start, blockedUntil, null)) {
+                skipped += start
+                continue
+            }
+            val b = Booking(
+                id = id(),
+                status = BookingStatus.CONFIRMED,
+                serviceId = service.id,
+                serviceName = service.name,
+                resourceId = resource.id,
+                resourceName = resource.name,
+                customer = who,
+                startsAt = start,
+                endsAt = end,
+                priceMinor = service.priceMinor,
+                depositMinor = 0,
+                currency = business.currency,
+                depositPaid = false,
+                refundDue = false,
+                holdExpiresAt = null,
+                note = note,
+                cancelledBy = null,
+                online = false,
+                seriesId = seriesId,
+            )
+            bookings += DemoBooking(b, UUID.randomUUID().toString(), blockedUntil)
+            // One message for the series; each booking still gets its reminder.
+            if (created.isEmpty()) changed(b, null) else scheduleReminder(b)
+            created += b
+        }
+        WeeklySeries(seriesId, created, skipped)
+    }
+
+    override suspend fun cancelSeries(bookingId: Int): Int = mutex.withLock {
+        expireHolds()
+        val b = bookings.firstOrNull { it.booking.id == bookingId }?.booking ?: fail(404, "booking_not_found")
+        val series = b.seriesId ?: fail(409, "not_in_series")
+        val later = bookings.map { it.booking }.filter { it.seriesId == series && !it.startsAt.isBefore(b.startsAt) && it.status.active }
+        later.forEach { item ->
+            val cancelled = replace(item.copy(status = BookingStatus.CANCELLED, cancelledBy = CancelledBy.BUSINESS, holdExpiresAt = null, refundDue = item.depositPaid))
+            changed(cancelled, item.status)
+        }
+        later.size
     }
 
     override suspend fun move(id: Int, startsAt: Instant, resourceId: Int?): Booking = mutex.withLock {

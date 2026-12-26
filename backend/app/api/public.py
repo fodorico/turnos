@@ -3,10 +3,12 @@ book, pay the deposit and manage their booking with the private link they get.""
 
 from datetime import UTC, date, datetime, timedelta
 
-from fastapi import APIRouter, HTTPException, status
+import segno
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
+from app import ics
 from app.api.deps import Payments
 from app.auth import AppSettings, DbSession
 from app.bookings import (
@@ -35,7 +37,7 @@ from app.models import (
     Service,
     WaitlistEntry,
 )
-from app.notify import booking_changed, manage_url
+from app.notify import booking_changed, manage_url, page_url
 from app.schemas import (
     AvailabilityRead,
     BookingMove,
@@ -393,3 +395,38 @@ async def pay_my_booking(
     await start_checkout(db, settings, payments, business, booking, service.name, token)
     await db.commit()
     return await public_view(db, booking, at)
+
+
+@router.get("/bookings/{token}/calendar.ics", responses=NOT_FOUND)
+async def my_booking_calendar(token: str, db: DbSession) -> Response:
+    """The booking as a calendar file, to add it to the customer's calendar."""
+    booking = await _booking(db, token)
+    business = await db.get_one(Business, booking.business_id)
+    service = await db.get_one(Service, booking.service_id)
+    event = [
+        f"UID:booking-{booking.id}@turnos",
+        f"DTSTAMP:{ics.stamp(now())}",
+        f"DTSTART:{ics.stamp(booking.starts_at)}",
+        f"DTEND:{ics.stamp(booking.ends_at)}",
+        f"SUMMARY:{ics.escape(f'{service.name} en {business.name}')}",
+        f"STATUS:{'CANCELLED' if booking.status not in ACTIVE_STATUSES else 'CONFIRMED'}",
+    ]
+    if business.address:
+        event.append(f"LOCATION:{ics.escape(business.address)}")
+    return Response(
+        ics.calendar(business.name, [event]),
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="turno.ics"'},
+    )
+
+
+@router.get("/businesses/{slug}/qr.svg", responses=NOT_FOUND)
+async def business_qr(slug: str, db: DbSession, settings: AppSettings) -> Response:
+    """A QR code of the business's booking page, to print or show at the counter."""
+    business = await _business(db, slug)
+    qr = segno.make(page_url(settings, business), error="m")
+    return Response(
+        qr.svg_inline(scale=8, border=2, dark="#1d1d1b", light="#ffffff"),
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )

@@ -353,6 +353,8 @@ class Booking(Base):
     note: Mapped[str] = mapped_column(String(500), default="")
     # The service's questions with the customer's answers: [{"question": …, "answer": …}].
     answers: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list)
+    # Bookings made together as a weekly series ("turno fijo") share this id.
+    series_id: Mapped[str | None] = mapped_column(String(32), index=True)
     # When the customer said, with their link, that they're coming.
     attendance_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_by: Mapped[CancelledBy | None] = mapped_column(_enum(CancelledBy, 10))

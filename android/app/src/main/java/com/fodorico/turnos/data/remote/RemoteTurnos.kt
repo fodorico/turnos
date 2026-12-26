@@ -17,6 +17,7 @@ import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.Review
 import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
+import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
 import com.fodorico.turnos.domain.NewBooking
@@ -157,6 +158,29 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
             .put("note", note)
         return TurnosJson.booking(api.post("/api/bookings", body, token) as JSONObject)
     }
+
+    override suspend fun bookWeekly(
+        serviceId: Int,
+        resourceId: Int,
+        startsAt: Instant,
+        customer: CustomerInput,
+        note: String,
+        count: Int,
+        everyWeeks: Int,
+    ): WeeklySeries {
+        val body = JSONObject()
+            .put("service_id", serviceId)
+            .put("resource_id", resourceId)
+            .put("starts_at", startsAt.toString())
+            .put("customer", TurnosJson.customerJson(customer))
+            .put("note", note)
+            .put("count", count)
+            .put("every_weeks", everyWeeks)
+        return TurnosJson.weeklySeries(api.post("/api/bookings/recurring", body, token) as JSONObject)
+    }
+
+    override suspend fun cancelSeries(bookingId: Int): Int =
+        (api.post("/api/bookings/$bookingId/series/cancel", token = token) as JSONObject).getInt("cancelled")
 
     override suspend fun move(id: Int, startsAt: Instant, resourceId: Int?): Booking {
         val body = JSONObject().put("starts_at", startsAt.toString())

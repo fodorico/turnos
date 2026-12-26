@@ -5,6 +5,10 @@
 const app = document.getElementById("app");
 const toastBox = document.getElementById("toast");
 const STORE = "turnos.bookings";
+// Inside another site's page (the widget): no header, and the booking opens in a new tab.
+const EMBED = location.pathname.startsWith("/embed/");
+if (EMBED) document.body.classList.add("embed");
+const base = (slug) => (EMBED ? `/embed/${slug}` : `/${slug}`);
 
 const ERRORS = {
   slot_taken: "Ese horario lo acaban de tomar. Elegí otro.",
@@ -73,6 +77,23 @@ function toast(text) {
   toastBox.hidden = false;
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => { toastBox.hidden = true; }, 4000);
+}
+
+async function share(title, url) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, url });
+      return;
+    } catch {
+      /* closed */
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("Link copiado.");
+  } catch {
+    toast(url);
+  }
 }
 
 /** el("p", {class: "x"}, "text", child) builds an element; strings become text nodes. */
@@ -233,14 +254,18 @@ async function businessPage(slug) {
   show(
     el("h1", {}, business.name),
     business.description && el("p", {}, business.description),
-    business.address && el("p", { class: "muted" }, business.address),
+    business.address && el("p", { class: "muted" }, business.address,
+      " · ", el("a", { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.address)}`, target: "_blank", rel: "noopener" }, "Ver en el mapa")),
     contact,
+    !EMBED && el("div", { class: "row no-print" },
+      el("button", { type: "button", class: "chip", onclick: () => share(business.name, `${location.origin}/${slug}`) }, "Compartir"),
+      el("a", { class: "chip", href: `/${slug}/afiche` }, "Afiche con QR")),
     business.rating_average !== null && business.rating_average !== undefined &&
       el("p", {}, stars(business.rating_average), ` ${business.rating_average.toFixed(1).replace(".", ",")} (${business.rating_count} reseñas)`),
     business.requires_approval && el("p", { class: "notice small" }, "El negocio confirma cada pedido de turno antes de que quede reservado."),
     el("h2", {}, "Servicios"),
     business.services.length === 0 && el("p", { class: "muted" }, "Este negocio todavía no tiene servicios para reservar."),
-    business.services.map((service) => el("button", { class: "card", onclick: () => go(`/${slug}/reservar/${service.id}`) },
+    business.services.map((service) => el("button", { class: "card", onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
       el("strong", {}, service.name),
       service.description && el("div", { class: "small muted" }, service.description),
       el("div", { class: "small" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}`
@@ -343,7 +368,8 @@ async function bookPage(slug, serviceId) {
           answers: questions.map((q) => q.input.value.trim()),
         });
         saveToken(created.manage_token);
-        if (created.checkout_url) location.assign(created.checkout_url);
+        if (EMBED) embedDone(created, business);
+        else if (created.checkout_url) location.assign(created.checkout_url);
         else go(`/turno/${created.manage_token}`);
       } catch (error) {
         toast(message(error));
@@ -360,7 +386,7 @@ async function bookPage(slug, serviceId) {
       : service.deposit_minor > 0 && el("p", { class: "small muted" }, `Para confirmar el turno pagás una seña de ${money(service.deposit_minor, business.currency)}. Te guardamos el horario mientras pagás.`),
     submit, waitlist);
   show(
-    el("p", {}, el("a", { href: `/${slug}` }, `← ${business.name}`)),
+    el("p", {}, el("a", { href: base(slug) }, `← ${business.name}`)),
     el("h1", {}, service.name),
     el("p", { class: "muted" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}`),
     el("h2", {}, "¿Cuándo?"),
@@ -416,6 +442,7 @@ async function bookingPage(token) {
       : el("button", { class: "btn", onclick: act("attend", {}) }, "Confirmar que voy"));
   }
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload));
+  if (["confirmed", "pending_deposit", "pending_approval"].includes(booking.status)) parts.push(calendarLinks(token, booking, business));
   if (booking.can_change) {
     parts.push(
       el("p", { class: "small muted" }, `Podés cambiarlo o cancelarlo hasta el ${when(booking.change_until, zone)}.`),
@@ -458,6 +485,49 @@ function reviewBox(token, given, done) {
     }
   });
   return el("div", { class: "card" }, el("h2", {}, "¿Cómo te fue?"), row, comment.node, send);
+}
+
+/** In the widget the booking pages can't be framed: show the result with links that open a tab. */
+function embedDone(created, business) {
+  const manage = `${location.origin}/turno/${created.manage_token}`;
+  show(
+    el("h1", {}, "¡Listo!"),
+    el("div", { class: "card" },
+      el("strong", {}, created.service_name),
+      el("div", {}, when(created.starts_at, business.timezone)),
+      el("p", {}, el("span", { class: "status" }, STATUS[created.status] || created.status))),
+    created.checkout_url
+      ? el("a", { class: "btn", href: created.checkout_url, target: "_blank", rel: "noopener" }, "Pagar la seña")
+      : null,
+    el("a", { class: "btn secondary", href: manage, target: "_blank", rel: "noopener" }, "Ver mi turno"),
+    el("p", { class: "small muted" }, "Guardá el link de tu turno: con él lo ves, cambiás o cancelás."),
+  );
+}
+
+function calendarLinks(token, booking, business) {
+  const fmt = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const google = new URL("https://calendar.google.com/calendar/render");
+  google.searchParams.set("action", "TEMPLATE");
+  google.searchParams.set("text", `${booking.service_name} en ${booking.business_name}`);
+  google.searchParams.set("dates", `${fmt(booking.starts_at)}/${fmt(booking.ends_at)}`);
+  if (business.address) google.searchParams.set("location", business.address);
+  return el("div", { class: "row" },
+    el("a", { class: "chip", href: `/api/public/bookings/${encodeURIComponent(token)}/calendar.ics`, download: "turno.ics", target: "_self" }, "Agregar a mi calendario"),
+    el("a", { class: "chip", href: google.toString(), target: "_blank", rel: "noopener" }, "Google Calendar"));
+}
+
+async function posterPage(slug) {
+  const business = await api(`/api/public/businesses/${encodeURIComponent(slug)}`);
+  const url = `${location.origin}/${slug}`;
+  show(el("div", { class: "poster" },
+    el("h1", {}, business.name),
+    el("p", {}, "Reservá tu turno escaneando el código"),
+    el("img", { src: `/api/public/businesses/${encodeURIComponent(slug)}/qr.svg`, alt: `Código QR de ${url}` }),
+    el("p", { class: "url" }, url),
+    el("button", { class: "btn no-print", onclick: () => window.print() }, "Imprimir"),
+    el("p", { class: "small muted no-print" }, "Para tu web, el turnero se puede poner con este código:"),
+    el("pre", { class: "small no-print", style: undefined }, `<iframe src="${location.origin}/embed/${slug}" width="100%" height="720" style="border:0"></iframe>`),
+  ));
 }
 
 function movePage(token, booking, business) {
@@ -537,7 +607,9 @@ async function route() {
     if (path === "/mis-turnos") return await myBookingsPage();
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)$/))) return await bookingPage(match[1]);
     if ((match = path.match(/^\/pagar\/([A-Za-z0-9_-]+)$/))) return await payPage(match[1]);
-    if ((match = path.match(new RegExp(`^/(${SLUG})/reservar/(\\d+)$`)))) return await bookPage(match[1], match[2]);
+    if ((match = path.match(new RegExp(`^(?:/embed)?/(${SLUG})/reservar/(\\d+)$`)))) return await bookPage(match[1], match[2]);
+    if ((match = path.match(new RegExp(`^/(${SLUG})/afiche$`)))) return await posterPage(match[1]);
+    if ((match = path.match(new RegExp(`^/embed/(${SLUG})$`)))) return await businessPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})$`)))) return await businessPage(match[1]);
     show(el("h1", {}, "No encontramos esta página"), el("p", {}, el("a", { href: "/" }, "Ir al inicio")));
   } catch (error) {
