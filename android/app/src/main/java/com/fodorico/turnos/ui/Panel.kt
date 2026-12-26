@@ -798,6 +798,10 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     var closing by remember { mutableStateOf(false) }
     var outbox by remember { mutableStateOf(false) }
     var waitlist by remember { mutableStateOf(false) }
+    var reports by remember { mutableStateOf(false) }
+    var reviewing by remember { mutableStateOf(false) }
+    var team by remember { mutableStateOf(false) }
+    var calendar by remember { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(business.name, style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.business_link), style = MaterialTheme.typography.titleMedium)
@@ -821,6 +825,10 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         OutlinedButton(onClick = { closing = true }) { Text(stringResource(R.string.closures_title)) }
         OutlinedButton(onClick = { outbox = true }, modifier = Modifier.testTag("business_messages")) { Text(stringResource(R.string.messages_title)) }
         OutlinedButton(onClick = { waitlist = true }, modifier = Modifier.testTag("business_waitlist")) { Text(stringResource(R.string.waitlist_title)) }
+        OutlinedButton(onClick = { reports = true }, modifier = Modifier.testTag("business_reports")) { Text(stringResource(R.string.reports_title)) }
+        OutlinedButton(onClick = { reviewing = true }, modifier = Modifier.testTag("business_reviews")) { Text(stringResource(R.string.reviews_title)) }
+        OutlinedButton(onClick = { team = true }, modifier = Modifier.testTag("business_team")) { Text(stringResource(R.string.team_title)) }
+        OutlinedButton(onClick = { calendar = true }, modifier = Modifier.testTag("business_calendar")) { Text(stringResource(R.string.calendar_title)) }
         if (deps.account != null) {
             OutlinedButton(onClick = deps.onSignOut) { Text(stringResource(R.string.sign_out)) }
         }
@@ -846,6 +854,10 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     }
     if (outbox) MessagesDialog(panel, business, onDismiss = { outbox = false })
     if (waitlist) WaitlistDialog(panel, onDismiss = { waitlist = false })
+    if (reports) ReportDialog(deps, panel, business, onDismiss = { reports = false })
+    if (reviewing) ReviewsDialog(panel, onDismiss = { reviewing = false })
+    if (team) TeamDialog(panel, onDismiss = { team = false })
+    if (calendar) CalendarDialog(deps, panel, onDismiss = { calendar = false })
 }
 
 @Composable

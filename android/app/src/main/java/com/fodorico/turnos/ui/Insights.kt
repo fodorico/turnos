@@ -1,0 +1,251 @@
+package com.fodorico.turnos.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.fodorico.turnos.R
+import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.Money
+import com.fodorico.turnos.domain.Report
+import com.fodorico.turnos.domain.Stars
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import kotlin.math.roundToInt
+
+private enum class Period(val label: Int) { WEEK(R.string.period_week), MONTH(R.string.period_month), LAST_MONTH(R.string.period_last_month) }
+
+private fun range(period: Period, today: LocalDate): Pair<LocalDate, LocalDate> = when (period) {
+    Period.WEEK -> today.minusDays(6) to today
+    Period.MONTH -> today.withDayOfMonth(1) to today
+    Period.LAST_MONTH -> today.minusMonths(1).withDayOfMonth(1).let { it to it.plusMonths(1).minusDays(1) }
+}
+
+private fun percent(value: Double?): String = value?.let { "${(it * 100).roundToInt()} %" } ?: "–"
+
+/** Bookings, revenue, no-shows and occupancy for a period. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ReportDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: () -> Unit) {
+    var period by remember { mutableStateOf(Period.MONTH) }
+    val today = LocalDate.now(deps.clock.withZone(business.timezone))
+    val (from, to) = range(period, today)
+    val loaded = rememberLoad(period) { panel.report(from, to) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.reports_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Period.entries.forEach { item -> FilterChip(period == item, { period = item }, label = { Text(stringResource(item.label)) }) }
+                }
+                Text("$from – $to", style = MaterialTheme.typography.bodySmall)
+                Loading(loaded) { report -> ReportBody(report) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+@Composable
+private fun ReportBody(report: Report) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("report")) {
+        Text(stringResource(R.string.report_revenue, Money.format(report.revenueMinor, report.currency)), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.report_deposits, Money.format(report.depositsMinor, report.currency)))
+        Text(stringResource(R.string.report_bookings, report.bookings, report.completed, report.noShows, report.cancelled))
+        Text(stringResource(R.string.report_no_shows, percent(report.noShowRate)))
+        Text(stringResource(R.string.report_occupancy, percent(report.occupancy)))
+        Text(stringResource(R.string.report_new_customers, report.newCustomers))
+        report.ratingAverage?.let { Text(stringResource(R.string.report_rating, Stars.text(it), report.reviews)) }
+        if (report.services.isNotEmpty()) {
+            Text(stringResource(R.string.report_by_service), style = MaterialTheme.typography.titleSmall)
+            report.services.forEach {
+                Text("${it.name}: ${it.bookings} · ${Money.format(it.revenueMinor, report.currency)}", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (report.resources.isNotEmpty()) {
+            Text(stringResource(R.string.report_by_resource), style = MaterialTheme.typography.titleSmall)
+            report.resources.forEach {
+                Text("${it.name}: ${it.bookings} · ${percent(it.occupancy)}", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+/** Every review, with a switch to keep one off the booking page. */
+@Composable
+fun ReviewsDialog(panel: Panel, onDismiss: () -> Unit) {
+    var version by remember { mutableIntStateOf(0) }
+    val loaded = rememberLoad(version) { panel.reviews() }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.reviews_title)) },
+        text = {
+            Loading(loaded) { reviews ->
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (reviews.isEmpty()) Text(stringResource(R.string.reviews_empty))
+                    reviews.forEach { review ->
+                        Column {
+                            Text("${Stars.text(review.rating.toDouble())} · ${review.customerName} · ${review.serviceName}", style = MaterialTheme.typography.labelLarge)
+                            if (review.comment.isNotBlank()) Text(review.comment, style = MaterialTheme.typography.bodySmall)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Switch(!review.hidden, { shown ->
+                                    scope.launch {
+                                        try {
+                                            panel.setReviewHidden(review.id, !shown)
+                                            version++
+                                        } catch (e: Exception) {
+                                            snackbar.showSnackbar(errorMessage(context, e))
+                                        }
+                                    }
+                                })
+                                Text(stringResource(if (review.hidden) R.string.review_hidden else R.string.review_shown))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+/** The team's accounts: add staff and turn their access off or on. */
+@Composable
+fun TeamDialog(panel: Panel, onDismiss: () -> Unit) {
+    var version by remember { mutableIntStateOf(0) }
+    val loaded = rememberLoad(version) { panel.staff() }
+    var email by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    fun run(action: suspend () -> Unit) {
+        scope.launch {
+            try {
+                action()
+                version++
+            } catch (e: Exception) {
+                snackbar.showSnackbar(errorMessage(context, e))
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.team_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.team_note), style = MaterialTheme.typography.bodySmall)
+                Loading(loaded) { members ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        members.forEach { member ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(member.fullName, style = MaterialTheme.typography.labelLarge)
+                                    Text(
+                                        member.email + " · " + stringResource(if (member.owner) R.string.team_owner else R.string.team_staff),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                if (!member.owner) Switch(member.active, { active -> run { panel.setStaffActive(member.id, active) } })
+                            }
+                        }
+                    }
+                }
+                Text(stringResource(R.string.team_add), style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.full_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    email,
+                    { email = it.trim() },
+                    label = { Text(stringResource(R.string.email)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth().testTag("team_email"),
+                )
+                OutlinedTextField(
+                    password,
+                    { password = it },
+                    label = { Text(stringResource(R.string.team_password)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedButton(
+                    onClick = {
+                        run {
+                            panel.addStaff(email, name.trim(), password)
+                            email = ""
+                            name = ""
+                            password = ""
+                        }
+                    },
+                    enabled = name.isNotBlank() && "@" in email && password.length >= 10,
+                    modifier = Modifier.fillMaxWidth().testTag("team_add"),
+                ) { Text(stringResource(R.string.team_add)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+/** The agenda as a calendar feed for Google Calendar or the phone. */
+@Composable
+fun CalendarDialog(deps: AppDeps, panel: Panel, onDismiss: () -> Unit) {
+    var version by remember { mutableIntStateOf(0) }
+    var rotate by remember { mutableStateOf(false) }
+    val loaded = rememberLoad(version) { if (rotate) panel.rotateCalendar() else panel.calendarUrl() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.calendar_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.calendar_note), style = MaterialTheme.typography.bodySmall)
+                Loading(loaded) { url ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(url, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("calendar_url"))
+                        OutlinedButton(onClick = { deps.onShare(url) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.calendar_share)) }
+                        TextButton(onClick = {
+                            rotate = true
+                            version++
+                        }) { Text(stringResource(R.string.calendar_rotate)) }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}

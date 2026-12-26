@@ -28,6 +28,7 @@ from app.models import (
     Payment,
     PaymentStatus,
     Resource,
+    Review,
     Service,
     TimeOff,
     WorkingHours,
@@ -381,6 +382,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         can_change=can_change(business, booking, at),
         change_until=change_deadline(business, booking),
         attendance_confirmed_at=booking.attendance_confirmed_at,
+        review_rating=await db.scalar(select(Review.rating).where(Review.booking_id == booking.id)),
     )
 
 

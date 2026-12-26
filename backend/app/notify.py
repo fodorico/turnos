@@ -178,6 +178,12 @@ async def booking_changed(
                 f"{hello}, el negocio no pudo tomar tu turno de {what}. Podés elegir otro horario "
                 f"en {page_url(settings, business)}",
             )
+        elif now_status == BookingStatus.COMPLETED:
+            body = (
+                NotificationKind.REVIEW_REQUEST,
+                f"{hello}, gracias por venir a {business.name}. ¿Cómo te fue? Podés dejar tu "
+                f"reseña con el link de tu reserva.",
+            )
         elif now_status == BookingStatus.CANCELLED:
             text = (
                 f"{hello}, cancelaste tu turno de {what}."

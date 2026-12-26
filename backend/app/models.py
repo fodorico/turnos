@@ -80,6 +80,8 @@ class Business(Base):
     requires_approval: Mapped[bool] = mapped_column(default=False)
     # How many hours before the start the customer gets a reminder; 0 sends none.
     reminder_hours: Mapped[int] = mapped_column(default=24)
+    # The secret in the address of the business's calendar feed (.ics); null until asked for.
+    calendar_token: Mapped[str | None] = mapped_column(String(64), unique=True)
     # What customers see on the booking page.
     description: Mapped[str] = mapped_column(String(500), default="")
     address: Mapped[str] = mapped_column(String(200), default="")
@@ -408,6 +410,7 @@ class NotificationKind(StrEnum):
     CANCELLED = "cancelled"
     REJECTED = "rejected"
     WAITLIST = "waitlist"
+    REVIEW_REQUEST = "review_request"
 
 
 class Notification(Base):
@@ -453,3 +456,24 @@ class WaitlistEntry(Base):
 
     service: Mapped[Service] = relationship(lazy="raise")
     customer: Mapped[Customer] = relationship(lazy="raise")
+
+
+class Review(Base):
+    """What a customer thought of a booking they came to: 1 to 5 stars and a comment. The business
+    can hide one from its page; it never edits it."""
+
+    __tablename__ = "reviews"
+    __table_args__ = (CheckConstraint("rating BETWEEN 1 AND 5", name="rating_1_to_5"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    booking_id: Mapped[int] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE"), unique=True
+    )
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"))
+    rating: Mapped[int] = mapped_column(SmallInteger)
+    comment: Mapped[str] = mapped_column(String(500), default="")
+    hidden: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,0 +1,251 @@
+"""What the business can learn from its bookings: reports and reviews."""
+
+from collections import defaultdict
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Annotated
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import func, select
+
+from app.auth import CurrentUser, DbSession, OwnerUser
+from app.availability import day_bounds
+from app.models import (
+    Booking,
+    BookingStatus,
+    Business,
+    Closure,
+    Customer,
+    Resource,
+    Review,
+    Service,
+    TimeOff,
+    WorkingHours,
+)
+from app.schemas import (
+    ErrorRead,
+    ReportRead,
+    ResourceReport,
+    ReviewRead,
+    ReviewUpdate,
+    ServiceReport,
+)
+
+router = APIRouter(tags=["insights"])
+
+
+def _minutes(a: datetime, b: datetime) -> int:
+    return int((b - a).total_seconds() // 60)
+
+
+def _open_minutes(
+    open_at: datetime, close_at: datetime, blocked: list[tuple[datetime, datetime]]
+) -> int:
+    """Minutes from open_at to close_at that no blocked stretch covers."""
+    pieces = [(open_at, close_at)]
+    for a, b in blocked:
+        rest = []
+        for x, y in pieces:
+            if b <= x or a >= y:
+                rest.append((x, y))
+                continue
+            if a > x:
+                rest.append((x, a))
+            if b < y:
+                rest.append((b, y))
+        pieces = rest
+    return sum(_minutes(x, y) for x, y in pieces)
+
+
+@router.get("/api/reports", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})
+async def get_report(
+    user: OwnerUser,
+    db: DbSession,
+    from_day: Annotated[date, Query(alias="from")],
+    to_day: Annotated[date, Query(alias="to")],
+) -> ReportRead:
+    """Bookings, revenue, no-shows and occupancy between two days, both included (at most a
+    year). Occupancy is the booked time of what wasn't cancelled over the working hours, minus
+    time off and closures."""
+    if to_day < from_day or (to_day - from_day).days > 366:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_range")
+    business = await db.get_one(Business, user.business_id)
+    tz = ZoneInfo(business.timezone)
+    start, _ = day_bounds(from_day, tz)
+    _, end = day_bounds(to_day, tz)
+    bookings = list(
+        await db.scalars(
+            select(Booking).where(
+                Booking.business_id == business.id,
+                Booking.starts_at >= start,
+                Booking.starts_at < end,
+            )
+        )
+    )
+    counts: dict[BookingStatus, int] = defaultdict(int)
+    for booking in bookings:
+        counts[booking.status] += 1
+    came = [b for b in bookings if b.status == BookingStatus.COMPLETED]
+    takes_time = (BookingStatus.CONFIRMED, BookingStatus.COMPLETED, BookingStatus.NO_SHOW)
+    booked = [b for b in bookings if b.status in takes_time]
+    due = counts[BookingStatus.COMPLETED] + counts[BookingStatus.NO_SHOW]
+
+    services = {
+        s.id: s for s in await db.scalars(select(Service).where(Service.business_id == business.id))
+    }
+    by_service: dict[int, list[Booking]] = defaultdict(list)
+    for booking in bookings:
+        by_service[booking.service_id].append(booking)
+    service_rows = sorted(
+        (
+            ServiceReport(
+                service_id=service_id,
+                name=services[service_id].name if service_id in services else "",
+                bookings=len(items),
+                completed=sum(1 for b in items if b.status == BookingStatus.COMPLETED),
+                revenue_minor=sum(
+                    b.price_minor for b in items if b.status == BookingStatus.COMPLETED
+                ),
+            )
+            for service_id, items in by_service.items()
+        ),
+        key=lambda row: (-row.revenue_minor, -row.bookings),
+    )
+
+    resources = list(await db.scalars(select(Resource).where(Resource.business_id == business.id)))
+    ranges: dict[int, dict[int, list[tuple[time, time]]]] = defaultdict(lambda: defaultdict(list))
+    for resource_id, weekday, starts, ends in await db.execute(
+        select(
+            WorkingHours.resource_id, WorkingHours.weekday, WorkingHours.starts, WorkingHours.ends
+        )
+        .join(Resource, Resource.id == WorkingHours.resource_id)
+        .where(Resource.business_id == business.id)
+    ):
+        ranges[resource_id][weekday].append((starts, ends))
+    off: dict[int, list[tuple[datetime, datetime]]] = defaultdict(list)
+    for resource_id, off_start, off_end in await db.execute(
+        select(TimeOff.resource_id, TimeOff.starts_at, TimeOff.ends_at)
+        .join(Resource, Resource.id == TimeOff.resource_id)
+        .where(
+            Resource.business_id == business.id, TimeOff.starts_at < end, TimeOff.ends_at > start
+        )
+    ):
+        off[resource_id].append((off_start, off_end))
+    closed = list(
+        await db.execute(
+            select(Closure.starts_at, Closure.ends_at).where(
+                Closure.business_id == business.id, Closure.starts_at < end, Closure.ends_at > start
+            )
+        )
+    )
+    days = [from_day + timedelta(days=n) for n in range((to_day - from_day).days + 1)]
+    resource_rows = []
+    for resource in resources:
+        blocked = off[resource.id] + [(a, b) for a, b in closed]
+        working = 0
+        for day in days:
+            for starts, ends in ranges[resource.id][day.weekday()]:
+                open_at = datetime.combine(day, starts, tzinfo=tz).astimezone(UTC)
+                close_at = datetime.combine(day, ends, tzinfo=tz).astimezone(UTC)
+                working += _open_minutes(open_at, close_at, blocked)
+        mine = [b for b in booked if b.resource_id == resource.id]
+        minutes = sum(_minutes(b.starts_at, b.ends_at) for b in mine)
+        if not working and not mine:
+            continue
+        resource_rows.append(
+            ResourceReport(
+                resource_id=resource.id,
+                name=resource.name,
+                bookings=len([b for b in bookings if b.resource_id == resource.id]),
+                booked_minutes=minutes,
+                working_minutes=working,
+                occupancy=round(min(1.0, minutes / working), 3) if working else None,
+            )
+        )
+    total_working = sum(row.working_minutes for row in resource_rows)
+    total_booked = sum(row.booked_minutes for row in resource_rows)
+
+    first_visits = (
+        select(Booking.customer_id, func.min(Booking.starts_at).label("first"))
+        .where(Booking.business_id == business.id)
+        .group_by(Booking.customer_id)
+        .subquery()
+    )
+    new_customers = await db.scalar(
+        select(func.count())
+        .select_from(first_visits)
+        .where(first_visits.c.first >= start, first_visits.c.first < end)
+    )
+    average, review_count = (
+        await db.execute(
+            select(func.avg(Review.rating), func.count(Review.id)).where(
+                Review.business_id == business.id,
+                Review.created_at >= start,
+                Review.created_at < end,
+            )
+        )
+    ).one()
+    return ReportRead(
+        from_day=from_day,
+        to_day=to_day,
+        currency=business.currency,
+        bookings=len(bookings),
+        confirmed=counts[BookingStatus.CONFIRMED],
+        completed=counts[BookingStatus.COMPLETED],
+        no_shows=counts[BookingStatus.NO_SHOW],
+        cancelled=counts[BookingStatus.CANCELLED],
+        expired=counts[BookingStatus.EXPIRED],
+        revenue_minor=sum(b.price_minor for b in came),
+        deposits_minor=sum(b.deposit_minor for b in bookings if b.deposit_paid),
+        no_show_rate=round(counts[BookingStatus.NO_SHOW] / due, 3) if due else None,
+        occupancy=round(min(1.0, total_booked / total_working), 3) if total_working else None,
+        new_customers=new_customers or 0,
+        rating_average=round(float(average), 2) if average is not None else None,
+        reviews=review_count,
+        services=service_rows,
+        resources=resource_rows,
+    )
+
+
+@router.get("/api/reviews")
+async def list_reviews(user: CurrentUser, db: DbSession) -> list[ReviewRead]:
+    """The last 200 reviews, newest first, hidden ones included."""
+    rows = await db.execute(
+        select(Review, Customer.full_name, Service.name)
+        .join(Customer, Customer.id == Review.customer_id)
+        .join(Booking, Booking.id == Review.booking_id)
+        .join(Service, Service.id == Booking.service_id)
+        .where(Review.business_id == user.business_id)
+        .order_by(Review.created_at.desc())
+        .limit(200)
+    )
+    return [
+        ReviewRead(
+            id=review.id,
+            booking_id=review.booking_id,
+            customer_name=name,
+            service_name=service_name,
+            rating=review.rating,
+            comment=review.comment,
+            hidden=review.hidden,
+            created_at=review.created_at,
+        )
+        for review, name, service_name in rows.all()
+    ]
+
+
+@router.patch(
+    "/api/reviews/{review_id}", responses={403: {"model": ErrorRead}, 404: {"model": ErrorRead}}
+)
+async def update_review(
+    review_id: int, body: ReviewUpdate, user: OwnerUser, db: DbSession
+) -> list[ReviewRead]:
+    """Hide a review from the booking page, or show it again. Returns the list."""
+    review = await db.scalar(
+        select(Review).where(Review.id == review_id, Review.business_id == user.business_id)
+    )
+    if review is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "review_not_found")
+    review.hidden = body.hidden
+    await db.commit()
+    return await list_reviews(user, db)

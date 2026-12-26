@@ -248,3 +248,60 @@ class DemoMessagesTest {
         assertTrue(demo.waitlist().isEmpty())
     }
 }
+
+/** Reviews, the report, the team and the calendar link in the demo. */
+class DemoInsightsTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val today = LocalDate.of(2027, 3, 1)
+
+    @Test
+    fun aCompletedBookingCanBeReviewedOnceAndHidden() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val day = LocalDate.of(2027, 3, 3)
+        val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+        val created = demo.book(DemoTurnos.SLUG, barba.id, null, start, CustomerInput("Dora Paz", "1155550009"), "")
+        val early = runCatching { demo.review(created.token, 5, "") }.exceptionOrNull()
+        assertEquals("not_completed", (early as TurnosException).code)
+        demo.setStatus(demo.bookings(day).single().id, BookingStatus.COMPLETED)
+        assertTrue(demo.messages().any { it.kind == "review_request" })
+        assertEquals(4, demo.review(created.token, 4, "Muy bien").reviewRating)
+        val again = runCatching { demo.review(created.token, 1, "") }.exceptionOrNull()
+        assertEquals("already_reviewed", (again as TurnosException).code)
+        val page = demo.business(DemoTurnos.SLUG)
+        assertEquals(4.0, page.ratingAverage!!, 0.0)
+        assertEquals("Dora", page.reviews.single().firstName)
+        demo.setReviewHidden(demo.reviews().single().id, true)
+        assertEquals(0, demo.business(DemoTurnos.SLUG).ratingCount)
+    }
+
+    @Test
+    fun theReportCountsTodaysAgenda() = runTest {
+        val demo = DemoTurnos(clock)
+        val day = demo.bookings(today)
+        demo.setStatus(day[0].id, BookingStatus.COMPLETED)
+        demo.setStatus(day[1].id, BookingStatus.NO_SHOW)
+        val report = demo.report(today, today)
+        assertEquals(3, report.bookings)
+        assertEquals(1, report.completed)
+        assertEquals(0.5, report.noShowRate!!, 0.0)
+        assertEquals(day[0].priceMinor, report.revenueMinor)
+        // Two people working 9 to 13 and 15 to 19 on a Monday: 960 minutes.
+        assertEquals(960, report.resources.sumOf { it.workingMinutes })
+        assertTrue(report.occupancy!! > 0)
+    }
+
+    @Test
+    fun theOwnerAddsStaffAndChangesTheCalendarLink() = runTest {
+        val demo = DemoTurnos(clock)
+        val julian = demo.addStaff("Julian@Example.com", "Julián", "correct horse battery")
+        assertEquals("julian@example.com", julian.email)
+        assertEquals(409, (runCatching { demo.addStaff("julian@example.com", "Otro", "correct horse battery") }.exceptionOrNull() as TurnosException).status)
+        assertFalse(demo.setStaffActive(julian.id, false).active)
+        val owner = demo.staff().first { it.owner }
+        assertEquals(409, (runCatching { demo.setStaffActive(owner.id, false) }.exceptionOrNull() as TurnosException).status)
+        val first = demo.calendarUrl()
+        assertTrue(demo.rotateCalendar() != first)
+    }
+}

@@ -344,6 +344,10 @@ class PublicBusinessRead(BaseModel):
     max_days_ahead: int
     cancel_until_hours: int
     services: list[PublicServiceRead]
+    # Visible reviews: the average of their stars, how many, and the last ten.
+    rating_average: float | None = None
+    rating_count: int = 0
+    reviews: list[PublicReviewRead] = []
 
 
 class SlotRead(BaseModel):
@@ -409,6 +413,8 @@ class PublicBookingRead(BaseModel):
     change_until: datetime
     # When the customer said they're coming.
     attendance_confirmed_at: datetime | None = None
+    # A booking they came to can get one review; null until they leave it.
+    review_rating: int | None = None
 
 
 class PublicBookingCreated(PublicBookingRead):
@@ -583,3 +589,113 @@ class WaitlistRead(BaseModel):
 class WaitlistJoined(BaseModel):
     service_name: str
     day: date
+
+
+# Reviews
+
+
+class ReviewCreate(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+
+class PublicReviewRead(BaseModel):
+    # Only the first name, so a review doesn't say who booked.
+    first_name: str
+    rating: int
+    comment: str
+    created_at: datetime
+
+
+class ReviewRead(BaseModel):
+    id: int
+    booking_id: int
+    customer_name: str
+    service_name: str
+    rating: int
+    comment: str
+    hidden: bool
+    created_at: datetime
+
+
+class ReviewUpdate(BaseModel):
+    hidden: bool
+
+
+# Reports
+
+
+class ServiceReport(BaseModel):
+    service_id: int
+    name: str
+    bookings: int
+    completed: int
+    revenue_minor: int
+
+
+class ResourceReport(BaseModel):
+    resource_id: int
+    name: str
+    bookings: int
+    booked_minutes: int
+    working_minutes: int
+    # Booked minutes over working minutes, 0 to 1; null without working hours.
+    occupancy: float | None
+
+
+class ReportRead(BaseModel):
+    """What happened between two days, both included, in the business's time zone."""
+
+    from_day: date
+    to_day: date
+    currency: str
+    bookings: int
+    confirmed: int
+    completed: int
+    no_shows: int
+    cancelled: int
+    expired: int
+    # Prices of the bookings that came, in minor units.
+    revenue_minor: int
+    # Deposits paid for bookings in the period.
+    deposits_minor: int
+    # No-shows over bookings that came or should have, 0 to 1.
+    no_show_rate: float | None
+    occupancy: float | None
+    new_customers: int
+    rating_average: float | None
+    reviews: int
+    services: list[ServiceReport]
+    resources: list[ResourceReport]
+
+
+# Team and calendar
+
+
+class StaffCreate(BaseModel):
+    email: Email
+    full_name: Name
+    password: Password
+
+
+class StaffRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    full_name: str
+    role: Role
+    is_active: bool
+
+
+class StaffUpdate(BaseModel):
+    is_active: bool
+
+
+class CalendarRead(BaseModel):
+    # Subscribe to it from Google Calendar or the phone's calendar; anyone with it can read the
+    # agenda, so it can be changed for a new one.
+    url: str
+
+
+PublicBusinessRead.model_rebuild()

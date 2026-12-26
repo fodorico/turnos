@@ -17,7 +17,14 @@ import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.Message
 import com.fodorico.turnos.domain.MessageStatus
+import com.fodorico.turnos.domain.Occupancy
+import com.fodorico.turnos.domain.PublicReview
 import com.fodorico.turnos.domain.Question
+import com.fodorico.turnos.domain.Report
+import com.fodorico.turnos.domain.ResourceReport
+import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.ServiceReport
+import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
@@ -77,6 +84,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val timeOff = mutableMapOf<Int, MutableList<Block>>()
     private val messages = mutableListOf<DemoMessage>()
     private val waiting = mutableListOf<DemoWaiting>()
+    private val reviews = mutableListOf<Review>()
+    private val staff = mutableListOf(StaffMember(0, "rosa@demo.invalid", "Rosa (dueña)", owner = true, active = true))
+    private var calendarVersion = 1
     private var nextId = 1
 
     /** [blockedUntil] is the end plus the service's extra time. */
@@ -293,6 +303,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             canChange = canChange(b),
             changeUntil = b.startsAt.minus(Duration.ofHours(business.cancelUntilHours.toLong())),
             attendanceConfirmedAt = b.attendanceConfirmedAt,
+            reviewRating = reviews.firstOrNull { it.bookingId == b.id }?.rating,
         )
     }
 
@@ -379,6 +390,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             now == BookingStatus.PENDING_DEPOSIT && before == BookingStatus.PENDING_APPROVAL ->
                 "deposit_requested" to "$hello, el negocio aceptó tu turno de $what. Para confirmarlo falta la seña." +
                     checkoutUrl?.let { " Pagá la seña acá: $it" }.orEmpty()
+            now == BookingStatus.COMPLETED ->
+                "review_request" to "$hello, gracias por venir a ${business.name}. ¿Cómo te fue? Podés dejar tu reseña con el link de tu reserva."
             now == BookingStatus.CANCELLED && before == BookingStatus.PENDING_APPROVAL ->
                 "rejected" to "$hello, el negocio no pudo tomar tu turno de $what. Podés elegir otro horario en $WEB/${business.slug}"
             now == BookingStatus.CANCELLED ->
@@ -569,6 +582,92 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         card(customer, withHistory = true)
     }
 
+    override suspend fun reviews(): List<Review> = mutex.withLock { reviews.sortedByDescending { it.createdAt } }
+
+    override suspend fun setReviewHidden(id: Int, hidden: Boolean): List<Review> = mutex.withLock {
+        val index = reviews.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "review_not_found")
+        reviews[index] = reviews[index].copy(hidden = hidden)
+        reviews.sortedByDescending { it.createdAt }
+    }
+
+    override suspend fun report(from: LocalDate, to: LocalDate): Report = mutex.withLock {
+        if (to < from || Duration.between(from.atStartOfDay(), to.atStartOfDay()).toDays() > 366) fail(422, "invalid_range")
+        expireHolds()
+        val start = from.atStartOfDay(zone).toInstant()
+        val end = to.plusDays(1).atStartOfDay(zone).toInstant()
+        val inRange = bookings.map { current(it.booking) }.filter { !it.startsAt.isBefore(start) && it.startsAt.isBefore(end) }
+        fun count(status: BookingStatus) = inRange.count { it.status == status }
+        val came = inRange.filter { it.status == BookingStatus.COMPLETED }
+        val takesTime = inRange.filter { it.status in setOf(BookingStatus.CONFIRMED, BookingStatus.COMPLETED, BookingStatus.NO_SHOW) }
+        val due = count(BookingStatus.COMPLETED) + count(BookingStatus.NO_SHOW)
+        val days = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= to }.toList()
+        val resourceRows = resources.mapNotNull { resource ->
+            val blocked = timeOff[resource.id].orEmpty() + closures
+            val working = days.sumOf { day ->
+                resource.hours.filter { it.weekday == day.dayOfWeek.value - 1 }.sumOf { range ->
+                    Occupancy.openMinutes(day.atTime(range.starts).atZone(zone).toInstant(), day.atTime(range.ends).atZone(zone).toInstant(), blocked.map { it.startsAt to it.endsAt })
+                }
+            }
+            val mine = takesTime.filter { it.resourceId == resource.id }
+            val minutes = mine.sumOf { Duration.between(it.startsAt, it.endsAt).toMinutes().toInt() }
+            if (working == 0 && mine.isEmpty()) {
+                null
+            } else {
+                ResourceReport(resource.id, resource.name, inRange.count { it.resourceId == resource.id }, minutes, working, Occupancy.ratio(minutes, working))
+            }
+        }
+        val firstVisit = bookings.groupBy { it.booking.customer.id }.mapValues { (_, items) -> items.minOf { it.booking.startsAt } }
+        val periodReviews = reviews.filter { !it.createdAt.isBefore(start) && it.createdAt.isBefore(end) }
+        Report(
+            from = from,
+            to = to,
+            currency = business.currency,
+            bookings = inRange.size,
+            confirmed = count(BookingStatus.CONFIRMED),
+            completed = count(BookingStatus.COMPLETED),
+            noShows = count(BookingStatus.NO_SHOW),
+            cancelled = count(BookingStatus.CANCELLED),
+            expired = count(BookingStatus.EXPIRED),
+            revenueMinor = came.sumOf { it.priceMinor },
+            depositsMinor = inRange.filter { it.depositPaid }.sumOf { it.depositMinor },
+            noShowRate = if (due > 0) count(BookingStatus.NO_SHOW).toDouble() / due else null,
+            occupancy = Occupancy.ratio(resourceRows.sumOf { it.bookedMinutes }, resourceRows.sumOf { it.workingMinutes }),
+            newCustomers = firstVisit.values.count { !it.isBefore(start) && it.isBefore(end) },
+            ratingAverage = periodReviews.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),
+            reviews = periodReviews.size,
+            services = inRange.groupBy { it.serviceId }.map { (serviceId, items) ->
+                val done = items.filter { it.status == BookingStatus.COMPLETED }
+                ServiceReport(serviceId, service(serviceId).name, items.size, done.size, done.sumOf { it.priceMinor })
+            }.sortedWith(compareByDescending<ServiceReport> { it.revenueMinor }.thenByDescending { it.bookings }),
+            resources = resourceRows,
+        )
+    }
+
+    override suspend fun staff(): List<StaffMember> = mutex.withLock { staff.toList() }
+
+    override suspend fun addStaff(email: String, fullName: String, password: String): StaffMember = mutex.withLock {
+        val address = email.trim().lowercase()
+        if ("@" !in address) fail(422, "invalid_email")
+        if (password.length < 10) fail(422, "invalid_password")
+        if (staff.any { it.email == address }) fail(409, "email_taken")
+        // The demo keeps no passwords: there's nobody to sign in.
+        StaffMember(id(), address, fullName.trim(), owner = false, active = true).also { staff += it }
+    }
+
+    override suspend fun setStaffActive(id: Int, active: Boolean): StaffMember = mutex.withLock {
+        val index = staff.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "user_not_found")
+        if (staff[index].owner) fail(409, "cannot_change_owner")
+        staff[index] = staff[index].copy(active = active)
+        staff[index]
+    }
+
+    override suspend fun calendarUrl(): String = mutex.withLock { "demo://agenda-$calendarVersion.ics" }
+
+    override suspend fun rotateCalendar(): String = mutex.withLock {
+        calendarVersion++
+        "demo://agenda-$calendarVersion.ics"
+    }
+
     override suspend fun messages(): List<Message> = mutex.withLock {
         expireHolds()
         messages.sortedWith(compareByDescending<DemoMessage> { it.sendAt }.thenByDescending { it.id }).map {
@@ -645,6 +744,11 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     questions = service.questions,
                 )
             },
+            ratingAverage = reviews.filter { !it.hidden }.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),
+            ratingCount = reviews.count { !it.hidden },
+            reviews = reviews.filter { !it.hidden }.sortedByDescending { it.createdAt }.take(10).map {
+                PublicReview(it.customerName.substringBefore(' '), it.rating, it.comment, it.createdAt)
+            },
         )
     }
 
@@ -710,6 +814,15 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun myBooking(token: String): MyBooking = mutex.withLock {
         expireHolds()
+        view(mine(token))
+    }
+
+    override suspend fun review(token: String, rating: Int, comment: String): MyBooking = mutex.withLock {
+        val b = mine(token).booking
+        if (rating !in 1..5) fail(422, "invalid_rating")
+        if (b.status != BookingStatus.COMPLETED) fail(409, "not_completed")
+        if (reviews.any { it.bookingId == b.id }) fail(409, "already_reviewed")
+        reviews += Review(id(), b.id, b.customer.fullName, b.serviceName, rating, comment.trim().take(500), false, now())
         view(mine(token))
     }
 

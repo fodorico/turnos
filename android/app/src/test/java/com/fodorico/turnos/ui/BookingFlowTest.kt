@@ -89,6 +89,18 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theOwnerSeesTheMonthsReport() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_reports").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("report") > 0 }
+        compose.onNodeWithText("3 turnos", substring = true).assertExists()
+    }
+
+    @Test
     fun theOwnerMarksABookingAsDone() {
         val demo = DemoTurnos(clock)
         compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }

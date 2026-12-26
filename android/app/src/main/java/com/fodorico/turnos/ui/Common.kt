@@ -86,6 +86,8 @@ fun errorMessage(context: Context, error: Throwable): String {
         "invalid_transition" -> R.string.error_invalid_transition
         "customer_blocked" -> R.string.error_customer_blocked
         "missing_answer" -> R.string.error_missing_answer
+        "forbidden" -> R.string.error_forbidden
+        "already_reviewed" -> R.string.error_already_reviewed
         else -> if ((error as? TurnosException)?.status == 422) R.string.error_invalid else null
     }
     return if (id != null) context.getString(id) else context.getString(R.string.error_generic, code ?: error.javaClass.simpleName)

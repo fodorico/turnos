@@ -13,7 +13,13 @@ import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.Message
 import com.fodorico.turnos.domain.MessageStatus
+import com.fodorico.turnos.domain.PublicReview
 import com.fodorico.turnos.domain.Question
+import com.fodorico.turnos.domain.Report
+import com.fodorico.turnos.domain.ResourceReport
+import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.ServiceReport
+import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
@@ -238,6 +244,11 @@ object TurnosJson {
                 questions = questions(service.optJSONArray("questions")),
             )
         },
+        ratingAverage = json.doubleOrNull("rating_average"),
+        ratingCount = json.optInt("rating_count"),
+        reviews = json.optJSONArray("reviews")?.map {
+            PublicReview(it.optString("first_name"), it.getInt("rating"), it.optString("comment"), it.instant("created_at"))
+        }.orEmpty(),
     )
 
     fun slots(json: JSONObject): List<Slot> = json.getJSONArray("slots").map {
@@ -265,6 +276,62 @@ object TurnosJson {
         canChange = json.getBoolean("can_change"),
         changeUntil = json.instant("change_until"),
         attendanceConfirmedAt = json.instantOrNull("attendance_confirmed_at"),
+        reviewRating = if (json.isNull("review_rating") || !json.has("review_rating")) null else json.getInt("review_rating"),
+    )
+
+    private fun JSONObject.doubleOrNull(key: String): Double? = if (!has(key) || isNull(key)) null else getDouble(key)
+
+    fun reviews(json: JSONArray): List<Review> = json.map {
+        Review(
+            id = it.getInt("id"),
+            bookingId = it.getInt("booking_id"),
+            customerName = it.getString("customer_name"),
+            serviceName = it.getString("service_name"),
+            rating = it.getInt("rating"),
+            comment = it.optString("comment"),
+            hidden = it.getBoolean("hidden"),
+            createdAt = it.instant("created_at"),
+        )
+    }
+
+    fun report(json: JSONObject) = Report(
+        from = LocalDate.parse(json.getString("from_day")),
+        to = LocalDate.parse(json.getString("to_day")),
+        currency = json.getString("currency"),
+        bookings = json.getInt("bookings"),
+        confirmed = json.getInt("confirmed"),
+        completed = json.getInt("completed"),
+        noShows = json.getInt("no_shows"),
+        cancelled = json.getInt("cancelled"),
+        expired = json.getInt("expired"),
+        revenueMinor = json.getLong("revenue_minor"),
+        depositsMinor = json.getLong("deposits_minor"),
+        noShowRate = json.doubleOrNull("no_show_rate"),
+        occupancy = json.doubleOrNull("occupancy"),
+        newCustomers = json.getInt("new_customers"),
+        ratingAverage = json.doubleOrNull("rating_average"),
+        reviews = json.getInt("reviews"),
+        services = json.getJSONArray("services").map {
+            ServiceReport(it.getInt("service_id"), it.getString("name"), it.getInt("bookings"), it.getInt("completed"), it.getLong("revenue_minor"))
+        },
+        resources = json.getJSONArray("resources").map {
+            ResourceReport(
+                it.getInt("resource_id"),
+                it.getString("name"),
+                it.getInt("bookings"),
+                it.getInt("booked_minutes"),
+                it.getInt("working_minutes"),
+                it.doubleOrNull("occupancy"),
+            )
+        },
+    )
+
+    fun staffMember(json: JSONObject) = StaffMember(
+        id = json.getInt("id"),
+        email = json.getString("email"),
+        fullName = json.getString("full_name"),
+        owner = json.getString("role") == "owner",
+        active = json.getBoolean("is_active"),
     )
 
     fun messages(json: JSONArray): List<Message> = json.map {

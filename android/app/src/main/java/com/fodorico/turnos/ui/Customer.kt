@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,9 +46,11 @@ import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.PublicService
 import com.fodorico.turnos.domain.Contact
 import com.fodorico.turnos.domain.Slot
+import com.fodorico.turnos.domain.Stars
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 @Composable
 fun FindBusinessScreen(deps: AppDeps, go: (Route) -> Unit) {
@@ -96,6 +99,19 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 ServiceCard(service, business.currency) { go(Route.Book(slug, service.id)) }
             }
             Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall)
+            business.ratingAverage?.let { average ->
+                Text(
+                    stringResource(R.string.reviews_summary, Stars.text(average), String.format(Locale.forLanguageTag("es"), "%.1f", average), business.ratingCount),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.testTag("rating"),
+                )
+                business.reviews.forEach { review ->
+                    Column {
+                        Text("${Stars.text(review.rating.toDouble())} · ${review.firstName}", style = MaterialTheme.typography.labelLarge)
+                        if (review.comment.isNotBlank()) Text(review.comment, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
         }
     }
 }
@@ -324,6 +340,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                 ) { Text(stringResource(if (checkout != null) R.string.booking_pay else R.string.booking_pay_again)) }
             }
             if (booking.refundDue) Text(stringResource(R.string.booking_refund_due))
+            if (booking.status == BookingStatus.COMPLETED) {
+                ReviewBlock(deps, token, booking.reviewRating, onDone = loaded.reload)
+            }
             if (booking.attendanceConfirmedAt != null) {
                 Text(stringResource(R.string.attend_confirmed), modifier = Modifier.testTag("attend_done"))
             } else if (booking.status == BookingStatus.CONFIRMED) {
@@ -467,4 +486,50 @@ fun MyBookingsScreen(deps: AppDeps, go: (Route) -> Unit) {
             }
         }
     }
+}
+
+/** A review for a booking the customer came to, or the stars they gave. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReviewBlock(deps: AppDeps, token: String, given: Int?, onDone: () -> Unit) {
+    if (given != null) {
+        Text(stringResource(R.string.review_given, Stars.text(given.toDouble())), modifier = Modifier.testTag("review_done"))
+        return
+    }
+    var rating by remember { mutableIntStateOf(0) }
+    var comment by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    Text(stringResource(R.string.review_ask), style = MaterialTheme.typography.titleMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        (1..5).forEach { stars ->
+            FilterChip(
+                selected = rating == stars,
+                onClick = { rating = stars },
+                label = { Text(Stars.text(stars.toDouble())) },
+                modifier = Modifier.testTag("review_$stars"),
+            )
+        }
+    }
+    OutlinedTextField(
+        comment,
+        { comment = it.take(500) },
+        label = { Text(stringResource(R.string.review_comment)) },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Button(
+        onClick = {
+            scope.launch {
+                try {
+                    deps.booker.review(token, rating, comment.trim())
+                    onDone()
+                } catch (e: Exception) {
+                    snackbar.showSnackbar(errorMessage(context, e))
+                }
+            }
+        },
+        enabled = rating in 1..5,
+        modifier = Modifier.fillMaxWidth().testTag("review_send"),
+    ) { Text(stringResource(R.string.review_send)) }
 }
