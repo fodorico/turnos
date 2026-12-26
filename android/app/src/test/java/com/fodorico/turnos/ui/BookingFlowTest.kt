@@ -38,6 +38,7 @@ class BookingFlowTest {
         themes: MutableList<String> = mutableListOf(),
         languages: MutableList<String> = mutableListOf(),
         shared: MutableList<String> = mutableListOf(),
+        opened: MutableList<String> = mutableListOf(),
     ) = AppDeps(
         booker = demo,
         panel = demo,
@@ -47,7 +48,7 @@ class BookingFlowTest {
         rememberBooking = { tokens.add(0, it) },
         onServerChange = {},
         onDial = {},
-        onOpenUrl = {},
+        onOpenUrl = { opened += it },
         onShare = { shared += it },
         onSignIn = { _, _ -> },
         onSignUp = { _, _, _, _ -> },
@@ -476,6 +477,21 @@ class BookingFlowTest {
             compose.onAllNodes(androidx.compose.ui.test.hasTestTag("agenda_alert_${ana.id}"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Atención: Alérgica al látex", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun theBookingOpensWhatsappWithAMessage() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)).first { it.customer.fullName == "Ana Gómez" } }
+        val opened = mutableListOf<String>()
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf(), opened = opened)) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_${ana.id}") > 0 }
+        compose.onNodeWithTag("booking_${ana.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("booking_whatsapp").performScrollTo().performClick()
+        compose.waitUntil(5_000) { opened.isNotEmpty() }
+        assertTrue(opened.single().startsWith("https://wa.me/5491155550001?text=Hola%20Ana%20G%C3%B3mez"))
     }
 
     @Test
