@@ -1,8 +1,10 @@
 package com.fodorico.turnos.data.remote
 
+import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.BusinessSettings
 import com.fodorico.turnos.domain.CancelledBy
 import com.fodorico.turnos.domain.Customer
 import com.fodorico.turnos.domain.CustomerInput
@@ -10,6 +12,7 @@ import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.PublicBusiness
 import com.fodorico.turnos.domain.PublicResource
 import com.fodorico.turnos.domain.PublicService
@@ -38,6 +41,35 @@ object TurnosJson {
 
     private fun JSONArray.ints(): List<Int> = (0 until length()).map { getInt(it) }
 
+    fun profile(json: JSONObject) = Profile(
+        description = json.optString("description"),
+        address = json.optString("address"),
+        phone = json.optString("phone"),
+        whatsapp = json.optString("whatsapp"),
+        instagram = json.optString("instagram"),
+    )
+
+    fun settingsJson(settings: BusinessSettings): JSONObject = JSONObject()
+        .put("name", settings.name)
+        .put("description", settings.profile.description)
+        .put("address", settings.profile.address)
+        .put("phone", settings.profile.phone)
+        .put("whatsapp", settings.profile.whatsapp)
+        .put("instagram", settings.profile.instagram)
+        .put("requires_approval", settings.requiresApproval)
+        .put("slot_step_minutes", settings.slotStepMinutes)
+        .put("min_notice_minutes", settings.minNoticeMinutes)
+        .put("max_days_ahead", settings.maxDaysAhead)
+        .put("deposit_hold_minutes", settings.depositHoldMinutes)
+        .put("cancel_until_hours", settings.cancelUntilHours)
+
+    fun block(json: JSONObject) = Block(json.getInt("id"), json.instant("starts_at"), json.instant("ends_at"), json.optString("reason"))
+
+    fun blockJson(startsAt: Instant, endsAt: Instant, reason: String): JSONObject =
+        JSONObject().put("starts_at", startsAt.toString()).put("ends_at", endsAt.toString()).put("reason", reason)
+
+    fun blocks(json: JSONArray): List<Block> = json.map(::block)
+
     fun business(json: JSONObject) = Business(
         id = json.getInt("id"),
         name = json.getString("name"),
@@ -49,6 +81,8 @@ object TurnosJson {
         maxDaysAhead = json.getInt("max_days_ahead"),
         depositHoldMinutes = json.getInt("deposit_hold_minutes"),
         cancelUntilHours = json.getInt("cancel_until_hours"),
+        profile = profile(json),
+        requiresApproval = json.optBoolean("requires_approval"),
     )
 
     fun hours(json: JSONObject) = HoursRange(
@@ -84,12 +118,14 @@ object TurnosJson {
         depositValue = json.getLong("deposit_value"),
         active = json.getBoolean("is_active"),
         resourceIds = json.getJSONArray("resource_ids").ints(),
+        bufferMinutes = json.optInt("buffer_minutes"),
     )
 
     fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
         .put("name", input.name)
         .put("description", input.description)
         .put("duration_minutes", input.durationMinutes)
+        .put("buffer_minutes", input.bufferMinutes)
         .put("price_minor", input.priceMinor)
         .put("deposit_kind", input.depositKind.api)
         .put("deposit_value", if (input.depositKind == DepositKind.NONE) 0 else input.depositValue)
@@ -136,12 +172,15 @@ object TurnosJson {
         currency = json.getString("currency"),
         maxDaysAhead = json.getInt("max_days_ahead"),
         cancelUntilHours = json.getInt("cancel_until_hours"),
+        profile = profile(json),
+        requiresApproval = json.optBoolean("requires_approval"),
         services = json.getJSONArray("services").map { service ->
             PublicService(
                 id = service.getInt("id"),
                 name = service.getString("name"),
                 description = service.getString("description"),
                 durationMinutes = service.getInt("duration_minutes"),
+                bufferMinutes = service.optInt("buffer_minutes"),
                 priceMinor = service.getLong("price_minor"),
                 depositMinor = service.getLong("deposit_minor"),
                 resources = service.getJSONArray("resources").map {

@@ -64,6 +64,10 @@ fun dayAndTime(instant: Instant, zone: ZoneId): String = "${day(instant.atZone(z
 
 fun shortDay(date: LocalDate): String = shortDayFormat.format(date)
 
+private val dateTimeShort = DateTimeFormatter.ofPattern("d/M HH:mm", spanish)
+
+fun shortDateTime(instant: Instant, zone: ZoneId): String = dateTimeShort.format(instant.atZone(zone))
+
 /** What went wrong, in words the person can act on. */
 fun errorMessage(context: Context, error: Throwable): String {
     if (error is ServerUnreachable) return context.getString(R.string.error_unreachable)
@@ -88,6 +92,7 @@ fun errorMessage(context: Context, error: Throwable): String {
 @Composable
 fun statusLabel(status: BookingStatus): String = stringResource(
     when (status) {
+        BookingStatus.PENDING_APPROVAL -> R.string.status_pending_approval
         BookingStatus.PENDING_DEPOSIT -> R.string.status_pending_deposit
         BookingStatus.CONFIRMED -> R.string.status_confirmed
         BookingStatus.CANCELLED -> R.string.status_cancelled

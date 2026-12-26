@@ -106,3 +106,13 @@ class TransitionsTest {
         assertTrue(Transitions.from(BookingStatus.EXPIRED).isEmpty())
     }
 }
+
+class ContactTest {
+    @Test
+    fun whatsappAndInstagramLinks() {
+        assertEquals("https://wa.me/5491155550000", Contact.whatsappUrl("+54 9 11 5555-0000"))
+        assertNull(Contact.whatsappUrl(""))
+        assertEquals("https://www.instagram.com/donarosa/", Contact.instagramUrl("@donarosa"))
+        assertNull(Contact.instagramUrl("no válido"))
+    }
+}

@@ -6,6 +6,9 @@ import java.time.ZoneId
 
 /** A booking's state, as the server names it. */
 enum class BookingStatus(val api: String) {
+    /** Holds its time until the business accepts or rejects it. */
+    PENDING_APPROVAL("pending_approval"),
+
     /** Holds its time until [Booking.holdExpiresAt], waiting for the deposit. */
     PENDING_DEPOSIT("pending_deposit"),
     CONFIRMED("confirmed"),
@@ -17,7 +20,7 @@ enum class BookingStatus(val api: String) {
     NO_SHOW("no_show"),
     ;
 
-    val active: Boolean get() = this == PENDING_DEPOSIT || this == CONFIRMED
+    val active: Boolean get() = this == PENDING_APPROVAL || this == PENDING_DEPOSIT || this == CONFIRMED
 
     companion object {
         fun from(api: String): BookingStatus = entries.first { it.api == api }
@@ -61,7 +64,34 @@ data class Business(
     val maxDaysAhead: Int = 60,
     val depositHoldMinutes: Int = 30,
     val cancelUntilHours: Int = 24,
+    val profile: Profile = Profile(),
+    /** Online bookings wait for the business to accept them. */
+    val requiresApproval: Boolean = false,
 )
+
+/** What customers see about a business on its booking page. */
+data class Profile(
+    val description: String = "",
+    val address: String = "",
+    val phone: String = "",
+    val whatsapp: String = "",
+    val instagram: String = "",
+)
+
+/** The business's own settings, as the owner edits them. */
+data class BusinessSettings(
+    val name: String,
+    val profile: Profile,
+    val requiresApproval: Boolean,
+    val slotStepMinutes: Int,
+    val minNoticeMinutes: Int,
+    val maxDaysAhead: Int,
+    val depositHoldMinutes: Int,
+    val cancelUntilHours: Int,
+)
+
+/** A stretch when a resource (time off) or the whole business (a closure) can't be booked. */
+data class Block(val id: Int, val startsAt: Instant, val endsAt: Instant, val reason: String)
 
 /** One range of a resource's weekly hours in the business's local time; Monday is 0. */
 data class HoursRange(val weekday: Int, val starts: LocalTime, val ends: LocalTime) {
@@ -90,6 +120,8 @@ data class Service(
     val depositValue: Long,
     val active: Boolean,
     val resourceIds: List<Int>,
+    /** Time after each booking that stays blocked. */
+    val bufferMinutes: Int = 0,
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -133,6 +165,7 @@ data class PublicService(
     val name: String,
     val description: String,
     val durationMinutes: Int,
+    val bufferMinutes: Int = 0,
     val priceMinor: Long,
     val depositMinor: Long,
     val resources: List<PublicResource>,
@@ -147,6 +180,8 @@ data class PublicBusiness(
     val maxDaysAhead: Int,
     val cancelUntilHours: Int,
     val services: List<PublicService>,
+    val profile: Profile = Profile(),
+    val requiresApproval: Boolean = false,
 )
 
 /** A booking as its customer sees it with their private link. */
@@ -195,6 +230,7 @@ data class ServiceInput(
     val depositValue: Long,
     val resourceIds: List<Int>,
     val active: Boolean = true,
+    val bufferMinutes: Int = 0,
 )
 
 /** A panel account. */

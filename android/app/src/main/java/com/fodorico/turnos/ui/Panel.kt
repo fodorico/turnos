@@ -52,21 +52,26 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.fodorico.turnos.R
 import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.BusinessSettings
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Money
+import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.Resource
 import com.fodorico.turnos.domain.Service
 import com.fodorico.turnos.domain.ServiceInput
 import com.fodorico.turnos.domain.Slot
 import com.fodorico.turnos.domain.Transitions
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private enum class Tab(val label: Int) { AGENDA(R.string.tab_agenda), SERVICES(R.string.tab_services), RESOURCES(R.string.tab_resources), BUSINESS(R.string.tab_business) }
@@ -87,8 +92,8 @@ fun PanelScreen(deps: AppDeps, back: () -> Unit) {
                 when (tab) {
                     Tab.AGENDA -> AgendaTab(deps, panel, current)
                     Tab.SERVICES -> ServicesTab(panel, current)
-                    Tab.RESOURCES -> ResourcesTab(panel)
-                    Tab.BUSINESS -> BusinessTab(deps, current, back)
+                    Tab.RESOURCES -> ResourcesTab(panel, current.timezone)
+                    Tab.BUSINESS -> BusinessTab(deps, panel, current, onChanged = business.reload, back = back)
                 }
             }
         }
@@ -237,15 +242,21 @@ private fun BookingCard(booking: Booking, business: Business, onClick: () -> Uni
 }
 
 @Composable
-private fun actionLabel(status: BookingStatus): String = stringResource(
-    when (status) {
-        BookingStatus.CONFIRMED -> R.string.action_confirm
-        BookingStatus.COMPLETED -> R.string.action_complete
-        BookingStatus.NO_SHOW -> R.string.action_no_show
-        BookingStatus.CANCELLED -> R.string.action_cancel
-        else -> R.string.close
+private fun actionLabel(from: BookingStatus, status: BookingStatus): String = stringResource(
+    when {
+        from == BookingStatus.PENDING_APPROVAL && status == BookingStatus.CONFIRMED -> R.string.action_accept
+        from == BookingStatus.PENDING_APPROVAL && status == BookingStatus.CANCELLED -> R.string.action_reject
+        else -> actionLabelId(status)
     },
 )
+
+private fun actionLabelId(status: BookingStatus): Int = when (status) {
+    BookingStatus.CONFIRMED -> R.string.action_confirm
+    BookingStatus.COMPLETED -> R.string.action_complete
+    BookingStatus.NO_SHOW -> R.string.action_no_show
+    BookingStatus.CANCELLED -> R.string.action_cancel
+    else -> R.string.close
+}
 
 @Composable
 private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, business: Business, onDismiss: () -> Unit, onChanged: () -> Unit) {
@@ -271,10 +282,13 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                 Text(statusLabel(booking.status))
                 Text(booking.customer.phone)
                 Transitions.from(booking.status).forEach { next ->
+                    // Confirming a booking that waits for its deposit means the deposit came another way;
+                    // accepting a request leaves the deposit to be paid.
+                    val paidElsewhere = booking.status == BookingStatus.PENDING_DEPOSIT && next == BookingStatus.CONFIRMED
                     OutlinedButton(
-                        onClick = { change(next, depositPaid = if (next == BookingStatus.CONFIRMED && booking.depositMinor > 0) true else null) },
+                        onClick = { change(next, depositPaid = if (paidElsewhere) true else null) },
                         modifier = Modifier.fillMaxWidth().testTag("action_${next.api}"),
-                    ) { Text(actionLabel(next)) }
+                    ) { Text(actionLabel(booking.status, next)) }
                 }
                 if (booking.refundDue) {
                     OutlinedButton(onClick = { change(booking.status, refundDue = false) }, modifier = Modifier.fillMaxWidth()) {
@@ -410,6 +424,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var name by remember { mutableStateOf(service?.name.orEmpty()) }
     var description by remember { mutableStateOf(service?.description.orEmpty()) }
     var duration by remember { mutableStateOf(service?.durationMinutes?.toString() ?: "30") }
+    var buffer by remember { mutableStateOf(service?.bufferMinutes?.toString() ?: "0") }
     var price by remember { mutableStateOf(service?.let { Money.format(it.priceMinor, currency).replace("$", "").trim() }.orEmpty()) }
     var kind by remember { mutableStateOf(service?.depositKind ?: DepositKind.NONE) }
     var depositText by remember {
@@ -427,13 +442,14 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     val minutes = duration.toIntOrNull()
+    val extra = buffer.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..240 }
     val priceMinor = Money.parse(price, currency)
     val depositValue = when (kind) {
         DepositKind.NONE -> 0L
         DepositKind.FIXED -> Money.parse(depositText, currency)?.takeIf { it > 0 }
         DepositKind.PERCENT -> depositText.toLongOrNull()?.takeIf { it in 1..100 }
     }
-    val valid = name.isNotBlank() && minutes != null && minutes in 5..1440 && priceMinor != null && depositValue != null && chosen.isNotEmpty()
+    val valid = name.isNotBlank() && minutes != null && minutes in 5..1440 && extra != null && priceMinor != null && depositValue != null && chosen.isNotEmpty()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (service == null) R.string.service_new else R.string.service_edit)) },
@@ -445,6 +461,14 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     duration,
                     { duration = it.filter(Char::isDigit) },
                     label = { Text(stringResource(R.string.service_duration)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                OutlinedTextField(
+                    buffer,
+                    { buffer = it.filter(Char::isDigit) },
+                    label = { Text(stringResource(R.string.service_buffer)) },
+                    supportingText = { Text(stringResource(R.string.service_buffer_hint)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
@@ -499,6 +523,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         depositValue = depositValue ?: return@TextButton,
                         resourceIds = chosen.sorted(),
                         active = active,
+                        bufferMinutes = extra ?: return@TextButton,
                     )
                     scope.launch {
                         try {
@@ -539,11 +564,12 @@ private fun hoursSummary(hours: List<HoursRange>): String {
 }
 
 @Composable
-private fun ResourcesTab(panel: Panel) {
+private fun ResourcesTab(panel: Panel, zone: ZoneId) {
     var version by remember { mutableIntStateOf(0) }
     val loaded = rememberLoad(version) { panel.resources() }
     var adding by remember { mutableStateOf(false) }
     var hoursOf by remember { mutableStateOf<Resource?>(null) }
+    var blocksOf by remember { mutableStateOf<Resource?>(null) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -571,7 +597,10 @@ private fun ResourcesTab(panel: Panel) {
                                 })
                             }
                             Text(hoursSummary(resource.hours), style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { hoursOf = resource }) { Text(stringResource(R.string.resource_hours)) }
+                            Row {
+                                TextButton(onClick = { hoursOf = resource }) { Text(stringResource(R.string.resource_hours)) }
+                                TextButton(onClick = { blocksOf = resource }) { Text(stringResource(R.string.time_off_button)) }
+                            }
                         }
                     }
                 }
@@ -598,6 +627,18 @@ private fun ResourcesTab(panel: Panel) {
                 }
             }
         }
+    }
+    blocksOf?.let { resource ->
+        BlocksDialog(
+            title = stringResource(R.string.time_off_title, resource.name),
+            empty = stringResource(R.string.time_off_empty),
+            addLabel = stringResource(R.string.time_off_new),
+            zone = zone,
+            load = { panel.timeOff(resource.id) },
+            add = { start, end, reason -> panel.addTimeOff(resource.id, start, end, reason) },
+            remove = { panel.deleteTimeOff(resource.id, it) },
+            onDismiss = { blocksOf = null },
+        )
     }
     hoursOf?.let { resource ->
         HoursDialog(resource, onDismiss = { hoursOf = null }) { hours ->
@@ -701,21 +742,246 @@ private fun HoursDialog(resource: Resource, onDismiss: () -> Unit, onSave: (List
 }
 
 @Composable
-private fun BusinessTab(deps: AppDeps, business: Business, back: () -> Unit) {
+private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChanged: () -> Unit, back: () -> Unit) {
     val shareText = stringResource(R.string.share_business_text, business.name, business.slug)
+    var editing by remember { mutableStateOf(false) }
+    var closing by remember { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(business.name, style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.business_link), style = MaterialTheme.typography.titleMedium)
         Text(business.slug, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("business_slug"))
         Text(stringResource(R.string.business_link_hint))
         Button(onClick = { deps.onShare(shareText) }) { Text(stringResource(R.string.business_share)) }
+        Text(stringResource(R.string.business_profile), style = MaterialTheme.typography.titleMedium)
+        with(business.profile) {
+            listOf(description, address, phone, whatsapp, instagram).filter { it.isNotBlank() }.forEach { Text(it) }
+        }
         Text(stringResource(R.string.business_rules), style = MaterialTheme.typography.titleMedium)
+        if (business.requiresApproval) Text(stringResource(R.string.business_approval))
         Text(stringResource(R.string.business_hold, business.depositHoldMinutes))
         Text(stringResource(R.string.business_cancel, business.cancelUntilHours))
         Text(stringResource(R.string.business_notice, business.minNoticeMinutes, business.maxDaysAhead))
+        OutlinedButton(onClick = { editing = true }, modifier = Modifier.testTag("business_edit")) { Text(stringResource(R.string.business_edit)) }
+        OutlinedButton(onClick = { closing = true }) { Text(stringResource(R.string.closures_title)) }
         if (deps.account != null) {
             OutlinedButton(onClick = deps.onSignOut) { Text(stringResource(R.string.sign_out)) }
         }
         TextButton(onClick = back) { Text(stringResource(R.string.back)) }
     }
+    if (editing) {
+        BusinessDialog(panel, business, onDismiss = { editing = false }) {
+            editing = false
+            onChanged()
+        }
+    }
+    if (closing) {
+        BlocksDialog(
+            title = stringResource(R.string.closures_title),
+            empty = stringResource(R.string.closures_empty),
+            addLabel = stringResource(R.string.closure_new),
+            zone = business.timezone,
+            load = { panel.closures() },
+            add = { start, end, reason -> panel.addClosure(start, end, reason) },
+            remove = { panel.deleteClosure(it) },
+            onDismiss = { closing = false },
+        )
+    }
+}
+
+@Composable
+private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Unit, onSaved: () -> Unit) {
+    var name by remember { mutableStateOf(business.name) }
+    var description by remember { mutableStateOf(business.profile.description) }
+    var address by remember { mutableStateOf(business.profile.address) }
+    var phone by remember { mutableStateOf(business.profile.phone) }
+    var whatsapp by remember { mutableStateOf(business.profile.whatsapp) }
+    var instagram by remember { mutableStateOf(business.profile.instagram) }
+    var approval by remember { mutableStateOf(business.requiresApproval) }
+    var step by remember { mutableStateOf(business.slotStepMinutes.toString()) }
+    var notice by remember { mutableStateOf(business.minNoticeMinutes.toString()) }
+    var days by remember { mutableStateOf(business.maxDaysAhead.toString()) }
+    var hold by remember { mutableStateOf(business.depositHoldMinutes.toString()) }
+    var cancelHours by remember { mutableStateOf(business.cancelUntilHours.toString()) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val numbers = listOf(
+        step.toIntOrNull()?.takeIf { it in 5..240 },
+        notice.toIntOrNull()?.takeIf { it in 0..43_200 },
+        days.toIntOrNull()?.takeIf { it in 1..365 },
+        hold.toIntOrNull()?.takeIf { it in 5..1_440 },
+        cancelHours.toIntOrNull()?.takeIf { it in 0..720 },
+    )
+    val valid = name.isNotBlank() && numbers.none { it == null }
+    @Composable
+    fun field(value: String, onChange: (String) -> Unit, label: Int, digits: Boolean = false) {
+        OutlinedTextField(
+            value,
+            { onChange(if (digits) it.filter(Char::isDigit) else it) },
+            label = { Text(stringResource(label)) },
+            singleLine = true,
+            keyboardOptions = if (digits) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.business_edit)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                field(name, { name = it }, R.string.business_name)
+                Text(stringResource(R.string.business_profile), style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(description, { description = it }, label = { Text(stringResource(R.string.business_description)) }, modifier = Modifier.fillMaxWidth())
+                field(address, { address = it }, R.string.business_address)
+                field(phone, { phone = it }, R.string.business_phone)
+                field(whatsapp, { whatsapp = it }, R.string.business_whatsapp)
+                field(instagram, { instagram = it }, R.string.business_instagram)
+                Text(stringResource(R.string.business_rules), style = MaterialTheme.typography.labelLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(approval, { approval = it })
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Text(stringResource(R.string.business_approval))
+                        Text(stringResource(R.string.business_approval_hint), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                field(step, { step = it }, R.string.rule_step, digits = true)
+                field(notice, { notice = it }, R.string.rule_notice, digits = true)
+                field(days, { days = it }, R.string.rule_days, digits = true)
+                field(hold, { hold = it }, R.string.rule_hold, digits = true)
+                field(cancelHours, { cancelHours = it }, R.string.rule_cancel, digits = true)
+                if (!valid) Text(stringResource(R.string.rules_invalid), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val (s1, s2, s3, s4, s5) = numbers.map { it ?: return@TextButton }
+                    val settings = BusinessSettings(
+                        name = name.trim(),
+                        profile = Profile(description.trim(), address.trim(), phone.trim(), whatsapp.trim(), instagram.trim().removePrefix("@")),
+                        requiresApproval = approval,
+                        slotStepMinutes = s1,
+                        minNoticeMinutes = s2,
+                        maxDaysAhead = s3,
+                        depositHoldMinutes = s4,
+                        cancelUntilHours = s5,
+                    )
+                    scope.launch {
+                        try {
+                            panel.updateBusiness(settings)
+                            snackbar.showSnackbar(context.getString(R.string.profile_saved))
+                            onSaved()
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        }
+                    }
+                },
+                enabled = valid,
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private val isoDay = DateTimeFormatter.ISO_LOCAL_DATE
+
+/** The stretch from [from] to [to] (both included) in [zone]; with [startTime] and [endTime], those
+ *  hours of each day are joined into one stretch only when it's a single day. */
+fun blockRange(from: String, to: String, startTime: String, endTime: String, zone: ZoneId): Pair<Instant, Instant>? {
+    val first = runCatching { LocalDate.parse(from.trim(), isoDay) }.getOrNull() ?: return null
+    val last = if (to.isBlank()) first else runCatching { LocalDate.parse(to.trim(), isoDay) }.getOrNull() ?: return null
+    if (last < first) return null
+    if (startTime.isBlank() && endTime.isBlank()) {
+        return first.atStartOfDay(zone).toInstant() to last.plusDays(1).atStartOfDay(zone).toInstant()
+    }
+    val a = parseTime(startTime) ?: return null
+    val b = parseTime(endTime) ?: return null
+    if (a >= b) return null
+    return first.atTime(a).atZone(zone).toInstant() to last.atTime(b).atZone(zone).toInstant()
+}
+
+/** A list of blocks (a resource's time off, or the business's closures) with add and remove. */
+@Composable
+private fun BlocksDialog(
+    title: String,
+    empty: String,
+    addLabel: String,
+    zone: ZoneId,
+    load: suspend () -> List<Block>,
+    add: suspend (Instant, Instant, String) -> Block,
+    remove: suspend (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var version by remember { mutableIntStateOf(0) }
+    val blocks = rememberLoad(version) { load() }
+    var from by remember { mutableStateOf("") }
+    var to by remember { mutableStateOf("") }
+    var startTime by remember { mutableStateOf("") }
+    var endTime by remember { mutableStateOf("") }
+    var reason by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val range = blockRange(from, to, startTime, endTime, zone)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Loading(blocks) { items ->
+                    if (items.isEmpty()) Text(empty)
+                    items.forEach { block ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.block_line, shortDateTime(block.startsAt, zone), shortDateTime(block.endsAt, zone)))
+                                if (block.reason.isNotBlank()) Text(block.reason, style = MaterialTheme.typography.bodySmall)
+                            }
+                            TextButton(onClick = {
+                                scope.launch {
+                                    try {
+                                        remove(block.id)
+                                        version++
+                                    } catch (e: Exception) {
+                                        snackbar.showSnackbar(errorMessage(context, e))
+                                    }
+                                }
+                            }) { Text(stringResource(R.string.block_delete)) }
+                        }
+                    }
+                }
+                Text(addLabel, style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.block_dates_hint), style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(from, { from = it }, label = { Text(stringResource(R.string.block_from)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(to, { to = it }, label = { Text(stringResource(R.string.block_to)) }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                Text(stringResource(R.string.block_hours), style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(startTime, { startTime = it }, label = { Text(stringResource(R.string.hours_from)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(endTime, { endTime = it }, label = { Text(stringResource(R.string.hours_to)) }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                OutlinedTextField(reason, { reason = it }, label = { Text(stringResource(R.string.block_reason)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(
+                    onClick = {
+                        val (start, end) = range ?: return@Button
+                        scope.launch {
+                            try {
+                                add(start, end, reason.trim())
+                                from = ""
+                                to = ""
+                                startTime = ""
+                                endTime = ""
+                                reason = ""
+                                version++
+                            } catch (e: Exception) {
+                                snackbar.showSnackbar(errorMessage(context, e))
+                            }
+                        }
+                    },
+                    enabled = range != null,
+                ) { Text(addLabel) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
 }
