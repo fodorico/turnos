@@ -789,3 +789,23 @@ async def no_show_rule_for(
     if await no_show_count(db, customer) < business.no_show_limit:
         return None
     return business.no_show_rule
+
+
+async def check_booking_limit(
+    db: AsyncSession, business: Business, customer: Customer, at: datetime
+) -> None:
+    """409 too_many_bookings when the customer already has as many upcoming bookings as the
+    business takes online from one person. The business itself can always add more."""
+    if business.max_active_bookings <= 0:
+        return
+    upcoming = await db.scalar(
+        select(func.count())
+        .select_from(Booking)
+        .where(
+            Booking.customer_id == customer.id,
+            Booking.status.in_(ACTIVE_STATUSES),
+            Booking.starts_at >= at,
+        )
+    )
+    if (upcoming or 0) >= business.max_active_bookings:
+        raise HTTPException(status.HTTP_409_CONFLICT, "too_many_bookings")

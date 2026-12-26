@@ -1052,6 +1052,9 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             val rule = if (business.noShowRule == NoShowRule.BLOCK) R.string.business_no_show_block else R.string.business_no_show_deposit
             Text(stringResource(rule, business.noShowLimit), modifier = Modifier.testTag("business_no_show_rule"))
         }
+        if (business.maxActiveBookings > 0) {
+            Text(stringResource(R.string.business_max_active, business.maxActiveBookings), modifier = Modifier.testTag("business_max_active"))
+        }
         Text(
             if (business.reminderHours > 0) stringResource(R.string.business_reminder, business.reminderHours)
             else stringResource(R.string.business_no_reminder),
@@ -1143,6 +1146,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
     var fullPayment by remember { mutableStateOf(business.allowFullPayment) }
     var noShowLimit by remember { mutableStateOf(business.noShowLimit.toString()) }
     var noShowRule by remember { mutableStateOf(business.noShowRule) }
+    var maxActive by remember { mutableStateOf(business.maxActiveBookings.toString()) }
     var birthdayGreeting by remember { mutableStateOf(business.birthdayGreeting) }
     var birthdayMessage by remember { mutableStateOf(business.birthdayMessage) }
     val context = LocalContext.current
@@ -1157,6 +1161,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
         reminder.toIntOrNull()?.takeIf { it in 0..168 },
         loyaltyVisits.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..100 },
         noShowLimit.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..20 },
+        maxActive.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..50 },
     )
     val valid = name.isNotBlank() && numbers.none { it == null }
     @Composable
@@ -1213,6 +1218,8 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         FilterChip(noShowRule == rule, { noShowRule = rule }, label = { Text(stringResource(label)) }, modifier = Modifier.testTag("no_show_${rule.wire}"))
                     }
                 }
+                Text(stringResource(R.string.max_active_title), style = MaterialTheme.typography.labelLarge)
+                field(maxActive, { maxActive = it }, R.string.max_active, digits = true)
                 Text(stringResource(R.string.birthday_title), style = MaterialTheme.typography.labelLarge)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(birthdayGreeting, { birthdayGreeting = it }, modifier = Modifier.testTag("business_birthday"))
@@ -1251,6 +1258,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         noShowRule = noShowRule,
                         birthdayGreeting = birthdayGreeting,
                         birthdayMessage = birthdayMessage.trim(),
+                        maxActiveBookings = values[8],
                     )
                     scope.launch {
                         try {

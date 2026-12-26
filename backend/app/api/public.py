@@ -18,6 +18,7 @@ from app.bookings import (
     bookable_service,
     can_change,
     can_pay_rest,
+    check_booking_limit,
     class_slots,
     create_online_booking,
     customer_for,
@@ -235,8 +236,12 @@ async def get_availability(
             "description": "customer_blocked: the business blocked them; too_many_no_shows: "
             "the business doesn't take online bookings after that many no-shows",
         },
+        409: {
+            "model": ErrorRead,
+            "description": "slot_taken: someone booked it just before; too_many_bookings: the "
+            "customer already has the most upcoming bookings the business allows",
+        },
         404: {"model": ErrorRead},
-        409: {"model": ErrorRead, "description": "slot_taken: someone booked it just before"},
         422: {"model": ErrorRead, "description": "slot_unavailable: not a free time"},
         502: {"model": ErrorRead, "description": "payment_unavailable"},
     },
@@ -274,6 +279,7 @@ async def create_booking(
     rule = await no_show_rule_for(db, business, customer)
     if rule == NoShowRule.BLOCK:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "too_many_no_shows")
+    await check_booking_limit(db, business, customer, at)
     answers = answers_for(service, body.answers)
     credits = Credits(
         coupon=await find_coupon(db, business, body.coupon_code, service, at)

@@ -78,6 +78,8 @@ data class Business(
     /** After that many no-shows (0 is off), [noShowRule] applies to their online bookings. */
     val noShowLimit: Int = 0,
     val noShowRule: NoShowRule = NoShowRule.DEPOSIT,
+    /** At most that many upcoming bookings per customer online; 0 is off. */
+    val maxActiveBookings: Int = 0,
     /** A greeting on customers' birthdays, to those who accept promotions; an empty message uses the default. */
     val birthdayGreeting: Boolean = false,
     val birthdayMessage: String = "",
@@ -124,6 +126,7 @@ data class BusinessSettings(
     val noShowRule: NoShowRule = NoShowRule.DEPOSIT,
     val birthdayGreeting: Boolean = false,
     val birthdayMessage: String = "",
+    val maxActiveBookings: Int = 0,
 )
 
 /** One range of a resource's hours on one date. */

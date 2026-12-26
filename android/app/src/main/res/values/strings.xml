@@ -566,4 +566,8 @@
     <string name="staff_note_line">Nota interna: %1$s</string>
     <string name="cash_export_day">Exportar día</string>
     <string name="cash_export_month">Exportar mes</string>
+    <string name="error_too_many_bookings">Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.</string>
+    <string name="max_active_title">Límite por cliente</string>
+    <string name="max_active">Turnos próximos por cliente online (0 sin límite)</string>
+    <string name="business_max_active">Cada cliente puede tener hasta %1$d turnos próximos reservados online.</string>
 </resources>

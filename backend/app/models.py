@@ -103,6 +103,8 @@ class Business(Base):
     # After that many no-shows (0 is off), a customer booking online always pays a deposit, or
     # can't book online at all.
     no_show_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # At most that many upcoming bookings per customer online (0 is off), against abuse.
+    max_active_bookings: Mapped[int] = mapped_column(default=0, server_default="0")
     # A greeting on customers' birthdays, only to those who accept promotions; an empty message
     # uses the default one.
     birthday_greeting: Mapped[bool] = mapped_column(default=False, server_default="false")
