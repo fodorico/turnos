@@ -74,6 +74,8 @@ import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.PublicBusiness
 import com.fodorico.turnos.domain.PublicResource
 import com.fodorico.turnos.domain.ResourcePrice
+import com.fodorico.turnos.domain.ReviewItem
+import com.fodorico.turnos.domain.ReviewReason
 import com.fodorico.turnos.domain.PublicService
 import com.fodorico.turnos.domain.Resource
 import com.fodorico.turnos.domain.Service
@@ -1009,6 +1011,19 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun deleteTimeOff(resourceId: Int, id: Int) = mutex.withLock {
         if (timeOff[resourceId]?.removeAll { it.id == id } != true) fail(404, "time_off_not_found")
+    }
+
+    override suspend fun reviewBookings(): List<ReviewItem> = mutex.withLock {
+        expireHolds()
+        val now = now()
+        val all = bookings.map { current(it.booking) }
+        val byStart = compareBy<Booking>({ it.startsAt }, { it.id })
+        val approve = all.filter { it.status == BookingStatus.PENDING_APPROVAL && !it.startsAt.isBefore(now) }.sortedWith(byStart)
+        val refund = all.filter { it.refundDue }.sortedWith(byStart)
+        val close = all.filter {
+            it.status == BookingStatus.CONFIRMED && !it.endsAt.isAfter(now) && it.endsAt.isAfter(now.minus(Duration.ofDays(14)))
+        }.sortedWith(byStart.reversed())
+        (approve.map { ReviewItem(ReviewReason.APPROVE, it) } + refund.map { ReviewItem(ReviewReason.REFUND, it) } + close.map { ReviewItem(ReviewReason.CLOSE, it) }).take(100)
     }
 
     override suspend fun searchBookings(text: String): List<Booking> = mutex.withLock {

@@ -5,6 +5,8 @@ import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.ResourcePrice
+import com.fodorico.turnos.domain.ReviewItem
+import com.fodorico.turnos.domain.ReviewReason
 import com.fodorico.turnos.domain.CounterMethod
 import com.fodorico.turnos.domain.CashDay
 import com.fodorico.turnos.domain.Receipt
@@ -199,6 +201,14 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun setSpecialDay(resourceId: Int, day: LocalDate, hours: List<SpecialRange>): List<SpecialDay> =
         TurnosJson.specialDays(api.put("/api/resources/$resourceId/special-days/$day", TurnosJson.specialDayJson(hours), token) as JSONArray)
+
+    override suspend fun reviewBookings(): List<ReviewItem> {
+        val json = api.get("/api/bookings/review", token) as JSONArray
+        return (0 until json.length()).map { i ->
+            val item = json.getJSONObject(i)
+            ReviewItem(ReviewReason.of(item.getString("reason")), TurnosJson.booking(item.getJSONObject("booking")))
+        }
+    }
 
     override suspend fun searchBookings(text: String): List<Booking> {
         val json = api.get("/api/bookings/search?q=${encode(text.trim())}", token) as JSONArray

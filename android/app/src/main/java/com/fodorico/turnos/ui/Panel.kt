@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import com.fodorico.turnos.domain.HoursShape
 import com.fodorico.turnos.domain.ServiceColors
 import com.fodorico.turnos.domain.Week
+import com.fodorico.turnos.domain.ReviewReason
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -285,6 +287,40 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                 }
                 Box(Modifier.padding(36.dp))
             } else {
+            val review = rememberLoad(day.state) { panel.reviewBookings() }
+            ((review.state as? Load.Ready)?.value).orEmpty().takeIf { it.isNotEmpty() }?.let { items ->
+                var open by remember { mutableStateOf(false) }
+                Card(
+                    onClick = { open = !open },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                    modifier = Modifier.fillMaxWidth().testTag("agenda_review"),
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.review_count, items.size), style = MaterialTheme.typography.titleSmall)
+                        if (open) {
+                            items.forEach { item ->
+                                val b = item.booking
+                                val why = when (item.reason) {
+                                    ReviewReason.APPROVE -> stringResource(R.string.review_approve)
+                                    ReviewReason.REFUND -> stringResource(R.string.review_refund)
+                                    ReviewReason.CLOSE -> stringResource(R.string.review_close)
+                                }
+                                TextButton(
+                                    onClick = { date = b.startsAt.atZone(zone).toLocalDate() },
+                                    modifier = Modifier.testTag("agenda_review_${b.id}"),
+                                ) {
+                                    Text(
+                                        "$why · ${day(b.startsAt.atZone(zone).toLocalDate())} ${time(b.startsAt, zone)} · ${b.customer.fullName}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(stringResource(R.string.review_open), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
             DayBar(date, { date = it })
             TextButton(onClick = { date = LocalDate.now(deps.clock.withZone(zone)) }) { Text(stringResource(R.string.today)) }
             val resources = (people.state as? Load.Ready)?.value?.first.orEmpty()

@@ -620,4 +620,9 @@
     <string name="resource_prices_title">%1$s por profesional</string>
     <string name="resource_prices_hint">Vacío cobra el precio del servicio, %1$s.</string>
     <string name="resource_prices_saved">Precios guardados</string>
+    <string name="review_count">Por revisar: %1$d</string>
+    <string name="review_open">Tocá para ver cuáles</string>
+    <string name="review_approve">Aprobar</string>
+    <string name="review_refund">Devolver la seña</string>
+    <string name="review_close">Marcar asistencia</string>
 </resources>

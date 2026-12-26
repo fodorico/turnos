@@ -103,3 +103,4 @@ Cuarta ronda:
 - [x] Tanda 38 (v0.40.0): vista semanal de la agenda, de lunes a domingo, con los turnos de cada día; tocar un día abre ese día.
 - [x] Tanda 39 (v0.41.0): copiar el horario de un profesional a otro desde el diálogo de horarios, antes de guardar.
 - [x] Tanda 40 (v0.42.0): precio propio por profesional para cada servicio; se cobra cuando el cliente lo elige o cuando el turno se carga con él.
+- [x] Tanda 41 (v0.43.0): arriba de la agenda, los turnos por revisar: esperan aprobación, tienen una seña para devolver o terminaron sin marcar asistencia.

@@ -542,6 +542,14 @@ class PublicBookingCreate(BaseModel):
     accept_policy: bool = False
 
 
+class BookingReviewRead(BaseModel):
+    """A booking that needs someone to look at it: `approve` waits for approval, `refund` has a
+    deposit to give back, `close` already ended and isn't marked attended or no-show."""
+
+    reason: Literal["approve", "refund", "close"]
+    booking: BookingRead
+
+
 class QuoteCreate(BaseModel):
     service_id: int
     seats: SEATS = 1

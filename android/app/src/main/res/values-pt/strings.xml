@@ -596,4 +596,9 @@
     <string name="resource_prices_title">%1$s por profissional</string>
     <string name="resource_prices_hint">Vazio cobra o preço do serviço, %1$s.</string>
     <string name="resource_prices_saved">Preços salvos</string>
+    <string name="review_count">Para revisar: %1$d</string>
+    <string name="review_open">Toque para ver quais</string>
+    <string name="review_approve">Aprovar</string>
+    <string name="review_refund">Devolver o sinal</string>
+    <string name="review_close">Marcar presença</string>
 </resources>

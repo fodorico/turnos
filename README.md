@@ -48,6 +48,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Vista semanal:** la agenda de lunes a domingo, y un toque abre el día.
 - **Copiar horarios:** el horario de un profesional se copia a otro con un toque.
 - **Precio por profesional:** cada profesional puede cobrar su propio precio por un servicio.
+- **Por revisar:** arriba de la agenda, lo que espera aprobación, una devolución o marcar asistencia.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.
