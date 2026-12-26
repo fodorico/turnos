@@ -472,8 +472,10 @@ class BookingFlowTest {
         compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
 
         compose.onNodeWithTag("start_panel").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_alert_${ana.id}") > 0 }
-        compose.onNodeWithText("Atención: Alérgica al látex").assertExists()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasTestTag("agenda_alert_${ana.id}"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Atención: Alérgica al látex", useUnmergedTree = true).assertExists()
     }
 
     @Test
