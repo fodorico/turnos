@@ -382,6 +382,14 @@ class BookingFlowTest {
     }
 
     @Test
+    fun birthdaysAreChecked() {
+        assertTrue(birthdayValid("02-29"))
+        assertTrue(birthdayValid("12-31"))
+        assertEquals(false, birthdayValid("02-30"))
+        assertEquals(false, birthdayValid("2-3"))
+    }
+
+    @Test
     fun theStartScreenPicksTheTheme() {
         val themes = mutableListOf<String>()
         compose.setContent { TurnosTheme { TurnosApp(deps(DemoTurnos(clock), mutableListOf(), themes)) } }

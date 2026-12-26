@@ -527,4 +527,14 @@
     <string name="results_tips">Gorjetas à parte: %1$s</string>
     <string name="cash_expenses">Despesas</string>
     <string name="cash_net">Líquido</string>
+    <string name="customer_birthday">Aniversário (MM-DD)</string>
+    <string name="customer_birthday_hint">Sem o ano. Por exemplo 03-24.</string>
+    <string name="customer_birthday_invalid">Escreva como 03-24, com um dia que exista.</string>
+    <string name="birthdays_week">Fazem aniversário esta semana: %1$s</string>
+    <string name="birthday_today">hoje</string>
+    <string name="birthday_in_days">em %1$d dias</string>
+    <string name="birthday_title">Aniversários</string>
+    <string name="birthday_greeting">Enviar uma mensagem de aniversário a quem aceita promoções</string>
+    <string name="birthday_message">Mensagem (vazia usa a de sempre)</string>
+    <string name="birthday_message_hint">Você pode usar {nombre} para o nome e {negocio} para o negócio. Por enquanto fica em Mensagens, simulada.</string>
 </resources>

@@ -3,6 +3,7 @@
 import re
 from datetime import timedelta
 from typing import Annotated, Any
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import TypeAdapter, ValidationError
@@ -14,7 +15,9 @@ from app.bookings import now
 from app.csvfile import csv_response, read_rows
 from app.loyalty import card
 from app.models import ACTIVE_STATUSES, Booking, BookingStatus, Business, Customer
+from app.notify import next_birthday, schedule_birthday
 from app.schemas import (
+    BirthdayRead,
     BookingRead,
     CustomerDetail,
     CustomerImport,
@@ -80,7 +83,14 @@ def _read(row: Any, business: Business) -> CustomerRead:
         cancelled=cancelled,
         spent_minor=int(spent),
         last_visit=last_visit,
+        birthday=birthday_text(customer),
     )
+
+
+def birthday_text(customer: Customer) -> str | None:
+    if customer.birth_month is None or customer.birth_day is None:
+        return None
+    return f"{customer.birth_month:02d}-{customer.birth_day:02d}"
 
 
 @router.get("")
@@ -240,6 +250,36 @@ async def _detail(db: DbSession, business_id: int, customer_id: int) -> Customer
     )
 
 
+@router.get("/birthdays")
+async def upcoming_birthdays(
+    user: CurrentUser, db: DbSession, days: Annotated[int, Query(ge=0, le=60)] = 7
+) -> list[BirthdayRead]:
+    """Customers whose birthday comes in the next `days` days, today included, soonest first."""
+    business = await db.get_one(Business, user.business_id)
+    today = now().astimezone(ZoneInfo(business.timezone)).date()
+    customers = await db.scalars(
+        select(Customer).where(
+            Customer.business_id == business.id, Customer.birth_month.is_not(None)
+        )
+    )
+    found = []
+    for customer in customers:
+        text = birthday_text(customer)
+        if text is None or customer.birth_month is None or customer.birth_day is None:
+            continue
+        until = (next_birthday(customer.birth_month, customer.birth_day, today) - today).days
+        if until <= days:
+            found.append(
+                BirthdayRead(
+                    customer_id=customer.id,
+                    full_name=customer.full_name,
+                    birthday=text,
+                    days_until=until,
+                )
+            )
+    return sorted(found, key=lambda item: (item.days_until, item.full_name))
+
+
 @router.get("/{customer_id}", responses={404: {"model": ErrorRead}})
 async def get_customer(customer_id: int, user: CurrentUser, db: DbSession) -> CustomerDetail:
     """A customer with their last 100 bookings, newest first."""
@@ -264,9 +304,16 @@ async def update_customer(
         and changes["accepts_marketing"] != customer.accepts_marketing
     ):
         customer.marketing_consent_at = now() if changes["accepts_marketing"] else None
+    birthday = changes.pop("birthday", None)
+    if birthday is not None:
+        month, day = (int(part) for part in birthday.split("-")) if birthday else (None, None)
+        customer.birth_month, customer.birth_day = month, day
     for field, value in changes.items():
         # The same tag twice counts once, in the order given.
         setattr(customer, field, list(dict.fromkeys(value)) if field == "tags" else value)
+    if birthday is not None or "accepts_marketing" in changes:
+        business = await db.get_one(Business, business_id)
+        await schedule_birthday(db, business, customer, now())
     await db.commit()
     db.expire_all()
     return await _detail(db, business_id, customer_id)

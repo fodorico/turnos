@@ -527,4 +527,14 @@
     <string name="results_tips">Tips, kept apart: %1$s</string>
     <string name="cash_expenses">Expenses</string>
     <string name="cash_net">Net</string>
+    <string name="customer_birthday">Birthday (MM-DD)</string>
+    <string name="customer_birthday_hint">Without the year. For example 03-24.</string>
+    <string name="customer_birthday_invalid">Write it like 03-24, with a day that exists.</string>
+    <string name="birthdays_week">Birthdays this week: %1$s</string>
+    <string name="birthday_today">today</string>
+    <string name="birthday_in_days">in %1$d days</string>
+    <string name="birthday_title">Birthdays</string>
+    <string name="birthday_greeting">Send a birthday greeting to customers who accept promotions</string>
+    <string name="birthday_message">Message (empty uses the default one)</string>
+    <string name="birthday_message_hint">You can use {nombre} for the name and {negocio} for the business. For now it stays in Messages, simulated.</string>
 </resources>

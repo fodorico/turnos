@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.auth import CurrentUser, DbSession
 from app.bookings import now
 from app.models import Booking, Business, Customer, Notification, Service, WaitlistEntry
-from app.notify import notification_status
+from app.notify import notification_status, refresh_birthdays
 from app.schemas import ErrorRead, NotificationRead, WaitlistRead
 
 router = APIRouter(tags=["messages"])
@@ -18,8 +18,11 @@ router = APIRouter(tags=["messages"])
 async def list_notifications(
     user: CurrentUser, db: DbSession, booking_id: int | None = None
 ) -> list[NotificationRead]:
-    """The last 200 messages, newest first; `booking_id` keeps one booking's."""
+    """The last 200 messages, newest first; `booking_id` keeps one booking's. Reading the
+    outbox queues the next birthday greetings that are due (there's no scheduler yet)."""
     at = now()
+    await refresh_birthdays(db, await db.get_one(Business, user.business_id), at)
+    await db.commit()
     query = (
         select(Notification, Customer.full_name, Booking)
         .join(Customer, Customer.id == Notification.customer_id)

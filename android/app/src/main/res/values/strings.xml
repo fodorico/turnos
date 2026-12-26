@@ -551,4 +551,14 @@
     <string name="results_tips">Propinas aparte: %1$s</string>
     <string name="cash_expenses">Gastos</string>
     <string name="cash_net">Neto</string>
+    <string name="customer_birthday">Cumpleaños (MM-DD)</string>
+    <string name="customer_birthday_hint">Sin el año. Por ejemplo 03-24.</string>
+    <string name="customer_birthday_invalid">Escribilo como 03-24, con un día que exista.</string>
+    <string name="birthdays_week">Cumplen años esta semana: %1$s</string>
+    <string name="birthday_today">hoy</string>
+    <string name="birthday_in_days">en %1$d días</string>
+    <string name="birthday_title">Cumpleaños</string>
+    <string name="birthday_greeting">Mandar un saludo en el cumpleaños a quien acepta promociones</string>
+    <string name="birthday_message">Mensaje (vacío usa el de siempre)</string>
+    <string name="birthday_message_hint">Podés usar {nombre} y {negocio}. Por ahora queda en Mensajes, simulado.</string>
 </resources>

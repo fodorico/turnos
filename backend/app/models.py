@@ -103,6 +103,10 @@ class Business(Base):
     # After that many no-shows (0 is off), a customer booking online always pays a deposit, or
     # can't book online at all.
     no_show_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A greeting on customers' birthdays, only to those who accept promotions; an empty message
+    # uses the default one.
+    birthday_greeting: Mapped[bool] = mapped_column(default=False, server_default="false")
+    birthday_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
     no_show_rule: Mapped[NoShowRule] = mapped_column(
         _enum(NoShowRule, 10), default=NoShowRule.DEPOSIT, server_default="deposit"
     )
@@ -328,6 +332,9 @@ class Customer(Base):
     marketing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Loyalty rewards they already got.
     rewards_used: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Their birthday without the year, for the greeting; the year is never asked.
+    birth_month: Mapped[int | None] = mapped_column(SmallInteger)
+    birth_day: Mapped[int | None] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -511,6 +518,7 @@ class NotificationKind(StrEnum):
     LOYALTY = "loyalty"
     CAMPAIGN = "campaign"
     REBOOK = "rebook"
+    BIRTHDAY = "birthday"
 
 
 class Notification(Base):

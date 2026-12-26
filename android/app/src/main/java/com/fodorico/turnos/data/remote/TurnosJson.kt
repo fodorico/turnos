@@ -40,6 +40,7 @@ import com.fodorico.turnos.domain.Question
 import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.ResourceReport
 import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.UpcomingBirthday
 import com.fodorico.turnos.domain.SpecialDay
 import com.fodorico.turnos.domain.SpecialRange
 import com.fodorico.turnos.domain.ServiceReport
@@ -122,6 +123,8 @@ object TurnosJson {
         .put("allow_full_payment", settings.allowFullPayment)
         .put("no_show_limit", settings.noShowLimit)
         .put("no_show_rule", settings.noShowRule.wire)
+        .put("birthday_greeting", settings.birthdayGreeting)
+        .put("birthday_message", settings.birthdayMessage)
 
     fun block(json: JSONObject) = Block(json.getInt("id"), json.instant("starts_at"), json.instant("ends_at"), json.optString("reason"))
 
@@ -161,6 +164,8 @@ object TurnosJson {
         allowFullPayment = json.optBoolean("allow_full_payment"),
         noShowLimit = json.optInt("no_show_limit"),
         noShowRule = NoShowRule.from(json.optString("no_show_rule")),
+        birthdayGreeting = json.optBoolean("birthday_greeting"),
+        birthdayMessage = json.optString("birthday_message"),
     )
 
     fun hours(json: JSONObject) = HoursRange(
@@ -403,6 +408,7 @@ object TurnosJson {
         acceptsMarketing = json.optBoolean("accepts_marketing"),
         loyaltyStamps = json.optInt("loyalty_stamps"),
         rewardReady = json.optBoolean("reward_ready"),
+        birthday = json.stringOrNull("birthday"),
     )
 
     fun campaign(json: JSONObject) = Campaign(
@@ -427,6 +433,11 @@ object TurnosJson {
         update.blocked?.let { put("blocked", it) }
         update.trusted?.let { put("trusted", it) }
         update.acceptsMarketing?.let { put("accepts_marketing", it) }
+        update.birthday?.let { put("birthday", it) }
+    }
+
+    fun birthdays(json: JSONArray): List<UpcomingBirthday> = json.map {
+        UpcomingBirthday(it.getInt("customer_id"), it.getString("full_name"), it.getString("birthday"), it.getInt("days_until"))
     }
 
     fun publicBusiness(json: JSONObject) = PublicBusiness(

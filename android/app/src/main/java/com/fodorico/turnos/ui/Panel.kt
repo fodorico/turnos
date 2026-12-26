@@ -1116,6 +1116,8 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
     var fullPayment by remember { mutableStateOf(business.allowFullPayment) }
     var noShowLimit by remember { mutableStateOf(business.noShowLimit.toString()) }
     var noShowRule by remember { mutableStateOf(business.noShowRule) }
+    var birthdayGreeting by remember { mutableStateOf(business.birthdayGreeting) }
+    var birthdayMessage by remember { mutableStateOf(business.birthdayMessage) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -1184,6 +1186,20 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         FilterChip(noShowRule == rule, { noShowRule = rule }, label = { Text(stringResource(label)) }, modifier = Modifier.testTag("no_show_${rule.wire}"))
                     }
                 }
+                Text(stringResource(R.string.birthday_title), style = MaterialTheme.typography.labelLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(birthdayGreeting, { birthdayGreeting = it }, modifier = Modifier.testTag("business_birthday"))
+                    Text(stringResource(R.string.birthday_greeting))
+                }
+                if (birthdayGreeting) {
+                    OutlinedTextField(
+                        birthdayMessage,
+                        { birthdayMessage = it.take(300) },
+                        label = { Text(stringResource(R.string.birthday_message)) },
+                        supportingText = { Text(stringResource(R.string.birthday_message_hint)) },
+                        modifier = Modifier.fillMaxWidth().testTag("business_birthday_message"),
+                    )
+                }
                 if (!valid) Text(stringResource(R.string.rules_invalid), style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -1206,6 +1222,8 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         allowFullPayment = fullPayment,
                         noShowLimit = values[7],
                         noShowRule = noShowRule,
+                        birthdayGreeting = birthdayGreeting,
+                        birthdayMessage = birthdayMessage.trim(),
                     )
                     scope.launch {
                         try {

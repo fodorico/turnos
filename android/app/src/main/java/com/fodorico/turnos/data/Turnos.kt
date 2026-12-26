@@ -23,6 +23,7 @@ import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Message
 import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.UpcomingBirthday
 import com.fodorico.turnos.domain.SpecialDay
 import com.fodorico.turnos.domain.SpecialRange
 import com.fodorico.turnos.domain.StaffMember
@@ -133,6 +134,9 @@ interface Panel {
 
     /** The outbox, newest first. */
     suspend fun messages(): List<Message>
+
+    /** Customers whose birthday comes in the next [days] days, today included, soonest first. */
+    suspend fun birthdays(days: Int = 7): List<UpcomingBirthday>
 
     /** Who waits for a time, from today on. */
     suspend fun waitlist(): List<WaitlistEntry>
