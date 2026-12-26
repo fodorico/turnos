@@ -37,6 +37,9 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Comprobante y pago total:** cada turno tiene su comprobante con el detalle del precio, lo
   pagado online y lo que falta pagar en el local. Si el negocio lo permite, el cliente puede
   pagar el turno completo online en vez de la seña (simulado, como la seña).
+- **Idiomas y accesibilidad:** la web de reservas está en español, inglés y portugués (toma el
+  idioma del navegador y se cambia arriba), tiene tema claro u oscuro, y se puede usar con
+  teclado y lector de pantalla. La app también permite elegir el tema.
 - **Fidelidad y campañas:** tarjeta de fidelidad (cada N visitas, un premio que el negocio
   entrega), lista de clientes que dejaron de venir, y campañas simuladas que solo llegan a quien
   marcó que acepta promociones. Clientes y turnos se exportan en CSV, y los clientes se importan

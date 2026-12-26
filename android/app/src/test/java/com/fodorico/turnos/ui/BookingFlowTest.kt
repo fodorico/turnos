@@ -31,7 +31,7 @@ class BookingFlowTest {
     /** Monday 1 March 2027, 8:00 in Buenos Aires. */
     private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
 
-    private fun deps(demo: DemoTurnos, tokens: MutableList<String>) = AppDeps(
+    private fun deps(demo: DemoTurnos, tokens: MutableList<String>, themes: MutableList<String> = mutableListOf()) = AppDeps(
         booker = demo,
         panel = demo,
         demo = true,
@@ -47,6 +47,8 @@ class BookingFlowTest {
         onSignOut = {},
         account = null,
         clock = clock,
+        theme = { themes.lastOrNull() ?: "auto" },
+        onThemeChange = { themes += it },
     )
 
     @Test
@@ -209,6 +211,16 @@ class BookingFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("receipt_due") > 0 }
         compose.onNodeWithTag("receipt_due").assertTextEquals(com.fodorico.turnos.domain.Money.format(0, "ARS"))
         compose.onNodeWithText("Pagado online").assertExists()
+    }
+
+    @Test
+    fun theStartScreenPicksTheTheme() {
+        val themes = mutableListOf<String>()
+        compose.setContent { TurnosTheme { TurnosApp(deps(DemoTurnos(clock), mutableListOf(), themes)) } }
+
+        compose.onNodeWithTag("theme_dark").performScrollTo().performClick()
+        compose.onNodeWithTag("theme_light").performScrollTo().performClick()
+        assertEquals(listOf("dark", "light"), themes)
     }
 
     @Test

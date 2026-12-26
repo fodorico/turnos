@@ -8,7 +8,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +36,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val settings = Settings(this)
+        val theme = mutableStateOf(settings.theme)
         val serverUrl = settings.serverUrl
         val api = serverUrl?.let { ApiClient(it) }
         // Without a server, the panel and the booking page share one demo business on the phone.
@@ -72,9 +75,19 @@ class MainActivity : ComponentActivity() {
                 recreate()
             },
             account = account,
+            theme = { theme.value },
+            onThemeChange = { value ->
+                settings.theme = value
+                theme.value = value
+            },
         )
         setContent {
-            TurnosTheme {
+            val dark = when (theme.value) {
+                "light" -> false
+                "dark" -> true
+                else -> isSystemInDarkTheme()
+            }
+            TurnosTheme(dark = dark) {
                 // Lets UI checks find tagged controls by id.
                 Box(Modifier.semantics { testTagsAsResourceId = true }) {
                     TurnosApp(deps)

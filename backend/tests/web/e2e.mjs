@@ -23,7 +23,8 @@ await api(`/api/resources/${resource.data.id}/hours`, { __method: "PUT", hours: 
 const service = await api("/api/services", { name: "Hora de pádel", duration_minutes: 60, price_minor: 2000000, deposit_kind: "percent", deposit_value: 50, resource_ids: [resource.data.id], questions: [{ label: "¿Nivel?", required: true }] }, cookie);
 const slug = (await api("/api/business", undefined, cookie)).data.slug;
 
-let storage = {};
+// The browser here says English; the checks read the web in Spanish, its own language.
+let storage = { "turnos.lang": "es" };
 async function open(path) {
   const html = await (await fetch(BASE + path)).text();
   const dom = new JSDOM(html.replace(/<script type="module"[^>]*><\/script>/, ""), { url: BASE + path, runScripts: "outside-only", pretendToBeVisual: true });
@@ -74,7 +75,7 @@ check(!submit.disabled, "answering it lets them book");
 submit.click();
 await waitFor(w, () => w.assigned, "redirect to checkout");
 check(w.assigned.includes("/pagar/"), "booking with a deposit goes to the checkout");
-storage = { "turnos.bookings": w.localStorage.getItem("turnos.bookings") };
+storage = { "turnos.lang": "es", "turnos.bookings": w.localStorage.getItem("turnos.bookings") };
 const token = JSON.parse(storage["turnos.bookings"])[0];
 
 // Simulated payment, then back to the booking
@@ -214,7 +215,7 @@ const yoga = (await api("/api/services", { name: "Yoga", duration_minutes: 60, p
 w = await open(`/${slug}/reservar/${yoga.id}`);
 await waitFor(w, () => w.document.querySelectorAll(".chip").length > 5 && !text(w).includes("Buscando"), "class slots");
 check(text(w).includes("¿Cuántas personas?") && text(w).includes("por persona"), "a class asks for how many people");
-const seatsBox = w.document.querySelector("select");
+const seatsBox = w.document.querySelector("#app select");
 seatsBox.value = "2";
 seatsBox.dispatchEvent(new w.Event("change", { bubbles: true }));
 await waitFor(w, () => /Total \$\s10\.000 para 2 personas/.test(text(w)), "class total");
@@ -314,4 +315,23 @@ await waitFor(w, () => text(w).includes("Comprobante"), "receipt page");
 check(/Pagado online-\$\s10\.000/.test(text(w)) || /Pagado online.*10\.000/.test(text(w)), "the receipt shows what was paid online");
 check(/A pagar en el local\$\s0/.test(text(w)), "nothing is left to pay at the business");
 check(text(w).includes("No es una factura"), "the receipt says it isn't an invoice");
+// Other languages: the header picks it, and the pages and receipt follow
+storage = { ...storage, "turnos.lang": "en" };
+w = await open(`/${slug}`);
+await waitFor(w, () => text(w).includes("Services"), "business page in English");
+check(w.document.documentElement.lang === "en" && w.document.querySelector(".mine").textContent === "My bookings", "the page and header are in English");
+check(/You can cancel or change your booking up to \d+ h before\./.test(text(w)), "the business rules read in English");
+check([...w.document.querySelectorAll("select.pref option")].some((o) => o.textContent === "Português"), "the header offers the languages");
+w = await open(`/turno/${fullToken}/comprobante`);
+await waitFor(w, () => text(w).includes("Receipt"), "receipt in English");
+check(text(w).includes("To pay at the business") && text(w).includes("This is not an invoice"), "the receipt reads in English");
+storage = { ...storage, "turnos.lang": "pt" };
+w = await open(`/${slug}/reservar/${tennis.id}`);
+await waitFor(w, () => text(w).includes("Quando?"), "booking page in Portuguese");
+check(text(w).includes("Quer adicionar algo?") && text(w).includes("Seus dados"), "the booking form reads in Portuguese");
+storage = { ...storage, "turnos.lang": "es", "turnos.theme": "dark" };
+w = await open(`/${slug}`);
+await waitFor(w, () => text(w).includes("Servicios"), "back in Spanish");
+check(w.document.documentElement.dataset.theme === "dark", "the dark theme chosen stays");
+check(w.document.activeElement && w.document.activeElement.tagName === "H1", "the page title takes the focus for screen readers");
 console.log("ALL OK");

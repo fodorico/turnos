@@ -467,4 +467,9 @@
     <string name="business_full_payment">Permitir pagar el total online</string>
     <string name="business_full_payment_hint">Además de la seña, quien reserva puede pagar el turno completo.</string>
     <string name="error_full_payment_off">Este negocio no acepta el pago total online.</string>
+    <!-- Theme and accessibility -->
+    <string name="theme_title">Tema</string>
+    <string name="theme_auto">Automático</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
 </resources>
