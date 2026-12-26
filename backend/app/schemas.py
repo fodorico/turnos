@@ -650,6 +650,11 @@ class BookingRead(BaseModel):
     adjustment_minor: int = 0
     paid_in_full: bool = False
     counter_paid_minor: int = 0
+    staff_note: str = ""
+
+
+class StaffNoteUpdate(BaseModel):
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
 
 
 class PanelBookingCreate(BaseModel):

@@ -298,6 +298,8 @@ data class Booking(
     val adjustmentMinor: Long = 0,
     /** What was paid at the business, tips aside. */
     val counterPaidMinor: Long = 0,
+    /** The team's own note; the customer never sees it. */
+    val staffNote: String = "",
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */

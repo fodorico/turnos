@@ -266,6 +266,7 @@ object TurnosJson {
             extras = bookedExtras(json.optJSONArray("extras")),
             adjustmentMinor = json.optLong("adjustment_minor"),
             counterPaidMinor = json.optLong("counter_paid_minor"),
+            staffNote = json.optString("staff_note"),
         )
     }
 

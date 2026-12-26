@@ -537,4 +537,7 @@
     <string name="birthday_greeting">Send a birthday greeting to customers who accept promotions</string>
     <string name="birthday_message">Message (empty uses the default one)</string>
     <string name="birthday_message_hint">You can use {nombre} for the name and {negocio} for the business. For now it stays in Messages, simulated.</string>
+    <string name="staff_note">Internal note</string>
+    <string name="staff_note_hint">Only the team sees it, never the customer.</string>
+    <string name="staff_note_line">Internal note: %1$s</string>
 </resources>

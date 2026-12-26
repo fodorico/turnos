@@ -899,3 +899,23 @@ class DemoBirthdaysTest {
         assertTrue(demo.messages().filter { it.kind == "birthday" }.all { it.status == com.fodorico.turnos.domain.MessageStatus.CANCELLED })
     }
 }
+
+
+/** The team's own note on a booking, in the demo. */
+class DemoStaffNoteTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theNoteIsKeptAndNeverShownToTheCustomer() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val day = LocalDate.of(2027, 3, 3)
+        val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+        val created = demo.book(DemoTurnos.SLUG, barba.id, null, start, CustomerInput("Dora Paz", "1155550009"), "")
+        val id = demo.bookings(day).first { it.customer.fullName == "Dora Paz" }.id
+        assertEquals("Prefiere tijera", demo.setStaffNote(id, "  Prefiere tijera ").staffNote)
+        assertEquals("Prefiere tijera", demo.bookings(day).first { it.id == id }.staffNote)
+        assertEquals(false, demo.myBooking(created.token).toString().contains("Prefiere tijera"))
+        assertEquals("", demo.setStaffNote(id, "").staffNote)
+    }
+}
