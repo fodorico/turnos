@@ -458,7 +458,10 @@ class BookingFlowTest {
         compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
 
         compose.onNodeWithTag("start_panel").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_color_${ana.id}") > 0 }
+        // The card merges what's inside it, so the strip is in the unmerged tree.
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasTestTag("booking_color_${ana.id}"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
