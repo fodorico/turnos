@@ -150,6 +150,10 @@ fun CashDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: () ->
                     if (cash.onlineMinor > 0) line(stringResource(R.string.cash_online), cash.onlineMinor)
                     if (cash.productsMinor > 0) line(stringResource(R.string.cash_products), cash.productsMinor, tag = "cash_products")
                     line(stringResource(R.string.cash_total), cash.totalMinor, strong = true, tag = "cash_total")
+                    if (cash.expensesMinor > 0) {
+                        line(stringResource(R.string.cash_expenses), -cash.expensesMinor)
+                        line(stringResource(R.string.cash_net), cash.netMinor, strong = true, tag = "cash_net")
+                    }
                     if (cash.resources.isNotEmpty()) {
                         HorizontalDivider()
                         Text(stringResource(R.string.cash_by_resource), style = MaterialTheme.typography.titleSmall)

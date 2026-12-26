@@ -30,6 +30,8 @@ import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.Results
+import com.fodorico.turnos.domain.Expense
 import com.fodorico.turnos.domain.ProductSale
 import com.fodorico.turnos.domain.Product
 import com.fodorico.turnos.domain.NewBooking
@@ -247,6 +249,16 @@ interface Panel {
 
     /** Owner only: undo a sale recorded by mistake; the units go back to the stock. */
     suspend fun undoSale(id: Int)
+
+    /** Owner only: the expenses between two dates, both included, newest first. */
+    suspend fun expenses(from: LocalDate, to: LocalDate): List<Expense>
+
+    suspend fun addExpense(day: LocalDate, category: String, description: String, amountMinor: Long, method: CounterMethod): Expense
+
+    suspend fun deleteExpense(id: Int)
+
+    /** Owner only: income, tips, expenses and the net between two dates, both included. */
+    suspend fun results(from: LocalDate, to: LocalDate): Results
 
     suspend fun priceRules(): List<PriceRule>
 

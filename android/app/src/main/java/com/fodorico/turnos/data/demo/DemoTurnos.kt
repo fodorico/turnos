@@ -58,6 +58,10 @@ import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.Results
+import com.fodorico.turnos.domain.ResultDay
+import com.fodorico.turnos.domain.Expense
+import com.fodorico.turnos.domain.CategoryTotal
 import com.fodorico.turnos.domain.ProductSale
 import com.fodorico.turnos.domain.Product
 import com.fodorico.turnos.domain.NoShowRule
@@ -133,6 +137,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val counter = mutableListOf<CounterPayment>()
     private val products = mutableListOf<Product>()
     private val sales = mutableListOf<ProductSale>()
+    private val spending = mutableListOf<Expense>()
     private var calendarVersion = 1
     private var nextId = 1
 
@@ -615,6 +620,51 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             payments = here,
             productsMinor = productsMinor,
             sales = sold,
+            expensesMinor = spending.filter { it.day == day }.sumOf { it.amountMinor },
+            netMinor = counterMinor + online + productsMinor - spending.filter { it.day == day }.sumOf { it.amountMinor },
+            expenses = spending.filter { it.day == day },
+        )
+    }
+
+    override suspend fun expenses(from: LocalDate, to: LocalDate): List<Expense> = mutex.withLock {
+        checkRange(from, to)
+        spending.filter { it.day in from..to }.sortedWith(compareByDescending<Expense> { it.day }.thenByDescending { it.id })
+    }
+
+    private fun checkRange(from: LocalDate, to: LocalDate) {
+        if (to < from || Duration.between(from.atStartOfDay(), to.atStartOfDay()).toDays() >= 366) fail(422, "invalid_range")
+    }
+
+    override suspend fun addExpense(day: LocalDate, category: String, description: String, amountMinor: Long, method: CounterMethod): Expense = mutex.withLock {
+        if (category.isBlank() || amountMinor <= 0) fail(422, "invalid")
+        Expense(id(), day, category.trim().take(40), description.trim().take(200), amountMinor, method).also { spending += it }
+    }
+
+    override suspend fun deleteExpense(id: Int) = mutex.withLock {
+        if (!spending.removeIf { it.id == id }) fail(404, "expense_not_found")
+    }
+
+    override suspend fun results(from: LocalDate, to: LocalDate): Results = mutex.withLock {
+        checkRange(from, to)
+        fun local(at: Instant) = at.atZone(zone).toLocalDate()
+        val income = mutableMapOf<LocalDate, Long>()
+        var tips = 0L
+        counter.filter { local(it.createdAt) in from..to }.forEach {
+            income.merge(local(it.createdAt), it.amountMinor, Long::plus)
+            tips += it.tipMinor
+        }
+        payments.filter { it.status == "approved" && it.paidAt != null && local(it.paidAt!!) in from..to }
+            .forEach { income.merge(local(it.paidAt!!), it.amountMinor, Long::plus) }
+        sales.filter { local(it.createdAt) in from..to }.forEach { income.merge(local(it.createdAt), it.totalMinor, Long::plus) }
+        val spent = spending.filter { it.day in from..to }
+        val byDay = spent.groupBy { it.day }.mapValues { (_, items) -> items.sumOf { it.amountMinor } }
+        val incomeMinor = income.values.sum()
+        val expensesMinor = spent.sumOf { it.amountMinor }
+        Results(
+            from, to, business.currency, incomeMinor, tips, expensesMinor, incomeMinor - expensesMinor,
+            spent.groupBy { it.category }.map { (name, items) -> CategoryTotal(name, items.sumOf { it.amountMinor }) }
+                .sortedWith(compareByDescending<CategoryTotal> { it.amountMinor }.thenBy { it.category }),
+            (income.keys + byDay.keys).sorted().map { ResultDay(it, income[it] ?: 0, byDay[it] ?: 0) },
         )
     }
 

@@ -38,6 +38,8 @@ import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.Results
+import com.fodorico.turnos.domain.Expense
 import com.fodorico.turnos.domain.ProductSale
 import com.fodorico.turnos.domain.Product
 import com.fodorico.turnos.domain.NewBooking
@@ -342,6 +344,22 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun undoSale(id: Int) {
         api.delete("/api/product-sales/$id", token)
     }
+
+    override suspend fun expenses(from: LocalDate, to: LocalDate): List<Expense> =
+        TurnosJson.expenses(api.get("/api/expenses?from=$from&to=$to", token) as JSONArray)
+
+    override suspend fun addExpense(day: LocalDate, category: String, description: String, amountMinor: Long, method: CounterMethod): Expense {
+        val body = JSONObject().put("day", day.toString()).put("category", category).put("description", description)
+            .put("amount_minor", amountMinor).put("method", method.api)
+        return TurnosJson.expense(api.post("/api/expenses", body, token) as JSONObject)
+    }
+
+    override suspend fun deleteExpense(id: Int) {
+        api.delete("/api/expenses/$id", token)
+    }
+
+    override suspend fun results(from: LocalDate, to: LocalDate): Results =
+        TurnosJson.results(api.get("/api/results?from=$from&to=$to", token) as JSONObject)
 
     override suspend fun receipt(bookingId: Int): Receipt =
         TurnosJson.receipt(api.get("/api/bookings/$bookingId/receipt", token) as JSONObject)

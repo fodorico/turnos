@@ -14,6 +14,7 @@ from app.models import (
     BookingStatus,
     Business,
     CounterPayment,
+    Expense,
     Payment,
     PaymentStatus,
     ProductSale,
@@ -26,6 +27,7 @@ from app.schemas import (
     CounterPaymentCreate,
     CounterPaymentRead,
     ErrorRead,
+    ExpenseRead,
     ProductSaleRead,
 )
 
@@ -170,6 +172,14 @@ async def cash_day(user: CurrentUser, db: DbSession, day: date | None = None) ->
     )
     counter_minor = sum(item.amount_minor for item in here)
     tips_minor = sum(item.tip_minor for item in here)
+    spent = list(
+        await db.scalars(
+            select(Expense)
+            .where(Expense.business_id == business.id, Expense.day == day)
+            .order_by(Expense.id)
+        )
+    )
+    expenses_minor = sum(item.amount_minor for item in spent)
     return CashDayRead(
         day=day,
         currency=business.currency,
@@ -188,4 +198,7 @@ async def cash_day(user: CurrentUser, db: DbSession, day: date | None = None) ->
         ],
         payments=[CounterPaymentRead.model_validate(item) for item in here],
         sales=[ProductSaleRead.model_validate(sale) for sale in sales],
+        expenses_minor=expenses_minor,
+        net_minor=counter_minor + online_minor + products_minor - expenses_minor,
+        expenses=[ExpenseRead.model_validate(item) for item in spent],
     )

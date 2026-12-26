@@ -46,6 +46,37 @@ data class CashDay(
     /** Products sold at the counter; they count in [methods] too, not by professional. */
     val productsMinor: Long = 0,
     val sales: List<ProductSale> = emptyList(),
+    val expensesMinor: Long = 0,
+    /** Income without tips, minus the day's expenses. */
+    val netMinor: Long = 0,
+    val expenses: List<Expense> = emptyList(),
+)
+
+/** Money the business spent on a local date. */
+data class Expense(
+    val id: Int,
+    val day: LocalDate,
+    val category: String,
+    val description: String,
+    val amountMinor: Long,
+    val method: CounterMethod,
+)
+
+data class CategoryTotal(val category: String, val amountMinor: Long)
+
+data class ResultDay(val day: LocalDate, val incomeMinor: Long, val expensesMinor: Long)
+
+/** What came in and went out between two dates; tips go to the team and stay apart. */
+data class Results(
+    val from: LocalDate,
+    val to: LocalDate,
+    val currency: String,
+    val incomeMinor: Long,
+    val tipsMinor: Long,
+    val expensesMinor: Long,
+    val netMinor: Long,
+    val categories: List<CategoryTotal>,
+    val days: List<ResultDay>,
 )
 
 /** Something the business sells at the counter; [stock] is null when it doesn't keep count. */

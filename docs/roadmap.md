@@ -72,3 +72,10 @@ Cuarta ronda:
 - [x] Tanda 18 (v0.20.0): invitación a volver: cada servicio elige cuántos días después del turno le llega un mensaje simulado a quien acepta promociones; se cancela si reserva antes.
 - [x] Tanda 19 (v0.21.0): horarios especiales por fecha: un día puede tener su propio horario por recurso, que reemplaza al de la semana.
 - [x] Tanda 20 (v0.22.0): productos para vender en el local, con stock opcional; las ventas entran en la caja del día por medio de pago.
+
+## Sexta ronda
+
+- [x] Tanda 21 (v0.23.0): gastos del negocio por categoría y resultado del día, de la semana y del mes (ingresos menos gastos; las propinas aparte).
+- [ ] Tanda 22: cumpleaños de clientes con saludo simulado.
+- [ ] Tanda 23: notas internas en cada turno, solo para el equipo.
+- [ ] Tanda 24: exportar la caja a CSV.

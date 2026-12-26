@@ -518,4 +518,13 @@
     <string name="cash_products">Produtos</string>
     <string name="error_out_of_stock">Não há estoque suficiente desse produto.</string>
     <string name="error_product_inactive">Esse produto está pausado.</string>
+    <string name="expenses_title">Despesas e resultados</string>
+    <string name="expenses_empty">Não há despesas neste período.</string>
+    <string name="expense_new">Nova despesa</string>
+    <string name="expense_category">Categoria (por exemplo Aluguel, Insumos)</string>
+    <string name="expense_description">Detalhe (opcional)</string>
+    <string name="results_income">Receitas</string>
+    <string name="results_tips">Gorjetas à parte: %1$s</string>
+    <string name="cash_expenses">Despesas</string>
+    <string name="cash_net">Líquido</string>
 </resources>

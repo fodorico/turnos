@@ -518,4 +518,13 @@
     <string name="cash_products">Products</string>
     <string name="error_out_of_stock">There isn\'t enough stock of that product.</string>
     <string name="error_product_inactive">That product is paused.</string>
+    <string name="expenses_title">Expenses and results</string>
+    <string name="expenses_empty">No expenses in this period.</string>
+    <string name="expense_new">New expense</string>
+    <string name="expense_category">Category (for example Rent, Supplies)</string>
+    <string name="expense_description">Detail (optional)</string>
+    <string name="results_income">Income</string>
+    <string name="results_tips">Tips, kept apart: %1$s</string>
+    <string name="cash_expenses">Expenses</string>
+    <string name="cash_net">Net</string>
 </resources>

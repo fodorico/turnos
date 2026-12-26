@@ -834,3 +834,34 @@ class DemoProductsTest {
         assertEquals("product_inactive", (paused as TurnosException).code)
     }
 }
+
+
+/** Expenses lower the day's net and the period's results, in the demo. */
+class DemoExpensesTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun expensesShowInTheCashAndTheResults() = runTest {
+        val demo = DemoTurnos(clock)
+        val today = LocalDate.of(2027, 3, 1)
+        val cash = com.fodorico.turnos.domain.CounterMethod.CASH
+        val shampoo = demo.createProduct("Shampoo", 1_000_000, null)
+        demo.sellProduct(shampoo.id, 1, cash)
+        val before = demo.results(today, today)
+        val rent = demo.addExpense(today, "Alquiler", "", 300_000, cash)
+        demo.addExpense(today.minusDays(1), "Insumos", "Tinturas", 200_000, com.fodorico.turnos.domain.CounterMethod.TRANSFER)
+        val day = demo.cash(today)
+        assertEquals(300_000, day.expensesMinor)
+        assertEquals(day.counterMinor + day.onlineMinor + day.productsMinor - 300_000, day.netMinor)
+        val results = demo.results(today.minusDays(1), today)
+        assertEquals(500_000, results.expensesMinor)
+        assertEquals(before.incomeMinor, results.incomeMinor - results.days.filter { it.day != today }.sumOf { it.incomeMinor })
+        assertEquals(results.incomeMinor - 500_000, results.netMinor)
+        assertEquals(listOf("Alquiler", "Insumos"), results.categories.map { it.category })
+        assertEquals(listOf("Alquiler", "Insumos"), demo.expenses(today.minusDays(1), today).map { it.category })
+        demo.deleteExpense(rent.id)
+        assertEquals(0, demo.cash(today).expensesMinor)
+        val error = runCatching { demo.results(today, today.minusDays(1)) }.exceptionOrNull()
+        assertEquals(422, (error as TurnosException).status)
+    }
+}

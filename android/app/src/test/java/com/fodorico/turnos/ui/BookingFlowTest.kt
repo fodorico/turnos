@@ -364,6 +364,24 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theOwnerAddsAnExpense() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("tab_business") > 0 }
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_expenses").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("results_net") > 0 }
+        compose.onNodeWithTag("expense_category").performScrollTo().performTextInput("Alquiler")
+        compose.onNodeWithTag("expense_amount").performScrollTo().performTextInput("3000")
+        compose.onNodeWithTag("expense_add").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.expenses(java.time.LocalDate.of(2027, 3, 1), java.time.LocalDate.of(2027, 3, 1)) }.isNotEmpty() }
+        val saved = runBlocking { demo.expenses(java.time.LocalDate.of(2027, 3, 1), java.time.LocalDate.of(2027, 3, 1)) }.single()
+        assertEquals("Alquiler", saved.category)
+    }
+
+    @Test
     fun theStartScreenPicksTheTheme() {
         val themes = mutableListOf<String>()
         compose.setContent { TurnosTheme { TurnosApp(deps(DemoTurnos(clock), mutableListOf(), themes)) } }
