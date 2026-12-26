@@ -625,4 +625,6 @@
     <string name="review_approve">Aprobar</string>
     <string name="review_refund">Devolver la seña</string>
     <string name="review_close">Marcar asistencia</string>
+    <string name="agenda_share">Compartir el día</string>
+    <string name="agenda_share_title">%1$s · %2$s</string>
 </resources>

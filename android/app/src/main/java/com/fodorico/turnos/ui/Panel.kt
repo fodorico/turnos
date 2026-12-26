@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import com.fodorico.turnos.domain.HoursShape
 import com.fodorico.turnos.domain.ServiceColors
 import com.fodorico.turnos.domain.Week
+import com.fodorico.turnos.domain.AgendaText
 import com.fodorico.turnos.domain.ReviewReason
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -353,6 +354,13 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                     }
                 }
                 if (bookings.isEmpty()) Text(stringResource(R.string.agenda_empty))
+                if (AgendaText.lines(bookings, zone).isNotEmpty()) {
+                    val title = stringResource(R.string.agenda_share_title, business.name, day(date))
+                    TextButton(
+                        onClick = { deps.onShare(AgendaText.of(title, bookings, zone)) },
+                        modifier = Modifier.testTag("agenda_share"),
+                    ) { Text(stringResource(R.string.agenda_share)) }
+                }
                 bookings.forEach { booking -> BookingCard(booking, business) { open = booking } }
             }
             // Room for the button over the list.

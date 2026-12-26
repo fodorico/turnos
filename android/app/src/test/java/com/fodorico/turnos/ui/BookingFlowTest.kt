@@ -495,6 +495,21 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theDayIsSharedAsText() {
+        val demo = DemoTurnos(clock)
+        val shared = mutableListOf<String>()
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf(), shared = shared)) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_share") > 0 }
+        compose.onNodeWithTag("agenda_share").performScrollTo().performClick()
+        compose.waitUntil(5_000) { shared.isNotEmpty() }
+        val lines = shared.single().lines()
+        assertTrue(lines.size > 1)
+        assertTrue(lines.drop(1).all { Regex("^\\d\\d:\\d\\d-\\d\\d:\\d\\d ").containsMatchIn(it) })
+    }
+
+    @Test
     fun theAgendaShowsTheWeek() {
         val demo = DemoTurnos(clock)
         compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }

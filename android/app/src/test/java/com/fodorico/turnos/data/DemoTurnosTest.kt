@@ -1318,3 +1318,27 @@ class DemoReviewTest {
         assertEquals(false, later.id in after)
     }
 }
+
+
+/** The day's agenda as text to send the team. */
+class AgendaTextTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+
+    @Test
+    fun theTextListsTheDayInOrderWithoutCancelled() = runTest {
+        val demo = DemoTurnos(clock)
+        val day = LocalDate.of(2027, 3, 1)
+        val bookings = demo.bookings(day)
+        val text = com.fodorico.turnos.domain.AgendaText.of("Hoy", bookings, zone)
+        val lines = text.lines()
+        assertEquals("Hoy", lines.first())
+        val kept = bookings.filter { it.status != BookingStatus.CANCELLED && it.status != BookingStatus.EXPIRED }
+        assertEquals(kept.size, lines.size - 1)
+        assertEquals(lines.drop(1).sorted(), lines.drop(1))
+        val first = kept.minByOrNull { it.startsAt }!!
+        assertEquals(true, lines[1].contains(first.customer.fullName))
+        demo.setStatus(first.id, BookingStatus.CANCELLED)
+        assertEquals(kept.size - 1, com.fodorico.turnos.domain.AgendaText.lines(demo.bookings(day), zone).size)
+    }
+}

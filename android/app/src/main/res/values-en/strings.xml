@@ -601,4 +601,6 @@
     <string name="review_approve">Approve</string>
     <string name="review_refund">Give the deposit back</string>
     <string name="review_close">Mark attendance</string>
+    <string name="agenda_share">Share the day</string>
+    <string name="agenda_share_title">%1$s · %2$s</string>
 </resources>

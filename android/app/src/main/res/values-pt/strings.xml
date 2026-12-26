@@ -601,4 +601,6 @@
     <string name="review_approve">Aprovar</string>
     <string name="review_refund">Devolver o sinal</string>
     <string name="review_close">Marcar presença</string>
+    <string name="agenda_share">Compartilhar o dia</string>
+    <string name="agenda_share_title">%1$s · %2$s</string>
 </resources>
