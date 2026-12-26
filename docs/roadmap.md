@@ -85,4 +85,4 @@ Cuarta ronda:
 - [x] Tanda 25 (v0.27.0): límite de turnos próximos por cliente online, contra abuso; el negocio siempre puede agregar más desde el panel.
 - [x] Tanda 26 (v0.28.0): buscador de turnos por nombre, teléfono o email del cliente en la agenda, próximos primero y después los pasados.
 - [x] Tanda 27 (v0.29.0): horarios más pedidos por día de la semana y hora en los reportes, sin contar cancelados ni vencidos.
-- [ ] Tanda 28: registro de actividad del equipo.
+- [x] Tanda 28 (v0.30.0): registro de actividad del equipo para el dueño: quién cargó, movió, cambió de estado o cobró cada turno, y quién editó notas.

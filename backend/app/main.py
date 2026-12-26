@@ -8,6 +8,7 @@ from fastapi.routing import APIRoute
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.api import (
+    activity,
     auth,
     bookings,
     business,
@@ -94,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         sales,
         cash,
         expenses,
+        activity,
         pricing,
         products,
         campaigns,

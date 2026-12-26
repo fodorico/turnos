@@ -550,4 +550,15 @@
     <string name="agenda_search_empty">Nenhum horário desse cliente.</string>
     <string name="report_busy_hours">Horários mais pedidos (agendamentos)</string>
     <string name="report_busy_line">%1$s %2$s: %3$d</string>
+    <string name="activity_title">Atividade da equipe</string>
+    <string name="activity_empty">Ninguém fez mudanças neste dia.</string>
+    <string name="activity_someone">Alguém que não está mais na equipe</string>
+    <string name="activity_booking_created">Cadastrou um horário</string>
+    <string name="activity_series_created">Cadastrou um horário fixo de %1$d sessões</string>
+    <string name="activity_series_cancelled">Cancelou %1$d sessões de um horário fixo</string>
+    <string name="activity_status_changed">Mudou o status para %1$s</string>
+    <string name="activity_booking_moved">Moveu o horário para %1$s</string>
+    <string name="activity_staff_note">Editou a nota interna</string>
+    <string name="activity_payment_taken">Recebeu %1$s</string>
+    <string name="activity_payment_undone">Anulou um pagamento de %1$s</string>
 </resources>

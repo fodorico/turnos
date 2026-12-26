@@ -1,5 +1,6 @@
 package com.fodorico.turnos.data.remote
 
+import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.CounterMethod
 import com.fodorico.turnos.domain.CashResourceTotal
@@ -703,6 +704,20 @@ object TurnosJson {
         busyHours = (json.optJSONArray("busy_hours") ?: org.json.JSONArray()).map {
             BusyHour(it.getInt("weekday"), it.getInt("hour"), it.getInt("bookings"))
         },
+    )
+
+    fun activity(json: JSONObject) = ActivityEntry(
+        id = json.getInt("id"),
+        at = Instant.parse(json.getString("at")),
+        action = json.getString("action"),
+        userName = json.optString("user_name"),
+        bookingId = if (json.isNull("booking_id")) null else json.getInt("booking_id"),
+        customerName = json.optString("customer_name"),
+        serviceName = json.optString("service_name"),
+        bookingStartsAt = json.stringOrNull("booking_starts_at")?.let(Instant::parse),
+        status = json.optString("status"),
+        amountMinor = if (!json.has("amount_minor") || json.isNull("amount_minor")) null else json.getLong("amount_minor"),
+        movedTo = json.stringOrNull("moved_to")?.let(Instant::parse),
     )
 
     fun staffMember(json: JSONObject) = StaffMember(

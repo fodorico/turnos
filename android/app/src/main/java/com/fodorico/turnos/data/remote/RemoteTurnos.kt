@@ -2,6 +2,7 @@ package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.CounterMethod
 import com.fodorico.turnos.domain.CashDay
@@ -451,6 +452,11 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun campaigns(): List<Campaign> = TurnosJson.campaigns(api.get("/api/campaigns", token) as JSONArray)
 
     override suspend fun exportCustomers(): String = api.getText("/api/customers/export.csv", token)
+
+    override suspend fun activity(from: LocalDate, to: LocalDate): List<ActivityEntry> {
+        val json = api.get("/api/activity?from=$from&to=$to", token) as JSONArray
+        return (0 until json.length()).map { TurnosJson.activity(json.getJSONObject(it)) }
+    }
 
     override suspend fun exportCash(from: LocalDate, to: LocalDate): String = api.getText("/api/cash/export.csv?from=$from&to=$to", token)
 

@@ -3,6 +3,7 @@ package com.fodorico.turnos.data.demo
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.CounterMethod
 import com.fodorico.turnos.domain.CashResourceTotal
@@ -140,6 +141,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val products = mutableListOf<Product>()
     private val sales = mutableListOf<ProductSale>()
     private val spending = mutableListOf<Expense>()
+    private val activityLog = mutableListOf<ActivityEntry>()
+
+    private fun logActivity(action: String, b: Booking?, status: String = "", amountMinor: Long? = null, movedTo: Instant? = null) {
+        activityLog += ActivityEntry(
+            id(), now(), action, staff.first { it.owner }.fullName, b?.id, b?.customer?.fullName.orEmpty(), b?.serviceName.orEmpty(),
+            b?.startsAt, status, amountMinor, movedTo,
+        )
+    }
     private val birthdays = mutableMapOf<Int, Pair<Int, Int>>()
     private var calendarVersion = 1
     private var nextId = 1
@@ -586,6 +595,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val payment = CounterPayment(id(), b.id, b.resourceId, method, amountMinor, tipMinor, note.trim().take(200), now())
         counter += payment
         replace(b.copy(counterPaidMinor = b.counterPaidMinor + amountMinor))
+        logActivity("payment_taken", b, amountMinor = amountMinor + tipMinor)
         payment
     }
 
@@ -594,6 +604,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         counter.remove(payment)
         val b = bookings.first { it.booking.id == payment.bookingId }.booking
         replace(b.copy(counterPaidMinor = maxOf(0, b.counterPaidMinor - payment.amountMinor)))
+        logActivity("payment_undone", b, amountMinor = payment.amountMinor + payment.tipMinor)
         Unit
     }
 
@@ -996,6 +1007,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val text = note.trim()
         if (text.length > 1000) fail(422, "invalid")
         val b = bookings.firstOrNull { it.booking.id == id }?.booking ?: fail(404, "booking_not_found")
+        if (b.staffNote != text) logActivity("staff_note", b)
         replace(b.copy(staffNote = text))
     }
 
@@ -1015,6 +1027,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 newPayment(waiting)
                 replace(waiting)
                 changed(waiting, BookingStatus.PENDING_APPROVAL, checkoutUrl = "demo://pagar/${payments.last().reference}")
+                logActivity("status_changed", waiting, waiting.status.api)
                 return@withLock waiting
             }
             val paid = b.depositPaid || depositPaid == true
@@ -1029,6 +1042,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         refundDue?.let { b = b.copy(refundDue = it) }
         replace(b)
         changed(b, before)
+        if (b.status != before) logActivity("status_changed", b, b.status.api)
         bookings.first { it.booking.id == id }.booking
     }
 
@@ -1076,6 +1090,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         )
         bookings += DemoBooking(b, UUID.randomUUID().toString(), blockedUntil, classKey = key)
         changed(b, null)
+        logActivity("booking_created", b)
         b
     }
 
@@ -1134,6 +1149,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             if (created.isEmpty()) changed(b, null) else scheduleReminder(b)
             created += b
         }
+        created.firstOrNull()?.let { logActivity("series_created", it, amountMinor = created.size.toLong()) }
         WeeklySeries(seriesId, created, skipped)
     }
 
@@ -1146,6 +1162,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             val cancelled = replace(item.copy(status = BookingStatus.CANCELLED, cancelledBy = CancelledBy.BUSINESS, holdExpiresAt = null, refundDue = item.depositPaid))
             changed(cancelled, item.status)
         }
+        if (later.isNotEmpty()) logActivity("series_cancelled", b, amountMinor = later.size.toLong())
         later.size
     }
 
@@ -1163,6 +1180,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         bookings[index] = bookings[index].copy(blockedUntil = blockedUntil, classKey = key)
         val moved = replace(b.copy(resourceId = target.id, resourceName = target.name, startsAt = startsAt, endsAt = end))
         if (startsAt != b.startsAt) changed(moved, b.status, movedFrom = b.startsAt)
+        logActivity("booking_moved", moved, movedTo = startsAt)
         moved
     }
 
@@ -1289,6 +1307,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             ).joinToString(",") { Csv.cell(it.toString()) }
         }
         (listOf("fecha,hora,tipo,medio,detalle,ingreso,gasto,propina") + lines).joinToString("\n") + "\n"
+    }
+
+    override suspend fun activity(from: LocalDate, to: LocalDate): List<ActivityEntry> = mutex.withLock {
+        if (to < from || Duration.between(from.atStartOfDay(), to.atStartOfDay()).toDays() > 31) fail(422, "invalid_range")
+        val start = from.atStartOfDay(zone).toInstant()
+        val end = to.plusDays(1).atStartOfDay(zone).toInstant()
+        activityLog.filter { !it.at.isBefore(start) && it.at.isBefore(end) }
+            .sortedWith(compareByDescending<ActivityEntry> { it.at }.thenByDescending { it.id }).take(500)
     }
 
     override suspend fun reviews(): List<Review> = mutex.withLock { reviews.sortedByDescending { it.createdAt } }

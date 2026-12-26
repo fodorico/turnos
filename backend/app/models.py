@@ -868,3 +868,35 @@ class Expense(Base):
     method: Mapped[CounterMethod] = mapped_column(_enum(CounterMethod, 10))
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ActivityAction(StrEnum):
+    BOOKING_CREATED = "booking_created"
+    SERIES_CREATED = "series_created"
+    SERIES_CANCELLED = "series_cancelled"
+    STATUS_CHANGED = "status_changed"
+    BOOKING_MOVED = "booking_moved"
+    STAFF_NOTE = "staff_note"
+    PAYMENT_TAKEN = "payment_taken"
+    PAYMENT_UNDONE = "payment_undone"
+
+
+class ActivityEntry(Base):
+    """Something someone in the team did in the panel, so the owner can see who did what."""
+
+    __tablename__ = "activity"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id", ondelete="SET NULL"))
+    action: Mapped[ActivityAction] = mapped_column(_enum(ActivityAction, 20))
+    # The new status for a status change.
+    status: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    # The money for a payment; how many bookings for a series.
+    amount_minor: Mapped[int | None] = mapped_column(BigInteger)
+    # The new start for a move.
+    moved_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
