@@ -317,7 +317,7 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
         onDismissRequest = onDismiss,
         title = { Text("${booking.customer.fullName} · ${time(booking.startsAt, business.timezone)}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${booking.serviceName} · ${booking.resourceName}")
                 Text(statusLabel(booking.status))
                 if (booking.attendanceConfirmedAt != null) Text(stringResource(R.string.agenda_coming), style = MaterialTheme.typography.labelMedium)
