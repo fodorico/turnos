@@ -104,3 +104,4 @@ Cuarta ronda:
 - [x] Tanda 39 (v0.41.0): copiar el horario de un profesional a otro desde el diálogo de horarios, antes de guardar.
 - [x] Tanda 40 (v0.42.0): precio propio por profesional para cada servicio; se cobra cuando el cliente lo elige o cuando el turno se carga con él.
 - [x] Tanda 41 (v0.43.0): arriba de la agenda, los turnos por revisar: esperan aprobación, tienen una seña para devolver o terminaron sin marcar asistencia.
+- [x] Tanda 42 (v0.44.0): compartir la agenda del día como texto, con horario, servicio, cliente y profesional de cada turno.

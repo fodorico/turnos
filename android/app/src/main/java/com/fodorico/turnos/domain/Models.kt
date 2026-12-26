@@ -664,3 +664,23 @@ enum class ReviewReason(val wire: String) {
 }
 
 data class ReviewItem(val reason: ReviewReason, val booking: Booking)
+
+
+/** A day's agenda as plain text, to send to the team: one line a booking, in order, without
+ *  the cancelled and expired ones. */
+object AgendaText {
+    private val clock = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+
+    fun lines(bookings: List<Booking>, zone: java.time.ZoneId): List<String> =
+        bookings
+            .filter { it.status != BookingStatus.CANCELLED && it.status != BookingStatus.EXPIRED }
+            .sortedWith(compareBy({ it.startsAt }, { it.id }))
+            .map { b ->
+                val from = clock.format(b.startsAt.atZone(zone))
+                val to = clock.format(b.endsAt.atZone(zone))
+                "$from-$to ${b.serviceName} · ${b.customer.fullName} · ${b.resourceName}"
+            }
+
+    fun of(title: String, bookings: List<Booking>, zone: java.time.ZoneId): String =
+        (listOf(title) + lines(bookings, zone)).joinToString("\n")
+}
