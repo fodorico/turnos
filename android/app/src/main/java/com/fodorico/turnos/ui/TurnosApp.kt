@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -35,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -86,10 +88,14 @@ class AppDeps(
     /** "auto", "light" or "dark". */
     val theme: () -> String = { "auto" },
     val onThemeChange: (String) -> Unit = {},
+    /** "" follows the phone; otherwise "es", "en" or "pt". */
+    val language: () -> String = { "" },
+    val onLanguageChange: (String) -> Unit = {},
 )
 
 @Composable
 fun TurnosApp(deps: AppDeps, start: List<Route> = listOf(Route.Start)) {
+    shownLocale = LocalConfiguration.current.locales[0]
     val stack = remember { mutableStateListOf<Route>().apply { addAll(start) } }
     val snackbar = remember { SnackbarHostState() }
     val go: (Route) -> Unit = { stack.add(it) }
@@ -166,6 +172,18 @@ private fun StartScreen(deps: AppDeps, go: (Route) -> Unit) {
                     { theme = value; deps.onThemeChange(value) },
                     label = { Text(stringResource(label)) },
                     modifier = Modifier.testTag("theme_$value"),
+                )
+            }
+        }
+        Text(stringResource(R.string.language_title), style = MaterialTheme.typography.labelLarge)
+        val language = deps.language()
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            Languages.NAMES.forEach { (code, name) ->
+                FilterChip(
+                    language == code,
+                    { if (language != code) deps.onLanguageChange(code) },
+                    label = { Text(name ?: stringResource(R.string.language_phone)) },
+                    modifier = Modifier.testTag("language_${code.ifEmpty { "phone" }}"),
                 )
             }
         }

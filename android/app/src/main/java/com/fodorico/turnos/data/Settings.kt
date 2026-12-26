@@ -36,6 +36,11 @@ class Settings(context: Context) {
         get() = prefs.getString(THEME, "auto") ?: "auto"
         set(value) = prefs.edit().putString(THEME, value).apply()
 
+    /** The app's language: "" follows the phone. */
+    var language: String
+        get() = prefs.getString(LANGUAGE, "") ?: ""
+        set(value) = prefs.edit().putString(LANGUAGE, value).apply()
+
     /** The business the customer side opened last. */
     var lastSlug: String?
         get() = prefs.getString(LAST_SLUG, null)
@@ -49,5 +54,6 @@ class Settings(context: Context) {
         const val MY_BOOKINGS = "my_bookings"
         const val LAST_SLUG = "last_slug"
         const val THEME = "theme"
+        const val LANGUAGE = "language"
     }
 }

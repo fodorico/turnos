@@ -42,29 +42,45 @@ data class Receipt(
     val tipsMinor: Long = 0,
 )
 
-object Receipts {
-    private val day = DateTimeFormatter.ofPattern("EEE d/M HH:mm", Locale.forLanguageTag("es-AR"))
+/** The words of a shared receipt, so the app can give them in the phone's language. */
+data class ReceiptWords(
+    val receipt: String = "Comprobante %s",
+    val people: String = "%d personas",
+    val with: String = "%s con %s",
+    val total: String = "Total",
+    val paidOnline: String = "Pagado online",
+    val giftCard: String = "Pagado con gift card",
+    val paidHere: String = "Pagado en el local",
+    val tip: String = "Propina",
+    val withPackage: String = "Pagado con una sesión del bono",
+    val due: String = "A pagar en el local",
+    val refund: String = "El negocio tiene que devolver lo pagado.",
+    val notInvoice: String = "No es una factura.",
+    val locale: Locale = Locale.forLanguageTag("es-AR"),
+)
 
+object Receipts {
     /** The receipt as plain text, to share by WhatsApp or mail. */
-    fun text(receipt: Receipt): String = buildString {
+    fun text(receipt: Receipt, words: ReceiptWords = ReceiptWords()): String = buildString {
+        val day = DateTimeFormatter.ofPattern("EEE d/M HH:mm", words.locale)
         val cur = receipt.currency
         appendLine(receipt.businessName)
         listOf(receipt.businessAddress, receipt.businessPhone).filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let {
             appendLine(it.joinToString(" · "))
         }
-        appendLine("Comprobante ${receipt.number}")
+        appendLine(words.receipt.format(receipt.number))
         appendLine("${receipt.customerName} · ${receipt.customerPhone}")
-        val people = if (receipt.seats > 1) " · ${receipt.seats} personas" else ""
-        appendLine("${receipt.serviceName} con ${receipt.resourceName}, ${day.format(receipt.startsAt.atZone(receipt.timezone))}$people")
+        val people = if (receipt.seats > 1) " · " + words.people.format(receipt.seats) else ""
+        appendLine("${words.with.format(receipt.serviceName, receipt.resourceName)}, ${day.format(receipt.startsAt.atZone(receipt.timezone))}$people")
         appendLine()
         receipt.lines.forEach { appendLine("${it.label}: ${Money.format(it.amountMinor, cur)}") }
-        appendLine("Total: ${Money.format(receipt.priceMinor, cur)}")
-        if (receipt.paidOnlineMinor > 0) appendLine("Pagado online: ${Money.format(receipt.paidOnlineMinor, cur)}")
-        if (receipt.giftCardMinor > 0) appendLine("Pagado con gift card: ${Money.format(receipt.giftCardMinor, cur)}")
-        if (receipt.paidHereMinor > 0) appendLine("Pagado en el local: ${Money.format(receipt.paidHereMinor, cur)}")
-        if (receipt.tipsMinor > 0) appendLine("Propina: ${Money.format(receipt.tipsMinor, cur)}")
-        if (receipt.paidWithPackage) appendLine("Pagado con una sesión del bono") else appendLine("A pagar en el local: ${Money.format(receipt.dueMinor, cur)}")
-        if (receipt.refundDue) appendLine("El negocio tiene que devolver lo pagado.")
-        append("No es una factura.")
+        appendLine("${words.total}: ${Money.format(receipt.priceMinor, cur)}")
+        if (receipt.paidOnlineMinor > 0) appendLine("${words.paidOnline}: ${Money.format(receipt.paidOnlineMinor, cur)}")
+        if (receipt.giftCardMinor > 0) appendLine("${words.giftCard}: ${Money.format(receipt.giftCardMinor, cur)}")
+        if (receipt.paidHereMinor > 0) appendLine("${words.paidHere}: ${Money.format(receipt.paidHereMinor, cur)}")
+        if (receipt.tipsMinor > 0) appendLine("${words.tip}: ${Money.format(receipt.tipsMinor, cur)}")
+        if (receipt.paidWithPackage) appendLine(words.withPackage) else appendLine("${words.due}: ${Money.format(receipt.dueMinor, cur)}")
+        if (receipt.refundDue) appendLine(words.refund)
+        append(words.notInvoice)
     }
 }

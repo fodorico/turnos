@@ -1,6 +1,9 @@
 package com.fodorico.turnos
 
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -29,8 +32,19 @@ import com.fodorico.turnos.ui.TurnosTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        // A language picked on the start screen wins over the phone's.
+        val code = Settings(newBase).language
+        if (code.isEmpty()) return super.attachBaseContext(newBase)
+        val locale = if (code == "es") Locale.forLanguageTag("es-AR") else if (code == "pt") Locale.forLanguageTag("pt-BR") else Locale.forLanguageTag("en-US")
+        Locale.setDefault(locale)
+        val config = Configuration(newBase.resources.configuration).apply { setLocale(locale) }
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +93,12 @@ class MainActivity : ComponentActivity() {
             onThemeChange = { value ->
                 settings.theme = value
                 theme.value = value
+            },
+            language = { settings.language },
+            onLanguageChange = { code ->
+                settings.language = code
+                if (code.isEmpty()) Locale.setDefault(Resources.getSystem().configuration.locales[0])
+                recreate()
             },
         )
         setContent {

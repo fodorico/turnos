@@ -31,7 +31,12 @@ class BookingFlowTest {
     /** Monday 1 March 2027, 8:00 in Buenos Aires. */
     private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
 
-    private fun deps(demo: DemoTurnos, tokens: MutableList<String>, themes: MutableList<String> = mutableListOf()) = AppDeps(
+    private fun deps(
+        demo: DemoTurnos,
+        tokens: MutableList<String>,
+        themes: MutableList<String> = mutableListOf(),
+        languages: MutableList<String> = mutableListOf(),
+    ) = AppDeps(
         booker = demo,
         panel = demo,
         demo = true,
@@ -49,6 +54,8 @@ class BookingFlowTest {
         clock = clock,
         theme = { themes.lastOrNull() ?: "auto" },
         onThemeChange = { themes += it },
+        language = { languages.lastOrNull() ?: "" },
+        onLanguageChange = { languages += it },
     )
 
     @Test
@@ -265,6 +272,18 @@ class BookingFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_rest") > 0 }
         compose.onNodeWithTag("pay_approve").performClick()
         compose.waitUntil(5_000) { runBlocking { demo.myBooking(tokens.first()) }.restDueMinor == 0L }
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun theAppSpeaksEnglishAndPortuguese() {
+        val demo = DemoTurnos(clock)
+        val picked = mutableListOf<String>()
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf(), languages = picked)) } }
+        compose.onNodeWithText("What do you want to do?").assertExists()
+        compose.onNodeWithText("Manage my business").assertExists()
+        compose.onNodeWithTag("language_pt").performScrollTo().performClick()
+        assertEquals(listOf("pt"), picked)
     }
 
     @Test

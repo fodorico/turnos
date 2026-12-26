@@ -53,22 +53,38 @@ import java.util.Locale
 /** Where screens show a short message, such as an error after a tap. */
 val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("no snackbar host") }
 
-private val spanish: Locale = Locale.forLanguageTag("es-AR")
-private val timeFormat = DateTimeFormatter.ofPattern("HH:mm", spanish)
-private val dayFormat = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", spanish)
-private val shortDayFormat = DateTimeFormatter.ofPattern("EEE d", spanish)
+/** The language the screens are shown in, set as the app draws. */
+internal var shownLocale: Locale? = null
+
+/** The app's language: the one picked on the start screen, or the phone's. */
+fun appLocale(): Locale = (shownLocale ?: Locale.getDefault()).let { if (it.language in Languages.CODES) it else Locale.forLanguageTag("es-AR") }
+
+private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
+
+private fun dayPattern(locale: Locale): String = when (locale.language) {
+    "en" -> "EEEE, MMMM d"
+    "pt" -> "EEEE, d 'de' MMMM"
+    else -> "EEEE d 'de' MMMM"
+}
 
 fun time(instant: Instant, zone: ZoneId): String = timeFormat.format(instant.atZone(zone))
 
-fun day(date: LocalDate): String = dayFormat.format(date)
+fun day(date: LocalDate): String = appLocale().let { DateTimeFormatter.ofPattern(dayPattern(it), it).format(date) }
 
 fun dayAndTime(instant: Instant, zone: ZoneId): String = "${day(instant.atZone(zone).toLocalDate())}, ${time(instant, zone)}"
 
-fun shortDay(date: LocalDate): String = shortDayFormat.format(date)
+fun shortDay(date: LocalDate): String = DateTimeFormatter.ofPattern("EEE d", appLocale()).format(date)
 
-private val dateTimeShort = DateTimeFormatter.ofPattern("d/M HH:mm", spanish)
+fun shortDateTime(instant: Instant, zone: ZoneId): String {
+    val pattern = if (appLocale().language == "en") "M/d HH:mm" else "d/M HH:mm"
+    return DateTimeFormatter.ofPattern(pattern, appLocale()).format(instant.atZone(zone))
+}
 
-fun shortDateTime(instant: Instant, zone: ZoneId): String = dateTimeShort.format(instant.atZone(zone))
+/** The languages the app speaks, and what the start screen calls them. */
+object Languages {
+    val CODES = listOf("es", "en", "pt")
+    val NAMES = mapOf("" to null, "es" to "Español", "en" to "English", "pt" to "Português")
+}
 
 /** What went wrong, in words the person can act on. */
 fun errorMessage(context: Context, error: Throwable): String {

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.fodorico.turnos.R
 import com.fodorico.turnos.domain.Money
 import com.fodorico.turnos.domain.Receipt
+import com.fodorico.turnos.domain.ReceiptWords
 import com.fodorico.turnos.domain.Receipts
 
 /** A booking's receipt, with a button to share it as text. */
@@ -70,10 +71,29 @@ fun ReceiptDialog(load: suspend () -> Receipt, onShare: (String) -> Unit, onDism
         },
         confirmButton = {
             val receipt = (loaded.state as? Load.Ready)?.value
-            TextButton(onClick = { receipt?.let { onShare(Receipts.text(it)) } }, enabled = receipt != null, modifier = Modifier.testTag("receipt_share")) {
+            val words = receiptWords()
+            TextButton(onClick = { receipt?.let { onShare(Receipts.text(it, words)) } }, enabled = receipt != null, modifier = Modifier.testTag("receipt_share")) {
                 Text(stringResource(R.string.receipt_share))
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }
+
+/** The shared receipt's words, in the app's language. */
+@Composable
+private fun receiptWords(): ReceiptWords = ReceiptWords(
+    receipt = stringResource(R.string.receipt_number, "%s"),
+    people = stringResource(R.string.seats_many, 0).replace("0", "%d"),
+    with = stringResource(R.string.booking_with, "%s", "%s"),
+    total = stringResource(R.string.receipt_total),
+    paidOnline = stringResource(R.string.receipt_paid_online),
+    giftCard = stringResource(R.string.receipt_gift_card),
+    paidHere = stringResource(R.string.receipt_paid_here),
+    tip = stringResource(R.string.receipt_tips),
+    withPackage = stringResource(R.string.receipt_package).removeSuffix("."),
+    due = stringResource(R.string.receipt_due),
+    refund = stringResource(R.string.receipt_refund),
+    notInvoice = stringResource(R.string.receipt_not_invoice),
+    locale = appLocale(),
+)
