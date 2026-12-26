@@ -588,4 +588,7 @@
     <string name="service_first_visit">Solo para la primera visita</string>
     <string name="first_visit_badge">Solo para la primera visita</string>
     <string name="error_new_customers_only">Este servicio es solo para la primera visita. Elegí otro servicio.</string>
+    <string name="repeat_title">Repetir el turno</string>
+    <string name="repeat_weeks">En %1$d sem.</string>
+    <string name="repeat_done">Turno repetido para el %1$s.</string>
 </resources>

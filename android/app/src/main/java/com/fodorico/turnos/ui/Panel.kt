@@ -390,6 +390,38 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                         modifier = Modifier.fillMaxWidth().testTag("action_${next.api}"),
                     ) { Text(actionLabel(booking.status, next)) }
                 }
+                if (booking.status != BookingStatus.EXPIRED) {
+                    Text(stringResource(R.string.repeat_title), style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(1, 2, 3, 4).forEach { weeks ->
+                            OutlinedButton(
+                                onClick = {
+                                    val zone = business.timezone
+                                    val startsAt = booking.startsAt.atZone(zone).plusWeeks(weeks.toLong()).toInstant()
+                                    scope.launch {
+                                        try {
+                                            val again = panel.book(
+                                                booking.serviceId,
+                                                booking.resourceId,
+                                                startsAt,
+                                                CustomerInput(booking.customer.fullName, booking.customer.phone, booking.customer.email),
+                                                "",
+                                                seats = booking.seats,
+                                            )
+                                            snackbar.showSnackbar(
+                                                context.getString(R.string.repeat_done, "${day(again.startsAt.atZone(zone).toLocalDate())} ${time(again.startsAt, zone)}"),
+                                            )
+                                            onChanged()
+                                        } catch (e: Exception) {
+                                            snackbar.showSnackbar(errorMessage(context, e))
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.testTag("repeat_$weeks"),
+                            ) { Text(stringResource(R.string.repeat_weeks, weeks)) }
+                        }
+                    }
+                }
                 if (booking.seriesId != null && booking.status.active) {
                     OutlinedButton(
                         onClick = {
