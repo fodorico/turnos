@@ -528,7 +528,7 @@ class WaitlistEntry(Base):
 
 class Review(Base):
     """What a customer thought of a booking they came to: 1 to 5 stars and a comment. The business
-    can hide one from its page; it never edits it."""
+    can hide one from its page or answer it publicly; it never edits it."""
 
     __tablename__ = "reviews"
     __table_args__ = (CheckConstraint("rating BETWEEN 1 AND 5", name="rating_1_to_5"),)
@@ -544,6 +544,9 @@ class Review(Base):
     rating: Mapped[int] = mapped_column(SmallInteger)
     comment: Mapped[str] = mapped_column(String(500), default="")
     hidden: Mapped[bool] = mapped_column(default=False)
+    # The business's public answer; empty when it hasn't answered.
+    reply: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

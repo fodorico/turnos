@@ -477,4 +477,12 @@
     <string name="error_nothing_due">Nothing is left to pay online for this booking.</string>
     <string name="language_title">Language</string>
     <string name="language_phone">Phone\'s</string>
+    <string name="review_reply">Reply</string>
+    <string name="review_reply_edit">Edit reply</string>
+    <string name="review_reply_title">Reply to %1$s</string>
+    <string name="review_reply_hint">It shows on your page, under the review.</string>
+    <string name="review_reply_label">Your reply</string>
+    <string name="review_reply_remove">Remove reply</string>
+    <string name="review_reply_shown">Your reply: %1$s</string>
+    <string name="review_reply_public">Reply from %1$s: %2$s</string>
 </resources>

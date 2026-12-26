@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +38,7 @@ import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.Money
 import com.fodorico.turnos.domain.Report
+import com.fodorico.turnos.domain.Review
 import com.fodorico.turnos.domain.Stars
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -116,6 +118,7 @@ fun ReviewsDialog(panel: Panel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
+    var replying by remember { mutableStateOf<Review?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.reviews_title)) },
@@ -140,12 +143,68 @@ fun ReviewsDialog(panel: Panel, onDismiss: () -> Unit) {
                                 })
                                 Text(stringResource(if (review.hidden) R.string.review_hidden else R.string.review_shown))
                             }
+                            if (review.reply.isNotBlank()) {
+                                Text(
+                                    stringResource(R.string.review_reply_shown, review.reply),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(start = 12.dp).testTag("review_reply_${review.id}"),
+                                )
+                            }
+                            TextButton(onClick = { replying = review }, modifier = Modifier.testTag("review_reply_button_${review.id}")) {
+                                Text(stringResource(if (review.reply.isBlank()) R.string.review_reply else R.string.review_reply_edit))
+                            }
                         }
                     }
                 }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+    replying?.let { review ->
+        ReplyDialog(review, onDismiss = { replying = null }) { text ->
+            scope.launch {
+                try {
+                    panel.replyToReview(review.id, text)
+                    replying = null
+                    version++
+                } catch (e: Exception) {
+                    snackbar.showSnackbar(errorMessage(context, e))
+                }
+            }
+        }
+    }
+}
+
+/** Write, change or take down the business's public answer to one review. */
+@Composable
+private fun ReplyDialog(review: Review, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf(review.reply) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.review_reply_title, review.customerName)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (review.comment.isNotBlank()) Text(review.comment, style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(500) },
+                    label = { Text(stringResource(R.string.review_reply_label)) },
+                    supportingText = { Text(stringResource(R.string.review_reply_hint)) },
+                    modifier = Modifier.fillMaxWidth().testTag("review_reply_text"),
+                )
+                if (review.reply.isNotBlank()) {
+                    TextButton(onClick = { onSave("") }, modifier = Modifier.testTag("review_reply_remove")) {
+                        Text(stringResource(R.string.review_reply_remove))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(text.trim()) }, enabled = text.isNotBlank(), modifier = Modifier.testTag("review_reply_save")) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

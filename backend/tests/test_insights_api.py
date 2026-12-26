@@ -43,8 +43,24 @@ async def test_a_customer_reviews_a_booking_they_came_to_once(
         "rating": 4,
         "comment": "Muy bien",
         "created_at": page["reviews"][0]["created_at"],
+        "reply": "",
+        "replied_at": None,
     }
     [listed] = (await client.get("/api/reviews")).json()
+    answered = await client.patch(
+        f"/api/reviews/{listed['id']}", json={"reply": "  ¡Gracias, Ana! Te esperamos.  "}
+    )
+    assert answered.status_code == 200, answered.text
+    assert answered.json()[0]["reply"] == "¡Gracias, Ana! Te esperamos."
+    assert answered.json()[0]["replied_at"] is not None
+    assert answered.json()[0]["hidden"] is False
+    page = (await other_client.get(f"/api/public/businesses/{setup['slug']}")).json()
+    assert page["reviews"][0]["reply"] == "¡Gracias, Ana! Te esperamos."
+    taken_down = (await client.patch(f"/api/reviews/{listed['id']}", json={"reply": ""})).json()
+    assert taken_down[0]["reply"] == ""
+    assert taken_down[0]["replied_at"] is None
+    too_long = await client.patch(f"/api/reviews/{listed['id']}", json={"reply": "x" * 501})
+    assert too_long.status_code == 422
     await client.patch(f"/api/reviews/{listed['id']}", json={"hidden": True})
     page = (await other_client.get(f"/api/public/businesses/{setup['slug']}")).json()
     assert page["rating_count"] == 0

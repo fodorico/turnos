@@ -387,7 +387,7 @@ object TurnosJson {
         ratingAverage = json.doubleOrNull("rating_average"),
         ratingCount = json.optInt("rating_count"),
         reviews = json.optJSONArray("reviews")?.map {
-            PublicReview(it.optString("first_name"), it.getInt("rating"), it.optString("comment"), it.instant("created_at"))
+            PublicReview(it.optString("first_name"), it.getInt("rating"), it.optString("comment"), it.instant("created_at"), it.optString("reply"))
         }.orEmpty(),
     )
 
@@ -573,6 +573,8 @@ object TurnosJson {
             comment = it.optString("comment"),
             hidden = it.getBoolean("hidden"),
             createdAt = it.instant("created_at"),
+            reply = it.optString("reply"),
+            repliedAt = if (it.isNull("replied_at") || !it.has("replied_at")) null else it.instant("replied_at"),
         )
     }
 

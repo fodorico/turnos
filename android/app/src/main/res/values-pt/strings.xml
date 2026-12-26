@@ -477,4 +477,12 @@
     <string name="error_nothing_due">Não falta nada para pagar online neste agendamento.</string>
     <string name="language_title">Idioma</string>
     <string name="language_phone">O do celular</string>
+    <string name="review_reply">Responder</string>
+    <string name="review_reply_edit">Editar resposta</string>
+    <string name="review_reply_title">Responder a %1$s</string>
+    <string name="review_reply_hint">Aparece na sua página, abaixo da avaliação.</string>
+    <string name="review_reply_label">Sua resposta</string>
+    <string name="review_reply_remove">Remover resposta</string>
+    <string name="review_reply_shown">Sua resposta: %1$s</string>
+    <string name="review_reply_public">Resposta de %1$s: %2$s</string>
 </resources>

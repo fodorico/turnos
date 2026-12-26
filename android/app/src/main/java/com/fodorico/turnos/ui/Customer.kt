@@ -125,6 +125,13 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                     Column {
                         Text("${Stars.text(review.rating.toDouble())} · ${review.firstName}", style = MaterialTheme.typography.labelLarge)
                         if (review.comment.isNotBlank()) Text(review.comment, style = MaterialTheme.typography.bodySmall)
+                        if (review.reply.isNotBlank()) {
+                            Text(
+                                stringResource(R.string.review_reply_public, business.name, review.reply),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(start = 12.dp, top = 2.dp),
+                            )
+                        }
                     }
                 }
             }

@@ -40,6 +40,8 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Idiomas y accesibilidad:** la web de reservas está en español, inglés y portugués (toma el
   idioma del navegador y se cambia arriba), tiene tema claro u oscuro, y se puede usar con
   teclado y lector de pantalla. La app también permite elegir el tema.
+- **Respuestas a reseñas:** el negocio contesta cada reseña y la respuesta se ve debajo, en su
+  página web y en la app.
 - **Tres idiomas en la app:** español, inglés y portugués. Sigue el idioma del teléfono o se
   elige en la pantalla de inicio.
 - **Pagar el resto online:** si el negocio acepta pagos totales, después de la seña el cliente

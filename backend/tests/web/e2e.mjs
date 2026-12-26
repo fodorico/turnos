@@ -135,6 +135,11 @@ await waitFor(w, () => text(w).includes("Tu reseña"), "review sent");
 w = await open(`/${slug}`);
 await waitFor(w, () => text(w).includes("Bruno") && text(w).includes("(1 reseñas)"), "review on page");
 check(true, "the review shows on the business page");
+const [brunoReview] = (await api("/api/reviews", undefined, cookie)).data;
+await api(`/api/reviews/${brunoReview.id}`, { __method: "PATCH", reply: "¡Gracias, Bruno!" }, cookie);
+w = await open(`/${slug}`);
+await waitFor(w, () => text(w).includes("¡Gracias, Bruno!"), "reply on page");
+check(text(w).includes("Respuesta de Cancha Web:"), "the business's reply shows under the review");
 
 // Waitlist on a day with nothing free: close the day after tomorrow
 const later = new Intl.DateTimeFormat("en-CA", { timeZone: page.data.timezone }).format(new Date(Date.now() + 3 * 86400_000));
