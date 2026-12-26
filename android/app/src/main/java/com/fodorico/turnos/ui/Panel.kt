@@ -563,6 +563,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var duration by remember { mutableStateOf(service?.durationMinutes?.toString() ?: "30") }
     var buffer by remember { mutableStateOf(service?.bufferMinutes?.toString() ?: "0") }
     var capacity by remember { mutableStateOf(service?.capacity?.toString() ?: "1") }
+    var rebook by remember { mutableStateOf(service?.rebookDays?.toString() ?: "0") }
     var price by remember { mutableStateOf(service?.let { Money.format(it.priceMinor, currency).replace("$", "").trim() }.orEmpty()) }
     var kind by remember { mutableStateOf(service?.depositKind ?: DepositKind.NONE) }
     var depositText by remember {
@@ -583,13 +584,14 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     val minutes = duration.toIntOrNull()
     val extra = buffer.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..240 }
     val people = capacity.ifBlank { "1" }.toIntOrNull()?.takeIf { it in 1..200 }
+    val rebookDays = rebook.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..365 }
     val priceMinor = Money.parse(price, currency)
     val depositValue = when (kind) {
         DepositKind.NONE -> 0L
         DepositKind.FIXED -> Money.parse(depositText, currency)?.takeIf { it > 0 }
         DepositKind.PERCENT -> depositText.toLongOrNull()?.takeIf { it in 1..100 }
     }
-    val valid = name.isNotBlank() && minutes != null && minutes in 5..1440 && extra != null && people != null && priceMinor != null && depositValue != null && chosen.isNotEmpty() &&
+    val valid = name.isNotBlank() && minutes != null && minutes in 5..1440 && extra != null && people != null && rebookDays != null && priceMinor != null && depositValue != null && chosen.isNotEmpty() &&
         questions.all { it.label.isNotBlank() }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -621,6 +623,15 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.testTag("service_capacity"),
+                )
+                OutlinedTextField(
+                    rebook,
+                    { rebook = it.filter(Char::isDigit).take(3) },
+                    label = { Text(stringResource(R.string.service_rebook)) },
+                    supportingText = { Text(stringResource(R.string.service_rebook_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.testTag("service_rebook"),
                 )
                 OutlinedTextField(
                     price,
@@ -696,6 +707,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         bufferMinutes = extra ?: return@TextButton,
                         questions = questions.map { it.copy(label = it.label.trim()) },
                         capacity = people ?: return@TextButton,
+                        rebookDays = rebookDays ?: return@TextButton,
                     )
                     scope.launch {
                         try {

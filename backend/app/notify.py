@@ -98,6 +98,48 @@ async def schedule_reminder(
     await queue(db, business, customer, NotificationKind.REMINDER, body, send_at, booking)
 
 
+async def schedule_rebook(
+    db: AsyncSession,
+    settings: Settings,
+    business: Business,
+    customer: Customer,
+    service: Service,
+    booking: Booking,
+    at: datetime,
+) -> None:
+    """An invitation to book again, the service's days after the visit, for customers who accept
+    promotions. Booking again before it goes out cancels it."""
+    if service.rebook_days <= 0 or not customer.accepts_marketing:
+        return
+    send_at = max(at, booking.ends_at) + timedelta(days=service.rebook_days)
+    body = (
+        f"Hola {customer.full_name}, ya pasaron {service.rebook_days} días desde tu "
+        f"{service.name} en {business.name}. Si querés repetir, reservá acá: "
+        f"{page_url(settings, business)}"
+    )
+    await queue(db, business, customer, NotificationKind.REBOOK, body, send_at, booking)
+
+
+async def cancel_rebook(
+    db: AsyncSession,
+    *,
+    at: datetime,
+    booking: Booking | None = None,
+    customer: Customer | None = None,
+) -> None:
+    """Take back invitations to book again not yet sent: one booking's, or all of a customer's."""
+    query = update(Notification).where(
+        Notification.kind == NotificationKind.REBOOK,
+        Notification.send_at > at,
+        Notification.cancelled.is_(False),
+    )
+    if booking is not None:
+        query = query.where(Notification.booking_id == booking.id)
+    if customer is not None:
+        query = query.where(Notification.customer_id == customer.id)
+    await db.execute(query.values(cancelled=True))
+
+
 async def offer_freed_time(
     db: AsyncSession,
     settings: Settings,
@@ -209,6 +251,14 @@ async def booking_changed(
                 at,
                 booking,
             )
+
+    if now_status == BookingStatus.COMPLETED and before != now_status:
+        await schedule_rebook(db, settings, business, customer, service, booking, at)
+    elif before == BookingStatus.COMPLETED and now_status != before:
+        await cancel_rebook(db, booking=booking, at=at)
+    if before is None and now_status in ACTIVE_STATUSES:
+        # They booked again: no need to invite them back.
+        await cancel_rebook(db, customer=customer, at=at)
 
     if now_status in ACTIVE_STATUSES:
         # One reminder per booking time: a new booking, a move, or one active again after a late
