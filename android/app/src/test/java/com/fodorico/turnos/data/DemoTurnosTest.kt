@@ -753,3 +753,33 @@ class DemoNoShowRuleTest {
         assertEquals("too_many_no_shows", (error as TurnosException).code)
     }
 }
+
+
+/** Customers who accept promotions are invited back after a visit, in the demo. */
+class DemoRebookTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val day = LocalDate.of(2027, 3, 3)
+
+    @Test
+    fun aVisitSchedulesAnInvitationThatBookingAgainTakesBack() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        demo.updateService(
+            barba.id,
+            com.fodorico.turnos.domain.ServiceInput(
+                barba.name, barba.description, barba.durationMinutes, barba.priceMinor, barba.depositKind, barba.depositValue,
+                barba.resourceIds, barba.active, barba.bufferMinutes, barba.questions, barba.capacity, rebookDays = 21,
+            ),
+        )
+        assertEquals(21, demo.services().first { it.id == barba.id }.rebookDays)
+        val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+        val created = demo.book(DemoTurnos.SLUG, barba.id, null, start, CustomerInput("Dora Paz", "1155550009", acceptsMarketing = true), "")
+        demo.setStatus(demo.bookings(day).first { it.startsAt == created.booking.startsAt && it.customer.fullName == "Dora Paz" }.id, BookingStatus.COMPLETED)
+        val invite = demo.messages().single { it.kind == "rebook" }
+        assertEquals(com.fodorico.turnos.domain.MessageStatus.SCHEDULED, invite.status)
+        assertTrue(invite.body.contains("21 días"))
+        val later = demo.availability(DemoTurnos.SLUG, barba.id, day.plusDays(1), null).first().startsAt
+        demo.book(DemoTurnos.SLUG, barba.id, null, later, CustomerInput("Dora Paz", "1155550009"), "")
+        assertEquals(com.fodorico.turnos.domain.MessageStatus.CANCELLED, demo.messages().single { it.kind == "rebook" }.status)
+    }
+}

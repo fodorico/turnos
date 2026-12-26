@@ -69,6 +69,6 @@ Cuarta ronda:
 ## Quinta ronda
 
 - [x] Tanda 17 (v0.19.0): faltas automáticas: después de las faltas que elija el negocio, el cliente paga seña (la del servicio o la mitad del precio) o no puede reservar online.
-- [ ] Tanda 18: aviso para volver, días después del turno, según el servicio.
+- [x] Tanda 18 (v0.20.0): invitación a volver: cada servicio elige cuántos días después del turno le llega un mensaje simulado a quien acepta promociones; se cancela si reserva antes.
 - [ ] Tanda 19: horarios especiales por fecha.
 - [ ] Tanda 20: venta de productos en el local junto al cobro.

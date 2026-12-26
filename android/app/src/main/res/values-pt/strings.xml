@@ -492,4 +492,6 @@
     <string name="business_no_show_deposit">Com %1$d faltas, o cliente paga sinal para agendar online.</string>
     <string name="business_no_show_block">Com %1$d faltas, o cliente não pode agendar online.</string>
     <string name="error_too_many_no_shows">O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.</string>
+    <string name="service_rebook">Convidar a voltar, dias depois (0 = não)</string>
+    <string name="service_rebook_hint">Quem aceita promoções recebe uma mensagem, a menos que já tenha agendado de novo.</string>
 </resources>

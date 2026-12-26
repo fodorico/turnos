@@ -492,4 +492,6 @@
     <string name="business_no_show_deposit">After %1$d no-shows, the customer pays a deposit to book online.</string>
     <string name="business_no_show_block">After %1$d no-shows, the customer can\'t book online.</string>
     <string name="error_too_many_no_shows">The business doesn\'t take online bookings because of earlier no-shows. Contact them directly.</string>
+    <string name="service_rebook">Invite back, days after (0 = off)</string>
+    <string name="service_rebook_hint">Customers who accept promotions get a message, unless they already booked again.</string>
 </resources>

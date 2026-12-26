@@ -157,6 +157,8 @@ data class Service(
     val questions: List<Question> = emptyList(),
     /** More than 1 makes it a group class: that many people at one time on a resource. */
     val capacity: Int = 1,
+    /** Days after a visit to invite the customer back; 0 sends nothing. */
+    val rebookDays: Int = 0,
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -411,6 +413,7 @@ data class ServiceInput(
     val bufferMinutes: Int = 0,
     val questions: List<Question> = emptyList(),
     val capacity: Int = 1,
+    val rebookDays: Int = 0,
 )
 
 /** A panel account. */

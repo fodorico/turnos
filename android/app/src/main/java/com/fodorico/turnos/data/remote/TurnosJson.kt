@@ -180,6 +180,7 @@ object TurnosJson {
         bufferMinutes = json.optInt("buffer_minutes"),
         questions = questions(json.optJSONArray("questions")),
         capacity = json.optInt("capacity", 1),
+        rebookDays = json.optInt("rebook_days"),
     )
 
     fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
@@ -193,6 +194,7 @@ object TurnosJson {
         .put("resource_ids", JSONArray(input.resourceIds))
         .put("questions", questionsJson(input.questions))
         .put("capacity", input.capacity)
+        .put("rebook_days", input.rebookDays)
 
     fun customerJson(customer: CustomerInput): JSONObject = JSONObject()
         .put("full_name", customer.fullName)

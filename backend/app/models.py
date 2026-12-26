@@ -257,6 +257,9 @@ class Service(Base):
     duration_minutes: Mapped[int]
     # Time after each booking that stays blocked: cleaning a room, getting ready for the next one.
     buffer_minutes: Mapped[int] = mapped_column(default=0)
+    # Days after a visit to invite the customer back (0 sends nothing); only to those who accept
+    # promotions.
+    rebook_days: Mapped[int] = mapped_column(default=0, server_default="0")
     price_minor: Mapped[int] = mapped_column(BigInteger)
     deposit_kind: Mapped[DepositKind] = mapped_column(
         _enum(DepositKind, 10), default=DepositKind.NONE
@@ -491,6 +494,7 @@ class NotificationKind(StrEnum):
     REVIEW_REQUEST = "review_request"
     LOYALTY = "loyalty"
     CAMPAIGN = "campaign"
+    REBOOK = "rebook"
 
 
 class Notification(Base):

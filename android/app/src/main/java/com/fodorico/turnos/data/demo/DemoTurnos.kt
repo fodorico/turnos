@@ -655,6 +655,26 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         )
     }
 
+    /** An invitation to book again, the service's days after the visit, for those who accept promotions. */
+    private fun scheduleRebook(b: Booking) {
+        val service = services.firstOrNull { it.id == b.serviceId } ?: return
+        if (service.rebookDays <= 0 || b.customer.id !in acceptsMarketing) return
+        val sendAt = maxOf(now(), b.endsAt).plus(Duration.ofDays(service.rebookDays.toLong()))
+        queue(
+            "rebook",
+            b.customer,
+            "Hola ${b.customer.fullName}, ya pasaron ${service.rebookDays} días desde tu ${service.name} en ${business.name}. " +
+                "Si querés repetir, reservá acá: $WEB/${business.slug}",
+            sendAt,
+            b.id,
+        )
+    }
+
+    private fun cancelRebook(which: (DemoMessage) -> Boolean) {
+        val now = now()
+        messages.filter { it.kind == "rebook" && !it.cancelled && it.sendAt.isAfter(now) && which(it) }.forEach { it.cancelled = true }
+    }
+
     private fun offerFreedTime(serviceId: Int, startsAt: Instant) {
         val day = startsAt.atZone(zone).toLocalDate()
         val service = service(serviceId)
@@ -711,6 +731,12 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             val reward = business.loyaltyReward.takeIf { it.isNotBlank() }?.let { " Tu premio: $it." }.orEmpty()
             queue("loyalty", b.customer, "$hello, ¡completaste tu tarjeta de ${business.name}!$reward Te lo damos en tu próxima visita.", now(), b.id)
         }
+        if (now == BookingStatus.COMPLETED && before != now) {
+            scheduleRebook(b)
+        } else if (before == BookingStatus.COMPLETED && now != before) {
+            cancelRebook { it.bookingId == b.id }
+        }
+        if (before == null && now.active) cancelRebook { it.customer.id == b.customer.id }
         if (before?.active == true && (now == BookingStatus.CANCELLED || now == BookingStatus.EXPIRED)) {
             val index = bookings.indexOfFirst { it.booking.id == b.id }
             bookings[index] = released(bookings[index])
@@ -1185,14 +1211,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun createService(input: ServiceInput): Service = mutex.withLock {
         input.resourceIds.forEach { resource(it) }
-        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200))
+        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365))
             .also { services += it }
     }
 
     override suspend fun updateService(id: Int, input: ServiceInput): Service = mutex.withLock {
         val index = services.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "service_not_found")
         input.resourceIds.forEach { resource(it) }
-        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200))
+        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365))
             .also { services[index] = it }
     }
 
