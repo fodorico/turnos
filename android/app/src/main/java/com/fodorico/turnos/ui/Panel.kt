@@ -992,6 +992,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     var reviewing by remember { mutableStateOf(false) }
     var team by remember { mutableStateOf(false) }
     var cashOpen by remember { mutableStateOf(false) }
+    var productsOpen by remember { mutableStateOf(false) }
     var calendar by remember { mutableStateOf(false) }
     var sales by remember { mutableStateOf(false) }
     var campaigns by remember { mutableStateOf(false) }
@@ -1039,6 +1040,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         OutlinedButton(onClick = { waitlist = true }, modifier = Modifier.testTag("business_waitlist")) { Text(stringResource(R.string.waitlist_title)) }
         OutlinedButton(onClick = { reports = true }, modifier = Modifier.testTag("business_reports")) { Text(stringResource(R.string.reports_title)) }
         OutlinedButton(onClick = { cashOpen = true }, modifier = Modifier.testTag("business_cash")) { Text(stringResource(R.string.cash_title)) }
+        OutlinedButton(onClick = { productsOpen = true }, modifier = Modifier.testTag("business_products")) { Text(stringResource(R.string.products_title)) }
         OutlinedButton(onClick = { reviewing = true }, modifier = Modifier.testTag("business_reviews")) { Text(stringResource(R.string.reviews_title)) }
         OutlinedButton(onClick = { sales = true }, modifier = Modifier.testTag("business_sales")) { Text(stringResource(R.string.sales_title)) }
         OutlinedButton(onClick = { campaigns = true }, modifier = Modifier.testTag("business_campaigns")) { Text(stringResource(R.string.campaigns_title)) }
@@ -1085,6 +1087,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     if (reviewing) ReviewsDialog(panel, onDismiss = { reviewing = false })
     if (team) TeamDialog(panel, onDismiss = { team = false })
     if (cashOpen) CashDialog(deps, panel, business, onDismiss = { cashOpen = false })
+    if (productsOpen) ProductsDialog(panel, business, onDismiss = { productsOpen = false })
     if (calendar) CalendarDialog(deps, panel, onDismiss = { calendar = false })
     if (sales) SalesDialog(deps, panel, business, onDismiss = { sales = false })
     if (campaigns) CampaignsDialog(panel, onDismiss = { campaigns = false })

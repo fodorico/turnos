@@ -43,4 +43,23 @@ data class CashDay(
     val methods: List<CashMethodTotal>,
     val resources: List<CashResourceTotal>,
     val payments: List<CounterPayment>,
+    /** Products sold at the counter; they count in [methods] too, not by professional. */
+    val productsMinor: Long = 0,
+    val sales: List<ProductSale> = emptyList(),
 )
+
+/** Something the business sells at the counter; [stock] is null when it doesn't keep count. */
+data class Product(val id: Int, val name: String, val priceMinor: Long, val stock: Int?, val active: Boolean = true)
+
+/** Products sold at the counter, alone or with a booking. */
+data class ProductSale(
+    val id: Int,
+    val productId: Int,
+    val bookingId: Int?,
+    val quantity: Int,
+    val unitPriceMinor: Long,
+    val method: CounterMethod,
+    val createdAt: Instant,
+) {
+    val totalMinor: Long get() = quantity * unitPriceMinor
+}

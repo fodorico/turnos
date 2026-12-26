@@ -1199,6 +1199,51 @@ class CashResourceTotal(BaseModel):
     tip_minor: int
 
 
+class ProductCreate(BaseModel):
+    name: ShortName
+    price_minor: int = Field(ge=0)
+    stock: int | None = Field(default=None, ge=0, le=1_000_000)
+
+
+class ProductUpdate(BaseModel):
+    """Leave a field out to keep it; `track_stock` false stops counting stock."""
+
+    name: ShortName | None = None
+    price_minor: int | None = Field(default=None, ge=0)
+    stock: int | None = Field(default=None, ge=0, le=1_000_000)
+    track_stock: bool | None = None
+    is_active: bool | None = None
+
+
+class ProductRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    price_minor: int
+    stock: int | None
+    is_active: bool
+
+
+class ProductSaleCreate(BaseModel):
+    product_id: int
+    quantity: int = Field(default=1, ge=1, le=1000)
+    method: CounterMethod
+    booking_id: int | None = None
+
+
+class ProductSaleRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    product_id: int
+    booking_id: int | None
+    quantity: int
+    unit_price_minor: int
+    method: CounterMethod
+    created_at: datetime
+
+
 class CashDayRead(BaseModel):
     """What came in on one local day: at the business by method, online, and by professional."""
 
@@ -1207,7 +1252,10 @@ class CashDayRead(BaseModel):
     counter_minor: int
     tips_minor: int
     online_minor: int
+    # Products sold at the counter; they count in the methods too, not by professional.
+    products_minor: int = 0
     total_minor: int
     methods: list[CashMethodTotal]
     resources: list[CashResourceTotal]
     payments: list[CounterPaymentRead]
+    sales: list[ProductSaleRead] = []

@@ -58,6 +58,8 @@ import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.ProductSale
+import com.fodorico.turnos.domain.Product
 import com.fodorico.turnos.domain.NoShowRule
 import com.fodorico.turnos.domain.NewBooking
 import com.fodorico.turnos.domain.Profile
@@ -129,6 +131,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val extras = mutableListOf<Extra>()
     private val priceRules = mutableListOf<PriceRule>()
     private val counter = mutableListOf<CounterPayment>()
+    private val products = mutableListOf<Product>()
+    private val sales = mutableListOf<ProductSale>()
     private var calendarVersion = 1
     private var nextId = 1
 
@@ -592,21 +596,65 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             .sumOf { it.amountMinor }
         val counterMinor = here.sumOf { it.amountMinor }
         val tips = here.sumOf { it.tipMinor }
+        val sold = sales.filter { !it.createdAt.isBefore(start) && it.createdAt.isBefore(end) }
+        val productsMinor = sold.sumOf { it.totalMinor }
+        val byMethod = (here.map { Triple(it.method, it.amountMinor, it.tipMinor) } + sold.map { Triple(it.method, it.totalMinor, 0L) })
         CashDay(
             day = day,
             currency = business.currency,
             counterMinor = counterMinor,
             tipsMinor = tips,
             onlineMinor = online,
-            totalMinor = counterMinor + tips + online,
-            methods = here.groupBy { it.method }.toSortedMap(compareBy { it.api }).map { (method, items) ->
-                CashMethodTotal(method, items.sumOf { it.amountMinor }, items.sumOf { it.tipMinor }, items.size)
+            totalMinor = counterMinor + tips + online + productsMinor,
+            methods = byMethod.groupBy { it.first }.toSortedMap(compareBy { it.api }).map { (method, items) ->
+                CashMethodTotal(method, items.sumOf { it.second }, items.sumOf { it.third }, items.size)
             },
             resources = here.groupBy { it.resourceId }.map { (id, items) ->
                 CashResourceTotal(id, resources.firstOrNull { it.id == id }?.name.orEmpty(), items.sumOf { it.amountMinor }, items.sumOf { it.tipMinor })
             }.sortedBy { it.name },
             payments = here,
+            productsMinor = productsMinor,
+            sales = sold,
         )
+    }
+
+    override suspend fun products(): List<Product> = mutex.withLock {
+        products.sortedWith(compareBy({ !it.active }, { it.name }))
+    }
+
+    override suspend fun createProduct(name: String, priceMinor: Long, stock: Int?): Product = mutex.withLock {
+        if (name.isBlank() || priceMinor < 0 || (stock != null && stock < 0)) fail(422, "invalid")
+        Product(id(), name.trim().take(80), priceMinor, stock).also { products += it }
+    }
+
+    override suspend fun updateProduct(id: Int, name: String?, priceMinor: Long?, stock: Int?, trackStock: Boolean?, active: Boolean?): Product = mutex.withLock {
+        val index = products.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "product_not_found")
+        var p = products[index]
+        name?.let { p = p.copy(name = it.trim().take(80)) }
+        priceMinor?.let { p = p.copy(priceMinor = it) }
+        if (trackStock == false) p = p.copy(stock = null) else stock?.let { p = p.copy(stock = it) }
+        active?.let { p = p.copy(active = it) }
+        products[index] = p
+        p
+    }
+
+    override suspend fun sellProduct(productId: Int, quantity: Int, method: CounterMethod, bookingId: Int?): ProductSale = mutex.withLock {
+        val index = products.indexOfFirst { it.id == productId }.takeIf { it >= 0 } ?: fail(404, "product_not_found")
+        val product = products[index]
+        if (!product.active) fail(409, "product_inactive")
+        if (quantity !in 1..1000) fail(422, "invalid")
+        product.stock?.let { left ->
+            if (left < quantity) fail(409, "out_of_stock")
+            products[index] = product.copy(stock = left - quantity)
+        }
+        ProductSale(id(), productId, bookingId, quantity, product.priceMinor, method, now()).also { sales += it }
+    }
+
+    override suspend fun undoSale(id: Int) = mutex.withLock {
+        val sale = sales.firstOrNull { it.id == id } ?: fail(404, "sale_not_found")
+        sales.remove(sale)
+        val index = products.indexOfFirst { it.id == sale.productId }
+        if (index >= 0) products[index].stock?.let { products[index] = products[index].copy(stock = it + sale.quantity) }
     }
 
     override suspend fun receipt(token: String): Receipt = mutex.withLock {

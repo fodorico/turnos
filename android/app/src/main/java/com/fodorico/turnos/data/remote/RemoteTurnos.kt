@@ -38,6 +38,8 @@ import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.ProductSale
+import com.fodorico.turnos.domain.Product
 import com.fodorico.turnos.domain.NewBooking
 import com.fodorico.turnos.domain.PublicBusiness
 import com.fodorico.turnos.domain.Resource
@@ -312,6 +314,34 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun cash(day: LocalDate): CashDay =
         TurnosJson.cashDay(api.get("/api/cash?day=$day", token) as JSONObject)
+
+    override suspend fun products(): List<Product> =
+        TurnosJson.products(api.get("/api/products", token) as JSONArray)
+
+    override suspend fun createProduct(name: String, priceMinor: Long, stock: Int?): Product {
+        val body = JSONObject().put("name", name).put("price_minor", priceMinor).put("stock", stock ?: JSONObject.NULL)
+        return TurnosJson.product(api.post("/api/products", body, token) as JSONObject)
+    }
+
+    override suspend fun updateProduct(id: Int, name: String?, priceMinor: Long?, stock: Int?, trackStock: Boolean?, active: Boolean?): Product {
+        val body = JSONObject()
+        name?.let { body.put("name", it) }
+        priceMinor?.let { body.put("price_minor", it) }
+        stock?.let { body.put("stock", it) }
+        trackStock?.let { body.put("track_stock", it) }
+        active?.let { body.put("is_active", it) }
+        return TurnosJson.product(api.patch("/api/products/$id", body, token) as JSONObject)
+    }
+
+    override suspend fun sellProduct(productId: Int, quantity: Int, method: CounterMethod, bookingId: Int?): ProductSale {
+        val body = JSONObject().put("product_id", productId).put("quantity", quantity).put("method", method.api)
+        bookingId?.let { body.put("booking_id", it) }
+        return TurnosJson.productSale(api.post("/api/product-sales", body, token) as JSONObject)
+    }
+
+    override suspend fun undoSale(id: Int) {
+        api.delete("/api/product-sales/$id", token)
+    }
 
     override suspend fun receipt(bookingId: Int): Receipt =
         TurnosJson.receipt(api.get("/api/bookings/$bookingId/receipt", token) as JSONObject)

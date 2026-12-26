@@ -39,6 +39,7 @@ import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.CounterMethod
 import com.fodorico.turnos.domain.Money
+import com.fodorico.turnos.domain.Product
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -143,10 +144,11 @@ fun CashDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: () ->
                             Text(Money.format(amount, cur), fontWeight = if (strong) FontWeight.Bold else null, modifier = if (tag != null) Modifier.testTag(tag) else Modifier)
                         }
                     }
-                    if (cash.payments.isEmpty() && cash.onlineMinor == 0L) Text(stringResource(R.string.cash_empty), style = MaterialTheme.typography.bodySmall)
+                    if (cash.payments.isEmpty() && cash.onlineMinor == 0L && cash.sales.isEmpty()) Text(stringResource(R.string.cash_empty), style = MaterialTheme.typography.bodySmall)
                     cash.methods.forEach { line(stringResource(methodLabel(it.method)) + " (${it.count})", it.amountMinor) }
                     if (cash.tipsMinor > 0) line(stringResource(R.string.cash_tips), cash.tipsMinor)
                     if (cash.onlineMinor > 0) line(stringResource(R.string.cash_online), cash.onlineMinor)
+                    if (cash.productsMinor > 0) line(stringResource(R.string.cash_products), cash.productsMinor, tag = "cash_products")
                     line(stringResource(R.string.cash_total), cash.totalMinor, strong = true, tag = "cash_total")
                     if (cash.resources.isNotEmpty()) {
                         HorizontalDivider()
@@ -179,5 +181,138 @@ fun CashDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: () ->
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+/** The products sold at the counter: add them, change their stock, turn them off and sell. */
+@Composable
+fun ProductsDialog(panel: Panel, business: Business, onDismiss: () -> Unit) {
+    var version by remember { mutableIntStateOf(0) }
+    val loaded = rememberLoad(version) { panel.products() }
+    var name by remember { mutableStateOf("") }
+    var price by remember { mutableStateOf("") }
+    var stock by remember { mutableStateOf("") }
+    var selling by remember { mutableStateOf<Product?>(null) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val priceMinor = Money.parse(price, business.currency)?.takeIf { it >= 0 }
+    val stockCount = if (stock.isBlank()) null else stock.toIntOrNull()?.takeIf { it >= 0 }
+    val canAdd = name.isNotBlank() && priceMinor != null && (stock.isBlank() || stockCount != null)
+    fun run(block: suspend () -> Unit) {
+        scope.launch {
+            try {
+                block()
+                version++
+            } catch (e: Exception) {
+                snackbar.showSnackbar(errorMessage(context, e))
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.products_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Loading(loaded) { products ->
+                    if (products.isEmpty()) Text(stringResource(R.string.products_empty), style = MaterialTheme.typography.bodySmall)
+                    products.forEach { product ->
+                        Column {
+                            Text("${product.name} · ${Money.format(product.priceMinor, business.currency)}", style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                product.stock?.let { stringResource(R.string.product_stock, it) } ?: stringResource(R.string.product_no_stock),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.testTag("product_stock_${product.id}"),
+                            )
+                            Row {
+                                if (product.active) {
+                                    TextButton(onClick = { selling = product }, modifier = Modifier.testTag("product_sell_${product.id}")) {
+                                        Text(stringResource(R.string.product_sell))
+                                    }
+                                }
+                                TextButton(onClick = { run { panel.updateProduct(product.id, active = !product.active) } }) {
+                                    Text(stringResource(if (product.active) R.string.product_pause else R.string.product_resume))
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider()
+                Text(stringResource(R.string.product_new), style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.product_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("product_name"))
+                OutlinedTextField(
+                    price,
+                    { price = it },
+                    label = { Text(stringResource(R.string.product_price)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().testTag("product_price"),
+                )
+                OutlinedTextField(
+                    stock,
+                    { stock = it.filter(Char::isDigit).take(7) },
+                    label = { Text(stringResource(R.string.product_stock_field)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth().testTag("product_stock"),
+                )
+                TextButton(
+                    onClick = {
+                        val minor = priceMinor ?: return@TextButton
+                        run {
+                            panel.createProduct(name.trim(), minor, stockCount)
+                            name = ""; price = ""; stock = ""
+                        }
+                    },
+                    enabled = canAdd,
+                    modifier = Modifier.testTag("product_add"),
+                ) { Text(stringResource(R.string.add)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+    selling?.let { product ->
+        SellDialog(product, business.currency, onDismiss = { selling = null }) { quantity, method ->
+            selling = null
+            run {
+                panel.sellProduct(product.id, quantity, method)
+                snackbar.showSnackbar(context.getString(R.string.product_sold, Money.format(product.priceMinor * quantity, business.currency)))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SellDialog(product: Product, currency: String, onDismiss: () -> Unit, onSell: (Int, CounterMethod) -> Unit) {
+    var quantity by remember { mutableStateOf("1") }
+    var method by remember { mutableStateOf(CounterMethod.CASH) }
+    val count = quantity.toIntOrNull()?.takeIf { it in 1..1000 }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.product_sell_title, product.name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    quantity,
+                    { quantity = it.filter(Char::isDigit).take(4) },
+                    label = { Text(stringResource(R.string.product_quantity)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth().testTag("product_quantity"),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CounterMethod.entries.forEach { option ->
+                        FilterChip(method == option, { method = option }, label = { Text(stringResource(methodLabel(option))) }, modifier = Modifier.testTag("sell_method_${option.api}"))
+                    }
+                }
+                count?.let { Text(stringResource(R.string.quote_total, Money.format(product.priceMinor * it, currency)), style = MaterialTheme.typography.bodyMedium) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSell(count ?: return@TextButton, method) }, enabled = count != null, modifier = Modifier.testTag("product_sell_save")) {
+                Text(stringResource(R.string.product_sell))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
