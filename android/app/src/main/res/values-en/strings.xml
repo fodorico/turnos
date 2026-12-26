@@ -572,4 +572,6 @@
     <string name="summary_pending">pending: %1$d</string>
     <string name="summary_completed">done: %1$d</string>
     <string name="summary_no_shows">no-shows: %1$d</string>
+    <string name="service_color">Color in the agenda</string>
+    <string name="service_color_none">No color</string>
 </resources>

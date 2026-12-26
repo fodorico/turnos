@@ -285,6 +285,8 @@ class Service(Base):
     # Only for someone's first visit: online, a customer with an earlier booking that wasn't
     # cancelled or expired can't book it.
     new_customers_only: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # A color for the agenda, as #RRGGBB; empty uses none.
+    color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     price_minor: Mapped[int] = mapped_column(BigInteger)
     deposit_kind: Mapped[DepositKind] = mapped_column(
         _enum(DepositKind, 10), default=DepositKind.NONE

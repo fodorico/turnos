@@ -2,6 +2,14 @@
 
 package com.fodorico.turnos.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Color
+import com.fodorico.turnos.domain.ServiceColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -300,6 +308,10 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
 private fun BookingCard(booking: Booking, business: Business, onClick: () -> Unit) {
     val zone = business.timezone
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("booking_${booking.id}")) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+        ServiceColors.argb(booking.serviceColor)?.let { argb ->
+            Box(Modifier.width(6.dp).fillMaxHeight().background(Color(argb)).testTag("booking_color_${booking.id}"))
+        }
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${time(booking.startsAt, zone)} – ${time(booking.endsAt, zone)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -321,6 +333,7 @@ private fun BookingCard(booking: Booking, business: Business, onClick: () -> Uni
             if (booking.staffNote.isNotBlank()) {
                 Text(stringResource(R.string.staff_note_line, booking.staffNote), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("agenda_staff_note_${booking.id}"))
             }
+        }
         }
     }
 }
@@ -667,6 +680,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var capacity by remember { mutableStateOf(service?.capacity?.toString() ?: "1") }
     var rebook by remember { mutableStateOf(service?.rebookDays?.toString() ?: "0") }
     var firstVisit by remember { mutableStateOf(service?.newCustomersOnly ?: false) }
+    var color by remember { mutableStateOf(service?.color.orEmpty()) }
     var price by remember { mutableStateOf(service?.let { Money.format(it.priceMinor, currency).replace("$", "").trim() }.orEmpty()) }
     var kind by remember { mutableStateOf(service?.depositKind ?: DepositKind.NONE) }
     var depositText by remember {
@@ -787,6 +801,18 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         Text(stringResource(R.string.service_question_add))
                     }
                 }
+                Text(stringResource(R.string.service_color), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(color.isEmpty(), { color = "" }, label = { Text(stringResource(R.string.service_color_none)) }, modifier = Modifier.testTag("service_color_none"))
+                    ServiceColors.PALETTE.forEach { hex ->
+                        FilterChip(
+                            color == hex,
+                            { color = hex },
+                            label = { Box(Modifier.size(16.dp).background(Color(ServiceColors.argb(hex)!!))) },
+                            modifier = Modifier.testTag("service_color_${hex.drop(1)}"),
+                        )
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(firstVisit, { firstVisit = it }, modifier = Modifier.testTag("service_first_visit"))
                     Text(stringResource(R.string.service_first_visit), modifier = Modifier.padding(start = 8.dp))
@@ -816,6 +842,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         capacity = people ?: return@TextButton,
                         rebookDays = rebookDays ?: return@TextButton,
                         newCustomersOnly = firstVisit,
+                        color = color,
                     )
                     scope.launch {
                         try {

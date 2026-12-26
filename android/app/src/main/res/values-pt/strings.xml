@@ -572,4 +572,6 @@
     <string name="summary_pending">pendentes: %1$d</string>
     <string name="summary_completed">atendidos: %1$d</string>
     <string name="summary_no_shows">faltas: %1$d</string>
+    <string name="service_color">Cor na agenda</string>
+    <string name="service_color_none">Sem cor</string>
 </resources>

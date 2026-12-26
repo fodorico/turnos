@@ -441,6 +441,27 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theAgendaShowsTheServiceColor() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)).first { it.customer.fullName == "Ana Gómez" } }
+        val service = runBlocking { demo.services() }.first { it.id == ana.serviceId }
+        runBlocking {
+            demo.updateService(
+                service.id,
+                com.fodorico.turnos.domain.ServiceInput(
+                    service.name, service.description, service.durationMinutes, service.priceMinor, service.depositKind, service.depositValue,
+                    service.resourceIds, service.active, service.bufferMinutes, service.questions, service.capacity, service.rebookDays,
+                    color = "#43A047",
+                ),
+            )
+        }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_color_${ana.id}") > 0 }
+    }
+
+    @Test
     fun theCashExportsTheMonth() {
         val demo = DemoTurnos(clock)
         runBlocking { demo.addExpense(java.time.LocalDate.of(2027, 3, 1), "Alquiler", "", 300_000, com.fodorico.turnos.domain.CounterMethod.CASH) }

@@ -23,6 +23,7 @@ def _read(service: Service) -> ServiceRead:
         buffer_minutes=service.buffer_minutes,
         rebook_days=service.rebook_days,
         new_customers_only=service.new_customers_only,
+        color=service.color,
         price_minor=service.price_minor,
         deposit_kind=service.deposit_kind,
         deposit_value=service.deposit_value,

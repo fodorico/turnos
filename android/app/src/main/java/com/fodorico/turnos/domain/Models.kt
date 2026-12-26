@@ -180,6 +180,8 @@ data class Service(
     val rebookDays: Int = 0,
     /** Only for someone's first visit, online. */
     val newCustomersOnly: Boolean = false,
+    /** Its color in the agenda, #RRGGBB, or empty. */
+    val color: String = "",
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -305,6 +307,8 @@ data class Booking(
     val counterPaidMinor: Long = 0,
     /** The team's own note; the customer never sees it. */
     val staffNote: String = "",
+    /** The service's color in the agenda, #RRGGBB, or empty. */
+    val serviceColor: String = "",
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */
@@ -447,6 +451,7 @@ data class ServiceInput(
     val capacity: Int = 1,
     val rebookDays: Int = 0,
     val newCustomersOnly: Boolean = false,
+    val color: String = "",
 )
 
 /** A panel account. */
@@ -597,4 +602,14 @@ data class DaySummary(
             )
         }
     }
+}
+
+
+/** The colors a service can have in the agenda. */
+object ServiceColors {
+    val PALETTE = listOf("#E53935", "#FB8C00", "#FDD835", "#43A047", "#00897B", "#1E88E5", "#5E35B1", "#D81B60")
+
+    /** The color as 0xAARRGGBB, or null when it isn't #RRGGBB. */
+    fun argb(hex: String): Long? =
+        if (Regex("#[0-9A-Fa-f]{6}").matches(hex)) 0xFF000000L or hex.drop(1).toLong(16) else null
 }
