@@ -19,7 +19,7 @@
 - [x] Link privado del cliente: ver, cancelar, mover, reintentar el pago.
 - [x] Agenda del panel: listar, reservar a mano, cambiar estado, mover.
 - [ ] Personal del negocio (invitar staff) y permisos por rol.
-- [ ] Límite de reservas por IP o teléfono contra abuso.
+- [x] Límite de reservas por teléfono contra abuso (v0.27.0).
 - [ ] Datos de demo.
 
 ## 3. Mercado Pago
@@ -79,3 +79,10 @@ Cuarta ronda:
 - [x] Tanda 22 (v0.24.0): cumpleaños de clientes (sin el año), lista de la semana y saludo simulado a quien acepta promociones, con mensaje propio.
 - [x] Tanda 23 (v0.25.0): notas internas en cada turno, que ve el equipo en la agenda y nunca el cliente.
 - [x] Tanda 24 (v0.26.0): la caja de un día o un mes a CSV, con cobros, propinas, pagos online, ventas y gastos.
+
+## Séptima ronda
+
+- [x] Tanda 25 (v0.27.0): límite de turnos próximos por cliente online, contra abuso; el negocio siempre puede agregar más desde el panel.
+- [ ] Tanda 26: buscador de turnos por cliente en el panel.
+- [ ] Tanda 27: horarios más pedidos por día y hora en los reportes.
+- [ ] Tanda 28: registro de actividad del equipo.

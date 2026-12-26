@@ -924,6 +924,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             allowFullPayment = settings.allowFullPayment,
             noShowLimit = settings.noShowLimit.coerceIn(0, 20),
             noShowRule = settings.noShowRule,
+            maxActiveBookings = settings.maxActiveBookings.coerceIn(0, 50),
             birthdayGreeting = settings.birthdayGreeting,
             birthdayMessage = settings.birthdayMessage.trim().take(300),
         )
@@ -1535,6 +1536,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (who.id in blockedCustomers) fail(403, "customer_blocked")
         val rule = noShowRuleFor(who.id)
         if (rule == NoShowRule.BLOCK) fail(403, "too_many_no_shows")
+        if (business.maxActiveBookings > 0) {
+            val upcoming = bookings.count { it.booking.customer.id == who.id && it.booking.status.active && !it.booking.startsAt.isBefore(now()) }
+            if (upcoming >= business.maxActiveBookings) fail(409, "too_many_bookings")
+        }
         val answered = answersFor(service, answers)
         val key = takeSeats(service, resource.id, startsAt, seats)
         val coupon = codes.coupon.takeIf { it.isNotBlank() }?.let { findCoupon(it, service) }

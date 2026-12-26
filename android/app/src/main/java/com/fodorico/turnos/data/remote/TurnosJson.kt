@@ -122,6 +122,7 @@ object TurnosJson {
         .put("loyalty_reward", settings.loyaltyReward)
         .put("allow_full_payment", settings.allowFullPayment)
         .put("no_show_limit", settings.noShowLimit)
+        .put("max_active_bookings", settings.maxActiveBookings)
         .put("no_show_rule", settings.noShowRule.wire)
         .put("birthday_greeting", settings.birthdayGreeting)
         .put("birthday_message", settings.birthdayMessage)
@@ -164,6 +165,7 @@ object TurnosJson {
         allowFullPayment = json.optBoolean("allow_full_payment"),
         noShowLimit = json.optInt("no_show_limit"),
         noShowRule = NoShowRule.from(json.optString("no_show_rule")),
+        maxActiveBookings = json.optInt("max_active_bookings"),
         birthdayGreeting = json.optBoolean("birthday_greeting"),
         birthdayMessage = json.optString("birthday_message"),
     )

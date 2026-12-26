@@ -146,6 +146,7 @@ class BusinessRead(BaseModel):
     allow_full_payment: bool = False
     no_show_limit: int = 0
     no_show_rule: NoShowRule = NoShowRule.DEPOSIT
+    max_active_bookings: int = 0
     birthday_greeting: bool = False
     birthday_message: str = ""
 
@@ -175,6 +176,8 @@ class BusinessUpdate(BaseModel):
     # After that many no-shows the rule applies to online bookings; 0 turns it off.
     no_show_limit: int | None = Field(default=None, ge=0, le=20)
     no_show_rule: NoShowRule | None = None
+    # At most that many upcoming bookings per customer online; 0 turns it off.
+    max_active_bookings: int | None = Field(default=None, ge=0, le=50)
     birthday_greeting: bool | None = None
     # {nombre} becomes the customer's name; empty uses the default greeting.
     birthday_message: (

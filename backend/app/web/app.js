@@ -410,6 +410,7 @@ const ERRORS = {
   not_pending: "Este turno no tiene una seña pendiente.",
   nothing_due: "No queda nada para pagar online en este turno.",
   too_many_no_shows: "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.",
+  too_many_bookings: "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.",
   not_completed: "Vas a poder dejar tu reseña después del turno.",
   already_reviewed: "Ya dejaste una reseña para este turno.",
   payment_not_found: "No encontramos ese pago.",

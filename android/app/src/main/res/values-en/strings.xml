@@ -542,4 +542,8 @@
     <string name="staff_note_line">Internal note: %1$s</string>
     <string name="cash_export_day">Export day</string>
     <string name="cash_export_month">Export month</string>
+    <string name="error_too_many_bookings">You already have the most bookings this business takes per person. Wait until one has passed or contact them directly.</string>
+    <string name="max_active_title">Limit per customer</string>
+    <string name="max_active">Upcoming online bookings per customer (0 for no limit)</string>
+    <string name="business_max_active">Each customer can have up to %1$d upcoming bookings made online.</string>
 </resources>

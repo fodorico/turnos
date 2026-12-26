@@ -941,3 +941,31 @@ class DemoCashExportTest {
         assertEquals(422, (error as TurnosException).status)
     }
 }
+
+
+/** The most upcoming bookings one customer can make online, in the demo. */
+class DemoBookingLimitTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun aCustomerBooksAtMostTheLimit() = runTest {
+        val demo = DemoTurnos(clock)
+        val business = demo.business()
+        demo.updateBusiness(
+            com.fodorico.turnos.domain.BusinessSettings(
+                business.name, business.profile, business.requiresApproval, business.slotStepMinutes, business.minNoticeMinutes,
+                business.maxDaysAhead, business.depositHoldMinutes, business.cancelUntilHours, business.reminderHours,
+                business.loyaltyVisits, business.loyaltyReward, maxActiveBookings = 1,
+            ),
+        )
+        assertEquals(1, demo.business().maxActiveBookings)
+        val barba = demo.services().first { it.name == "Barba" }
+        val day = LocalDate.of(2027, 3, 3)
+        val slots = demo.availability(DemoTurnos.SLUG, barba.id, day, null)
+        val lia = CustomerInput("Lía Sur", "1155550777")
+        demo.book(DemoTurnos.SLUG, barba.id, null, slots[0].startsAt, lia, "")
+        val refused = runCatching { demo.book(DemoTurnos.SLUG, barba.id, null, slots.last().startsAt, lia, "") }.exceptionOrNull()
+        assertEquals("too_many_bookings", (refused as TurnosException).code)
+        demo.book(DemoTurnos.SLUG, barba.id, null, slots.last().startsAt, CustomerInput("Otro Cliente", "1155550778"), "")
+    }
+}
