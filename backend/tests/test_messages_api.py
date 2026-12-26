@@ -26,11 +26,15 @@ async def test_a_paid_deposit_confirms_with_a_message(
 ) -> None:
     setup = await set_up_business(client)
     created = await book(other_client, setup, at(a_week_ahead(), 9))
-    assert [item["kind"] for item in await _outbox(client)] == ["reminder"]
+    # The reminder of the booking and, before the hold ends, one of the unpaid deposit.
+    assert sorted(item["kind"] for item in await _outbox(client)) == [
+        "deposit_reminder",
+        "reminder",
+    ]
     reference = created["checkout_url"].split("/pagar/")[1].split("?")[0]
     await other_client.post(f"/api/payments/mock/{reference}", json={"approved": True})
     kinds = sorted(item["kind"] for item in await _outbox(client))
-    assert kinds == ["confirmed", "reminder"]
+    assert kinds == ["confirmed", "deposit_reminder", "reminder"]
 
 
 async def test_moving_replaces_the_reminder_and_cancelling_drops_it(

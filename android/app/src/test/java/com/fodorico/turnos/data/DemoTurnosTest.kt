@@ -1063,3 +1063,23 @@ class DemoFirstVisitTest {
         demo.book(DemoTurnos.SLUG, barba.id, null, slots.first().startsAt, CustomerInput("Nueva Persona", "1155550555"), "")
     }
 }
+
+
+/** The heads-up before an unpaid deposit frees the time, in the demo. */
+class DemoDepositReminderTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theReminderGoesAndPayingTakesItOff() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val slot = demo.availability(DemoTurnos.SLUG, corte.id, LocalDate.of(2027, 3, 3), null).first().startsAt
+        val created = demo.book(DemoTurnos.SLUG, corte.id, null, slot, CustomerInput("Lola Paz", "1155550666"), "")
+        assertEquals(BookingStatus.PENDING_DEPOSIT, created.booking.status)
+        val reminder = demo.messages().single { it.kind == "deposit_reminder" }
+        assertEquals(com.fodorico.turnos.domain.MessageStatus.SCHEDULED, reminder.status)
+        assertEquals(true, reminder.body.contains("sigue reservado hasta las"))
+        demo.completeMockPayment(Links.mockPaymentReference(created.booking.checkoutUrl!!)!!, approved = true)
+        assertEquals(com.fodorico.turnos.domain.MessageStatus.CANCELLED, demo.messages().single { it.kind == "deposit_reminder" }.status)
+    }
+}

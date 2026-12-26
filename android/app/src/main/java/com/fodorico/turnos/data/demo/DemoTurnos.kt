@@ -894,6 +894,25 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             val index = bookings.indexOfFirst { it.booking.id == b.id }
             bookings[index] = released(bookings[index])
         }
+        if (now == BookingStatus.PENDING_DEPOSIT && before != now) {
+            b.holdExpiresAt?.let { until ->
+                val sendAt = until.minus(Duration.ofMinutes(10))
+                if (Duration.between(now(), sendAt) >= Duration.ofMinutes(10)) {
+                    val time = until.atZone(zone).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }
+                    queue(
+                        "deposit_reminder",
+                        b.customer,
+                        "$hello, tu turno de ${b.serviceName} en ${business.name} sigue reservado hasta las $time. " +
+                            "Si no se paga la seña antes, el horario se libera.$link",
+                        sendAt,
+                        b.id,
+                    )
+                }
+            }
+        } else if (before == BookingStatus.PENDING_DEPOSIT && now != before) {
+            val at = now()
+            messages.filter { it.bookingId == b.id && it.kind == "deposit_reminder" && it.sendAt.isAfter(at) }.forEach { it.cancelled = true }
+        }
         if (now.active) {
             if (before == null || movedFrom != null || !before.active) scheduleReminder(b)
         } else {
@@ -912,6 +931,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             message.cancelled -> MessageStatus.CANCELLED
             message.sendAt.isAfter(now()) -> MessageStatus.SCHEDULED
             message.kind == "reminder" && booking != null && !booking.status.active -> MessageStatus.SKIPPED
+            message.kind == "deposit_reminder" && booking != null && booking.status != BookingStatus.PENDING_DEPOSIT -> MessageStatus.SKIPPED
             else -> MessageStatus.SENT
         }
     }
