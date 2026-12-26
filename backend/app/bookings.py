@@ -26,6 +26,7 @@ from app.models import (
     Business,
     Closure,
     Customer,
+    NoShowRule,
     Payment,
     PaymentKind,
     PaymentStatus,
@@ -461,6 +462,7 @@ async def create_online_booking(
     seats: int = 1,
     pricing: Pricing | None = None,
     pay_in_full: bool = False,
+    must_pay_deposit: bool = False,
 ) -> tuple[Booking, str, Payment | None]:
     """A booking from the public page: confirmed at once when nothing is left to pay (no
     deposit, a trusted customer, a package session, or a gift card that covers it), otherwise
@@ -469,7 +471,8 @@ async def create_online_booking(
     The price is per person: the service's, changed by a price rule for that time, plus the
     extras. A coupon lowers it, and the deposit is worked out from what's left. With
     `pay_in_full` the customer pays the whole price online instead (a package session still
-    pays it all)."""
+    pays it all). With `must_pay_deposit` (too many no-shows) the customer pays the service's
+    deposit even if trusted, or half the price where the service takes none."""
     credits = credits or Credits()
     pricing = pricing or Pricing(base_minor=service.price_minor)
     token = new_manage_token()
@@ -481,6 +484,8 @@ async def create_online_booking(
         deposit = 0
     elif pay_in_full:
         deposit = price
+    elif must_pay_deposit:
+        deposit = service.deposit_minor(price, seats) or price // 2
     else:
         deposit = 0 if customer.trusted else service.deposit_minor(price, seats)
     from_card = min(credits.gift_card.balance_minor, deposit) if credits.gift_card else 0
@@ -752,3 +757,24 @@ async def apply_payment(
         await booking_changed(db, settings, booking, before, now())
     await db.commit()
     return payment
+
+
+async def no_show_count(db: AsyncSession, customer: Customer) -> int:
+    """How many of the customer's bookings ended as no-shows."""
+    count = await db.scalar(
+        select(func.count())
+        .select_from(Booking)
+        .where(Booking.customer_id == customer.id, Booking.status == BookingStatus.NO_SHOW)
+    )
+    return count or 0
+
+
+async def no_show_rule_for(
+    db: AsyncSession, business: Business, customer: Customer
+) -> NoShowRule | None:
+    """The rule a customer falls under for their no-shows, if any."""
+    if business.no_show_limit <= 0:
+        return None
+    if await no_show_count(db, customer) < business.no_show_limit:
+        return None
+    return business.no_show_rule

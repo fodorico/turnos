@@ -703,3 +703,53 @@ class DemoRestTest {
         assertEquals(0, demo.receipt(created.token).dueMinor)
     }
 }
+
+
+/** Customers with too many no-shows pay a deposit or can't book online, in the demo. */
+class DemoNoShowRuleTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val day = LocalDate.of(2027, 3, 3)
+
+    private suspend fun missed(demo: DemoTurnos, serviceId: Int, phone: String) {
+        val start = demo.availability(DemoTurnos.SLUG, serviceId, day, null).first().startsAt
+        val created = demo.book(DemoTurnos.SLUG, serviceId, null, start, CustomerInput("Dora Paz", phone), "")
+        demo.setStatus(demo.bookings(day).first { it.startsAt == created.booking.startsAt && it.customer.phone == phone }.id, BookingStatus.NO_SHOW)
+    }
+
+    private suspend fun rule(demo: DemoTurnos, limit: Int, rule: com.fodorico.turnos.domain.NoShowRule) {
+        val b = demo.business()
+        demo.updateBusiness(
+            com.fodorico.turnos.domain.BusinessSettings(
+                b.name, b.profile, b.requiresApproval, b.slotStepMinutes, b.minNoticeMinutes, b.maxDaysAhead,
+                b.depositHoldMinutes, b.cancelUntilHours, b.reminderHours, b.loyaltyVisits, b.loyaltyReward, b.allowFullPayment,
+                noShowLimit = limit, noShowRule = rule,
+            ),
+        )
+    }
+
+    @Test
+    fun aDepositIsDueAfterTheLimit() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        rule(demo, 1, com.fodorico.turnos.domain.NoShowRule.DEPOSIT)
+        assertEquals(1, demo.business().noShowLimit)
+        missed(demo, barba.id, "1155550009")
+        val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+        val next = demo.book(DemoTurnos.SLUG, barba.id, null, start, CustomerInput("Dora Paz", "1155550009"), "")
+        assertEquals(BookingStatus.PENDING_DEPOSIT, next.booking.status)
+        val expected = barba.depositFor(barba.priceMinor, 1).takeIf { it > 0 } ?: (barba.priceMinor / 2)
+        assertEquals(expected, next.booking.depositMinor)
+    }
+
+    @Test
+    fun onlineBookingStopsAfterTheLimit() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        rule(demo, 1, com.fodorico.turnos.domain.NoShowRule.BLOCK)
+        missed(demo, barba.id, "1155550009")
+        val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+        val error = runCatching { demo.book(DemoTurnos.SLUG, barba.id, null, start, CustomerInput("Dora Paz", "1155550009"), "") }.exceptionOrNull()
+        assertEquals("too_many_no_shows", (error as TurnosException).code)
+    }
+}

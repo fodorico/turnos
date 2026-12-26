@@ -48,6 +48,7 @@ import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.NoShowRule
 import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.PublicBusiness
 import com.fodorico.turnos.domain.PublicResource
@@ -111,6 +112,8 @@ object TurnosJson {
         .put("loyalty_visits", settings.loyaltyVisits)
         .put("loyalty_reward", settings.loyaltyReward)
         .put("allow_full_payment", settings.allowFullPayment)
+        .put("no_show_limit", settings.noShowLimit)
+        .put("no_show_rule", settings.noShowRule.wire)
 
     fun block(json: JSONObject) = Block(json.getInt("id"), json.instant("starts_at"), json.instant("ends_at"), json.optString("reason"))
 
@@ -136,6 +139,8 @@ object TurnosJson {
         loyaltyVisits = json.optInt("loyalty_visits"),
         loyaltyReward = json.optString("loyalty_reward"),
         allowFullPayment = json.optBoolean("allow_full_payment"),
+        noShowLimit = json.optInt("no_show_limit"),
+        noShowRule = NoShowRule.from(json.optString("no_show_rule")),
     )
 
     fun hours(json: JSONObject) = HoursRange(

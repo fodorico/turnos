@@ -25,6 +25,7 @@ from app.models import (
     CounterMethod,
     CouponKind,
     DepositKind,
+    NoShowRule,
     Role,
 )
 
@@ -143,6 +144,8 @@ class BusinessRead(BaseModel):
     loyalty_visits: int
     loyalty_reward: str
     allow_full_payment: bool = False
+    no_show_limit: int = 0
+    no_show_rule: NoShowRule = NoShowRule.DEPOSIT
 
 
 class BusinessUpdate(BaseModel):
@@ -167,6 +170,9 @@ class BusinessUpdate(BaseModel):
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
     ) = None
     allow_full_payment: bool | None = None
+    # After that many no-shows the rule applies to online bookings; 0 turns it off.
+    no_show_limit: int | None = Field(default=None, ge=0, le=20)
+    no_show_rule: NoShowRule | None = None
 
 
 # Resources

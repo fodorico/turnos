@@ -509,4 +509,11 @@
     <string name="review_reply_remove">Quitar respuesta</string>
     <string name="review_reply_shown">Tu respuesta: %1$s</string>
     <string name="review_reply_public">Respuesta de %1$s: %2$s</string>
+    <string name="no_show_title">Faltas</string>
+    <string name="no_show_limit">Faltas para aplicar la regla (0 = no)</string>
+    <string name="no_show_deposit">Pide seña</string>
+    <string name="no_show_block">No reserva online</string>
+    <string name="business_no_show_deposit">Con %1$d faltas, el cliente paga seña para reservar online.</string>
+    <string name="business_no_show_block">Con %1$d faltas, el cliente no puede reservar online.</string>
+    <string name="error_too_many_no_shows">El negocio no toma reservas online por las faltas anteriores. Escribile directamente.</string>
 </resources>

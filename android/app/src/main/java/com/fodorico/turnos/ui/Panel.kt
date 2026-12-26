@@ -64,6 +64,7 @@ import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Money
+import com.fodorico.turnos.domain.NoShowRule
 import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.Question
 import com.fodorico.turnos.domain.Resource
@@ -1000,6 +1001,10 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         Text(stringResource(R.string.business_hold, business.depositHoldMinutes))
         Text(stringResource(R.string.business_cancel, business.cancelUntilHours))
         Text(stringResource(R.string.business_notice, business.minNoticeMinutes, business.maxDaysAhead))
+        if (business.noShowLimit > 0) {
+            val rule = if (business.noShowRule == NoShowRule.BLOCK) R.string.business_no_show_block else R.string.business_no_show_deposit
+            Text(stringResource(rule, business.noShowLimit), modifier = Modifier.testTag("business_no_show_rule"))
+        }
         Text(
             if (business.reminderHours > 0) stringResource(R.string.business_reminder, business.reminderHours)
             else stringResource(R.string.business_no_reminder),
@@ -1085,6 +1090,8 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
     var loyaltyVisits by remember { mutableStateOf(business.loyaltyVisits.toString()) }
     var loyaltyReward by remember { mutableStateOf(business.loyaltyReward) }
     var fullPayment by remember { mutableStateOf(business.allowFullPayment) }
+    var noShowLimit by remember { mutableStateOf(business.noShowLimit.toString()) }
+    var noShowRule by remember { mutableStateOf(business.noShowRule) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -1096,6 +1103,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
         cancelHours.toIntOrNull()?.takeIf { it in 0..720 },
         reminder.toIntOrNull()?.takeIf { it in 0..168 },
         loyaltyVisits.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..100 },
+        noShowLimit.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..20 },
     )
     val valid = name.isNotBlank() && numbers.none { it == null }
     @Composable
@@ -1145,6 +1153,13 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                 Text(stringResource(R.string.loyalty_title), style = MaterialTheme.typography.labelLarge)
                 field(loyaltyVisits, { loyaltyVisits = it }, R.string.loyalty_visits, digits = true)
                 field(loyaltyReward, { loyaltyReward = it.take(120) }, R.string.loyalty_reward)
+                Text(stringResource(R.string.no_show_title), style = MaterialTheme.typography.labelLarge)
+                field(noShowLimit, { noShowLimit = it }, R.string.no_show_limit, digits = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(NoShowRule.DEPOSIT to R.string.no_show_deposit, NoShowRule.BLOCK to R.string.no_show_block).forEach { (rule, label) ->
+                        FilterChip(noShowRule == rule, { noShowRule = rule }, label = { Text(stringResource(label)) }, modifier = Modifier.testTag("no_show_${rule.wire}"))
+                    }
+                }
                 if (!valid) Text(stringResource(R.string.rules_invalid), style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -1165,6 +1180,8 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         loyaltyVisits = values[6],
                         loyaltyReward = loyaltyReward.trim(),
                         allowFullPayment = fullPayment,
+                        noShowLimit = values[7],
+                        noShowRule = noShowRule,
                     )
                     scope.launch {
                         try {

@@ -22,6 +22,7 @@ from app.bookings import (
     create_online_booking,
     customer_for,
     expire_holds,
+    no_show_rule_for,
     now,
     pick_resource,
     public_view,
@@ -38,6 +39,7 @@ from app.models import (
     Business,
     CancelledBy,
     Customer,
+    NoShowRule,
     PriceRule,
     Review,
     Service,
@@ -228,7 +230,11 @@ async def get_availability(
     "/businesses/{slug}/bookings",
     status_code=status.HTTP_201_CREATED,
     responses={
-        403: {"model": ErrorRead, "description": "customer_blocked: the business blocked them"},
+        403: {
+            "model": ErrorRead,
+            "description": "customer_blocked: the business blocked them; too_many_no_shows: "
+            "the business doesn't take online bookings after that many no-shows",
+        },
         404: {"model": ErrorRead},
         409: {"model": ErrorRead, "description": "slot_taken: someone booked it just before"},
         422: {"model": ErrorRead, "description": "slot_unavailable: not a free time"},
@@ -265,6 +271,9 @@ async def create_booking(
     customer = await customer_for(db, business, body.customer)
     if customer.blocked:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "customer_blocked")
+    rule = await no_show_rule_for(db, business, customer)
+    if rule == NoShowRule.BLOCK:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "too_many_no_shows")
     answers = answers_for(service, body.answers)
     credits = Credits(
         coupon=await find_coupon(db, business, body.coupon_code, service, at)
@@ -293,6 +302,7 @@ async def create_booking(
         body.seats,
         pricing,
         pay_in_full=body.pay_in_full and not body.use_package,
+        must_pay_deposit=rule == NoShowRule.DEPOSIT,
     )
     await booking_changed(db, settings, booking, None, at, token=token)
     await db.commit()
