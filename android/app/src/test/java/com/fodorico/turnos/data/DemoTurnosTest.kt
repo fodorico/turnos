@@ -969,3 +969,23 @@ class DemoBookingLimitTest {
         demo.book(DemoTurnos.SLUG, barba.id, null, slots.last().startsAt, CustomerInput("Otro Cliente", "1155550778"), "")
     }
 }
+
+
+/** Finding a customer's bookings, in the demo. */
+class DemoBookingSearchTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun bookingsAreFoundByNameOrPhone() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val day = LocalDate.of(2027, 3, 3)
+        val slot = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+        demo.book(DemoTurnos.SLUG, barba.id, null, slot, CustomerInput("Ximena Ruiz", "11 4321-9876"), "")
+        assertEquals(listOf("Ximena Ruiz"), demo.searchBookings("ximena").map { it.customer.fullName })
+        assertEquals(listOf("Ximena Ruiz"), demo.searchBookings("4321-98").map { it.customer.fullName })
+        assertEquals(emptyList<String>(), demo.searchBookings("nadie así").map { it.customer.fullName })
+        val error = runCatching { demo.searchBookings("x") }.exceptionOrNull()
+        assertEquals(422, (error as TurnosException).status)
+    }
+}

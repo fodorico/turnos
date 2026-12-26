@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fodorico.turnos.data.demo.DemoTurnos
@@ -380,6 +381,21 @@ class BookingFlowTest {
         compose.waitUntil(5_000) { runBlocking { demo.expenses(java.time.LocalDate.of(2027, 3, 1), java.time.LocalDate.of(2027, 3, 1)) }.isNotEmpty() }
         val saved = runBlocking { demo.expenses(java.time.LocalDate.of(2027, 3, 1), java.time.LocalDate.of(2027, 3, 1)) }.single()
         assertEquals("Alquiler", saved.category)
+    }
+
+    @Test
+    fun theAgendaFindsACustomersBookings() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)).first { it.customer.fullName == "Ana Gómez" } }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_search") > 0 }
+        compose.onNodeWithTag("agenda_search").performTextInput("Ana G")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_${ana.id}") > 0 }
+        compose.onNodeWithTag("agenda_search").performTextClearance()
+        compose.onNodeWithTag("agenda_search").performTextInput("zzz")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("No hay turnos de ese cliente.") > 0 }
     }
 
     @Test

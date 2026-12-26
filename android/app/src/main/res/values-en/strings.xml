@@ -546,4 +546,6 @@
     <string name="max_active_title">Limit per customer</string>
     <string name="max_active">Upcoming online bookings per customer (0 for no limit)</string>
     <string name="business_max_active">Each customer can have up to %1$d upcoming bookings made online.</string>
+    <string name="agenda_search">Search bookings by customer</string>
+    <string name="agenda_search_empty">No bookings for that customer.</string>
 </resources>

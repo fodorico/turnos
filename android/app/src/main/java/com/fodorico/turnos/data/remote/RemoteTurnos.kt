@@ -196,6 +196,11 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun setSpecialDay(resourceId: Int, day: LocalDate, hours: List<SpecialRange>): List<SpecialDay> =
         TurnosJson.specialDays(api.put("/api/resources/$resourceId/special-days/$day", TurnosJson.specialDayJson(hours), token) as JSONArray)
 
+    override suspend fun searchBookings(text: String): List<Booking> {
+        val json = api.get("/api/bookings/search?q=${encode(text.trim())}", token) as JSONArray
+        return (0 until json.length()).map { TurnosJson.booking(json.getJSONObject(it)) }
+    }
+
     override suspend fun bookings(day: LocalDate): List<Booking> {
         val zone = (cached ?: business()).timezone
         val from = day.atStartOfDay(zone).toInstant()

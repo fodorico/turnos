@@ -546,4 +546,6 @@
     <string name="max_active_title">Limite por cliente</string>
     <string name="max_active">Horários futuros por cliente online (0 sem limite)</string>
     <string name="business_max_active">Cada cliente pode ter até %1$d horários futuros agendados online.</string>
+    <string name="agenda_search">Buscar horários por cliente</string>
+    <string name="agenda_search_empty">Nenhum horário desse cliente.</string>
 </resources>
