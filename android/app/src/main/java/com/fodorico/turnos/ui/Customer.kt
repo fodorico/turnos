@@ -496,6 +496,27 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                     modifier = Modifier.fillMaxWidth().testTag("booking_pay"),
                 ) { Text(stringResource(if (checkout != null) R.string.booking_pay else R.string.booking_pay_again)) }
             }
+            if (booking.canPayRest) {
+                Text(stringResource(R.string.booking_rest_due, Money.format(booking.restDueMinor, booking.currency)), modifier = Modifier.testTag("booking_rest_due"))
+                OutlinedButton(
+                    onClick = {
+                        val open = booking.restCheckoutUrl
+                        if (open != null) {
+                            openCheckout(deps, open, go)
+                        } else {
+                            scope.launch {
+                                try {
+                                    deps.booker.payRest(token).restCheckoutUrl?.let { openCheckout(deps, it, go) }
+                                } catch (e: Exception) {
+                                    snackbar.showSnackbar(errorMessage(context, e))
+                                    loaded.reload()
+                                }
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("booking_pay_rest"),
+                ) { Text(stringResource(R.string.booking_pay_rest)) }
+            }
             if (booking.refundDue) Text(stringResource(R.string.booking_refund_due))
             if (booking.status == BookingStatus.COMPLETED) {
                 ReviewBlock(deps, token, booking.reviewRating, onDone = loaded.reload)
@@ -601,6 +622,7 @@ fun PayScreen(deps: AppDeps, reference: String, back: () -> Unit) {
     Loading(loaded) { payment ->
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (payment.paidInFull) Text(stringResource(R.string.pay_title_full), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("pay_full"))
+            if (payment.rest) Text(stringResource(R.string.pay_title_rest), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("pay_rest"))
             Text(
                 stringResource(R.string.pay_amount, Money.format(payment.amountMinor, payment.currency), payment.serviceName, payment.businessName),
                 style = MaterialTheme.typography.titleMedium,

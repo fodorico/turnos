@@ -428,6 +428,13 @@ class PaymentStatus(StrEnum):
     REJECTED = "rejected"
 
 
+class PaymentKind(StrEnum):
+    # The deposit, or the whole price when the customer chose to pay it all.
+    DEPOSIT = "deposit"
+    # What was left after the deposit, paid online before the booking.
+    REST = "rest"
+
+
 class Payment(Base):
     """One attempt to pay a booking's deposit with the payment provider. The money goes straight
     from the customer to the business's own account at the provider; this app only reads the
@@ -450,6 +457,9 @@ class Payment(Base):
         _enum(PaymentStatus, 10), default=PaymentStatus.PENDING
     )
     checkout_url: Mapped[str] = mapped_column(String(500))
+    kind: Mapped[PaymentKind] = mapped_column(
+        _enum(PaymentKind, 10), default=PaymentKind.DEPOSIT, server_default="deposit"
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

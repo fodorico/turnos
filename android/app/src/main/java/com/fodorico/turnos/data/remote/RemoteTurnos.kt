@@ -108,6 +108,9 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         return TurnosJson.quote(api.post("/api/public/businesses/${encode(slug)}/quote", body) as JSONObject)
     }
 
+    override suspend fun payRest(token: String): MyBooking =
+        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/pay-rest") as JSONObject)
+
     override suspend fun receipt(token: String): Receipt =
         TurnosJson.receipt(api.get("/api/public/bookings/${encode(token)}/receipt") as JSONObject)
 

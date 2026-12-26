@@ -33,6 +33,10 @@ document.documentElement.lang = LANG;
 
 const TRANSLATIONS = {
   en: {
+    "No queda nada para pagar online en este turno.": "Nothing is left to pay online for this booking.",
+    "Pagar el resto": "Pay the rest",
+    "Pagar el resto online": "Pay the rest online",
+    "Falta pagar {0}.": "{0} left to pay.",
     "otro medio": "other method",
     "tarjeta": "card",
     "transferencia": "transfer",
@@ -213,6 +217,9 @@ const TRANSLATIONS = {
     "Saltar al contenido": "Skip to content",
   },
   pt: {
+    "No queda nada para pagar online en este turno.": "Não falta nada para pagar online neste agendamento.",
+    "Pagar el resto": "Pagar o restante",
+    "Pagar el resto online": "Pagar o restante online",
     "otro medio": "outro meio",
     "tarjeta": "cartão",
     "transferencia": "transferência",
@@ -397,6 +404,7 @@ const ERRORS = {
   customer_blocked: "El negocio no toma reservas online de este número. Escribile directamente.",
   missing_answer: "Falta responder una pregunta obligatoria.",
   not_pending: "Este turno no tiene una seña pendiente.",
+  nothing_due: "No queda nada para pagar online en este turno.",
   not_completed: "Vas a poder dejar tu reseña después del turno.",
   already_reviewed: "Ya dejaste una reseña para este turno.",
   payment_not_found: "No encontramos ese pago.",
@@ -996,6 +1004,20 @@ async function bookingPage(token) {
       },
     }, booking.checkout_url ? t("Pagar la seña") : t("Intentar el pago de nuevo")));
   }
+  if (booking.can_pay_rest) {
+    parts.push(el("p", { class: "small" }, t("Falta pagar {0}.", money(booking.rest_due_minor, booking.currency))));
+    parts.push(el("button", {
+      class: "btn secondary",
+      onclick: async () => {
+        try {
+          const url = booking.rest_checkout_url || (await api(`/api/public/bookings/${encodeURIComponent(token)}/pay-rest`, {})).rest_checkout_url;
+          if (url) location.assign(url);
+        } catch (error) {
+          toast(message(error));
+        }
+      },
+    }, t("Pagar el resto online")));
+  }
   if (booking.status === "pending_approval") parts.push(el("p", { class: "notice small" }, t("Te avisamos cuando el negocio acepte tu pedido.")));
   if (booking.status === "confirmed") {
     parts.push(booking.attendance_confirmed_at
@@ -1184,7 +1206,7 @@ async function payPage(reference) {
     }
   };
   show(
-    el("h1", {}, payment.paid_in_full ? t("Pagar el turno") : t("Pagar la seña")),
+    el("h1", {}, payment.rest ? t("Pagar el resto") : payment.paid_in_full ? t("Pagar el turno") : t("Pagar la seña")),
     el("p", { class: "notice small" }, t("Pago de prueba: no se cobra nada. Cuando el negocio conecte Mercado Pago, acá vas a ver su página de pago.")),
     el("div", { class: "card" },
       el("strong", {}, payment.business_name),

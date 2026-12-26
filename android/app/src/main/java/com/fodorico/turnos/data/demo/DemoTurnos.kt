@@ -166,6 +166,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val amountMinor: Long,
         var status: String,
         var paidAt: Instant? = null,
+        /** What was left after the deposit, not the deposit itself. */
+        val rest: Boolean = false,
     )
 
     init {
@@ -439,7 +441,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private fun view(item: DemoBooking): MyBooking {
         val b = item.booking
         val checkout = if (b.status == BookingStatus.PENDING_DEPOSIT && !b.depositPaid) {
-            payments.lastOrNull { it.bookingId == b.id && it.status == "pending" }?.let { "demo://pagar/${it.reference}" }
+            payments.lastOrNull { it.bookingId == b.id && it.status == "pending" && !it.rest }?.let { "demo://pagar/${it.reference}" }
         } else {
             null
         }
@@ -475,7 +477,34 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             extras = b.extras,
             adjustmentMinor = b.adjustmentMinor,
             paidInFull = item.paidInFull,
+            restDueMinor = restDue(item),
+            canPayRest = canPayRest(item),
+            restCheckoutUrl = if (canPayRest(item)) {
+                payments.lastOrNull { it.bookingId == b.id && it.status == "pending" && it.rest && it.amountMinor == restDue(item) }
+                    ?.let { "demo://pagar/${it.reference}" }
+            } else {
+                null
+            },
         )
+    }
+
+    /** What's left of the price after online payments, a gift card and payments here. */
+    private fun restDue(item: DemoBooking): Long {
+        val b = item.booking
+        if (b.customerPackageId != null) return 0
+        val online = payments.filter { it.bookingId == b.id && it.status == "approved" }.sumOf { it.amountMinor }
+        return maxOf(0, b.priceMinor - online - b.giftCardMinor - b.counterPaidMinor)
+    }
+
+    private fun canPayRest(item: DemoBooking): Boolean =
+        business.allowFullPayment && item.booking.status == BookingStatus.CONFIRMED && restDue(item) > 0 && item.booking.startsAt.isAfter(now())
+
+    override suspend fun payRest(token: String): MyBooking = mutex.withLock {
+        expireHolds()
+        val item = mine(token)
+        if (!canPayRest(item)) fail(409, "nothing_due")
+        payments += DemoPayment(UUID.randomUUID().toString().replace("-", ""), item.booking.id, restDue(item), "pending", rest = true)
+        view(mine(token))
     }
 
     /** The receipt, worked out as the server does. */
@@ -1539,7 +1568,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private fun mockView(payment: DemoPayment): MockPayment {
         val b = bookings.first { it.booking.id == payment.bookingId }.booking
         val inFull = bookings.first { it.booking.id == payment.bookingId }.paidInFull
-        return MockPayment(payment.reference, business.name, b.serviceName, payment.amountMinor, business.currency, payment.status, inFull)
+        return MockPayment(payment.reference, business.name, b.serviceName, payment.amountMinor, business.currency, payment.status, inFull && !payment.rest, payment.rest)
     }
 
     override suspend fun mockPayment(reference: String): MockPayment = mutex.withLock {

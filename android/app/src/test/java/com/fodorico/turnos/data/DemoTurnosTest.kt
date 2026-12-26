@@ -658,3 +658,42 @@ class DemoCashTest {
         assertEquals(0, demo.cash(today.plusDays(1)).totalMinor)
     }
 }
+
+/** Paying what's left after the deposit online, in the demo. */
+class DemoRestTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val tomorrow = LocalDate.of(2027, 3, 2)
+    private fun at(hour: Int): Instant = tomorrow.atTime(hour, 0).atZone(zone).toInstant()
+
+    @Test
+    fun theRestIsPaidOnlineWhereTheBusinessAllowsIt() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val created = demo.book(DemoTurnos.SLUG, corte.id, null, at(9), CustomerInput("Ana Gómez", "1155550000"), "")
+        demo.completeMockPayment(Links.mockPaymentReference(created.booking.checkoutUrl!!)!!, approved = true)
+        val paid = demo.myBooking(created.token)
+        assertEquals(840_000, paid.restDueMinor)
+        assertFalse(paid.canPayRest)
+        assertEquals(409, (runCatching { demo.payRest(created.token) }.exceptionOrNull() as TurnosException).status)
+        val b = demo.business()
+        demo.updateBusiness(
+            com.fodorico.turnos.domain.BusinessSettings(
+                b.name, b.profile, b.requiresApproval, b.slotStepMinutes, b.minNoticeMinutes, b.maxDaysAhead,
+                b.depositHoldMinutes, b.cancelUntilHours, b.reminderHours, b.loyaltyVisits, b.loyaltyReward, allowFullPayment = true,
+            ),
+        )
+        assertTrue(demo.myBooking(created.token).canPayRest)
+        val asked = demo.payRest(created.token)
+        val reference = Links.mockPaymentReference(asked.restCheckoutUrl!!)!!
+        val checkout = demo.mockPayment(reference)
+        assertTrue(checkout.rest)
+        assertEquals(840_000, checkout.amountMinor)
+        demo.completeMockPayment(reference, approved = true)
+        val done = demo.myBooking(created.token)
+        assertEquals(0, done.restDueMinor)
+        assertFalse(done.canPayRest)
+        assertEquals(BookingStatus.CONFIRMED, done.status)
+        assertEquals(0, demo.receipt(created.token).dueMinor)
+    }
+}

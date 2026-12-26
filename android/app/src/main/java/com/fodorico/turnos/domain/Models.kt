@@ -349,6 +349,10 @@ data class MyBooking(
     val adjustmentMinor: Long = 0,
     /** They chose to pay the whole price online: [depositMinor] is the price. */
     val paidInFull: Boolean = false,
+    /** What's left to pay of the price, and whether it can be paid online now. */
+    val restDueMinor: Long = 0,
+    val canPayRest: Boolean = false,
+    val restCheckoutUrl: String? = null,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */
@@ -364,6 +368,8 @@ data class MockPayment(
     val status: String,
     /** The whole price rather than a deposit. */
     val paidInFull: Boolean = false,
+    /** What was left after the deposit. */
+    val rest: Boolean = false,
 )
 
 /** A new service, or the whole of an edited one. */
