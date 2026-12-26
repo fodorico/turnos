@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from app.auth import AppSettings, DbSession
 from app.bookings import apply_payment
-from app.models import Booking, Business, Payment, PaymentStatus, Service
+from app.models import Booking, Business, Payment, PaymentKind, PaymentStatus, Service
 from app.payments import PaymentResult
 from app.schemas import ErrorRead, MockPaymentRead, MockPaymentResult
 
@@ -39,7 +39,8 @@ async def get_mock_payment(reference: str, db: DbSession, settings: AppSettings)
         amount_minor=payment.amount_minor,
         currency=payment.currency,
         status=payment.status,
-        paid_in_full=booking.paid_in_full,
+        paid_in_full=booking.paid_in_full and payment.kind == PaymentKind.DEPOSIT,
+        rest=payment.kind == PaymentKind.REST,
     )
 
 

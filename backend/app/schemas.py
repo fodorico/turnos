@@ -531,6 +531,11 @@ class PublicBookingRead(BaseModel):
     extras: list[BookedExtraRead] = []
     adjustment_minor: int = 0
     paid_in_full: bool = False
+    # What's left to pay of the price, and whether it can be paid online now.
+    rest_due_minor: int = 0
+    can_pay_rest: bool = False
+    # Where to pay it, once asked.
+    rest_checkout_url: str | None = None
 
 
 class PublicBookingCreated(PublicBookingRead):
@@ -657,6 +662,8 @@ class MockPaymentRead(BaseModel):
     status: str
     # The whole price rather than a deposit.
     paid_in_full: bool = False
+    # What was left after the deposit.
+    rest: bool = False
 
 
 class MockPaymentResult(BaseModel):

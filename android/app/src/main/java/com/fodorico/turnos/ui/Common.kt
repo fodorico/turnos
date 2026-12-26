@@ -101,6 +101,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "invalid_extra" -> R.string.error_invalid_extra
         "full_payment_off" -> R.string.error_full_payment_off
         "cancelled" -> R.string.error_cancelled
+        "nothing_due" -> R.string.error_nothing_due
         "extra_time_class" -> R.string.error_extra_time_class
         "one_seat" -> R.string.error_one_seat
         "package_one_seat" -> R.string.error_package_one_seat

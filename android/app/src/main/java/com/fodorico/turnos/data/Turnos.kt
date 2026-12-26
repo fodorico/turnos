@@ -272,6 +272,9 @@ interface Booker {
     /** The booking's receipt: the price line by line, what was paid and what's left. */
     suspend fun receipt(token: String): Receipt
 
+    /** A checkout for what's left after the deposit; 409 `nothing_due` when it can't be paid. */
+    suspend fun payRest(token: String): MyBooking
+
     suspend fun myBooking(token: String): MyBooking
 
     /** Rate a booking they came to, once. */

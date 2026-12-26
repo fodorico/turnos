@@ -237,6 +237,37 @@ class BookingFlowTest {
     }
 
     @Test
+    fun aCustomerPaysTheRestOnline() {
+        val demo = DemoTurnos(clock)
+        val tokens = mutableListOf<String>()
+        runBlocking {
+            val b = demo.business()
+            demo.updateBusiness(
+                com.fodorico.turnos.domain.BusinessSettings(
+                    b.name, b.profile, b.requiresApproval, b.slotStepMinutes, b.minNoticeMinutes, b.maxDaysAhead,
+                    b.depositHoldMinutes, b.cancelUntilHours, b.reminderHours, b.loyaltyVisits, b.loyaltyReward, allowFullPayment = true,
+                ),
+            )
+        }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, tokens)) } }
+
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.onNodeWithText("Corte").performClick()
+        compose.onNodeWithText("09:00").performScrollTo().performClick()
+        compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
+        compose.onNodeWithTag("book_phone").performScrollTo().performTextInput("1155550000")
+        compose.onNodeWithTag("book_submit").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_approve") > 0 }
+        compose.onNodeWithTag("pay_approve").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_pay_rest") > 0 }
+        compose.onNodeWithTag("booking_pay_rest").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_rest") > 0 }
+        compose.onNodeWithTag("pay_approve").performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.myBooking(tokens.first()) }.restDueMinor == 0L }
+    }
+
+    @Test
     fun theStartScreenPicksTheTheme() {
         val themes = mutableListOf<String>()
         compose.setContent { TurnosTheme { TurnosApp(deps(DemoTurnos(clock), mutableListOf(), themes)) } }

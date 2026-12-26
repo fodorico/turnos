@@ -62,6 +62,6 @@ Tercera ronda:
 Cuarta ronda:
 
 - [x] Tanda 13 (v0.15.0): cobro en el local con medio de pago y propina, y caja del día por medio y por profesional.
-- [ ] Tanda 14: pagar el resto online después de la seña.
+- [x] Tanda 14 (v0.16.0): pagar el resto online después de la seña (simulado), donde el negocio acepta pagos totales.
 - [ ] Tanda 15: la app en inglés y portugués.
 - [ ] Tanda 16: respuestas del negocio a las reseñas.

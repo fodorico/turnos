@@ -495,4 +495,8 @@
     <string name="receipt_paid_here">Pagado en el local</string>
     <string name="receipt_tips">Propina</string>
     <string name="error_cancelled">Ese turno está cancelado.</string>
+    <string name="booking_rest_due">Falta pagar %1$s.</string>
+    <string name="booking_pay_rest">Pagar el resto online</string>
+    <string name="pay_title_rest">Pago del resto</string>
+    <string name="error_nothing_due">No queda nada para pagar online en este turno.</string>
 </resources>

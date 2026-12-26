@@ -315,6 +315,33 @@ await waitFor(w, () => text(w).includes("Comprobante"), "receipt page");
 check(/Pagado online-\$\s10\.000/.test(text(w)) || /Pagado online.*10\.000/.test(text(w)), "the receipt shows what was paid online");
 check(/A pagar en el local\$\s0/.test(text(w)), "nothing is left to pay at the business");
 check(text(w).includes("No es una factura"), "the receipt says it isn't an invoice");
+// Paying the rest online after the deposit (the business already takes whole payments)
+w = await open(`/${slug}/reservar/${tennis.id}`);
+await waitFor(w, () => w.document.querySelectorAll(".chip").length > 5 && !text(w).includes("Buscando"), "tennis slots for the rest");
+[...w.document.querySelectorAll(".chip")][8].click();
+await waitFor(w, () => [...w.document.querySelectorAll(".chip")].some((c) => /^15:00 · /.test(c.textContent.trim())), "times for the rest");
+[...w.document.querySelectorAll(".chip")].find((c) => /^15:00/.test(c.textContent.trim())).click();
+const ines = w.document.querySelectorAll("form input");
+set(ines[0], "Inés Paz"); set(ines[1], "1155550015");
+w.document.querySelector("form button[type=submit]").click();
+await waitFor(w, () => w.assigned, "deposit checkout before the rest");
+const restToken = JSON.parse(w.localStorage.getItem("turnos.bookings"))[0];
+await api(`/api/payments/mock/${new URL(w.assigned).pathname.split("/").pop()}`, { approved: true });
+w = await open(`/turno/${restToken}`);
+await waitFor(w, () => button(w, "Pagar el resto online"), "rest button");
+check(/Falta pagar \$\s5\.000\./.test(text(w)), "the booking says what's left after the deposit");
+button(w, "Pagar el resto online").click();
+await waitFor(w, () => w.assigned, "rest checkout");
+const restCheckout = new URL(w.assigned);
+w = await open(restCheckout.pathname + restCheckout.search);
+await waitFor(w, () => button(w, "Aprobar pago de prueba"), "rest pay page");
+check(text(w).includes("Pagar el resto") && /\$\s5\.000/.test(text(w)), "the checkout asks for the rest");
+button(w, "Aprobar pago de prueba").click();
+await waitFor(w, () => w.location.pathname.startsWith("/turno/") && text(w).includes("Confirmado"), "back after the rest");
+w = await open(`/turno/${restToken}`);
+await waitFor(w, () => text(w).includes("Ver comprobante"), "paid booking");
+check(!button(w, "Pagar el resto online"), "nothing is left to pay online");
+
 // Other languages: the header picks it, and the pages and receipt follow
 storage = { ...storage, "turnos.lang": "en" };
 w = await open(`/${slug}`);

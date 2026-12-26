@@ -434,6 +434,9 @@ object TurnosJson {
         extras = bookedExtras(json.optJSONArray("extras")),
         adjustmentMinor = json.optLong("adjustment_minor"),
         paidInFull = json.optBoolean("paid_in_full"),
+        restDueMinor = json.optLong("rest_due_minor"),
+        canPayRest = json.optBoolean("can_pay_rest"),
+        restCheckoutUrl = json.stringOrNull("rest_checkout_url"),
     )
 
     fun receipt(json: JSONObject) = Receipt(
@@ -649,5 +652,6 @@ object TurnosJson {
         currency = json.getString("currency"),
         status = json.getString("status"),
         paidInFull = json.optBoolean("paid_in_full"),
+        rest = json.optBoolean("rest"),
     )
 }

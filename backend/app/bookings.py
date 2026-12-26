@@ -27,6 +27,7 @@ from app.models import (
     Closure,
     Customer,
     Payment,
+    PaymentKind,
     PaymentStatus,
     Resource,
     Review,
@@ -537,6 +538,75 @@ async def create_online_booking(
     return booking, token, payment
 
 
+async def rest_due(db: AsyncSession, booking: Booking) -> int:
+    """What's left to pay of the price: less what was paid online, with a gift card or at the
+    business. Nothing for a booking a package session paid."""
+    if booking.customer_package_id is not None:
+        return 0
+    online = await db.scalar(
+        select(func.coalesce(func.sum(Payment.amount_minor), 0)).where(
+            Payment.booking_id == booking.id, Payment.status == PaymentStatus.APPROVED
+        )
+    )
+    paid = int(online or 0) + booking.gift_card_minor + booking.counter_paid_minor
+    return max(0, booking.price_minor - paid)
+
+
+def can_pay_rest(business: Business, booking: Booking, due: int, at: datetime) -> bool:
+    """The rest can be paid online on a confirmed booking that hasn't started, where the business
+    takes whole payments online."""
+    return (
+        business.allow_full_payment
+        and booking.status == BookingStatus.CONFIRMED
+        and due > 0
+        and booking.starts_at > at
+    )
+
+
+async def start_rest_checkout(
+    db: AsyncSession,
+    settings: Settings,
+    provider: PaymentProvider,
+    business: Business,
+    booking: Booking,
+    service_name: str,
+    token: str,
+    amount: int,
+) -> Payment:
+    """A checkout for what's left after the deposit, open until the booking starts."""
+    reference = secrets.token_urlsafe(16)
+    back_url = manage_url(settings, token)
+    request = CheckoutRequest(
+        reference=reference,
+        title=f"Resto: {service_name} en {business.name}",
+        amount_minor=amount,
+        currency=booking.currency,
+        back_url=back_url,
+        notification_url=f"{settings.public_api_url.rstrip('/')}/api/payments/{provider.name}",
+        expires_at=booking.starts_at,
+    )
+    try:
+        checkout_url = await provider.create_checkout(request)
+    except Exception:
+        logger.exception("could not start a checkout with %s", provider.name)
+        await db.rollback()
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "payment_unavailable") from None
+    if provider.name == "mock":
+        checkout_url = f"{checkout_url}?volver={quote(back_url, safe='')}"
+    payment = Payment(
+        booking_id=booking.id,
+        provider=provider.name,
+        reference=reference,
+        amount_minor=amount,
+        currency=booking.currency,
+        checkout_url=checkout_url,
+        kind=PaymentKind.REST,
+    )
+    db.add(payment)
+    await db.flush()
+    return payment
+
+
 def change_deadline(business: Business, booking: Booking) -> datetime:
     return booking.starts_at - timedelta(hours=business.cancel_until_hours)
 
@@ -554,12 +624,36 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
     if booking.status == BookingStatus.PENDING_DEPOSIT and not booking.deposit_paid:
         checkout_url = await db.scalar(
             select(Payment.checkout_url)
-            .where(Payment.booking_id == booking.id, Payment.status == PaymentStatus.PENDING)
+            .where(
+                Payment.booking_id == booking.id,
+                Payment.status == PaymentStatus.PENDING,
+                Payment.kind == PaymentKind.DEPOSIT,
+            )
             .order_by(Payment.id.desc())
             .limit(1)
         )
     stamps, _ = card(business, await completed_visits(db, customer), customer.rewards_used)
+    due = await rest_due(db, booking)
+    payable = can_pay_rest(business, booking, due, at)
+    rest_url = (
+        await db.scalar(
+            select(Payment.checkout_url)
+            .where(
+                Payment.booking_id == booking.id,
+                Payment.status == PaymentStatus.PENDING,
+                Payment.kind == PaymentKind.REST,
+                Payment.amount_minor == due,
+            )
+            .order_by(Payment.id.desc())
+            .limit(1)
+        )
+        if payable
+        else None
+    )
     return PublicBookingRead(
+        rest_due_minor=due,
+        can_pay_rest=payable,
+        rest_checkout_url=rest_url,
         loyalty_stamps=stamps,
         loyalty_visits=business.loyalty_visits,
         loyalty_reward=business.loyalty_reward,

@@ -17,6 +17,7 @@ from app.bookings import (
     answers_for,
     bookable_service,
     can_change,
+    can_pay_rest,
     class_slots,
     create_online_booking,
     customer_for,
@@ -24,8 +25,10 @@ from app.bookings import (
     now,
     pick_resource,
     public_view,
+    rest_due,
     save_booking,
     start_checkout,
+    start_rest_checkout,
     take_seats,
 )
 from app.models import (
@@ -535,6 +538,32 @@ async def pay_my_booking(
     business = await db.get_one(Business, booking.business_id)
     service = await db.get_one(Service, booking.service_id)
     await start_checkout(db, settings, payments, business, booking, service.name, token)
+    await db.commit()
+    return await public_view(db, booking, at)
+
+
+@router.post(
+    "/bookings/{token}/pay-rest",
+    responses={
+        404: {"model": ErrorRead},
+        409: {"model": ErrorRead, "description": "nothing_due: nothing left to pay online"},
+        502: {"model": ErrorRead},
+    },
+)
+async def pay_rest_of_my_booking(
+    token: str, db: DbSession, settings: AppSettings, payments: Payments
+) -> PublicBookingRead:
+    """A checkout for what's left to pay after the deposit, where the business takes whole
+    payments online; `rest_checkout_url` is where to pay it."""
+    at = now()
+    await expire_holds(db, at)
+    booking = await _booking(db, token)
+    business = await db.get_one(Business, booking.business_id)
+    due = await rest_due(db, booking)
+    if not can_pay_rest(business, booking, due, at):
+        raise HTTPException(status.HTTP_409_CONFLICT, "nothing_due")
+    service = await db.get_one(Service, booking.service_id)
+    await start_rest_checkout(db, settings, payments, business, booking, service.name, token, due)
     await db.commit()
     return await public_view(db, booking, at)
 
