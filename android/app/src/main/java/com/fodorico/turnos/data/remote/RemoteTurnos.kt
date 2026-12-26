@@ -4,6 +4,7 @@ import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
+import com.fodorico.turnos.domain.ResourcePrice
 import com.fodorico.turnos.domain.CounterMethod
 import com.fodorico.turnos.domain.CashDay
 import com.fodorico.turnos.domain.Receipt
@@ -108,8 +109,10 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         extraIds: List<Int>,
         startsAt: Instant?,
         payInFull: Boolean,
+        resourceId: Int?,
     ): Quote {
         val body = TurnosJson.putCodes(JSONObject().put("service_id", serviceId).put("seats", seats), BookingCodes(coupon, giftCard))
+        resourceId?.let { body.put("resource_id", it) }
         if (extraIds.isNotEmpty()) body.put("extra_ids", JSONArray(extraIds))
         startsAt?.let { body.put("starts_at", it.toString()) }
         if (payInFull) body.put("pay_in_full", true)
@@ -300,6 +303,14 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun setStaffActive(id: Int, active: Boolean): StaffMember =
         TurnosJson.staffMember(api.patch("/api/staff/$id", JSONObject().put("is_active", active), token) as JSONObject)
+
+    override suspend fun resourcePrices(serviceId: Int): List<ResourcePrice> =
+        TurnosJson.resourcePrices(api.get("/api/services/$serviceId/resource-prices", token) as JSONArray)
+
+    override suspend fun setResourcePrices(serviceId: Int, prices: List<ResourcePrice>): List<ResourcePrice> {
+        val list = JSONArray(prices.map { JSONObject().put("resource_id", it.resourceId).put("price_minor", it.priceMinor) })
+        return TurnosJson.resourcePrices(api.put("/api/services/$serviceId/resource-prices", JSONObject().put("prices", list), token) as JSONArray)
+    }
 
     override suspend fun extras(serviceId: Int): List<Extra> =
         TurnosJson.extras(api.get("/api/services/$serviceId/extras", token) as JSONArray)

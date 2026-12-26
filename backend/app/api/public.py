@@ -49,7 +49,15 @@ from app.models import (
     WaitlistEntry,
 )
 from app.notify import booking_changed, manage_url, page_url
-from app.pricing import adjustment, chosen_extras, price_at, rule_at, rules_for
+from app.pricing import (
+    adjustment,
+    base_price,
+    chosen_extras,
+    price_at,
+    resource_prices,
+    rule_at,
+    rules_for,
+)
 from app.receipts import receipt
 from app.sales import Credits, find_coupon, find_gift_card, usable_package
 from app.schemas import (
@@ -135,6 +143,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
             .limit(10)
         )
     ).all()
+    own_prices = await resource_prices(db, [service.id for service in services])
     return PublicBusinessRead(
         loyalty_visits=business.loyalty_visits,
         loyalty_reward=business.loyalty_reward,
@@ -180,7 +189,12 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 new_customers_only=service.new_customers_only,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
-                    PublicResourceRead(id=resource.id, name=resource.name, kind=resource.kind)
+                    PublicResourceRead(
+                        id=resource.id,
+                        name=resource.name,
+                        kind=resource.kind,
+                        price_minor=own_prices.get((service.id, resource.id)),
+                    )
                     for resource in sorted(service.resources, key=lambda item: item.id)
                     if resource.is_active
                 ],
@@ -214,6 +228,7 @@ async def get_availability(
     )
     length = timedelta(minutes=service.duration_minutes + added)
     rules = await rules_for(db, business, service)
+    base = await base_price(db, service, resource_id)
     read: list[SlotRead] = []
     for start, free in slots.items():
         rule = rule_at(rules, business, start)
@@ -223,7 +238,7 @@ async def get_availability(
                 ends_at=start + length,
                 resource_ids=[resource for resource, _ in free],
                 seats_left=max(left for _, left in free) if service.capacity > 1 else None,
-                price_minor=service.price_minor + adjustment(service.price_minor, rule),
+                price_minor=base + adjustment(base, rule),
                 rule_name=rule.name if rule else "",
             )
         )
@@ -268,7 +283,7 @@ async def create_booking(
     if business.booking_policy and not body.accept_policy:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "policy_not_accepted")
     chosen = await chosen_extras(db, service, body.extra_ids)
-    pricing = await price_at(db, business, service, body.starts_at, chosen)
+    pricing = await price_at(db, business, service, body.starts_at, chosen, body.resource_id)
     resource_id = await pick_resource(
         db,
         business,
@@ -341,8 +356,15 @@ async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
     at = now()
     business = await _business(db, slug)
     service = await bookable_service(db, business, body.service_id)
+    if body.resource_id is not None:
+        active_resource_ids(service, body.resource_id)
     pricing = await price_at(
-        db, business, service, body.starts_at, await chosen_extras(db, service, body.extra_ids)
+        db,
+        business,
+        service,
+        body.starts_at,
+        await chosen_extras(db, service, body.extra_ids),
+        body.resource_id,
     )
     coupon = (
         await find_coupon(db, business, body.coupon_code, service, at) if body.coupon_code else None

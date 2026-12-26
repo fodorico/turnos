@@ -273,7 +273,12 @@ async def create_panel_booking(
     customer = await customer_for(db, business, body.customer)
     starts_at = body.starts_at.astimezone(UTC)
     pricing = await price_at(
-        db, business, service, starts_at, await chosen_extras(db, service, body.extra_ids)
+        db,
+        business,
+        service,
+        starts_at,
+        await chosen_extras(db, service, body.extra_ids),
+        resource.id,
     )
     ends_at = starts_at + timedelta(minutes=service.duration_minutes + pricing.extra_minutes)
     key = await take_seats(db, service, resource.id, starts_at, body.seats, now())

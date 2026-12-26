@@ -592,4 +592,8 @@
     <string name="agenda_week_day">%1$s: %2$d bookings</string>
     <string name="agenda_week_more">and %1$d more</string>
     <string name="hours_copy_from">Copy the hours of</string>
+    <string name="resource_prices">Price per professional</string>
+    <string name="resource_prices_title">%1$s by professional</string>
+    <string name="resource_prices_hint">Empty charges the service price, %1$s.</string>
+    <string name="resource_prices_saved">Prices saved</string>
 </resources>

@@ -43,6 +43,7 @@ import com.fodorico.turnos.domain.PublicBusiness
 import com.fodorico.turnos.domain.Quote
 import com.fodorico.turnos.domain.Receipt
 import com.fodorico.turnos.domain.Resource
+import com.fodorico.turnos.domain.ResourcePrice
 import com.fodorico.turnos.domain.SalesPackage
 import com.fodorico.turnos.domain.Service
 import com.fodorico.turnos.domain.ServiceInput
@@ -236,6 +237,12 @@ interface Panel {
     /** A service's extras, the turned-off ones too. */
     suspend fun extras(serviceId: Int): List<Extra>
 
+    /** The professionals with their own price for the service. */
+    suspend fun resourcePrices(serviceId: Int): List<ResourcePrice>
+
+    /** Replaces the professionals' own prices for the service. */
+    suspend fun setResourcePrices(serviceId: Int, prices: List<ResourcePrice>): List<ResourcePrice>
+
     /** 422 `extra_time_class` for minutes on a group class. */
     suspend fun createExtra(serviceId: Int, name: String, priceMinor: Long, minutes: Int): Extra
 
@@ -327,6 +334,7 @@ interface Booker {
         extraIds: List<Int> = emptyList(),
         startsAt: Instant? = null,
         payInFull: Boolean = false,
+        resourceId: Int? = null,
     ): Quote
 
     /** The booking's receipt: the price line by line, what was paid and what's left. */

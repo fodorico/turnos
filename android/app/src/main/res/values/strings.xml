@@ -616,4 +616,8 @@
     <string name="agenda_week_day">%1$s: %2$d turnos</string>
     <string name="agenda_week_more">y %1$d más</string>
     <string name="hours_copy_from">Copiar el horario de</string>
+    <string name="resource_prices">Precio por profesional</string>
+    <string name="resource_prices_title">%1$s por profesional</string>
+    <string name="resource_prices_hint">Vacío cobra el precio del servicio, %1$s.</string>
+    <string name="resource_prices_saved">Precios guardados</string>
 </resources>

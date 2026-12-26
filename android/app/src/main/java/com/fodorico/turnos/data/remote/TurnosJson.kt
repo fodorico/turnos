@@ -63,6 +63,7 @@ import com.fodorico.turnos.domain.NoShowRule
 import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.PublicBusiness
 import com.fodorico.turnos.domain.PublicResource
+import com.fodorico.turnos.domain.ResourcePrice
 import com.fodorico.turnos.domain.PublicService
 import com.fodorico.turnos.domain.Resource
 import com.fodorico.turnos.domain.Service
@@ -477,7 +478,12 @@ object TurnosJson {
                 priceMinor = service.getLong("price_minor"),
                 depositMinor = service.getLong("deposit_minor"),
                 resources = service.getJSONArray("resources").map {
-                    PublicResource(it.getInt("id"), it.getString("name"), it.getString("kind"))
+                    PublicResource(
+                        it.getInt("id"),
+                        it.getString("name"),
+                        it.getString("kind"),
+                        if (it.isNull("price_minor") || !it.has("price_minor")) null else it.getLong("price_minor"),
+                    )
                 },
                 questions = questions(service.optJSONArray("questions")),
                 capacity = service.optInt("capacity", 1),
@@ -777,4 +783,7 @@ object TurnosJson {
         paidInFull = json.optBoolean("paid_in_full"),
         rest = json.optBoolean("rest"),
     )
+
+    fun resourcePrices(json: JSONArray): List<ResourcePrice> =
+        json.map { ResourcePrice(it.getInt("resource_id"), it.getLong("price_minor")) }
 }

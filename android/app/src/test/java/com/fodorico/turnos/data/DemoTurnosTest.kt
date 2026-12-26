@@ -1,6 +1,7 @@
 package com.fodorico.turnos.data
 
 import com.fodorico.turnos.data.demo.DemoTurnos
+import com.fodorico.turnos.domain.ResourcePrice
 import com.fodorico.turnos.domain.BookingCodes
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.BusyHour
@@ -1243,5 +1244,48 @@ class HoursShapeTest {
         assertEquals(setOf(2, 4), shape.days)
         assertEquals(listOf(nine to one, four to eight), shape.ranges)
         assertEquals(emptySet<Int>(), com.fodorico.turnos.domain.HoursShape.of(emptyList()).days)
+    }
+}
+
+
+/** A professional who charges their own price for a service. */
+class DemoResourcePriceTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val tomorrow = LocalDate.of(2027, 3, 2)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    private fun at(hour: Int): Instant = tomorrow.atTime(hour, 0).atZone(zone).toInstant()
+
+    @Test
+    fun theProfessionalsPriceIsChargedWhenPicked() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val (first, second) = corte.resourceIds
+        assertEquals(emptyList<ResourcePrice>(), demo.resourcePrices(corte.id))
+        demo.setResourcePrices(corte.id, listOf(ResourcePrice(second, 1_500_000)))
+        assertEquals(listOf(ResourcePrice(second, 1_500_000)), demo.resourcePrices(corte.id))
+
+        val page = demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }
+        assertEquals(mapOf(first to null, second to 1_500_000L), page.resources.associate { it.id to it.priceMinor })
+        val slot = demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, second).first { it.startsAt == at(9) }
+        assertEquals(1_500_000L, slot.priceMinor)
+        assertEquals(1_500_000L, demo.quote(DemoTurnos.SLUG, corte.id, "", "", resourceId = second).priceMinor)
+        assertEquals(1_200_000L, demo.quote(DemoTurnos.SLUG, corte.id, "", "").priceMinor)
+
+        val withSecond = demo.book(DemoTurnos.SLUG, corte.id, second, at(9), ana, "")
+        assertEquals(1_500_000L, withSecond.booking.priceMinor)
+        assertEquals(450_000L, withSecond.booking.depositMinor)
+        val anyone = demo.book(DemoTurnos.SLUG, corte.id, null, at(10), ana, "")
+        assertEquals(1_200_000L, anyone.booking.priceMinor)
+        val panel = demo.book(corte.id, second, at(11), ana, "")
+        assertEquals(1_500_000L, panel.priceMinor)
+
+        val copy = demo.duplicateService(corte.id)
+        assertEquals(listOf(ResourcePrice(second, 1_500_000)), demo.resourcePrices(copy.id))
+        val refused = runCatching { demo.setResourcePrices(corte.id, listOf(ResourcePrice(999_999, 1))) }.exceptionOrNull()
+        assertEquals(422, (refused as TurnosException).status)
+        demo.setResourcePrices(corte.id, emptyList())
+        assertEquals(emptyList<ResourcePrice>(), demo.resourcePrices(corte.id))
     }
 }
