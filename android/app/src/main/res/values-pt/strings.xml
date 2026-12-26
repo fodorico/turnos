@@ -567,4 +567,9 @@
     <string name="repeat_title">Repetir o horário</string>
     <string name="repeat_weeks">Em %1$d sem.</string>
     <string name="repeat_done">Horário repetido para %1$s.</string>
+    <string name="summary_line">Horários: %1$d · previsto %2$s</string>
+    <string name="summary_confirmed">confirmados: %1$d</string>
+    <string name="summary_pending">pendentes: %1$d</string>
+    <string name="summary_completed">atendidos: %1$d</string>
+    <string name="summary_no_shows">faltas: %1$d</string>
 </resources>
