@@ -584,4 +584,6 @@
     <string name="policy_settings">Booking policy</string>
     <string name="policy_field">Policy the customer accepts</string>
     <string name="policy_hint">For example, how to cancel or what happens if they\'re late. Empty asks nothing.</string>
+    <string name="service_duplicate">Duplicate</string>
+    <string name="service_duplicated">Copy of %1$s created, turned off until you turn it on.</string>
 </resources>

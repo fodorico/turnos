@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.auth import CurrentUser, DbSession, OwnerUser
-from app.models import Resource, Service
+from app.models import Resource, Service, ServiceExtra
 from app.schemas import ErrorRead, Question, ServiceCreate, ServiceRead, ServiceUpdate
 
 router = APIRouter(prefix="/api/services", tags=["services"])
@@ -81,6 +81,53 @@ async def create_service(body: ServiceCreate, user: OwnerUser, db: DbSession) ->
     db.add(service)
     await db.commit()
     return _read(await _owned(db, user.business_id, service.id))
+
+
+# The fields a copy takes from its original; the name gets " (copia)".
+COPIED = (
+    "description",
+    "duration_minutes",
+    "buffer_minutes",
+    "rebook_days",
+    "new_customers_only",
+    "color",
+    "price_minor",
+    "deposit_kind",
+    "deposit_value",
+    "capacity",
+    "questions",
+)
+
+
+@router.post("/{service_id}/duplicate", status_code=status.HTTP_201_CREATED, responses=ERRORS)
+async def duplicate_service(service_id: int, user: OwnerUser, db: DbSession) -> ServiceRead:
+    """A copy of the service with its resources, questions and extras, to change from there.
+    It starts turned off, so it isn't booked before it's ready."""
+    original = await _owned(db, user.business_id, service_id)
+    copy = Service(
+        business_id=user.business_id,
+        name=f"{original.name} (copia)"[:80],
+        resources=list(original.resources),
+        is_active=False,
+        **{field: getattr(original, field) for field in COPIED},
+    )
+    db.add(copy)
+    await db.flush()
+    for extra in await db.scalars(
+        select(ServiceExtra).where(ServiceExtra.service_id == original.id)
+    ):
+        db.add(
+            ServiceExtra(
+                business_id=user.business_id,
+                service_id=copy.id,
+                name=extra.name,
+                price_minor=extra.price_minor,
+                minutes=extra.minutes,
+                is_active=extra.is_active,
+            )
+        )
+    await db.commit()
+    return _read(await _owned(db, user.business_id, copy.id))
 
 
 @router.patch("/{service_id}", responses=ERRORS)
