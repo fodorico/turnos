@@ -83,7 +83,13 @@ data class GiftCard(
 )
 
 /** What the customer brings to an online booking. Blank codes are left out. */
-data class BookingCodes(val coupon: String = "", val giftCard: String = "", val usePackage: Boolean = false)
+data class BookingCodes(
+    val coupon: String = "",
+    val giftCard: String = "",
+    val usePackage: Boolean = false,
+    /** The customer accepted the business's booking policy. */
+    val acceptPolicy: Boolean = false,
+)
 
 /** What a booking would cost with the codes given, before booking. */
 data class Quote(

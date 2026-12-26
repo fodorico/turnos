@@ -98,3 +98,4 @@ Cuarta ronda:
 - [x] Tanda 33 (v0.35.0): color por servicio, que se ve como una franja en cada turno de la agenda.
 - [x] Tanda 34 (v0.36.0): alerta del cliente para el equipo (por ejemplo, una alergia), destacada en cada turno suyo; el cliente nunca la ve.
 - [x] Tanda 35 (v0.37.0): escribirle al cliente por WhatsApp desde el turno, con un mensaje ya armado con el servicio, el día y la hora.
+- [x] Tanda 36 (v0.38.0): política del negocio para reservar (cancelaciones, demoras), que el cliente acepta en la web y la app; el turno guarda cuándo la aceptó.

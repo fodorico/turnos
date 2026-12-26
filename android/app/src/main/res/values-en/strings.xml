@@ -578,4 +578,10 @@
     <string name="customer_alert_hint">Shown on every booking of this customer, like an allergy.</string>
     <string name="customer_alert_line">Heads-up: %1$s</string>
     <string name="action_whatsapp">WhatsApp</string>
+    <string name="policy_title">%1$s\'s policy</string>
+    <string name="policy_accept">I\'ve read and accept the business\'s policy</string>
+    <string name="error_policy_not_accepted">To book you need to accept the business\'s policy.</string>
+    <string name="policy_settings">Booking policy</string>
+    <string name="policy_field">Policy the customer accepts</string>
+    <string name="policy_hint">For example, how to cancel or what happens if they\'re late. Empty asks nothing.</string>
 </resources>

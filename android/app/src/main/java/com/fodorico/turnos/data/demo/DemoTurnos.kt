@@ -962,6 +962,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             noShowLimit = settings.noShowLimit.coerceIn(0, 20),
             noShowRule = settings.noShowRule,
             maxActiveBookings = settings.maxActiveBookings.coerceIn(0, 50),
+            bookingPolicy = settings.bookingPolicy.trim().take(1000),
             birthdayGreeting = settings.birthdayGreeting,
             birthdayMessage = settings.birthdayMessage.trim().take(300),
         )
@@ -1549,6 +1550,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             profile = business.profile,
             requiresApproval = business.requiresApproval,
             allowFullPayment = business.allowFullPayment,
+            bookingPolicy = business.bookingPolicy,
             services = services.filter { it.active }.map { service ->
                 PublicService(
                     id = service.id,
@@ -1601,6 +1603,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (seats > 1 && !service.isClass) fail(422, "one_seat")
         if (codes.usePackage && seats > 1) fail(422, "package_one_seat")
         if (payInFull && !business.allowFullPayment) fail(422, "full_payment_off")
+        if (business.bookingPolicy.isNotBlank() && !codes.acceptPolicy) fail(422, "policy_not_accepted")
         val added = chosenExtras(service, extraIds)
         val slot = slotsFor(service, day, resourceId, seats = seats, extraMinutes = added.sumOf { it.minutes })
             .firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")

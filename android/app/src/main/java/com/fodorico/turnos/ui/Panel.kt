@@ -1284,6 +1284,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
     var noShowLimit by remember { mutableStateOf(business.noShowLimit.toString()) }
     var noShowRule by remember { mutableStateOf(business.noShowRule) }
     var maxActive by remember { mutableStateOf(business.maxActiveBookings.toString()) }
+    var policy by remember { mutableStateOf(business.bookingPolicy) }
     var birthdayGreeting by remember { mutableStateOf(business.birthdayGreeting) }
     var birthdayMessage by remember { mutableStateOf(business.birthdayMessage) }
     val context = LocalContext.current
@@ -1355,6 +1356,14 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         FilterChip(noShowRule == rule, { noShowRule = rule }, label = { Text(stringResource(label)) }, modifier = Modifier.testTag("no_show_${rule.wire}"))
                     }
                 }
+                Text(stringResource(R.string.policy_settings), style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(
+                    policy,
+                    { policy = it.take(1000) },
+                    label = { Text(stringResource(R.string.policy_field)) },
+                    supportingText = { Text(stringResource(R.string.policy_hint)) },
+                    modifier = Modifier.fillMaxWidth().testTag("business_policy"),
+                )
                 Text(stringResource(R.string.max_active_title), style = MaterialTheme.typography.labelLarge)
                 field(maxActive, { maxActive = it }, R.string.max_active, digits = true)
                 Text(stringResource(R.string.birthday_title), style = MaterialTheme.typography.labelLarge)
@@ -1396,6 +1405,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         birthdayGreeting = birthdayGreeting,
                         birthdayMessage = birthdayMessage.trim(),
                         maxActiveBookings = values[8],
+                        bookingPolicy = policy.trim(),
                     )
                     scope.launch {
                         try {

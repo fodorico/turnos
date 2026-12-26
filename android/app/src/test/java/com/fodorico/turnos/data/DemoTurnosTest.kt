@@ -1160,3 +1160,29 @@ class WhatsappMessageTest {
         assertEquals(null, com.fodorico.turnos.domain.Contact.whatsappUrl("123"))
     }
 }
+
+
+/** The business's booking policy, in the demo. */
+class DemoBookingPolicyTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun customersAcceptItToBook() = runTest {
+        val demo = DemoTurnos(clock)
+        val business = demo.business()
+        demo.updateBusiness(
+            com.fodorico.turnos.domain.BusinessSettings(
+                business.name, business.profile, business.requiresApproval, business.slotStepMinutes, business.minNoticeMinutes,
+                business.maxDaysAhead, business.depositHoldMinutes, business.cancelUntilHours, business.reminderHours,
+                business.loyaltyVisits, business.loyaltyReward, bookingPolicy = "Cancelá con 24 h.",
+            ),
+        )
+        assertEquals("Cancelá con 24 h.", demo.business(DemoTurnos.SLUG).bookingPolicy)
+        val barba = demo.services().first { it.name == "Barba" }
+        val slot = demo.availability(DemoTurnos.SLUG, barba.id, LocalDate.of(2027, 3, 3), null).first().startsAt
+        val who = CustomerInput("Pía Sol", "1155550888")
+        val refused = runCatching { demo.book(DemoTurnos.SLUG, barba.id, null, slot, who, "") }.exceptionOrNull()
+        assertEquals("policy_not_accepted", (refused as TurnosException).code)
+        demo.book(DemoTurnos.SLUG, barba.id, null, slot, who, "", codes = com.fodorico.turnos.domain.BookingCodes(acceptPolicy = true))
+    }
+}

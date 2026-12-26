@@ -147,6 +147,7 @@ class BusinessRead(BaseModel):
     no_show_limit: int = 0
     no_show_rule: NoShowRule = NoShowRule.DEPOSIT
     max_active_bookings: int = 0
+    booking_policy: str = ""
     birthday_greeting: bool = False
     birthday_message: str = ""
 
@@ -178,6 +179,10 @@ class BusinessUpdate(BaseModel):
     no_show_rule: NoShowRule | None = None
     # At most that many upcoming bookings per customer online; 0 turns it off.
     max_active_bookings: int | None = Field(default=None, ge=0, le=50)
+    # Customers accept it when booking online; empty asks nothing.
+    booking_policy: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None
+    ) = None
     birthday_greeting: bool | None = None
     # {nombre} becomes the customer's name; empty uses the default greeting.
     birthday_message: (
@@ -471,6 +476,8 @@ class PublicBusinessRead(BaseModel):
     rating_average: float | None = None
     rating_count: int = 0
     reviews: list[PublicReviewRead] = []
+    # Rules the customer accepts when booking; empty asks nothing.
+    booking_policy: str = ""
 
 
 class SlotRead(BaseModel):
@@ -518,6 +525,8 @@ class PublicBookingCreate(BaseModel):
     pay_in_full: bool = False
     # Use a session of a package the customer (by phone) bought, when one covers the service.
     use_package: bool = False
+    # Needed when the business has a booking policy.
+    accept_policy: bool = False
 
 
 class QuoteCreate(BaseModel):
@@ -671,6 +680,7 @@ class BookingRead(BaseModel):
     paid_in_full: bool = False
     counter_paid_minor: int = 0
     staff_note: str = ""
+    policy_accepted_at: datetime | None = None
 
 
 class StaffNoteUpdate(BaseModel):

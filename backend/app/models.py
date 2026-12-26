@@ -105,6 +105,9 @@ class Business(Base):
     no_show_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     # At most that many upcoming bookings per customer online (0 is off), against abuse.
     max_active_bookings: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Rules customers accept when booking online (cancellations, arriving late); empty asks
+    # nothing.
+    booking_policy: Mapped[str] = mapped_column(String(1000), default="", server_default="")
     # A greeting on customers' birthdays, only to those who accept promotions; an empty message
     # uses the default one.
     birthday_greeting: Mapped[bool] = mapped_column(default=False, server_default="false")
@@ -430,6 +433,8 @@ class Booking(Base):
     note: Mapped[str] = mapped_column(String(500), default="")
     # The team's own note on the booking; the customer never sees it.
     staff_note: Mapped[str] = mapped_column(String(1000), default="", server_default="")
+    # When the customer accepted the business's booking policy, booking online.
+    policy_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The service's questions with the customer's answers: [{"question": …, "answer": …}].
     answers: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list)
     # Extras added to the service, as they were when booked:
