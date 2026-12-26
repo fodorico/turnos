@@ -204,6 +204,10 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
     val people = rememberLoad(Unit) { panel.resources().filter { it.active } to runCatching { panel.myResourceId() }.getOrNull() }
     var only by remember { mutableStateOf<Int?>(null) }
     var picked by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
+    var searchVersion by remember { mutableIntStateOf(0) }
+    val searching = search.trim().length >= 2
+    val results = rememberLoad(search.trim(), searchVersion) { if (searching) panel.searchBookings(search) else emptyList() }
     LaunchedEffect(people.state) {
         val mine = (people.state as? Load.Ready)?.value?.second
         if (mine != null && !picked) {
@@ -214,6 +218,23 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(business.name, style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(
+                search,
+                { search = it.take(80) },
+                label = { Text(stringResource(R.string.agenda_search)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("agenda_search"),
+            )
+            if (searching) {
+                Loading(results) { found ->
+                    if (found.isEmpty()) Text(stringResource(R.string.agenda_search_empty))
+                    found.forEach { booking ->
+                        Text(day(booking.startsAt.atZone(zone).toLocalDate()), style = MaterialTheme.typography.labelMedium)
+                        BookingCard(booking, business) { open = booking }
+                    }
+                }
+                Box(Modifier.padding(36.dp))
+            } else {
             DayBar(date, { date = it })
             TextButton(onClick = { date = LocalDate.now(deps.clock.withZone(zone)) }) { Text(stringResource(R.string.today)) }
             val resources = (people.state as? Load.Ready)?.value?.first.orEmpty()
@@ -232,6 +253,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
             }
             // Room for the button over the list.
             Box(Modifier.padding(36.dp))
+            }
         }
         ExtendedFloatingActionButton(
             onClick = { adding = true },
@@ -244,6 +266,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
         BookingActions(deps, panel, booking, business, onDismiss = { open = null }) {
             open = null
             day.reload()
+            searchVersion++
         }
     }
     if (adding) {

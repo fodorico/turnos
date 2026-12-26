@@ -967,6 +967,22 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (timeOff[resourceId]?.removeAll { it.id == id } != true) fail(404, "time_off_not_found")
     }
 
+    override suspend fun searchBookings(text: String): List<Booking> = mutex.withLock {
+        val query = text.trim()
+        if (query.length !in 2..80) fail(422, "invalid")
+        expireHolds()
+        val digits = query.filter(Char::isDigit)
+        val found = bookings.map { current(it.booking) }.filter { b ->
+            b.customer.fullName.contains(query, ignoreCase = true) ||
+                b.customer.email.orEmpty().contains(query, ignoreCase = true) ||
+                (digits.length >= 3 && b.customer.phone.filter(Char::isDigit).contains(digits))
+        }
+        val now = now()
+        val upcoming = found.filter { !it.startsAt.isBefore(now) }.sortedWith(compareBy({ it.startsAt }, { it.id }))
+        val past = found.filter { it.startsAt.isBefore(now) }.sortedWith(compareByDescending<Booking> { it.startsAt }.thenByDescending { it.id })
+        (upcoming + past).take(50)
+    }
+
     override suspend fun bookings(day: LocalDate): List<Booking> = mutex.withLock {
         expireHolds()
         val from = day.atStartOfDay(zone).toInstant()

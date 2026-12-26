@@ -570,4 +570,6 @@
     <string name="max_active_title">Límite por cliente</string>
     <string name="max_active">Turnos próximos por cliente online (0 sin límite)</string>
     <string name="business_max_active">Cada cliente puede tener hasta %1$d turnos próximos reservados online.</string>
+    <string name="agenda_search">Buscar turnos por cliente</string>
+    <string name="agenda_search_empty">No hay turnos de ese cliente.</string>
 </resources>

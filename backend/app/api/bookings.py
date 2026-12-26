@@ -31,6 +31,7 @@ from app.models import (
     BookingStatus,
     Business,
     CancelledBy,
+    Customer,
     Resource,
     Service,
 )
@@ -139,6 +140,41 @@ async def list_bookings(
     if status_in:
         query = query.where(Booking.status.in_(status_in))
     return [BookingRead.model_validate(booking) for booking in await db.scalars(query)]
+
+
+@router.get("/search", responses={422: {"model": ErrorRead}})
+async def search_bookings(
+    user: CurrentUser, db: DbSession, q: Annotated[str, Query(min_length=2, max_length=80)]
+) -> list[BookingRead]:
+    """Bookings of customers whose name, phone or email holds the text, any date: upcoming
+    ones first (soonest first), then past ones (latest first), 50 at most."""
+    await expire_holds(db, now())
+    await db.commit()
+    text = q.strip()
+    digits = "".join(c for c in text if c.isdigit())
+    pattern = f"%{text}%"
+    matches = [Customer.full_name.ilike(pattern), Customer.email.ilike(pattern)]
+    if len(digits) >= 3:
+        matches.append(Customer.phone.like(f"%{digits}%"))
+    base = (
+        select(Booking)
+        .join(Customer, Customer.id == Booking.customer_id)
+        .where(Booking.business_id == user.business_id, or_(*matches))
+        .options(*_with_names())
+    )
+    at = now()
+    upcoming = await db.scalars(
+        base.where(Booking.starts_at >= at).order_by(Booking.starts_at, Booking.id).limit(50)
+    )
+    found = list(upcoming)
+    if len(found) < 50:
+        past = await db.scalars(
+            base.where(Booking.starts_at < at)
+            .order_by(Booking.starts_at.desc(), Booking.id.desc())
+            .limit(50 - len(found))
+        )
+        found += list(past)
+    return [BookingRead.model_validate(booking) for booking in found]
 
 
 @router.get("/export.csv", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})

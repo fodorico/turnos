@@ -78,6 +78,9 @@ interface Panel {
     /** Bookings starting on [day] in the business's local time, earliest first. */
     suspend fun bookings(day: LocalDate): List<Booking>
 
+    /** Bookings of customers whose name, phone or email holds the text: upcoming first, then past. */
+    suspend fun searchBookings(text: String): List<Booking>
+
     suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null): Booking
 
     /** The team's own note on a booking; an empty one takes it off. */
