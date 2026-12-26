@@ -133,6 +133,7 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
     val scope = rememberCoroutineScope()
     val customer = (loaded.state as? Load.Ready)?.value
     var notes by remember(customer?.id) { mutableStateOf(customer?.notes.orEmpty()) }
+    var alert by remember(customer?.id) { mutableStateOf(customer?.alert.orEmpty()) }
     var tags by remember(customer?.id) { mutableStateOf(customer?.tags?.joinToString(", ").orEmpty()) }
     var trusted by remember(customer?.id) { mutableStateOf(customer?.trusted ?: false) }
     var blocked by remember(customer?.id) { mutableStateOf(customer?.blocked ?: false) }
@@ -150,6 +151,13 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
                     if (card.spentMinor > 0) Text(stringResource(R.string.customer_spent, Money.format(card.spentMinor, business.currency)))
                     card.lastVisit?.let { Text(stringResource(R.string.customer_last_visit, shortDateTime(it, business.timezone))) }
                     TextButton(onClick = { deps.onDial(card.phone) }) { Text(stringResource(R.string.action_call)) }
+                    OutlinedTextField(
+                        alert,
+                        { alert = it.take(200) },
+                        label = { Text(stringResource(R.string.customer_alert)) },
+                        supportingText = { Text(stringResource(R.string.customer_alert_hint)) },
+                        modifier = Modifier.fillMaxWidth().testTag("customer_alert"),
+                    )
                     OutlinedTextField(
                         notes,
                         { notes = it },
@@ -229,6 +237,7 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
                             if (!birthdayOk) return@launch
                             val update = CustomerUpdate(
                                 notes = notes,
+                                alert = alert.trim(),
                                 tags = Tags.parse(tags),
                                 trusted = trusted,
                                 blocked = blocked,

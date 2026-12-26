@@ -435,6 +435,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             blocked = customer.id in blockedCustomers,
             trusted = customer.trusted,
             birthday = birthdays[customer.id]?.let { (m, d) -> "%02d-%02d".format(m, d) },
+            alert = customer.alert,
             bookings = theirs.size,
             completed = completed.size,
             noShows = theirs.count { it.status == BookingStatus.NO_SHOW },
@@ -1229,6 +1230,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         var customer = customers[index]
         update.tags?.let { tags -> customer = customer.copy(tags = Tags.parse(tags.joinToString(","))) }
         update.trusted?.let { customer = customer.copy(trusted = it) }
+        update.alert?.let { text ->
+            if (text.trim().length > 200) fail(422, "invalid")
+            customer = customer.copy(alert = text.trim())
+        }
         customers[index] = customer
         update.notes?.let { customerNotes[id] = it.trim() }
         update.blocked?.let { if (it) blockedCustomers += id else blockedCustomers -= id }

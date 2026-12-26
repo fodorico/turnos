@@ -574,4 +574,7 @@
     <string name="summary_no_shows">no-shows: %1$d</string>
     <string name="service_color">Color in the agenda</string>
     <string name="service_color_none">No color</string>
+    <string name="customer_alert">Alert for the team</string>
+    <string name="customer_alert_hint">Shown on every booking of this customer, like an allergy.</string>
+    <string name="customer_alert_line">Heads-up: %1$s</string>
 </resources>

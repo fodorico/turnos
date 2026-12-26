@@ -215,6 +215,8 @@ data class Customer(
     val tags: List<String> = emptyList(),
     /** Books online without a deposit. */
     val trusted: Boolean = false,
+    /** What the team must see on every booking (an allergy, a need); empty is none. */
+    val alert: String = "",
 )
 
 /** A customer with what the business knows of them. */
@@ -244,6 +246,7 @@ data class CustomerCard(
     val rewardReady: Boolean = false,
     /** "MM-DD", without the year. */
     val birthday: String? = null,
+    val alert: String = "",
 )
 
 /** A customer whose birthday comes soon; [daysUntil] 0 is today. */
@@ -258,6 +261,8 @@ data class CustomerUpdate(
     val acceptsMarketing: Boolean? = null,
     /** "MM-DD" sets it; an empty string takes it off. */
     val birthday: String? = null,
+    /** Shown on every booking of theirs; empty takes it off. */
+    val alert: String? = null,
 )
 
 /** Who books, as typed on the form. [acceptsMarketing] true when they ticked "send me

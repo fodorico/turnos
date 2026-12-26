@@ -96,3 +96,4 @@ Cuarta ronda:
 
 ## Novena ronda
 - [x] Tanda 33 (v0.35.0): color por servicio, que se ve como una franja en cada turno de la agenda.
+- [x] Tanda 34 (v0.36.0): alerta del cliente para el equipo (por ejemplo, una alergia), destacada en cada turno suyo; el cliente nunca la ve.

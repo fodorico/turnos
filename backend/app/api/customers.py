@@ -74,6 +74,7 @@ def _read(row: Any, business: Business) -> CustomerRead:
         phone=customer.phone,
         email=customer.email,
         notes=customer.notes,
+        alert=customer.alert,
         tags=list(customer.tags),
         blocked=customer.blocked,
         trusted=customer.trusted,
