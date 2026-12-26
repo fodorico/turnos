@@ -68,6 +68,7 @@ import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.BusinessSettings
+import com.fodorico.turnos.domain.Contact
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.DaySummary
 import com.fodorico.turnos.domain.DepositKind
@@ -491,8 +492,23 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                         Text(stringResource(R.string.action_refunded))
                     }
                 }
-                Row {
+                FlowRow {
                     TextButton(onClick = { deps.onDial(booking.customer.phone) }) { Text(stringResource(R.string.action_call)) }
+                    val zone = business.timezone
+                    Contact.whatsappUrl(
+                        booking.customer.phone,
+                        Contact.bookingMessage(
+                            booking.customer.fullName,
+                            business.name,
+                            booking.serviceName,
+                            day(booking.startsAt.atZone(zone).toLocalDate()),
+                            time(booking.startsAt, zone),
+                        ),
+                    )?.let { url ->
+                        TextButton(onClick = { deps.onOpenUrl(url) }, modifier = Modifier.testTag("booking_whatsapp")) {
+                            Text(stringResource(R.string.action_whatsapp))
+                        }
+                    }
                     TextButton(onClick = { card = true }, modifier = Modifier.testTag("action_customer_card")) {
                         Text(stringResource(R.string.action_customer_card))
                     }

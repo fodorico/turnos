@@ -1146,3 +1146,17 @@ class DemoCustomerAlertTest {
         assertEquals("", demo.updateCustomer(first.customer.id, com.fodorico.turnos.domain.CustomerUpdate(alert = "")).alert)
     }
 }
+
+
+/** The WhatsApp link with the booking message. */
+class WhatsappMessageTest {
+    @Test
+    fun theLinkCarriesTheMessage() {
+        val text = com.fodorico.turnos.domain.Contact.bookingMessage("Ana Gómez", "Rosa", "Corte", "lunes 1 de marzo", "09:00")
+        assertEquals("Hola Ana Gómez, te escribo de Rosa por tu turno de Corte del lunes 1 de marzo a las 09:00.", text)
+        val url = com.fodorico.turnos.domain.Contact.whatsappUrl("+54 9 11 5555-0001", "Hola Ana & cía")
+        assertEquals("https://wa.me/5491155550001?text=Hola%20Ana%20%26%20c%C3%ADa", url)
+        assertEquals("https://wa.me/5491155550001", com.fodorico.turnos.domain.Contact.whatsappUrl("5491155550001"))
+        assertEquals(null, com.fodorico.turnos.domain.Contact.whatsappUrl("123"))
+    }
+}

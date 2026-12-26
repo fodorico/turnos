@@ -577,4 +577,5 @@
     <string name="customer_alert">Alert for the team</string>
     <string name="customer_alert_hint">Shown on every booking of this customer, like an allergy.</string>
     <string name="customer_alert_line">Heads-up: %1$s</string>
+    <string name="action_whatsapp">WhatsApp</string>
 </resources>

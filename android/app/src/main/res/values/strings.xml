@@ -601,4 +601,5 @@
     <string name="customer_alert">Alerta para el equipo</string>
     <string name="customer_alert_hint">Se ve en cada turno de este cliente, por ejemplo una alergia.</string>
     <string name="customer_alert_line">Atención: %1$s</string>
+    <string name="action_whatsapp">WhatsApp</string>
 </resources>
