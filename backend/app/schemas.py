@@ -947,6 +947,21 @@ class BusyHour(BaseModel):
     bookings: int
 
 
+class ActivityRead(BaseModel):
+    id: int
+    at: datetime
+    action: str
+    # Who did it; empty once their account is gone.
+    user_name: str
+    booking_id: int | None
+    customer_name: str
+    service_name: str
+    booking_starts_at: datetime | None
+    status: str
+    amount_minor: int | None
+    moved_to: datetime | None
+
+
 class ReportRead(BaseModel):
     """What happened between two days, both included, in the business's time zone."""
 

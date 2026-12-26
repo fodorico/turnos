@@ -53,6 +53,24 @@ data class CashDay(
 )
 
 /** Money the business spent on a local date. */
+/** Something someone in the team did in the panel. [action] is the server's name for it. */
+data class ActivityEntry(
+    val id: Int,
+    val at: Instant,
+    val action: String,
+    val userName: String,
+    val bookingId: Int?,
+    val customerName: String,
+    val serviceName: String,
+    val bookingStartsAt: Instant?,
+    /** The new status, for a status change. */
+    val status: String = "",
+    /** The money for a payment; how many bookings for a series. */
+    val amountMinor: Long? = null,
+    /** The new start, for a move. */
+    val movedTo: Instant? = null,
+)
+
 data class Expense(
     val id: Int,
     val day: LocalDate,

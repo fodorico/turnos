@@ -7,9 +7,11 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
+from app.activity import log
 from app.auth import CurrentUser, DbSession, OwnerUser
 from app.bookings import now
 from app.models import (
+    ActivityAction,
     Booking,
     BookingStatus,
     Business,
@@ -83,6 +85,14 @@ async def take_counter_payment(
     )
     booking.counter_paid_minor += body.amount_minor
     db.add(payment)
+    await log(
+        db,
+        user,
+        ActivityAction.PAYMENT_TAKEN,
+        now(),
+        booking,
+        amount_minor=body.amount_minor + body.tip_minor,
+    )
     await db.commit()
     return CounterPaymentRead.model_validate(payment)
 
@@ -103,6 +113,14 @@ async def delete_counter_payment(payment_id: int, user: OwnerUser, db: DbSession
         raise HTTPException(status.HTTP_404_NOT_FOUND, "payment_not_found")
     booking = await _booking(db, user.business_id, payment.booking_id)
     booking.counter_paid_minor = max(0, booking.counter_paid_minor - payment.amount_minor)
+    await log(
+        db,
+        user,
+        ActivityAction.PAYMENT_UNDONE,
+        now(),
+        booking,
+        amount_minor=payment.amount_minor + payment.tip_minor,
+    )
     await db.delete(payment)
     await db.commit()
 

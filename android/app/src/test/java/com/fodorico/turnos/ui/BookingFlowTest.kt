@@ -399,6 +399,22 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theOwnerSeesTheTeamsActivity() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)).first { it.customer.fullName == "Ana Gómez" } }
+        runBlocking { demo.setStaffNote(ana.id, "Trae foto") }
+        val entry = runBlocking { demo.activity(java.time.LocalDate.of(2027, 3, 1), java.time.LocalDate.of(2027, 3, 1)) }.single()
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("tab_business") > 0 }
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_activity").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("activity_${entry.id}") > 0 }
+        compose.onNodeWithText("Editó la nota interna").assertExists()
+    }
+
+    @Test
     fun theCashExportsTheMonth() {
         val demo = DemoTurnos(clock)
         runBlocking { demo.addExpense(java.time.LocalDate.of(2027, 3, 1), "Alquiler", "", 300_000, com.fodorico.turnos.domain.CounterMethod.CASH) }

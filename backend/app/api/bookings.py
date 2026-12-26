@@ -10,6 +10,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.strategy_options import _AbstractLoad
 
+from app.activity import log
 from app.api.deps import Payments
 from app.auth import AppSettings, CurrentUser, DbSession, OwnerUser
 from app.bookings import (
@@ -26,6 +27,7 @@ from app.bookings import (
 from app.csvfile import csv_response
 from app.models import (
     ACTIVE_STATUSES,
+    ActivityAction,
     Booking,
     BookingSource,
     BookingStatus,
@@ -299,6 +301,7 @@ async def create_panel_booking(
     db.add(booking)
     await save_booking(db)
     await booking_changed(db, settings, booking, None, now())
+    await log(db, user, ActivityAction.BOOKING_CREATED, now(), booking)
     await db.commit()
     return await _read(db, business.id, booking.id)
 
@@ -378,6 +381,10 @@ async def create_recurring_bookings(
         db.add(booking)
         created.append(booking)
     await save_booking(db)
+    if created:
+        await log(
+            db, user, ActivityAction.SERIES_CREATED, at, created[0], amount_minor=len(created)
+        )
     for index, booking in enumerate(created):
         if index == 0:
             await booking_changed(db, settings, booking, None, at)
@@ -427,6 +434,8 @@ async def cancel_series(
         item.hold_expires_at = None
         item.refund_due = item.deposit_paid
         await booking_changed(db, settings, item, before, at)
+    if later:
+        await log(db, user, ActivityAction.SERIES_CANCELLED, at, booking, amount_minor=len(later))
     await db.commit()
     return SeriesCancelled(cancelled=len(later))
 
@@ -475,6 +484,7 @@ async def set_booking_status(
                 at,
                 checkout_url=payment.checkout_url,
             )
+            await log(db, user, ActivityAction.STATUS_CHANGED, at, booking, booking.status.value)
             await db.commit()
             return await _read(db, user.business_id, booking.id)
         before = booking.status
@@ -485,6 +495,7 @@ async def set_booking_status(
         if body.status not in ACTIVE_STATUSES or body.status == BookingStatus.CONFIRMED:
             booking.hold_expires_at = None
         await booking_changed(db, settings, booking, before, at)
+        await log(db, user, ActivityAction.STATUS_CHANGED, at, booking, body.status.value)
     if body.deposit_paid is not None:
         booking.deposit_paid = body.deposit_paid
     if body.refund_due is not None:
@@ -500,7 +511,9 @@ async def set_staff_note(
     """The team's own note on the booking (what to prepare, what was agreed); the customer
     never sees it. An empty note takes it off."""
     booking = await _owned(db, user.business_id, booking_id)
-    booking.staff_note = body.note
+    if booking.staff_note != body.note:
+        booking.staff_note = body.note
+        await log(db, user, ActivityAction.STAFF_NOTE, now(), booking)
     await db.commit()
     return await _read(db, user.business_id, booking.id)
 
@@ -541,5 +554,6 @@ async def move_booking(
     await save_booking(db)
     if moved_from != starts_at:
         await booking_changed(db, settings, booking, booking.status, now(), moved_from=moved_from)
+    await log(db, user, ActivityAction.BOOKING_MOVED, now(), booking, moved_to=starts_at)
     await db.commit()
     return await _read(db, user.business_id, booking.id)

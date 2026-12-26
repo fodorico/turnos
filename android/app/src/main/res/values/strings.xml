@@ -574,4 +574,15 @@
     <string name="agenda_search_empty">No hay turnos de ese cliente.</string>
     <string name="report_busy_hours">Horarios más pedidos (turnos)</string>
     <string name="report_busy_line">%1$s %2$s: %3$d</string>
+    <string name="activity_title">Actividad del equipo</string>
+    <string name="activity_empty">Nadie hizo cambios este día.</string>
+    <string name="activity_someone">Alguien que ya no está</string>
+    <string name="activity_booking_created">Cargó un turno</string>
+    <string name="activity_series_created">Cargó un turno fijo de %1$d turnos</string>
+    <string name="activity_series_cancelled">Canceló %1$d turnos de un turno fijo</string>
+    <string name="activity_status_changed">Cambió el estado a %1$s</string>
+    <string name="activity_booking_moved">Movió el turno a %1$s</string>
+    <string name="activity_staff_note">Editó la nota interna</string>
+    <string name="activity_payment_taken">Cobró %1$s</string>
+    <string name="activity_payment_undone">Anuló un cobro de %1$s</string>
 </resources>

@@ -550,4 +550,15 @@
     <string name="agenda_search_empty">No bookings for that customer.</string>
     <string name="report_busy_hours">Busiest times (bookings)</string>
     <string name="report_busy_line">%1$s %2$s: %3$d</string>
+    <string name="activity_title">Team activity</string>
+    <string name="activity_empty">No one made changes this day.</string>
+    <string name="activity_someone">Someone no longer on the team</string>
+    <string name="activity_booking_created">Added a booking</string>
+    <string name="activity_series_created">Added a weekly booking of %1$d sessions</string>
+    <string name="activity_series_cancelled">Cancelled %1$d sessions of a weekly booking</string>
+    <string name="activity_status_changed">Changed the status to %1$s</string>
+    <string name="activity_booking_moved">Moved the booking to %1$s</string>
+    <string name="activity_staff_note">Edited the internal note</string>
+    <string name="activity_payment_taken">Took %1$s</string>
+    <string name="activity_payment_undone">Undid a payment of %1$s</string>
 </resources>

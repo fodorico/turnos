@@ -1012,3 +1012,28 @@ class BusyHoursTest {
         assertEquals(report.busyHours.sortedByDescending { it.bookings }, report.busyHours)
     }
 }
+
+
+/** The team's activity, in the demo. */
+class DemoActivityTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun panelChangesAreLoggedNewestFirst() = runTest {
+        val demo = DemoTurnos(clock)
+        val today = LocalDate.of(2027, 3, 1)
+        val ana = demo.bookings(today).first { it.customer.fullName == "Ana Gómez" }
+        demo.takePayment(ana.id, com.fodorico.turnos.domain.CounterMethod.CASH, 500_000, 50_000)
+        demo.setStaffNote(ana.id, "Trae foto")
+        demo.setStaffNote(ana.id, "Trae foto")
+        demo.setStatus(ana.id, BookingStatus.COMPLETED)
+        val entries = demo.activity(today, today)
+        assertEquals(listOf("status_changed", "staff_note", "payment_taken"), entries.map { it.action })
+        assertEquals("completed", entries.first().status)
+        assertEquals(550_000L, entries.last().amountMinor)
+        assertEquals(setOf("Ana Gómez"), entries.map { it.customerName }.toSet())
+        assertEquals("Rosa (dueña)", entries.first().userName)
+        val error = runCatching { demo.activity(today, today.plusDays(40)) }.exceptionOrNull()
+        assertEquals(422, (error as TurnosException).status)
+    }
+}

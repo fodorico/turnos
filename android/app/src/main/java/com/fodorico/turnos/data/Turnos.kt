@@ -1,5 +1,6 @@
 package com.fodorico.turnos.data
 
+import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.CounterMethod
 import com.fodorico.turnos.domain.CashDay
@@ -132,6 +133,9 @@ interface Panel {
 
     /** All the customers as CSV text, to share or open in a spreadsheet. */
     suspend fun exportCustomers(): String
+
+    /** What the team did in the panel between two local dates, both included, newest first. */
+    suspend fun activity(from: LocalDate, to: LocalDate): List<ActivityEntry>
 
     /** Every money movement between two local dates, both included, as a CSV. */
     suspend fun exportCash(from: LocalDate, to: LocalDate): String
