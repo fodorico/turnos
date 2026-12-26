@@ -204,6 +204,9 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
         return (0 until json.length()).map { TurnosJson.booking(json.getJSONObject(it)) }
     }
 
+    override suspend fun setStaffNote(id: Int, note: String): Booking =
+        TurnosJson.booking(api.put("/api/bookings/$id/staff-note", JSONObject().put("note", note), token) as JSONObject)
+
     override suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean?, refundDue: Boolean?): Booking {
         val body = JSONObject().put("status", status.api)
         depositPaid?.let { body.put("deposit_paid", it) }

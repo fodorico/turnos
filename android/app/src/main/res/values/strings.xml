@@ -561,4 +561,7 @@
     <string name="birthday_greeting">Mandar un saludo en el cumpleaños a quien acepta promociones</string>
     <string name="birthday_message">Mensaje (vacío usa el de siempre)</string>
     <string name="birthday_message_hint">Podés usar {nombre} y {negocio}. Por ahora queda en Mensajes, simulado.</string>
+    <string name="staff_note">Nota interna</string>
+    <string name="staff_note_hint">Solo la ve el equipo, nunca el cliente.</string>
+    <string name="staff_note_line">Nota interna: %1$s</string>
 </resources>

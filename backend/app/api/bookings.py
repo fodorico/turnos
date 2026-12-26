@@ -47,6 +47,7 @@ from app.schemas import (
     RecurringBookingCreate,
     RecurringBookingsRead,
     SeriesCancelled,
+    StaffNoteUpdate,
 )
 from app.security import hash_token
 
@@ -452,6 +453,18 @@ async def set_booking_status(
         booking.deposit_paid = body.deposit_paid
     if body.refund_due is not None:
         booking.refund_due = body.refund_due
+    await db.commit()
+    return await _read(db, user.business_id, booking.id)
+
+
+@router.put("/{booking_id}/staff-note", responses={404: {"model": ErrorRead}})
+async def set_staff_note(
+    booking_id: int, body: StaffNoteUpdate, user: CurrentUser, db: DbSession
+) -> BookingRead:
+    """The team's own note on the booking (what to prepare, what was agreed); the customer
+    never sees it. An empty note takes it off."""
+    booking = await _owned(db, user.business_id, booking_id)
+    booking.staff_note = body.note
     await db.commit()
     return await _read(db, user.business_id, booking.id)
 

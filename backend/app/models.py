@@ -419,6 +419,8 @@ class Booking(Base):
     # SHA-256 of the token in the customer's link to see, cancel or move the booking.
     manage_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     note: Mapped[str] = mapped_column(String(500), default="")
+    # The team's own note on the booking; the customer never sees it.
+    staff_note: Mapped[str] = mapped_column(String(1000), default="", server_default="")
     # The service's questions with the customer's answers: [{"question": …, "answer": …}].
     answers: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list)
     # Extras added to the service, as they were when booked:

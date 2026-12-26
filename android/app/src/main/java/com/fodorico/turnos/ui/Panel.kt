@@ -276,6 +276,9 @@ private fun BookingCard(booking: Booking, business: Business, onClick: () -> Uni
             }
             if (extras.isNotEmpty()) Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
             if (booking.note.isNotBlank()) Text(booking.note, style = MaterialTheme.typography.bodySmall)
+            if (booking.staffNote.isNotBlank()) {
+                Text(stringResource(R.string.staff_note_line, booking.staffNote), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("agenda_staff_note_${booking.id}"))
+            }
         }
     }
 }
@@ -305,6 +308,7 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     var card by remember { mutableStateOf(false) }
     var receipt by remember { mutableStateOf(false) }
     var charging by remember { mutableStateOf(false) }
+    var staffNote by remember(booking.id) { mutableStateOf(booking.staffNote) }
     fun change(status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null) {
         scope.launch {
             try {
@@ -327,6 +331,29 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                 val tags = booking.customer.tags + listOfNotNull(stringResource(R.string.customer_trusted_badge).takeIf { booking.customer.trusted })
                 if (tags.isNotEmpty()) Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
                 if (booking.note.isNotBlank()) Text(booking.note, style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    staffNote,
+                    { staffNote = it.take(1000) },
+                    label = { Text(stringResource(R.string.staff_note)) },
+                    supportingText = { Text(stringResource(R.string.staff_note_hint)) },
+                    modifier = Modifier.fillMaxWidth().testTag("staff_note"),
+                )
+                if (staffNote.trim() != booking.staffNote) {
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    panel.setStaffNote(booking.id, staffNote.trim())
+                                    snackbar.showSnackbar(context.getString(R.string.profile_saved))
+                                    onChanged()
+                                } catch (e: Exception) {
+                                    snackbar.showSnackbar(errorMessage(context, e))
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("staff_note_save"),
+                    ) { Text(stringResource(R.string.save)) }
+                }
                 if (booking.answers.isNotEmpty()) {
                     Text(stringResource(R.string.booking_answers), style = MaterialTheme.typography.titleSmall)
                     booking.answers.forEach { Text("${it.question} ${it.answer.ifBlank { "–" }}", style = MaterialTheme.typography.bodySmall) }

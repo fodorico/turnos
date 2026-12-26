@@ -390,6 +390,20 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theTeamWritesAnInternalNote() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)).first { it.customer.fullName == "Ana Gómez" } }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_${ana.id}") > 0 }
+        compose.onNodeWithTag("booking_${ana.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("staff_note").performScrollTo().performTextInput("Viene con el hijo")
+        compose.onNodeWithTag("staff_note_save").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)) }.first { it.id == ana.id }.staffNote == "Viene con el hijo" }
+    }
+
+    @Test
     fun theStartScreenPicksTheTheme() {
         val themes = mutableListOf<String>()
         compose.setContent { TurnosTheme { TurnosApp(deps(DemoTurnos(clock), mutableListOf(), themes)) } }

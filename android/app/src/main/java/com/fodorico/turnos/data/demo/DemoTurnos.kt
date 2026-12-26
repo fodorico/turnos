@@ -974,6 +974,13 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             .sortedWith(compareBy({ it.startsAt }, { it.id }))
     }
 
+    override suspend fun setStaffNote(id: Int, note: String): Booking = mutex.withLock {
+        val text = note.trim()
+        if (text.length > 1000) fail(422, "invalid")
+        val b = bookings.firstOrNull { it.booking.id == id }?.booking ?: fail(404, "booking_not_found")
+        replace(b.copy(staffNote = text))
+    }
+
     override suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean?, refundDue: Boolean?): Booking = mutex.withLock {
         expireHolds()
         var b = bookings.firstOrNull { it.booking.id == id }?.booking ?: fail(404, "booking_not_found")

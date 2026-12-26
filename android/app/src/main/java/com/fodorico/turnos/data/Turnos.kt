@@ -80,6 +80,9 @@ interface Panel {
 
     suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null): Booking
 
+    /** The team's own note on a booking; an empty one takes it off. */
+    suspend fun setStaffNote(id: Int, note: String): Booking
+
     /** Booked by the business itself: confirmed and without a deposit. */
     /** For a group class, [seats] people; 409 `class_full` when it has no room. */
     suspend fun book(

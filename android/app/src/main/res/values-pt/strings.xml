@@ -537,4 +537,7 @@
     <string name="birthday_greeting">Enviar uma mensagem de aniversário a quem aceita promoções</string>
     <string name="birthday_message">Mensagem (vazia usa a de sempre)</string>
     <string name="birthday_message_hint">Você pode usar {nombre} para o nome e {negocio} para o negócio. Por enquanto fica em Mensagens, simulada.</string>
+    <string name="staff_note">Nota interna</string>
+    <string name="staff_note_hint">Só a equipe vê, nunca o cliente.</string>
+    <string name="staff_note_line">Nota interna: %1$s</string>
 </resources>

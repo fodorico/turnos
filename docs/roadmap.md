@@ -77,5 +77,5 @@ Cuarta ronda:
 
 - [x] Tanda 21 (v0.23.0): gastos del negocio por categoría y resultado del día, de la semana y del mes (ingresos menos gastos; las propinas aparte).
 - [x] Tanda 22 (v0.24.0): cumpleaños de clientes (sin el año), lista de la semana y saludo simulado a quien acepta promociones, con mensaje propio.
-- [ ] Tanda 23: notas internas en cada turno, solo para el equipo.
+- [x] Tanda 23 (v0.25.0): notas internas en cada turno, que ve el equipo en la agenda y nunca el cliente.
 - [ ] Tanda 24: exportar la caja a CSV.
