@@ -144,7 +144,7 @@ fun ExtrasDialog(panel: Panel, service: Service, currency: String, onDismiss: ()
 
 @Composable
 private fun ruleText(rule: PriceRule, services: List<Service>): String {
-    val days = rule.weekdays.joinToString(" ") { stringResource(WEEKDAYS[it]) }
+    val days = rule.weekdays.map { stringResource(WEEKDAYS[it]) }.joinToString(" ")
     val sign = if (rule.percent > 0) "+${rule.percent} %" else "${rule.percent} %"
     val which = services.firstOrNull { it.id == rule.serviceId }?.name ?: stringResource(R.string.price_rule_all_services)
     return stringResource(R.string.price_rule_summary, rule.name, days, rule.starts.format(hourMinute), rule.ends.format(hourMinute), "$sign · $which")
