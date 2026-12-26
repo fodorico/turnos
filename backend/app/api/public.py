@@ -11,6 +11,7 @@ from app.api.deps import Payments
 from app.auth import AppSettings, DbSession
 from app.bookings import (
     active_resource_ids,
+    answers_for,
     bookable_service,
     can_change,
     create_online_booking,
@@ -35,6 +36,7 @@ from app.schemas import (
     PublicBusinessRead,
     PublicResourceRead,
     PublicServiceRead,
+    Question,
     SlotRead,
 )
 from app.security import hash_token
@@ -92,6 +94,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 buffer_minutes=service.buffer_minutes,
                 price_minor=service.price_minor,
                 deposit_minor=service.deposit_minor(),
+                questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(id=resource.id, name=resource.name, kind=resource.kind)
                     for resource in sorted(service.resources, key=lambda item: item.id)
@@ -127,6 +130,7 @@ async def get_availability(
     "/businesses/{slug}/bookings",
     status_code=status.HTTP_201_CREATED,
     responses={
+        403: {"model": ErrorRead, "description": "customer_blocked: the business blocked them"},
         404: {"model": ErrorRead},
         409: {"model": ErrorRead, "description": "slot_taken: someone booked it just before"},
         422: {"model": ErrorRead, "description": "slot_unavailable: not a free time"},
@@ -144,6 +148,9 @@ async def create_booking(
     await expire_holds(db, at)
     resource_id = await pick_resource(db, business, service, body.starts_at, body.resource_id, at)
     customer = await customer_for(db, business, body.customer)
+    if customer.blocked:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "customer_blocked")
+    answers = answers_for(service, body.answers)
     booking, token, payment = await create_online_booking(
         db,
         settings,
@@ -155,6 +162,7 @@ async def create_booking(
         customer,
         body.note,
         at,
+        answers,
     )
     await db.commit()
     view = await public_view(db, booking, at)

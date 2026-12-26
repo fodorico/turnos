@@ -11,7 +11,11 @@ import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.BusinessSettings
 import com.fodorico.turnos.domain.CancelledBy
 import com.fodorico.turnos.domain.Customer
+import com.fodorico.turnos.domain.Answer
+import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.CustomerUpdate
+import com.fodorico.turnos.domain.Question
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
@@ -25,6 +29,7 @@ import com.fodorico.turnos.domain.Resource
 import com.fodorico.turnos.domain.Service
 import com.fodorico.turnos.domain.ServiceInput
 import com.fodorico.turnos.domain.Slot
+import com.fodorico.turnos.domain.Tags
 import com.fodorico.turnos.domain.Transitions
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -61,6 +66,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val resources = mutableListOf<Resource>()
     private val services = mutableListOf<Service>()
     private val customers = mutableListOf<Customer>()
+    private val customerNotes = mutableMapOf<Int, String>()
+    private val blockedCustomers = mutableSetOf<Int>()
     private val bookings = mutableListOf<DemoBooking>()
     private val payments = mutableListOf<DemoPayment>()
     private val closures = mutableListOf<Block>()
@@ -80,7 +87,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         resources += Resource(id(), "Julián", "Barbero", hours = week)
         val all = resources.map { it.id }
         services += Service(id(), "Corte", "Lavado, corte y peinado", 30, 1_200_000, DepositKind.PERCENT, 30, true, all)
-        services += Service(id(), "Color", "Tintura completa", 90, 3_500_000, DepositKind.FIXED, 1_000_000, true, listOf(all[0]))
+        services += Service(
+            id(), "Color", "Tintura completa", 90, 3_500_000, DepositKind.FIXED, 1_000_000, true, listOf(all[0]),
+            questions = listOf(Question("¿Tenés alguna alergia?", required = true), Question("¿Qué color querés?")),
+        )
         services += Service(id(), "Barba", "Perfilado y toalla caliente", 20, 600_000, DepositKind.NONE, 0, true, listOf(all[1]))
         seedToday()
     }
@@ -94,7 +104,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             val service = services[serviceIndex]
             val resource = resources[resourceIndex]
             val (name, phone) = people[index]
-            val customer = Customer(id(), name, phone, null).also { customers += it }
+            val customer = Customer(id(), name, phone, null, tags = if (index == 0) listOf("Frecuente") else emptyList())
+                .also { customers += it }
             val start = today.atTime(time).atZone(zone).toInstant()
             bookings += DemoBooking(
                 Booking(
@@ -184,9 +195,46 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val phone = input.phone.filter { it.isDigit() || it == '+' }
         if (phone.count { it.isDigit() } < 6) fail(422, "invalid_phone")
         val existing = customers.indexOfFirst { it.phone == phone }
-        val customer = Customer(if (existing >= 0) customers[existing].id else id(), input.fullName.trim(), phone, input.email?.ifBlank { null })
+        val customer = if (existing >= 0) {
+            customers[existing].copy(fullName = input.fullName.trim(), email = input.email?.ifBlank { null } ?: customers[existing].email)
+        } else {
+            Customer(id(), input.fullName.trim(), phone, input.email?.ifBlank { null })
+        }
         if (existing >= 0) customers[existing] = customer else customers += customer
         return customer
+    }
+
+    /** The service's questions paired with the answers; a required one can't be empty. */
+    private fun answersFor(service: Service, answers: List<String>): List<Answer> =
+        service.questions.mapIndexed { index, question ->
+            val answer = answers.getOrNull(index)?.trim().orEmpty()
+            if (question.required && answer.isEmpty()) fail(422, "missing_answer")
+            Answer(question.label, answer)
+        }
+
+    /** A booking with the customer as they are now (tags and trust change). */
+    private fun current(b: Booking): Booking = b.copy(customer = customers.firstOrNull { it.id == b.customer.id } ?: b.customer)
+
+    private fun card(customer: Customer, withHistory: Boolean): CustomerCard {
+        val theirs = bookings.map { current(it.booking) }.filter { it.customer.id == customer.id }
+        val completed = theirs.filter { it.status == BookingStatus.COMPLETED }
+        return CustomerCard(
+            id = customer.id,
+            fullName = customer.fullName,
+            phone = customer.phone,
+            email = customer.email,
+            notes = customerNotes[customer.id].orEmpty(),
+            tags = customer.tags,
+            blocked = customer.id in blockedCustomers,
+            trusted = customer.trusted,
+            bookings = theirs.size,
+            completed = completed.size,
+            noShows = theirs.count { it.status == BookingStatus.NO_SHOW },
+            cancelled = theirs.count { it.status == BookingStatus.CANCELLED },
+            spentMinor = completed.sumOf { it.priceMinor },
+            lastVisit = completed.maxOfOrNull { it.startsAt },
+            history = if (withHistory) theirs.sortedByDescending { it.startsAt }.take(100) else emptyList(),
+        )
     }
 
     private fun mine(token: String): DemoBooking = bookings.firstOrNull { it.token == token } ?: fail(404, "booking_not_found")
@@ -282,7 +330,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         expireHolds()
         val from = day.atStartOfDay(zone).toInstant()
         val to = day.plusDays(1).atStartOfDay(zone).toInstant()
-        bookings.map { it.booking }.filter { !it.startsAt.isBefore(from) && it.startsAt.isBefore(to) }
+        bookings.map { current(it.booking) }.filter { !it.startsAt.isBefore(from) && it.startsAt.isBefore(to) }
             .sortedWith(compareBy({ it.startsAt }, { it.id }))
     }
 
@@ -360,18 +408,44 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         replace(b.copy(resourceId = target.id, resourceName = target.name, startsAt = startsAt, endsAt = end))
     }
 
+    override suspend fun customers(search: String, tag: String?): List<CustomerCard> = mutex.withLock {
+        expireHolds()
+        val needle = search.trim()
+        customers
+            .filter { c -> needle.isEmpty() || listOfNotNull(c.fullName, c.phone, c.email).any { it.contains(needle, ignoreCase = true) } }
+            .filter { c -> tag == null || tag in c.tags }
+            .sortedBy { it.fullName }
+            .map { card(it, withHistory = false) }
+    }
+
+    override suspend fun customer(id: Int): CustomerCard = mutex.withLock {
+        expireHolds()
+        card(customers.firstOrNull { it.id == id } ?: fail(404, "customer_not_found"), withHistory = true)
+    }
+
+    override suspend fun updateCustomer(id: Int, update: CustomerUpdate): CustomerCard = mutex.withLock {
+        val index = customers.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "customer_not_found")
+        var customer = customers[index]
+        update.tags?.let { tags -> customer = customer.copy(tags = Tags.parse(tags.joinToString(","))) }
+        update.trusted?.let { customer = customer.copy(trusted = it) }
+        customers[index] = customer
+        update.notes?.let { customerNotes[id] = it.trim() }
+        update.blocked?.let { if (it) blockedCustomers += id else blockedCustomers -= id }
+        card(customer, withHistory = true)
+    }
+
     override suspend fun services(): List<Service> = mutex.withLock { services.toList() }
 
     override suspend fun createService(input: ServiceInput): Service = mutex.withLock {
         input.resourceIds.forEach { resource(it) }
-        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes)
+        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions)
             .also { services += it }
     }
 
     override suspend fun updateService(id: Int, input: ServiceInput): Service = mutex.withLock {
         val index = services.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "service_not_found")
         input.resourceIds.forEach { resource(it) }
-        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes)
+        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions)
             .also { services[index] = it }
     }
 
@@ -414,6 +488,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     priceMinor = service.priceMinor,
                     depositMinor = service.depositMinor,
                     resources = service.resourceIds.map(::resource).filter { it.active }.map { PublicResource(it.id, it.name, it.kind) },
+                    questions = service.questions,
                 )
             },
         )
@@ -432,6 +507,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         startsAt: Instant,
         customer: CustomerInput,
         note: String,
+        answers: List<String>,
     ): NewBooking = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()
@@ -439,7 +515,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val day = startsAt.atZone(zone).toLocalDate()
         val slot = slotsFor(service, day, resourceId).firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")
         val resource = resource(slot.resourceIds.first())
-        val deposit = service.depositMinor
+        val who = customerFor(customer)
+        if (who.id in blockedCustomers) fail(403, "customer_blocked")
+        val answered = answersFor(service, answers)
+        val deposit = if (who.trusted) 0 else service.depositMinor
         val now = now()
         val status = when {
             business.requiresApproval -> BookingStatus.PENDING_APPROVAL
@@ -454,7 +533,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             serviceName = service.name,
             resourceId = resource.id,
             resourceName = resource.name,
-            customer = customerFor(customer),
+            customer = who,
             startsAt = startsAt,
             endsAt = slot.endsAt,
             priceMinor = service.priceMinor,
@@ -466,6 +545,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             note = note,
             cancelledBy = null,
             online = true,
+            answers = answered,
         )
         val item = DemoBooking(b, UUID.randomUUID().toString().replace("-", ""), slot.endsAt.plus(extraOf(service.id)))
         bookings += item

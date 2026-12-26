@@ -4,7 +4,7 @@ from sqlalchemy.orm import selectinload
 
 from app.auth import CurrentUser, DbSession, OwnerUser
 from app.models import Resource, Service
-from app.schemas import ErrorRead, ServiceCreate, ServiceRead, ServiceUpdate
+from app.schemas import ErrorRead, Question, ServiceCreate, ServiceRead, ServiceUpdate
 
 router = APIRouter(prefix="/api/services", tags=["services"])
 
@@ -27,6 +27,7 @@ def _read(service: Service) -> ServiceRead:
         deposit_minor=service.deposit_minor(),
         is_active=service.is_active,
         resource_ids=sorted(resource.id for resource in service.resources),
+        questions=[Question.model_validate(item) for item in service.questions],
     )
 
 
@@ -70,7 +71,8 @@ async def create_service(body: ServiceCreate, user: OwnerUser, db: DbSession) ->
     service = Service(
         business_id=user.business_id,
         resources=resources,
-        **body.model_dump(exclude={"resource_ids"}),
+        **body.model_dump(exclude={"resource_ids", "questions"}),
+        questions=[question.model_dump() for question in body.questions],
     )
     db.add(service)
     await db.commit()
@@ -86,6 +88,9 @@ async def update_service(
     changes = body.model_dump(exclude_unset=True, exclude_none=True)
     if "resource_ids" in changes:
         service.resources = await _resources(db, user.business_id, changes.pop("resource_ids"))
+    if "questions" in changes:
+        changes.pop("questions")
+        service.questions = [question.model_dump() for question in body.questions or []]
     for field, value in changes.items():
         setattr(service, field, value)
     if service.deposit_kind == service.deposit_kind.PERCENT and service.deposit_value > 100:

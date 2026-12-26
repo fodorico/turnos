@@ -3,6 +3,7 @@ package com.fodorico.turnos.data
 import com.fodorico.turnos.data.demo.DemoTurnos
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.Links
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -129,5 +130,66 @@ class DemoRulesTest {
         val starts = demo.availability(DemoTurnos.SLUG, barba.id, tomorrow, null).map { it.startsAt }
         assertFalse(at(9, 15) in starts)
         assertTrue(at(9, 30) in starts)
+    }
+}
+
+/** The customer file and the questions of a service, as the server keeps them. */
+class DemoCustomersTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val tomorrow = LocalDate.of(2027, 3, 2)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    private fun at(hour: Int, minute: Int = 0): Instant = tomorrow.atTime(hour, minute).atZone(zone).toInstant()
+
+    @Test
+    fun aTrustedCustomerBooksWithoutDepositAndABlockedOneCant() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        assertEquals(BookingStatus.PENDING_DEPOSIT, demo.book(DemoTurnos.SLUG, corte.id, null, at(9), ana, "").booking.status)
+        val card = demo.customers(search = "5555-0000".filter { it.isDigit() }).single()
+        assertEquals(1, card.bookings)
+
+        demo.updateCustomer(card.id, CustomerUpdate(trusted = true, notes = "Paga siempre", tags = listOf("VIP")))
+        val trusted = demo.book(DemoTurnos.SLUG, corte.id, null, at(10), ana, "")
+        assertEquals(BookingStatus.CONFIRMED, trusted.booking.status)
+        assertEquals(0, trusted.booking.depositMinor)
+        assertEquals(listOf("VIP"), demo.bookings(tomorrow).first().customer.tags)
+        assertEquals(card.id, demo.customers(tag = "VIP").single().id)
+
+        demo.updateCustomer(card.id, CustomerUpdate(blocked = true))
+        val refused = runCatching { demo.book(DemoTurnos.SLUG, corte.id, null, at(11), ana, "") }.exceptionOrNull()
+        assertEquals("customer_blocked", (refused as TurnosException).code)
+        assertEquals(2, demo.customer(card.id).history.size)
+        assertEquals("Paga siempre", demo.customer(card.id).notes)
+    }
+
+    @Test
+    fun theCardCountsVisitsAndSpend() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        demo.book(DemoTurnos.SLUG, barba.id, null, at(15), ana, "")
+        demo.book(DemoTurnos.SLUG, barba.id, null, at(16), ana, "")
+        val (first, second) = demo.bookings(tomorrow)
+        demo.setStatus(first.id, BookingStatus.COMPLETED)
+        demo.setStatus(second.id, BookingStatus.NO_SHOW)
+        val card = demo.customer(first.customer.id)
+        assertEquals(1, card.completed)
+        assertEquals(1, card.noShows)
+        assertEquals(600_000, card.spentMinor)
+        assertEquals(first.startsAt, card.lastVisit)
+    }
+
+    @Test
+    fun aRequiredQuestionMustBeAnswered() = runTest {
+        val demo = DemoTurnos(clock)
+        val color = demo.business(DemoTurnos.SLUG).services.first { it.name == "Color" }
+        assertEquals(listOf(true, false), color.questions.map { it.required })
+        val missing = runCatching { demo.book(DemoTurnos.SLUG, color.id, null, at(9), ana, "") }.exceptionOrNull()
+        assertEquals("missing_answer", (missing as TurnosException).code)
+        demo.book(DemoTurnos.SLUG, color.id, null, at(9), ana, "", answers = listOf("Ninguna"))
+        val answers = demo.bookings(tomorrow).single().answers
+        assertEquals(listOf("Ninguna", ""), answers.map { it.answer })
+        assertEquals("¿Tenés alguna alergia?", answers.first().question)
     }
 }

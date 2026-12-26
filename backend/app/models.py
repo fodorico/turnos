@@ -21,7 +21,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ExcludeConstraint
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, ExcludeConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -233,6 +233,8 @@ class Service(Base):
         _enum(DepositKind, 10), default=DepositKind.NONE
     )
     deposit_value: Mapped[int] = mapped_column(BigInteger, default=0)
+    # What to ask whoever books it: [{"label": "¿Primera vez?", "required": false}].
+    questions: Mapped[list[dict[str, object]]] = mapped_column(JSONB, default=list)
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -261,6 +263,12 @@ class Customer(Base):
     full_name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str] = mapped_column(String(32))
     email: Mapped[str | None] = mapped_column(String(254))
+    # The business's own notes and labels ("alérgica al tinte", "VIP").
+    notes: Mapped[str] = mapped_column(String(1000), default="")
+    tags: Mapped[list[str]] = mapped_column(ARRAY(String(30)), default=list)
+    # Blocked customers can't book online; trusted ones book without a deposit.
+    blocked: Mapped[bool] = mapped_column(default=False)
+    trusted: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -338,6 +346,8 @@ class Booking(Base):
     # SHA-256 of the token in the customer's link to see, cancel or move the booking.
     manage_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     note: Mapped[str] = mapped_column(String(500), default="")
+    # The service's questions with the customer's answers: [{"question": …, "answer": …}].
+    answers: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list)
     cancelled_by: Mapped[CancelledBy | None] = mapped_column(_enum(CancelledBy, 10))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

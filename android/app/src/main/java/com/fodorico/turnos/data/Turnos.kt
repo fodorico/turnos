@@ -5,7 +5,9 @@ import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.BusinessSettings
+import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
@@ -48,6 +50,14 @@ interface Panel {
 
     suspend fun move(id: Int, startsAt: Instant, resourceId: Int?): Booking
 
+    /** By name; [search] matches name, phone or email, [tag] one tag. */
+    suspend fun customers(search: String = "", tag: String? = null): List<CustomerCard>
+
+    /** With their history. */
+    suspend fun customer(id: Int): CustomerCard
+
+    suspend fun updateCustomer(id: Int, update: CustomerUpdate): CustomerCard
+
     suspend fun services(): List<Service>
 
     suspend fun createService(input: ServiceInput): Service
@@ -70,7 +80,16 @@ interface Booker {
 
     suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?): List<Slot>
 
-    suspend fun book(slug: String, serviceId: Int, resourceId: Int?, startsAt: Instant, customer: CustomerInput, note: String): NewBooking
+    /** [answers] go one per question of the service, in order. */
+    suspend fun book(
+        slug: String,
+        serviceId: Int,
+        resourceId: Int?,
+        startsAt: Instant,
+        customer: CustomerInput,
+        note: String,
+        answers: List<String> = emptyList(),
+    ): NewBooking
 
     suspend fun myBooking(token: String): MyBooking
 

@@ -47,6 +47,8 @@
     <string name="error_payment_unavailable">No se pudo abrir el pago. Probá de nuevo en un rato.</string>
     <string name="error_invalid_transition">Ese cambio no se puede hacer desde el estado actual.</string>
     <string name="error_invalid">Revisá los datos: hay alguno que no es válido.</string>
+    <string name="error_customer_blocked">El negocio no toma reservas online de este número. Escribile directamente.</string>
+    <string name="error_missing_answer">Falta responder una pregunta obligatoria.</string>
     <string name="error_generic">Algo salió mal (%1$s). Probá de nuevo.</string>
 
     <!-- Status -->
@@ -125,6 +127,29 @@
     <string name="tab_services">Servicios</string>
     <string name="tab_resources">Recursos</string>
     <string name="tab_business">Negocio</string>
+    <string name="tab_customers">Clientes</string>
+    <string name="customers_empty">Todavía no hay clientes. Aparecen solos cuando alguien reserva.</string>
+    <string name="customers_search">Buscar por nombre, teléfono o email</string>
+    <string name="customers_all">Todos</string>
+    <string name="customer_stats">%1$d turnos · %2$d vino · %3$d faltó · %4$d canceló</string>
+    <string name="customer_spent">Gastó %1$s</string>
+    <string name="customer_last_visit">Última visita: %1$s</string>
+    <string name="customer_notes">Notas privadas</string>
+    <string name="customer_tags">Etiquetas, separadas por coma</string>
+    <string name="customer_trusted">De confianza: reserva sin seña</string>
+    <string name="customer_blocked">Bloqueado: no puede reservar online</string>
+    <string name="customer_blocked_badge">Bloqueado</string>
+    <string name="customer_trusted_badge">Sin seña</string>
+    <string name="customer_history">Historial</string>
+    <string name="customer_history_empty">Sin turnos.</string>
+    <string name="action_customer_card">Ver ficha</string>
+    <string name="service_questions">Preguntas al reservar</string>
+    <string name="service_question">Pregunta %1$d</string>
+    <string name="service_question_required">Obligatoria</string>
+    <string name="service_question_add">Agregar pregunta</string>
+    <string name="service_question_remove">Quitar</string>
+    <string name="booking_answers">Respuestas</string>
+    <string name="required_mark">%1$s *</string>
     <string name="agenda_empty">No hay turnos este día.</string>
     <string name="agenda_new">Nuevo turno</string>
     <string name="agenda_refund_due">Devolver seña</string>

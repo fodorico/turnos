@@ -6,8 +6,12 @@ import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
 import com.fodorico.turnos.domain.BusinessSettings
 import com.fodorico.turnos.domain.CancelledBy
+import com.fodorico.turnos.domain.Answer
 import com.fodorico.turnos.domain.Customer
+import com.fodorico.turnos.domain.CustomerCard
 import com.fodorico.turnos.domain.CustomerInput
+import com.fodorico.turnos.domain.CustomerUpdate
+import com.fodorico.turnos.domain.Question
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
@@ -40,6 +44,14 @@ object TurnosJson {
     private inline fun <T> JSONArray.map(read: (JSONObject) -> T): List<T> = (0 until length()).map { read(getJSONObject(it)) }
 
     private fun JSONArray.ints(): List<Int> = (0 until length()).map { getInt(it) }
+
+    private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
+
+    fun questions(json: JSONArray?): List<Question> =
+        json?.map { Question(it.getString("label"), it.optBoolean("required")) }.orEmpty()
+
+    fun questionsJson(questions: List<Question>): JSONArray =
+        JSONArray(questions.map { JSONObject().put("label", it.label).put("required", it.required) })
 
     fun profile(json: JSONObject) = Profile(
         description = json.optString("description"),
@@ -119,6 +131,7 @@ object TurnosJson {
         active = json.getBoolean("is_active"),
         resourceIds = json.getJSONArray("resource_ids").ints(),
         bufferMinutes = json.optInt("buffer_minutes"),
+        questions = questions(json.optJSONArray("questions")),
     )
 
     fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
@@ -130,6 +143,7 @@ object TurnosJson {
         .put("deposit_kind", input.depositKind.api)
         .put("deposit_value", if (input.depositKind == DepositKind.NONE) 0 else input.depositValue)
         .put("resource_ids", JSONArray(input.resourceIds))
+        .put("questions", questionsJson(input.questions))
 
     fun customerJson(customer: CustomerInput): JSONObject = JSONObject()
         .put("full_name", customer.fullName)
@@ -150,6 +164,8 @@ object TurnosJson {
                 fullName = customer.getString("full_name"),
                 phone = customer.getString("phone"),
                 email = customer.stringOrNull("email"),
+                tags = customer.optJSONArray("tags")?.strings().orEmpty(),
+                trusted = customer.optBoolean("trusted"),
             ),
             startsAt = json.instant("starts_at"),
             endsAt = json.instant("ends_at"),
@@ -162,7 +178,33 @@ object TurnosJson {
             note = json.optString("note"),
             cancelledBy = CancelledBy.from(json.stringOrNull("cancelled_by")),
             online = json.getString("source") == "online",
+            answers = json.optJSONArray("answers")?.map { Answer(it.getString("question"), it.getString("answer")) }.orEmpty(),
         )
+    }
+
+    fun customerCard(json: JSONObject) = CustomerCard(
+        id = json.getInt("id"),
+        fullName = json.getString("full_name"),
+        phone = json.getString("phone"),
+        email = json.stringOrNull("email"),
+        notes = json.optString("notes"),
+        tags = json.getJSONArray("tags").strings(),
+        blocked = json.getBoolean("blocked"),
+        trusted = json.getBoolean("trusted"),
+        bookings = json.getInt("bookings"),
+        completed = json.getInt("completed"),
+        noShows = json.getInt("no_shows"),
+        cancelled = json.getInt("cancelled"),
+        spentMinor = json.getLong("spent_minor"),
+        lastVisit = json.instantOrNull("last_visit"),
+        history = json.optJSONArray("history")?.map(::booking).orEmpty(),
+    )
+
+    fun customerUpdateJson(update: CustomerUpdate): JSONObject = JSONObject().apply {
+        update.notes?.let { put("notes", it) }
+        update.tags?.let { put("tags", JSONArray(it)) }
+        update.blocked?.let { put("blocked", it) }
+        update.trusted?.let { put("trusted", it) }
     }
 
     fun publicBusiness(json: JSONObject) = PublicBusiness(
@@ -186,6 +228,7 @@ object TurnosJson {
                 resources = service.getJSONArray("resources").map {
                     PublicResource(it.getInt("id"), it.getString("name"), it.getString("kind"))
                 },
+                questions = questions(service.optJSONArray("questions")),
             )
         },
     )

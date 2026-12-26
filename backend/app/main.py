@@ -7,7 +7,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.api import auth, bookings, business, health, payments, public, resources, services
+from app.api import (
+    auth,
+    bookings,
+    business,
+    customers,
+    health,
+    payments,
+    public,
+    resources,
+    services,
+)
 from app.config import Settings, get_settings
 from app.db import create_engine, create_session_factory
 from app.payments import payment_provider
@@ -61,7 +71,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
     )
     app.add_middleware(MethodOverride)
-    for module in (health, auth, business, resources, services, bookings, public, payments):
+    for module in (
+        health,
+        auth,
+        business,
+        resources,
+        services,
+        bookings,
+        customers,
+        public,
+        payments,
+    ):
         app.include_router(module.router)
     return app
 

@@ -8,6 +8,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fodorico.turnos.data.demo.DemoTurnos
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +79,25 @@ class BookingFlowTest {
         compose.onNodeWithText("Ana Gómez").performClick()
         compose.onNodeWithTag("action_completed").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Atendido") > 0 }
+    }
+
+    @Test
+    fun theOwnerTrustsACustomerFromTheirCard() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.onNodeWithTag("tab_customers").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Bruno Díaz") > 0 }
+        compose.onNodeWithText("Bruno Díaz").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("customer_trusted") > 0 }
+        compose.onNodeWithTag("customer_notes").performTextInput("Viene los martes")
+        compose.onNodeWithTag("customer_trusted").performScrollTo().performClick()
+        compose.onNodeWithTag("customer_save").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Sin seña") > 0 }
+        val bruno = runBlocking { demo.customers(search = "Bruno").single() }
+        assertTrue(bruno.trusted)
+        assertEquals("Viene los martes", bruno.notes)
     }
 }
 

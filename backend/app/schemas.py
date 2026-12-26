@@ -238,6 +238,18 @@ class TimeOffRead(BaseModel):
 # Services
 
 
+class Question(BaseModel):
+    """Something the business asks whoever books a service."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    required: bool = False
+
+
+Questions = Annotated[list[Question], Field(max_length=10)]
+
+
 class _DepositRules(BaseModel):
     @model_validator(mode="after")
     def _deposit_matches_kind(self) -> _DepositRules:
@@ -261,6 +273,7 @@ class ServiceCreate(_DepositRules):
     deposit_value: int = Field(default=0, ge=0)
     # The resources that can give it (at least one).
     resource_ids: list[int] = Field(min_length=1, max_length=200)
+    questions: Questions = []
 
 
 class ServiceUpdate(_DepositRules):
@@ -274,6 +287,7 @@ class ServiceUpdate(_DepositRules):
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
     resource_ids: list[int] | None = Field(default=None, min_length=1, max_length=200)
+    questions: Questions | None = None
     is_active: bool | None = None
 
 
@@ -289,6 +303,7 @@ class ServiceRead(BaseModel):
     deposit_minor: int
     is_active: bool
     resource_ids: list[int]
+    questions: list[Question]
 
 
 # Public booking page
@@ -309,6 +324,7 @@ class PublicServiceRead(BaseModel):
     price_minor: int
     deposit_minor: int
     resources: list[PublicResourceRead]
+    questions: list[Question]
 
 
 class PublicBusinessRead(BaseModel):
@@ -353,6 +369,10 @@ class PublicBookingCreate(BaseModel):
     starts_at: AwareDatetime
     customer: CustomerIn
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    # One answer per question of the service, in order.
+    answers: list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]] = Field(
+        default=[], max_length=10
+    )
 
 
 class BookingMove(BaseModel):
@@ -403,6 +423,13 @@ class BookingCustomerRead(BaseModel):
     full_name: str
     phone: str
     email: str | None
+    tags: list[str]
+    trusted: bool
+
+
+class AnswerRead(BaseModel):
+    question: str
+    answer: str
 
 
 class NamedRead(BaseModel):
@@ -430,6 +457,7 @@ class BookingRead(BaseModel):
     refund_due: bool
     hold_expires_at: datetime | None
     note: str
+    answers: list[AnswerRead]
     cancelled_by: CancelledBy | None
     created_at: datetime
 
@@ -472,3 +500,41 @@ class MockPaymentRead(BaseModel):
 
 class MockPaymentResult(BaseModel):
     approved: bool
+
+
+# Customers
+
+Tag = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+
+
+class CustomerRead(BaseModel):
+    """A customer with what the business knows of them."""
+
+    id: int
+    full_name: str
+    phone: str
+    email: str | None
+    notes: str
+    tags: list[str]
+    blocked: bool
+    trusted: bool
+    bookings: int
+    completed: int
+    no_shows: int
+    cancelled: int
+    # What they paid for the bookings they came to, in minor units.
+    spent_minor: int
+    last_visit: datetime | None
+
+
+class CustomerDetail(CustomerRead):
+    history: list[BookingRead]
+
+
+class CustomerUpdate(BaseModel):
+    full_name: Name | None = None
+    email: Email | None = None
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+    tags: Annotated[list[Tag], Field(max_length=10)] | None = None
+    blocked: bool | None = None
+    trusted: bool | None = None

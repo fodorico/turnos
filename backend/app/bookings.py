@@ -212,6 +212,18 @@ async def customer_for(db: AsyncSession, business: Business, data: CustomerIn) -
     return customer
 
 
+def answers_for(service: Service, answers: list[str]) -> list[dict[str, str]]:
+    """The service's questions paired with the customer's answers; 422 missing_answer when a
+    required one is empty."""
+    paired = []
+    for index, question in enumerate(service.questions):
+        answer = answers[index].strip() if index < len(answers) else ""
+        if question.get("required") and not answer:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "missing_answer")
+        paired.append({"question": str(question["label"]), "answer": answer})
+    return paired
+
+
 def new_manage_token() -> str:
     return secrets.token_urlsafe(24)
 
@@ -289,11 +301,12 @@ async def create_online_booking(
     customer: Customer,
     note: str,
     at: datetime,
+    answers: list[dict[str, str]] | None = None,
 ) -> tuple[Booking, str, Payment | None]:
-    """A booking from the public page: confirmed at once when the service asks no deposit,
-    otherwise pending, holding its time while the customer pays."""
+    """A booking from the public page: confirmed at once when the service asks no deposit (or
+    the customer is trusted), otherwise pending, holding its time while the customer pays."""
     token = new_manage_token()
-    deposit = service.deposit_minor()
+    deposit = 0 if customer.trusted else service.deposit_minor()
     starts_at = starts_at.astimezone(UTC)
     ends_at = starts_at + timedelta(minutes=service.duration_minutes)
     if business.requires_approval:
@@ -317,6 +330,7 @@ async def create_online_booking(
         hold_expires_at=at + timedelta(minutes=business.deposit_hold_minutes) if holds else None,
         manage_token_hash=hash_token(token),
         note=note,
+        answers=answers or [],
     )
     db.add(booking)
     await save_booking(db)

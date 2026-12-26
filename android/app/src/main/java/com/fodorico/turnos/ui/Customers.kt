@@ -1,0 +1,183 @@
+package com.fodorico.turnos.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.fodorico.turnos.R
+import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.CustomerCard
+import com.fodorico.turnos.domain.CustomerUpdate
+import com.fodorico.turnos.domain.Money
+import com.fodorico.turnos.domain.Tags
+import kotlinx.coroutines.launch
+
+/** Everyone who booked, with what the business knows of them. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CustomersTab(deps: AppDeps, panel: Panel, business: Business) {
+    var search by remember { mutableStateOf("") }
+    var tag by remember { mutableStateOf<String?>(null) }
+    var version by remember { mutableIntStateOf(0) }
+    val list = rememberLoad(search, tag, version) { panel.customers(search, tag) }
+    // The tags to filter by come from the whole list, so a filter doesn't hide the others.
+    val all = rememberLoad(version) { panel.customers() }
+    var open by remember { mutableStateOf<Int?>(null) }
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            search,
+            { search = it },
+            label = { Text(stringResource(R.string.customers_search)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("customers_search"),
+        )
+        val tags = (all.state as? Load.Ready)?.value?.flatMap { it.tags }?.distinct()?.sorted().orEmpty()
+        if (tags.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(tag == null, { tag = null }, label = { Text(stringResource(R.string.customers_all)) })
+                tags.forEach { item -> FilterChip(tag == item, { tag = item }, label = { Text(item) }) }
+            }
+        }
+        Loading(list) { customers ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (customers.isEmpty()) Text(stringResource(R.string.customers_empty))
+                customers.forEach { customer ->
+                    Card(onClick = { open = customer.id }, modifier = Modifier.fillMaxWidth().testTag("customer_${customer.id}")) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(customer.fullName, style = MaterialTheme.typography.titleMedium)
+                            Text(customer.phone, style = MaterialTheme.typography.bodySmall)
+                            Text(stats(customer), style = MaterialTheme.typography.bodySmall)
+                            Badges(customer)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    open?.let { id ->
+        CustomerDialog(deps, panel, business, id, onDismiss = { open = null }, onChanged = { version++ })
+    }
+}
+
+@Composable
+private fun stats(customer: CustomerCard): String =
+    stringResource(R.string.customer_stats, customer.bookings, customer.completed, customer.noShows, customer.cancelled)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Badges(customer: CustomerCard) {
+    val badges = buildList {
+        if (customer.blocked) add(stringResource(R.string.customer_blocked_badge))
+        if (customer.trusted) add(stringResource(R.string.customer_trusted_badge))
+        addAll(customer.tags)
+    }
+    if (badges.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        badges.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
+    }
+}
+
+/** One customer's card: stats, private notes, tags, trust, block and their history. */
+@Composable
+fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: Int, onDismiss: () -> Unit, onChanged: () -> Unit) {
+    val loaded = rememberLoad(customerId) { panel.customer(customerId) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val customer = (loaded.state as? Load.Ready)?.value
+    var notes by remember(customer?.id) { mutableStateOf(customer?.notes.orEmpty()) }
+    var tags by remember(customer?.id) { mutableStateOf(customer?.tags?.joinToString(", ").orEmpty()) }
+    var trusted by remember(customer?.id) { mutableStateOf(customer?.trusted ?: false) }
+    var blocked by remember(customer?.id) { mutableStateOf(customer?.blocked ?: false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(customer?.fullName.orEmpty()) },
+        text = {
+            Loading(loaded) { card ->
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(listOfNotNull(card.phone, card.email).joinToString(" · "))
+                    Text(stats(card))
+                    if (card.spentMinor > 0) Text(stringResource(R.string.customer_spent, Money.format(card.spentMinor, business.currency)))
+                    card.lastVisit?.let { Text(stringResource(R.string.customer_last_visit, shortDateTime(it, business.timezone))) }
+                    TextButton(onClick = { deps.onDial(card.phone) }) { Text(stringResource(R.string.action_call)) }
+                    OutlinedTextField(
+                        notes,
+                        { notes = it },
+                        label = { Text(stringResource(R.string.customer_notes)) },
+                        modifier = Modifier.fillMaxWidth().testTag("customer_notes"),
+                    )
+                    OutlinedTextField(
+                        tags,
+                        { tags = it },
+                        label = { Text(stringResource(R.string.customer_tags)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("customer_tags"),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(trusted, { trusted = it }, modifier = Modifier.testTag("customer_trusted"))
+                        Text(stringResource(R.string.customer_trusted), modifier = Modifier.padding(start = 8.dp))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(blocked, { blocked = it }, modifier = Modifier.testTag("customer_blocked"))
+                        Text(stringResource(R.string.customer_blocked), modifier = Modifier.padding(start = 8.dp))
+                    }
+                    Text(stringResource(R.string.customer_history), style = MaterialTheme.typography.titleSmall)
+                    if (card.history.isEmpty()) Text(stringResource(R.string.customer_history_empty))
+                    card.history.forEach { booking ->
+                        Text(
+                            "${shortDateTime(booking.startsAt, business.timezone)} · ${booking.serviceName} · ${statusLabel(booking.status)}",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        try {
+                            val update = CustomerUpdate(notes = notes, tags = Tags.parse(tags), trusted = trusted, blocked = blocked)
+                            panel.updateCustomer(customerId, update)
+                            onChanged()
+                            onDismiss()
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        }
+                    }
+                },
+                enabled = customer != null,
+                modifier = Modifier.testTag("customer_save"),
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
