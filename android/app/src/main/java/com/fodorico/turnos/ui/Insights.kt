@@ -94,6 +94,18 @@ private fun ReportBody(report: Report) {
                 Text("${it.name}: ${it.bookings} · ${Money.format(it.revenueMinor, report.currency)}", style = MaterialTheme.typography.bodySmall)
             }
         }
+        if (report.busyHours.isNotEmpty()) {
+            Text(stringResource(R.string.report_busy_hours), style = MaterialTheme.typography.titleSmall)
+            report.busyHours.take(5).forEach {
+                val weekday = java.time.DayOfWeek.of(it.weekday + 1).getDisplayName(java.time.format.TextStyle.FULL, appLocale())
+                    .replaceFirstChar { c -> c.titlecase(appLocale()) }
+                Text(
+                    stringResource(R.string.report_busy_line, weekday, "%02d:00".format(it.hour), it.bookings),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("report_busy_${it.weekday}_${it.hour}"),
+                )
+            }
+        }
         if (report.resources.isNotEmpty()) {
             Text(stringResource(R.string.report_by_resource), style = MaterialTheme.typography.titleSmall)
             report.resources.forEach {

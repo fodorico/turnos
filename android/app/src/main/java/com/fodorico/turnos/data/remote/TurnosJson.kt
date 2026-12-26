@@ -38,6 +38,7 @@ import com.fodorico.turnos.domain.MessageStatus
 import com.fodorico.turnos.domain.PublicReview
 import com.fodorico.turnos.domain.Question
 import com.fodorico.turnos.domain.Report
+import com.fodorico.turnos.domain.BusyHour
 import com.fodorico.turnos.domain.ResourceReport
 import com.fodorico.turnos.domain.Review
 import com.fodorico.turnos.domain.UpcomingBirthday
@@ -698,6 +699,9 @@ object TurnosJson {
                 it.optLong("revenue_minor"),
                 it.optLong("commission_minor"),
             )
+        },
+        busyHours = (json.optJSONArray("busy_hours") ?: org.json.JSONArray()).map {
+            BusyHour(it.getInt("weekday"), it.getInt("hour"), it.getInt("bookings"))
         },
     )
 

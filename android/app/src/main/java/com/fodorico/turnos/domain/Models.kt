@@ -537,7 +537,23 @@ data class Report(
     val reviews: Int,
     val services: List<ServiceReport>,
     val resources: List<ResourceReport>,
+    /** The most booked weekday and hour pairs, most first. */
+    val busyHours: List<BusyHour> = emptyList(),
 )
+
+/** A weekday (0 is Monday) and hour in the business's time zone, with how many bookings start then. */
+data class BusyHour(val weekday: Int, val hour: Int, val bookings: Int)
+
+object BusyHours {
+    /** The ten most booked weekday and hour pairs; cancelled and expired bookings don't count. */
+    fun of(bookings: List<Booking>, zone: java.time.ZoneId): List<BusyHour> = bookings
+        .filter { it.status != BookingStatus.CANCELLED && it.status != BookingStatus.EXPIRED }
+        .groupingBy { it.startsAt.atZone(zone).let { at -> at.dayOfWeek.value - 1 to at.hour } }
+        .eachCount()
+        .map { (key, count) -> BusyHour(key.first, key.second, count) }
+        .sortedWith(compareByDescending<BusyHour> { it.bookings }.thenBy { it.weekday }.thenBy { it.hour })
+        .take(10)
+}
 
 /** Someone with an account in the business: the owner, or staff. */
 data class StaffMember(

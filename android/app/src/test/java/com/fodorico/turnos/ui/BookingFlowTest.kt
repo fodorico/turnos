@@ -502,6 +502,8 @@ class BookingFlowTest {
         compose.onNodeWithTag("business_reports").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("report") > 0 }
         compose.onNodeWithText("3 turnos", substring = true).assertExists()
+        val busiest = runBlocking { demo.report(java.time.LocalDate.of(2027, 3, 1), java.time.LocalDate.of(2027, 3, 31)) }.busyHours.first()
+        compose.onNodeWithTag("report_busy_${busiest.weekday}_${busiest.hour}").performScrollTo().assertExists()
     }
 
     @Test
