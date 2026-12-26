@@ -1,0 +1,9 @@
+{
+  "name": "turnos-web-check",
+  "private": true,
+  "description": "Runs the booking web in jsdom against a running server: node e2e.mjs",
+  "type": "module",
+  "dependencies": {
+    "jsdom": "26.1.0"
+  }
+}

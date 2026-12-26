@@ -1,0 +1,156 @@
+// The booking web end to end against a running server, in jsdom (no browser needed).
+// BASE=http://127.0.0.1:8000 SCRIPT=../../app/web/app.js node e2e.mjs
+import { JSDOM } from "jsdom";
+import fs from "node:fs";
+
+const BASE = process.env.BASE;
+const script = fs.readFileSync(process.env.SCRIPT, "utf8");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const api = async (path, body, cookie) => {
+  const r = await fetch(BASE + path, body === undefined ? { headers: cookie ? { cookie } : {} } : {
+    method: body.__method || "POST", headers: { "Content-Type": "application/json", ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body),
+  });
+  const text = await r.text();
+  return { status: r.status, data: text ? JSON.parse(text) : null, headers: r.headers };
+};
+
+// A business open every day, all day, with a deposit service that asks one question.
+const email = `owner${Date.now()}@example.com`;
+const signup = await api("/api/auth/signup", { business_name: "Cancha Web", full_name: "Pedro", email, password: "correct horse battery" });
+const cookie = signup.headers.get("set-cookie").split(";")[0];
+const resource = await api("/api/resources", { name: "Cancha 1", kind: "Cancha" }, cookie);
+await api(`/api/resources/${resource.data.id}/hours`, { __method: "PUT", hours: [0,1,2,3,4,5,6].map((d) => ({ weekday: d, starts: "00:00", ends: "23:45" })) }, cookie);
+const service = await api("/api/services", { name: "Hora de pádel", duration_minutes: 60, price_minor: 2000000, deposit_kind: "percent", deposit_value: 50, resource_ids: [resource.data.id], questions: [{ label: "¿Nivel?", required: true }] }, cookie);
+const slug = (await api("/api/business", undefined, cookie)).data.slug;
+
+let storage = {};
+async function open(path) {
+  const html = await (await fetch(BASE + path)).text();
+  const dom = new JSDOM(html.replace(/<script type="module"[^>]*><\/script>/, ""), { url: BASE + path, runScripts: "outside-only", pretendToBeVisual: true });
+  const w = dom.window;
+  w.fetch = (p, o) => fetch(new URL(p, BASE), o);
+  w.confirm = () => true;
+  w.scrollTo = () => {};
+  Object.keys(storage).forEach((k) => w.localStorage.setItem(k, storage[k]));
+  w.assigned = null;
+  w.eval(script.replace(/location\.assign\(/g, "window.assignTo("));
+  w.assignTo = (url) => { w.assigned = url; };
+  return w;
+}
+async function waitFor(w, test, label) {
+  for (let i = 0; i < 100; i++) {
+    if (test()) return;
+    await sleep(50);
+  }
+  throw new Error(`timed out: ${label}\n${w.document.getElementById("app").textContent.slice(0, 400)}`);
+}
+const text = (w) => w.document.getElementById("app").textContent;
+const button = (w, label) => [...w.document.querySelectorAll("button")].find((b) => b.textContent.trim() === label);
+const check = (cond, label) => { if (!cond) throw new Error("failed: " + label); console.log("ok -", label); };
+
+// Business page
+let w = await open(`/${slug}`);
+await waitFor(w, () => text(w).includes("Hora de pádel"), "business page");
+check(text(w).includes("seña $") || text(w).includes("seña"), "business page lists the service with its deposit");
+
+// Booking
+w = await open(`/${slug}/reservar/${service.data.id}`);
+await waitFor(w, () => w.document.querySelectorAll(".chip").length > 5 && !text(w).includes("Buscando"), "slots");
+// Three days ahead, past the 24-hour limit to change it.
+[...w.document.querySelectorAll(".chip")][3].click();
+await sleep(100);
+await waitFor(w, () => [...w.document.querySelectorAll(".chip")].some((c) => /^\d\d:\d\d$/.test(c.textContent.trim())), "slots on day 4");
+const slotChip = [...w.document.querySelectorAll(".chip")].find((c) => /^\d\d:\d\d$/.test(c.textContent.trim()));
+check(!!slotChip, "a free time shows");
+slotChip.click();
+const inputs = w.document.querySelectorAll("form input");
+const set = (el, v) => { el.value = v; el.dispatchEvent(new w.Event("input", { bubbles: true })); };
+set(inputs[0], "Ana Gómez");
+set(inputs[1], "1155550000");
+const submit = w.document.querySelector("form button[type=submit]");
+check(submit.disabled, "the required question holds the booking back");
+set(w.document.querySelectorAll("form input")[3], "Intermedio");
+check(!submit.disabled, "answering it lets them book");
+submit.click();
+await waitFor(w, () => w.assigned, "redirect to checkout");
+check(w.assigned.includes("/pagar/"), "booking with a deposit goes to the checkout");
+storage = { "turnos.bookings": w.localStorage.getItem("turnos.bookings") };
+const token = JSON.parse(storage["turnos.bookings"])[0];
+
+// Simulated payment, then back to the booking
+const checkout = new URL(w.assigned);
+w = await open(checkout.pathname + checkout.search);
+await waitFor(w, () => button(w, "Aprobar pago de prueba"), "pay page");
+button(w, "Aprobar pago de prueba").click();
+await waitFor(w, () => w.location.pathname.startsWith("/turno/") && text(w).includes("Confirmado"), "back to the booking, confirmed");
+check(true, "paying confirms and comes back to the booking");
+
+// Attend
+await waitFor(w, () => button(w, "Confirmar que voy"), "attend button");
+button(w, "Confirmar que voy").click();
+await waitFor(w, () => text(w).includes("Confirmaste que venís"), "attendance");
+check(true, "the customer confirms they're coming");
+
+// Move
+button(w, "Cambiar día u hora").click();
+await waitFor(w, () => text(w).includes("Cambiar turno") && w.document.querySelectorAll(".chip").length > 5, "move page");
+[...w.document.querySelectorAll(".chip")][5].click();
+await sleep(100);
+await waitFor(w, () => [...w.document.querySelectorAll(".chip")].some((c) => /^\d\d:\d\d$/.test(c.textContent.trim())), "move slots");
+const chipsNow = [...w.document.querySelectorAll(".chip")].filter((c) => /^\d\d:\d\d$/.test(c.textContent.trim()));
+chipsNow[chipsNow.length - 1].click();
+button(w, "Pasar el turno a este horario").click();
+await waitFor(w, () => text(w).includes("Confirmado") && button(w, "Cancelar turno"), "after move");
+check(true, "the customer moves the booking");
+
+// My bookings
+w = await open("/mis-turnos");
+await waitFor(w, () => text(w).includes("Hora de pádel"), "my bookings");
+check(true, "my bookings lists it");
+
+// Cancel
+w = await open(`/turno/${token}`);
+await waitFor(w, () => button(w, "Cancelar turno"), "cancel button");
+button(w, "Cancelar turno").click();
+await waitFor(w, () => text(w).includes("Cancelado"), "cancelled");
+check(true, "the customer cancels");
+
+// Completed booking review, done by the owner on a new booking
+const page = await api(`/api/public/businesses/${slug}`);
+const day = new Intl.DateTimeFormat("en-CA", { timeZone: page.data.timezone }).format(new Date(Date.now() + 2 * 86400_000));
+const slots = await api(`/api/public/businesses/${slug}/availability?service_id=${service.data.id}&day=${day}`);
+const second = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: slots.data.slots[0].starts_at, customer: { full_name: "Bruno Díaz", phone: "1155550002" }, answers: ["Alto"] });
+const ref = second.data.checkout_url.split("/pagar/")[1].split("?")[0];
+await api(`/api/payments/mock/${ref}`, { approved: true });
+const agenda = await api(`/api/bookings?from=${encodeURIComponent(new Date(Date.now()).toISOString())}&to=${encodeURIComponent(new Date(Date.now() + 5 * 86400_000).toISOString())}`, undefined, cookie);
+const target = agenda.data.find((b) => b.customer.full_name === "Bruno Díaz");
+await api(`/api/bookings/${target.id}/status`, { status: "completed" }, cookie);
+w = await open(`/turno/${second.data.manage_token}`);
+await waitFor(w, () => text(w).includes("¿Cómo te fue?"), "review box");
+[...w.document.querySelectorAll(".chip")].find((c) => c.textContent === "★★★★").click();
+button(w, "Enviar reseña").click();
+await waitFor(w, () => text(w).includes("Tu reseña"), "review sent");
+w = await open(`/${slug}`);
+await waitFor(w, () => text(w).includes("Bruno") && text(w).includes("(1 reseñas)"), "review on page");
+check(true, "the review shows on the business page");
+
+// Waitlist on a day with nothing free: close the day after tomorrow
+const later = new Intl.DateTimeFormat("en-CA", { timeZone: page.data.timezone }).format(new Date(Date.now() + 3 * 86400_000));
+const closeStart = new Date(`${later}T00:00:00-03:00`).toISOString();
+const closeEnd = new Date(new Date(closeStart).getTime() + 86400_000).toISOString();
+await api("/api/business/closures", { starts_at: closeStart, ends_at: closeEnd }, cookie);
+w = await open(`/${slug}/reservar/${service.data.id}`);
+await waitFor(w, () => w.document.querySelectorAll(".chip").length > 3 && !text(w).includes("Buscando"), "slots again");
+const dayChips = [...w.document.querySelectorAll(".chip")].filter((c) => !/^\d\d:\d\d$/.test(c.textContent.trim()));
+dayChips[3].click();
+await waitFor(w, () => text(w).includes("No hay horarios libres"), "empty day");
+const inputs2 = w.document.querySelectorAll("form input");
+set(inputs2[0], "Carla Ruiz");
+set(inputs2[1], "1155550003");
+const join = button(w, "Avisame si se libera un horario");
+check(join && !join.hidden && !join.disabled, "an empty day offers the waitlist");
+join.click();
+await waitFor(w, () => !w.document.getElementById("toast").hidden, "waitlist toast");
+const waitlist = await api("/api/waitlist", undefined, cookie);
+check(waitlist.data.some((e) => e.customer_name === "Carla Ruiz" && e.day === later), "the waitlist has them for that day");
+console.log("ALL OK");

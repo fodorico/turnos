@@ -20,6 +20,7 @@ from app.api import (
     resources,
     services,
     team,
+    web,
 )
 from app.config import Settings, get_settings
 from app.db import create_engine, create_session_factory
@@ -89,6 +90,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         payments,
     ):
         app.include_router(module.router)
+    # The booking web last, so its /{slug} page never hides an API route.
+    app.mount("/static", web.static_files, name="static")
+    app.include_router(web.router)
     return app
 
 
