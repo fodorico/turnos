@@ -615,6 +615,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var buffer by remember { mutableStateOf(service?.bufferMinutes?.toString() ?: "0") }
     var capacity by remember { mutableStateOf(service?.capacity?.toString() ?: "1") }
     var rebook by remember { mutableStateOf(service?.rebookDays?.toString() ?: "0") }
+    var firstVisit by remember { mutableStateOf(service?.newCustomersOnly ?: false) }
     var price by remember { mutableStateOf(service?.let { Money.format(it.priceMinor, currency).replace("$", "").trim() }.orEmpty()) }
     var kind by remember { mutableStateOf(service?.depositKind ?: DepositKind.NONE) }
     var depositText by remember {
@@ -735,6 +736,10 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         Text(stringResource(R.string.service_question_add))
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(firstVisit, { firstVisit = it }, modifier = Modifier.testTag("service_first_visit"))
+                    Text(stringResource(R.string.service_first_visit), modifier = Modifier.padding(start = 8.dp))
+                }
                 if (service != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(active, { active = it })
@@ -759,6 +764,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         questions = questions.map { it.copy(label = it.label.trim()) },
                         capacity = people ?: return@TextButton,
                         rebookDays = rebookDays ?: return@TextButton,
+                        newCustomersOnly = firstVisit,
                     )
                     scope.launch {
                         try {

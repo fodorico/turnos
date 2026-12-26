@@ -282,6 +282,9 @@ class Service(Base):
     # Days after a visit to invite the customer back (0 sends nothing); only to those who accept
     # promotions.
     rebook_days: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Only for someone's first visit: online, a customer with an earlier booking that wasn't
+    # cancelled or expired can't book it.
+    new_customers_only: Mapped[bool] = mapped_column(default=False, server_default="false")
     price_minor: Mapped[int] = mapped_column(BigInteger)
     deposit_kind: Mapped[DepositKind] = mapped_column(
         _enum(DepositKind, 10), default=DepositKind.NONE

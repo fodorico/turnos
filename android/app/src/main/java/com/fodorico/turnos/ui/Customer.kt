@@ -164,6 +164,7 @@ private fun ServiceCard(service: PublicService, currency: String, onClick: () ->
             Text(service.name, style = MaterialTheme.typography.titleMedium)
             if (service.description.isNotBlank()) Text(service.description, style = MaterialTheme.typography.bodyMedium)
             if (service.capacity > 1) Text(stringResource(R.string.class_badge, service.capacity), style = MaterialTheme.typography.bodySmall)
+            if (service.newCustomersOnly) Text(stringResource(R.string.first_visit_badge), style = MaterialTheme.typography.bodySmall)
             Text(
                 stringResource(R.string.minutes, service.durationMinutes) + " · " + priceText(service.priceMinor, service.depositMinor, currency),
                 style = MaterialTheme.typography.bodySmall,

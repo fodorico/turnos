@@ -19,6 +19,7 @@ from app.bookings import (
     can_change,
     can_pay_rest,
     check_booking_limit,
+    check_first_visit,
     class_slots,
     create_online_booking,
     customer_for,
@@ -175,6 +176,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 capacity=service.capacity,
                 extras=[ExtraRead.model_validate(item) for item in extras.get(service.id, [])],
                 has_price_rules=None in rule_services or service.id in rule_services,
+                new_customers_only=service.new_customers_only,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(id=resource.id, name=resource.name, kind=resource.kind)
@@ -234,7 +236,8 @@ async def get_availability(
         403: {
             "model": ErrorRead,
             "description": "customer_blocked: the business blocked them; too_many_no_shows: "
-            "the business doesn't take online bookings after that many no-shows",
+            "the business doesn't take online bookings after that many no-shows; "
+            "new_customers_only: the service is only for a first visit",
         },
         409: {
             "model": ErrorRead,
@@ -280,6 +283,7 @@ async def create_booking(
     if rule == NoShowRule.BLOCK:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "too_many_no_shows")
     await check_booking_limit(db, business, customer, at)
+    await check_first_visit(db, service, customer)
     answers = answers_for(service, body.answers)
     credits = Credits(
         coupon=await find_coupon(db, business, body.coupon_code, service, at)

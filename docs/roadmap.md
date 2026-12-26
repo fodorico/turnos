@@ -86,3 +86,10 @@ Cuarta ronda:
 - [x] Tanda 26 (v0.28.0): buscador de turnos por nombre, teléfono o email del cliente en la agenda, próximos primero y después los pasados.
 - [x] Tanda 27 (v0.29.0): horarios más pedidos por día de la semana y hora en los reportes, sin contar cancelados ni vencidos.
 - [x] Tanda 28 (v0.30.0): registro de actividad del equipo para el dueño: quién cargó, movió, cambió de estado o cobró cada turno, y quién editó notas.
+
+## Octava ronda
+
+- [x] Tanda 29 (v0.31.0): servicios solo para la primera visita; online los reserva quien no tiene un turno anterior que no se haya cancelado o vencido.
+- [ ] Tanda 30: aviso simulado al cliente antes de que venza la seña.
+- [ ] Tanda 31: repetir un turno desde el panel en una o más semanas.
+- [ ] Tanda 32: resumen del día arriba de la agenda.

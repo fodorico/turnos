@@ -561,4 +561,7 @@
     <string name="activity_staff_note">Edited the internal note</string>
     <string name="activity_payment_taken">Took %1$s</string>
     <string name="activity_payment_undone">Undid a payment of %1$s</string>
+    <string name="service_first_visit">Only for a first visit</string>
+    <string name="first_visit_badge">Only for a first visit</string>
+    <string name="error_new_customers_only">This service is only for a first visit. Please pick another service.</string>
 </resources>

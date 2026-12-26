@@ -561,4 +561,7 @@
     <string name="activity_staff_note">Editou a nota interna</string>
     <string name="activity_payment_taken">Recebeu %1$s</string>
     <string name="activity_payment_undone">Anulou um pagamento de %1$s</string>
+    <string name="service_first_visit">Só para a primeira visita</string>
+    <string name="first_visit_badge">Só para a primeira visita</string>
+    <string name="error_new_customers_only">Este serviço é só para a primeira visita. Escolha outro serviço.</string>
 </resources>

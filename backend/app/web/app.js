@@ -34,6 +34,9 @@ document.documentElement.lang = LANG;
 const TRANSLATIONS = {
   en: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "The business doesn't take online bookings because of earlier no-shows. Contact them directly.",
+    "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.": "You already have the most bookings this business takes per person. Wait until one has passed or contact them directly.",
+    "Este servicio es solo para la primera visita. Elegí otro servicio.": "This service is only for a first visit. Please pick another service.",
+    "Solo para la primera visita": "Only for a first visit",
     "Respuesta de {0}:": "Reply from {0}:",
     "No queda nada para pagar online en este turno.": "Nothing is left to pay online for this booking.",
     "Pagar el resto": "Pay the rest",
@@ -220,6 +223,9 @@ const TRANSLATIONS = {
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
+    "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.": "Você já tem o máximo de horários que este negócio aceita por pessoa. Espere um passar ou fale direto com ele.",
+    "Este servicio es solo para la primera visita. Elegí otro servicio.": "Este serviço é só para a primeira visita. Escolha outro serviço.",
+    "Solo para la primera visita": "Só para a primeira visita",
     "Respuesta de {0}:": "Resposta de {0}:",
     "No queda nada para pagar online en este turno.": "Não falta nada para pagar online neste agendamento.",
     "Pagar el resto": "Pagar o restante",
@@ -411,6 +417,7 @@ const ERRORS = {
   nothing_due: "No queda nada para pagar online en este turno.",
   too_many_no_shows: "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.",
   too_many_bookings: "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.",
+  new_customers_only: "Este servicio es solo para la primera visita. Elegí otro servicio.",
   not_completed: "Vas a poder dejar tu reseña después del turno.",
   already_reviewed: "Ya dejaste una reseña para este turno.",
   payment_not_found: "No encontramos ese pago.",
@@ -711,6 +718,7 @@ async function businessPage(slug) {
       el("strong", {}, service.name),
       service.description && el("div", { class: "small muted" }, service.description),
       service.capacity > 1 && el("div", { class: "small" }, t("Clase grupal, hasta {0} personas", service.capacity)),
+      service.new_customers_only && el("div", { class: "small" }, t("Solo para la primera visita")),
       el("div", { class: "small" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${service.capacity > 1 ? t(" por persona") : ""}`
         + (service.deposit_minor > 0 ? t(" · seña {0}", money(service.deposit_minor, business.currency)) : t(" · sin seña"))))),
     el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),

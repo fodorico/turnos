@@ -178,6 +178,8 @@ data class Service(
     val capacity: Int = 1,
     /** Days after a visit to invite the customer back; 0 sends nothing. */
     val rebookDays: Int = 0,
+    /** Only for someone's first visit, online. */
+    val newCustomersOnly: Boolean = false,
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -337,6 +339,8 @@ data class PublicService(
     val extras: List<Extra> = emptyList(),
     /** Some times cost more or less; each slot says its price. */
     val hasPriceRules: Boolean = false,
+    /** Only for someone's first visit. */
+    val newCustomersOnly: Boolean = false,
 )
 
 /** A business's booking page. */
@@ -442,6 +446,7 @@ data class ServiceInput(
     val questions: List<Question> = emptyList(),
     val capacity: Int = 1,
     val rebookDays: Int = 0,
+    val newCustomersOnly: Boolean = false,
 )
 
 /** A panel account. */
