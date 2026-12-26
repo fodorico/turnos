@@ -623,3 +623,12 @@ object ServiceColors {
     fun argb(hex: String): Long? =
         if (Regex("#[0-9A-Fa-f]{6}").matches(hex)) 0xFF000000L or hex.drop(1).toLong(16) else null
 }
+
+
+/** The week, Monday to Sunday, that holds a day. */
+object Week {
+    fun start(day: java.time.LocalDate): java.time.LocalDate =
+        day.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+
+    fun days(day: java.time.LocalDate): List<java.time.LocalDate> = start(day).let { first -> (0L..6L).map(first::plusDays) }
+}

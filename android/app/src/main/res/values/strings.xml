@@ -610,4 +610,9 @@
     <string name="policy_hint">Por ejemplo, cómo cancelar o qué pasa si llega tarde. Vacía no pide nada.</string>
     <string name="service_duplicate">Duplicar</string>
     <string name="service_duplicated">Copia de %1$s creada, apagada hasta que la actives.</string>
+    <string name="agenda_day_view">Día</string>
+    <string name="agenda_week_view">Semana</string>
+    <string name="agenda_week_of">Semana del %1$s</string>
+    <string name="agenda_week_day">%1$s: %2$d turnos</string>
+    <string name="agenda_week_more">y %1$d más</string>
 </resources>

@@ -586,4 +586,9 @@
     <string name="policy_hint">Por exemplo, como cancelar ou o que acontece se atrasar. Vazia não pede nada.</string>
     <string name="service_duplicate">Duplicar</string>
     <string name="service_duplicated">Cópia de %1$s criada, desligada até você ativar.</string>
+    <string name="agenda_day_view">Dia</string>
+    <string name="agenda_week_view">Semana</string>
+    <string name="agenda_week_of">Semana de %1$s</string>
+    <string name="agenda_week_day">%1$s: %2$d horários</string>
+    <string name="agenda_week_more">e mais %1$d</string>
 </resources>

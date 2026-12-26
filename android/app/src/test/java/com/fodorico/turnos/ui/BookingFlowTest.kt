@@ -495,6 +495,19 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theAgendaShowsTheWeek() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_view_week") > 0 }
+        compose.onNodeWithTag("agenda_view_week").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_week_day_2027-03-07") > 0 }
+        compose.onNodeWithTag("agenda_week_day_2027-03-01").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_summary") > 0 }
+    }
+
+    @Test
     fun theCashExportsTheMonth() {
         val demo = DemoTurnos(clock)
         runBlocking { demo.addExpense(java.time.LocalDate.of(2027, 3, 1), "Alquiler", "", 300_000, com.fodorico.turnos.domain.CounterMethod.CASH) }

@@ -586,4 +586,9 @@
     <string name="policy_hint">For example, how to cancel or what happens if they\'re late. Empty asks nothing.</string>
     <string name="service_duplicate">Duplicate</string>
     <string name="service_duplicated">Copy of %1$s created, turned off until you turn it on.</string>
+    <string name="agenda_day_view">Day</string>
+    <string name="agenda_week_view">Week</string>
+    <string name="agenda_week_of">Week of %1$s</string>
+    <string name="agenda_week_day">%1$s: %2$d bookings</string>
+    <string name="agenda_week_more">and %1$d more</string>
 </resources>
