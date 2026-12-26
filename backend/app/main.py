@@ -13,11 +13,13 @@ from app.api import (
     business,
     customers,
     health,
+    insights,
     notifications,
     payments,
     public,
     resources,
     services,
+    team,
 )
 from app.config import Settings, get_settings
 from app.db import create_engine, create_session_factory
@@ -81,6 +83,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         bookings,
         customers,
         notifications,
+        insights,
+        team,
         public,
         payments,
     ):

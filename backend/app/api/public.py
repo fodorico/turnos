@@ -4,7 +4,7 @@ book, pay the deposit and manage their booking with the private link they get.""
 from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import Payments
@@ -30,6 +30,8 @@ from app.models import (
     BookingStatus,
     Business,
     CancelledBy,
+    Customer,
+    Review,
     Service,
     WaitlistEntry,
 )
@@ -43,8 +45,10 @@ from app.schemas import (
     PublicBookingRead,
     PublicBusinessRead,
     PublicResourceRead,
+    PublicReviewRead,
     PublicServiceRead,
     Question,
+    ReviewCreate,
     SlotRead,
     WaitlistCreate,
     WaitlistJoined,
@@ -82,6 +86,19 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         .options(selectinload(Service.resources))
         .order_by(Service.id)
     )
+    visible = (Review.business_id == business.id) & Review.hidden.is_(False)
+    average, count = (
+        await db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(visible))
+    ).one()
+    latest = (
+        await db.execute(
+            select(Review, Customer.full_name)
+            .join(Customer, Customer.id == Review.customer_id)
+            .where(visible)
+            .order_by(Review.created_at.desc())
+            .limit(10)
+        )
+    ).all()
     return PublicBusinessRead(
         name=business.name,
         slug=business.slug,
@@ -95,6 +112,17 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         currency=business.currency,
         max_days_ahead=business.max_days_ahead,
         cancel_until_hours=business.cancel_until_hours,
+        rating_average=round(float(average), 2) if average is not None else None,
+        rating_count=count,
+        reviews=[
+            PublicReviewRead(
+                first_name=name.split()[0] if name.split() else "",
+                rating=review.rating,
+                comment=review.comment,
+                created_at=review.created_at,
+            )
+            for review, name in latest
+        ],
         services=[
             PublicServiceRead(
                 id=service.id,
@@ -307,6 +335,35 @@ async def join_waitlist(slug: str, body: WaitlistCreate, db: DbSession) -> Waitl
         entry.notified_at = None
     await db.commit()
     return WaitlistJoined(service_name=service.name, day=body.day)
+
+
+@router.post(
+    "/bookings/{token}/review",
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        404: {"model": ErrorRead},
+        409: {"model": ErrorRead, "description": "not_completed or already_reviewed"},
+    },
+)
+async def review_my_booking(token: str, body: ReviewCreate, db: DbSession) -> PublicBookingRead:
+    """Rate a booking the customer came to, once."""
+    at = now()
+    booking = await _booking(db, token)
+    if booking.status != BookingStatus.COMPLETED:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_completed")
+    if await db.scalar(select(Review.id).where(Review.booking_id == booking.id)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "already_reviewed")
+    db.add(
+        Review(
+            business_id=booking.business_id,
+            booking_id=booking.id,
+            customer_id=booking.customer_id,
+            rating=body.rating,
+            comment=body.comment,
+        )
+    )
+    await db.commit()
+    return await public_view(db, booking, at)
 
 
 @router.post(

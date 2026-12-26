@@ -39,5 +39,5 @@ Investigado el 2026-12-26 en Fresha, Booksy, AgendaPro y Easy!Appointments.
   y preguntas propias por servicio.
 - [x] Tanda 3 (v0.4.0): avisos simulados (confirmación, recordatorio, cambios), confirmación del cliente
   desde su link, lista de espera.
-- [ ] Tanda 4: reseñas, reportes, calendario para el teléfono (.ics) y cuentas del equipo.
+- [x] Tanda 4 (v0.5.0): reseñas, reportes, calendario para el teléfono (.ics) y cuentas del equipo.
 - [ ] Después: clases grupales con cupo, paquetes y bonos, gift cards, varias sucursales.

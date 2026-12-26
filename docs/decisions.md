@@ -27,3 +27,14 @@
   cuando el cliente mueve su turno), porque el servidor guarda solo el hash del token.
 - Un recordatorio por horario de turno: se reemplaza al mover y se cancela al dejar de estar activo.
 - Lista de espera por servicio y día: al liberarse un horario se avisa una vez a cada uno.
+
+## Reseñas, reportes, calendario y equipo (tanda 4)
+
+- Una reseña por turno atendido, con el link privado del cliente. En la página pública solo va el
+  nombre de pila. El negocio puede ocultar una reseña, nunca editarla.
+- Ocupación: minutos reservados de turnos confirmados, atendidos o con ausencia, sobre los minutos
+  de horario de trabajo menos francos y cierres.
+- El calendario es un feed .ics con un secreto en la dirección; se puede cambiar y el viejo deja de
+  andar. Va de 30 días atrás a 180 adelante.
+- Equipo: cuentas con rol staff. Trabajan agenda, clientes y mensajes; solo la dueña o el dueño
+  cambia negocio, servicios, recursos, equipo y ve reportes.

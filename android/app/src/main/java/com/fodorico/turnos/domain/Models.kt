@@ -234,7 +234,14 @@ data class PublicBusiness(
     val services: List<PublicService>,
     val profile: Profile = Profile(),
     val requiresApproval: Boolean = false,
+    /** Visible reviews: the average of their stars, how many, and the last ten. */
+    val ratingAverage: Double? = null,
+    val ratingCount: Int = 0,
+    val reviews: List<PublicReview> = emptyList(),
 )
+
+/** A review on the booking page; only the first name shows who wrote it. */
+data class PublicReview(val firstName: String, val rating: Int, val comment: String, val createdAt: Instant)
 
 /** A booking as its customer sees it with their private link. */
 data class MyBooking(
@@ -258,6 +265,8 @@ data class MyBooking(
     val canChange: Boolean,
     val changeUntil: Instant,
     val attendanceConfirmedAt: Instant? = null,
+    /** Their stars, once they reviewed it. */
+    val reviewRating: Int? = null,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */
@@ -329,3 +338,52 @@ data class WaitlistEntry(
     val customerPhone: String,
     val notifiedAt: Instant?,
 )
+
+/** A review as the business sees it; [hidden] ones stay off the booking page. */
+data class Review(
+    val id: Int,
+    val bookingId: Int,
+    val customerName: String,
+    val serviceName: String,
+    val rating: Int,
+    val comment: String,
+    val hidden: Boolean,
+    val createdAt: Instant,
+)
+
+data class ServiceReport(val serviceId: Int, val name: String, val bookings: Int, val completed: Int, val revenueMinor: Long)
+
+data class ResourceReport(
+    val resourceId: Int,
+    val name: String,
+    val bookings: Int,
+    val bookedMinutes: Int,
+    val workingMinutes: Int,
+    /** 0 to 1; null without working hours. */
+    val occupancy: Double?,
+)
+
+/** What happened between two days, both included. */
+data class Report(
+    val from: java.time.LocalDate,
+    val to: java.time.LocalDate,
+    val currency: String,
+    val bookings: Int,
+    val confirmed: Int,
+    val completed: Int,
+    val noShows: Int,
+    val cancelled: Int,
+    val expired: Int,
+    val revenueMinor: Long,
+    val depositsMinor: Long,
+    val noShowRate: Double?,
+    val occupancy: Double?,
+    val newCustomers: Int,
+    val ratingAverage: Double?,
+    val reviews: Int,
+    val services: List<ServiceReport>,
+    val resources: List<ResourceReport>,
+)
+
+/** Someone with an account in the business: the owner, or staff. */
+data class StaffMember(val id: Int, val email: String, val fullName: String, val owner: Boolean, val active: Boolean)

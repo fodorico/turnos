@@ -13,6 +13,9 @@ import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Message
+import com.fodorico.turnos.domain.Report
+import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
@@ -63,6 +66,11 @@ class RemoteBooker(private val api: ApiClient) : Booker {
 
     override suspend fun myBooking(token: String): MyBooking =
         TurnosJson.myBooking(api.get("/api/public/bookings/${encode(token)}") as JSONObject)
+
+    override suspend fun review(token: String, rating: Int, comment: String): MyBooking {
+        val body = JSONObject().put("rating", rating).put("comment", comment)
+        return TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/review", body) as JSONObject)
+    }
 
     override suspend fun confirmAttendance(token: String): MyBooking =
         TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/attend") as JSONObject)
@@ -170,6 +178,31 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun updateCustomer(id: Int, update: CustomerUpdate): CustomerCard =
         TurnosJson.customerCard(api.patch("/api/customers/$id", TurnosJson.customerUpdateJson(update), token) as JSONObject)
+
+    override suspend fun reviews(): List<Review> = TurnosJson.reviews(api.get("/api/reviews", token) as JSONArray)
+
+    override suspend fun setReviewHidden(id: Int, hidden: Boolean): List<Review> =
+        TurnosJson.reviews(api.patch("/api/reviews/$id", JSONObject().put("hidden", hidden), token) as JSONArray)
+
+    override suspend fun report(from: LocalDate, to: LocalDate): Report =
+        TurnosJson.report(api.get("/api/reports?from=$from&to=$to", token) as JSONObject)
+
+    override suspend fun staff(): List<StaffMember> {
+        val json = api.get("/api/staff", token) as JSONArray
+        return (0 until json.length()).map { TurnosJson.staffMember(json.getJSONObject(it)) }
+    }
+
+    override suspend fun addStaff(email: String, fullName: String, password: String): StaffMember {
+        val body = JSONObject().put("email", email).put("full_name", fullName).put("password", password)
+        return TurnosJson.staffMember(api.post("/api/staff", body, token) as JSONObject)
+    }
+
+    override suspend fun setStaffActive(id: Int, active: Boolean): StaffMember =
+        TurnosJson.staffMember(api.patch("/api/staff/$id", JSONObject().put("is_active", active), token) as JSONObject)
+
+    override suspend fun calendarUrl(): String = (api.get("/api/business/calendar", token) as JSONObject).getString("url")
+
+    override suspend fun rotateCalendar(): String = (api.post("/api/business/calendar/rotate", token = token) as JSONObject).getString("url")
 
     override suspend fun messages(): List<Message> =
         TurnosJson.messages(api.get("/api/notifications", token) as JSONArray)

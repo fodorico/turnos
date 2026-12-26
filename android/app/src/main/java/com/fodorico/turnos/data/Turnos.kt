@@ -10,6 +10,9 @@ import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Message
+import com.fodorico.turnos.domain.Report
+import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
@@ -68,6 +71,26 @@ interface Panel {
 
     suspend fun deleteWaitlistEntry(id: Int)
 
+    suspend fun reviews(): List<Review>
+
+    suspend fun setReviewHidden(id: Int, hidden: Boolean): List<Review>
+
+    /** Owner only. */
+    suspend fun report(from: LocalDate, to: LocalDate): Report
+
+    suspend fun staff(): List<StaffMember>
+
+    /** Owner only: an account for someone on the team, with the password they'll sign in with. */
+    suspend fun addStaff(email: String, fullName: String, password: String): StaffMember
+
+    suspend fun setStaffActive(id: Int, active: Boolean): StaffMember
+
+    /** Owner only: the agenda as a calendar feed to subscribe to. */
+    suspend fun calendarUrl(): String
+
+    /** A new address; the old one stops working. */
+    suspend fun rotateCalendar(): String
+
     suspend fun services(): List<Service>
 
     suspend fun createService(input: ServiceInput): Service
@@ -102,6 +125,9 @@ interface Booker {
     ): NewBooking
 
     suspend fun myBooking(token: String): MyBooking
+
+    /** Rate a booking they came to, once. */
+    suspend fun review(token: String, rating: Int, comment: String): MyBooking
 
     /** The customer says they're coming. */
     suspend fun confirmAttendance(token: String): MyBooking

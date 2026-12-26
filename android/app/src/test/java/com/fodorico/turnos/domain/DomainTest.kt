@@ -126,3 +126,24 @@ class TagsTest {
         assertEquals(30, Tags.parse("x".repeat(40)).single().length)
     }
 }
+
+class OccupancyTest {
+    private val nine = Instant.parse("2027-03-02T12:00:00Z")
+    private fun plus(minutes: Long): Instant = nine.plus(Duration.ofMinutes(minutes))
+
+    @Test
+    fun blockedStretchesComeOutOfWorkingTime() {
+        assertEquals(240, Occupancy.openMinutes(nine, plus(240), emptyList()))
+        assertEquals(180, Occupancy.openMinutes(nine, plus(240), listOf(plus(60) to plus(120))))
+        assertEquals(0, Occupancy.openMinutes(nine, plus(240), listOf(plus(-60) to plus(300))))
+        assertEquals(120, Occupancy.openMinutes(nine, plus(240), listOf(plus(-60) to plus(60), plus(180) to plus(500))))
+    }
+
+    @Test
+    fun theRatioIsCappedAndRounded() {
+        assertEquals(0.5, Occupancy.ratio(120, 240))
+        assertEquals(1.0, Occupancy.ratio(300, 240))
+        assertEquals(0.333, Occupancy.ratio(1, 3))
+        assertNull(Occupancy.ratio(10, 0))
+    }
+}
