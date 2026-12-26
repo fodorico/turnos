@@ -64,6 +64,7 @@ import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Money
+import com.fodorico.turnos.domain.SpecialRange
 import com.fodorico.turnos.domain.NoShowRule
 import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.Question
@@ -754,6 +755,7 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
     var adding by remember { mutableStateOf(false) }
     var hoursOf by remember { mutableStateOf<Resource?>(null) }
     var blocksOf by remember { mutableStateOf<Resource?>(null) }
+    var specialOf by remember { mutableStateOf<Resource?>(null) }
     var commissionOf by remember { mutableStateOf<Resource?>(null) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
@@ -788,6 +790,9 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
                             Row {
                                 TextButton(onClick = { hoursOf = resource }) { Text(stringResource(R.string.resource_hours)) }
                                 TextButton(onClick = { blocksOf = resource }) { Text(stringResource(R.string.time_off_button)) }
+                                TextButton(onClick = { specialOf = resource }, modifier = Modifier.testTag("resource_special_${resource.id}")) {
+                                    Text(stringResource(R.string.special_button))
+                                }
                                 TextButton(onClick = { commissionOf = resource }, modifier = Modifier.testTag("resource_commission_${resource.id}")) {
                                     Text(stringResource(R.string.resource_commission_button))
                                 }
@@ -868,6 +873,7 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
             onDismiss = { blocksOf = null },
         )
     }
+    specialOf?.let { resource -> SpecialDaysDialog(panel, resource, onDismiss = { specialOf = null }) }
     hoursOf?.let { resource ->
         HoursDialog(resource, onDismiss = { hoursOf = null }) { hours ->
             hoursOf = null
@@ -1313,4 +1319,101 @@ private fun BlocksDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
+}
+
+/** A date's own hours for a resource, which replace the weekly ones that day. */
+@Composable
+private fun SpecialDaysDialog(panel: Panel, resource: Resource, onDismiss: () -> Unit) {
+    var version by remember { mutableIntStateOf(0) }
+    val days = rememberLoad(version) { panel.specialDays(resource.id) }
+    var dayText by remember { mutableStateOf("") }
+    var from by remember { mutableStateOf("") }
+    var to by remember { mutableStateOf("") }
+    var from2 by remember { mutableStateOf("") }
+    var to2 by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val date = runCatching { LocalDate.parse(dayText.trim()) }.getOrNull()
+    val ranges = specialRanges(from, to, from2, to2)
+    fun save(target: LocalDate, hours: List<SpecialRange>) {
+        scope.launch {
+            try {
+                panel.setSpecialDay(resource.id, target, hours)
+                version++
+                if (hours.isNotEmpty()) {
+                    dayText = ""; from = ""; to = ""; from2 = ""; to2 = ""
+                }
+            } catch (e: Exception) {
+                snackbar.showSnackbar(errorMessage(context, e))
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.special_title, resource.name)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.special_note), style = MaterialTheme.typography.bodySmall)
+                val rangeWords = stringResource(R.string.block_line, "{a}", "{b}")
+                Loading(days) { items ->
+                    if (items.isEmpty()) Text(stringResource(R.string.special_empty))
+                    items.forEach { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(day(item.day), style = MaterialTheme.typography.labelLarge)
+                                Text(item.hours.joinToString(" · ") { rangeWords.replace("{a}", it.starts.toString()).replace("{b}", it.ends.toString()) }, style = MaterialTheme.typography.bodySmall)
+                            }
+                            TextButton(onClick = { save(item.day, emptyList()) }, modifier = Modifier.testTag("special_remove_${item.day}")) {
+                                Text(stringResource(R.string.special_remove))
+                            }
+                        }
+                    }
+                }
+                Text(stringResource(R.string.special_new), style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(
+                    dayText,
+                    { dayText = it },
+                    label = { Text(stringResource(R.string.special_day)) },
+                    supportingText = { Text(stringResource(R.string.block_dates_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("special_day"),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(from, { from = it }, label = { Text(stringResource(R.string.hours_from)) }, singleLine = true, modifier = Modifier.weight(1f).testTag("special_from"))
+                    OutlinedTextField(to, { to = it }, label = { Text(stringResource(R.string.hours_to)) }, singleLine = true, modifier = Modifier.weight(1f).testTag("special_to"))
+                }
+                Text(stringResource(R.string.hours_afternoon), style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(from2, { from2 = it }, label = { Text(stringResource(R.string.hours_from)) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(to2, { to2 = it }, label = { Text(stringResource(R.string.hours_to)) }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                if ((dayText.isNotBlank() && date == null) || (from.isNotBlank() && ranges == null)) {
+                    Text(stringResource(R.string.hours_invalid), style = MaterialTheme.typography.bodySmall)
+                }
+                Button(
+                    onClick = { save(date ?: return@Button, ranges ?: return@Button) },
+                    enabled = date != null && !ranges.isNullOrEmpty(),
+                    modifier = Modifier.fillMaxWidth().testTag("special_save"),
+                ) { Text(stringResource(R.string.save)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+/** The ranges typed for a special day: the first is needed, the second is optional. Null when
+ *  a time can't be read, a range ends before it starts, or the two overlap. */
+internal fun specialRanges(from: String, to: String, from2: String, to2: String): List<SpecialRange>? {
+    fun time(text: String) = runCatching { LocalTime.parse(text.trim().let { if (it.length == 4) "0$it" else it }) }.getOrNull()
+    fun range(a: String, b: String): SpecialRange? {
+        val start = time(a) ?: return null
+        val end = time(b) ?: return null
+        return if (start < end) SpecialRange(start, end) else null
+    }
+    val first = range(from, to) ?: return null
+    if (from2.isBlank() && to2.isBlank()) return listOf(first)
+    val second = range(from2, to2) ?: return null
+    val sorted = listOf(first, second).sortedBy { it.starts }
+    return if (sorted[1].starts < sorted[0].ends) null else sorted
 }

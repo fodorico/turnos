@@ -1,8 +1,11 @@
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import delete, select
 
 from app.auth import CurrentUser, DbSession, OwnerUser
-from app.models import Resource, TimeOff, WorkingHours
+from app.models import Business, Resource, SpecialHours, TimeOff, WorkingHours
 from app.schemas import (
     ErrorRead,
     HoursRange,
@@ -10,6 +13,9 @@ from app.schemas import (
     ResourceCreate,
     ResourceRead,
     ResourceUpdate,
+    SpecialDayRead,
+    SpecialDayReplace,
+    SpecialRange,
     TimeOffCreate,
     TimeOffRead,
 )
@@ -84,6 +90,43 @@ async def replace_hours(
     db.add_all(WorkingHours(resource_id=resource.id, **item.model_dump()) for item in body.hours)
     await db.commit()
     return await _read(db, resource)
+
+
+@router.get("/{resource_id}/special-days", responses=NOT_FOUND)
+async def list_special_days(
+    resource_id: int, user: CurrentUser, db: DbSession
+) -> list[SpecialDayRead]:
+    """The dates from today on with their own hours, earliest first."""
+    resource = await owned_resource(db, user.business_id, resource_id)
+    business = await db.get_one(Business, user.business_id)
+    today = datetime.now(ZoneInfo(business.timezone)).date()
+    items = await db.scalars(
+        select(SpecialHours)
+        .where(SpecialHours.resource_id == resource.id, SpecialHours.day >= today)
+        .order_by(SpecialHours.day, SpecialHours.starts)
+    )
+    days: dict[date, list[SpecialRange]] = {}
+    for item in items:
+        days.setdefault(item.day, []).append(SpecialRange.model_validate(item))
+    return [SpecialDayRead(day=day, hours=hours) for day, hours in days.items()]
+
+
+@router.put("/{resource_id}/special-days/{day}", responses=NOT_FOUND)
+async def replace_special_day(
+    resource_id: int, day: date, body: SpecialDayReplace, user: OwnerUser, db: DbSession
+) -> list[SpecialDayRead]:
+    """Give that date its own hours, replacing the weekly ones that day; an empty list goes back
+    to the weekly hours. Bookings already made stay. Returns the list."""
+    resource = await owned_resource(db, user.business_id, resource_id)
+    await db.execute(
+        delete(SpecialHours).where(SpecialHours.resource_id == resource.id, SpecialHours.day == day)
+    )
+    db.add_all(
+        SpecialHours(resource_id=resource.id, day=day, starts=item.starts, ends=item.ends)
+        for item in body.hours
+    )
+    await db.commit()
+    return await list_special_days(resource_id, user, db)
 
 
 @router.get("/{resource_id}/time-off", responses=NOT_FOUND)

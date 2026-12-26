@@ -494,4 +494,11 @@
     <string name="error_too_many_no_shows">The business doesn\'t take online bookings because of earlier no-shows. Contact them directly.</string>
     <string name="service_rebook">Invite back, days after (0 = off)</string>
     <string name="service_rebook_hint">Customers who accept promotions get a message, unless they already booked again.</string>
+    <string name="special_button">Special hours</string>
+    <string name="special_title">%1$s\'s special hours</string>
+    <string name="special_note">A day with special hours replaces the weekly hours that day. To close a day, use Holidays and closures or Blocks.</string>
+    <string name="special_empty">No days with special hours.</string>
+    <string name="special_remove">Back to normal</string>
+    <string name="special_new">New special day</string>
+    <string name="special_day">Day</string>
 </resources>

@@ -48,6 +48,8 @@ import com.fodorico.turnos.domain.Question
 import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.ResourceReport
 import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.SpecialDay
+import com.fodorico.turnos.domain.SpecialRange
 import com.fodorico.turnos.domain.ServiceReport
 import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
@@ -115,6 +117,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val payments = mutableListOf<DemoPayment>()
     private val closures = mutableListOf<Block>()
     private val timeOff = mutableMapOf<Int, MutableList<Block>>()
+    private val specialHours = mutableMapOf<Pair<Int, LocalDate>, List<SpecialRange>>()
     private val messages = mutableListOf<DemoMessage>()
     private val waiting = mutableListOf<DemoWaiting>()
     private val reviews = mutableListOf<Review>()
@@ -348,7 +351,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             val (classBookings, others) = near.partition { service.isClass && it.classKey?.startsWith(ownClass) == true }
             val booked = others.map { it.booking.startsAt to it.blockedUntil }
             val blocked = (timeOff[id].orEmpty() + closures).map { it.startsAt to it.endsAt }
-            val hours = resource(id).hours.filter { it.weekday == Availability.weekday(day) }
+            val hours = specialHours[id to day]
+                ?.map { HoursRange(Availability.weekday(day), it.starts, it.ends) }
+                ?: resource(id).hours.filter { it.weekday == Availability.weekday(day) }
             Availability.freeStarts(day, zone, hours, booked + blocked, duration, Duration.ofMinutes(business.slotStepMinutes.toLong()), window, extra)
                 .forEach { start ->
                     val end = start.plus(duration).plus(extra)
@@ -1231,6 +1236,24 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     override suspend fun setResourceActive(id: Int, active: Boolean): Resource = mutex.withLock {
         val index = resources.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "resource_not_found")
         resources[index].copy(active = active).also { resources[index] = it }
+    }
+
+    override suspend fun specialDays(resourceId: Int): List<SpecialDay> = mutex.withLock { specialDaysOf(resourceId) }
+
+    private fun specialDaysOf(resourceId: Int): List<SpecialDay> {
+        resource(resourceId)
+        val today = now().atZone(zone).toLocalDate()
+        return specialHours.filterKeys { it.first == resourceId && it.second >= today }
+            .map { (key, hours) -> SpecialDay(key.second, hours.sortedBy { it.starts }) }
+            .sortedBy { it.day }
+    }
+
+    override suspend fun setSpecialDay(resourceId: Int, day: LocalDate, hours: List<SpecialRange>): List<SpecialDay> = mutex.withLock {
+        resource(resourceId)
+        val sorted = hours.sortedBy { it.starts }
+        if (sorted.size > 10 || sorted.zipWithNext().any { (a, b) -> b.starts < a.ends }) fail(422, "invalid")
+        if (sorted.isEmpty()) specialHours.remove(resourceId to day) else specialHours[resourceId to day] = sorted
+        specialDaysOf(resourceId)
     }
 
     override suspend fun replaceHours(id: Int, hours: List<HoursRange>): Resource = mutex.withLock {

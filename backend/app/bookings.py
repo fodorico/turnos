@@ -33,6 +33,7 @@ from app.models import (
     Resource,
     Review,
     Service,
+    SpecialHours,
     TimeOff,
     WorkingHours,
 )
@@ -220,6 +221,16 @@ async def class_slots(
     )
     for resource_id, starts, ends in rows:
         hours[resource_id].append((starts, ends))
+    special: dict[int, list[tuple[time, time]]] = defaultdict(list)
+    special_rows = await db.execute(
+        select(SpecialHours.resource_id, SpecialHours.starts, SpecialHours.ends).where(
+            SpecialHours.resource_id.in_(resource_ids), SpecialHours.day == day
+        )
+    )
+    for resource_id, starts, ends in special_rows:
+        special[resource_id].append((starts, ends))
+    # A date with its own hours replaces the weekly ones that day.
+    hours.update(special)
     start, end = day_bounds(day, tz)
     # A day's last booking can run its extra time past midnight.
     end += timedelta(minutes=service.buffer_minutes)

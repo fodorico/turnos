@@ -221,6 +221,38 @@ class HoursReplace(BaseModel):
         return self
 
 
+class SpecialRange(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    starts: time
+    ends: time
+
+    @model_validator(mode="after")
+    def _starts_before_ends(self) -> SpecialRange:
+        if self.starts >= self.ends:
+            raise ValueError("starts must be before ends")
+        return self
+
+
+class SpecialDayReplace(BaseModel):
+    """The ranges for that date; an empty list goes back to the weekly hours."""
+
+    hours: list[SpecialRange] = Field(max_length=10)
+
+    @model_validator(mode="after")
+    def _no_overlaps(self) -> SpecialDayReplace:
+        ranges = sorted(self.hours, key=lambda item: item.starts)
+        for previous, current in pairwise(ranges):
+            if current.starts < previous.ends:
+                raise ValueError("ranges overlap")
+        return self
+
+
+class SpecialDayRead(BaseModel):
+    day: date
+    hours: list[SpecialRange]
+
+
 class ResourceRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

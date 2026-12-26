@@ -313,6 +313,34 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theOwnerGivesADayItsOwnHours() {
+        val demo = DemoTurnos(clock)
+        val rosa = runBlocking { demo.resources().first { it.name == "Rosa" } }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("tab_resources") > 0 }
+        compose.onNodeWithTag("tab_resources").performClick()
+        compose.onNodeWithTag("resource_special_${rosa.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("special_day").performTextInput("2027-03-05")
+        compose.onNodeWithTag("special_from").performTextInput("18:00")
+        compose.onNodeWithTag("special_to").performTextInput("21:00")
+        compose.onNodeWithTag("special_save").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("special_remove_2027-03-05") > 0 }
+        val saved = runBlocking { demo.specialDays(rosa.id) }.single()
+        assertEquals(java.time.LocalDate.of(2027, 3, 5), saved.day)
+        assertEquals(java.time.LocalTime.of(18, 0), saved.hours.single().starts)
+    }
+
+    @Test
+    fun specialRangesReadTheTypedTimes() {
+        assertEquals(2, specialRanges("15:00", "17:00", "9:00", "12:00")!!.size)
+        assertEquals(java.time.LocalTime.of(9, 0), specialRanges("15:00", "17:00", "9:00", "12:00")!!.first().starts)
+        assertEquals(null, specialRanges("10:00", "09:00", "", ""))
+        assertEquals(null, specialRanges("10:00", "12:00", "11:00", "13:00"))
+    }
+
+    @Test
     fun theStartScreenPicksTheTheme() {
         val themes = mutableListOf<String>()
         compose.setContent { TurnosTheme { TurnosApp(deps(DemoTurnos(clock), mutableListOf(), themes)) } }

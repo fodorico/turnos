@@ -40,6 +40,8 @@ import com.fodorico.turnos.domain.Question
 import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.ResourceReport
 import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.SpecialDay
+import com.fodorico.turnos.domain.SpecialRange
 import com.fodorico.turnos.domain.ServiceReport
 import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
@@ -121,6 +123,18 @@ object TurnosJson {
         JSONObject().put("starts_at", startsAt.toString()).put("ends_at", endsAt.toString()).put("reason", reason)
 
     fun blocks(json: JSONArray): List<Block> = json.map(::block)
+
+    fun specialDays(json: JSONArray): List<SpecialDay> = json.map { day ->
+        SpecialDay(
+            LocalDate.parse(day.getString("day")),
+            day.getJSONArray("hours").map { SpecialRange(LocalTime.parse(it.getString("starts")), LocalTime.parse(it.getString("ends"))) },
+        )
+    }
+
+    fun specialDayJson(hours: List<SpecialRange>): JSONObject = JSONObject().put(
+        "hours",
+        JSONArray(hours.map { JSONObject().put("starts", it.starts.toString()).put("ends", it.ends.toString()) }),
+    )
 
     fun business(json: JSONObject) = Business(
         id = json.getInt("id"),

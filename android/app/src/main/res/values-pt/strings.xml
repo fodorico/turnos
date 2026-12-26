@@ -494,4 +494,11 @@
     <string name="error_too_many_no_shows">O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.</string>
     <string name="service_rebook">Convidar a voltar, dias depois (0 = não)</string>
     <string name="service_rebook_hint">Quem aceita promoções recebe uma mensagem, a menos que já tenha agendado de novo.</string>
+    <string name="special_button">Horários especiais</string>
+    <string name="special_title">Horários especiais de %1$s</string>
+    <string name="special_note">Um dia com horário especial substitui o horário da semana nesse dia. Para fechar um dia use Feriados e fechamentos ou Bloqueios.</string>
+    <string name="special_empty">Não há dias com horário especial.</string>
+    <string name="special_remove">Voltar ao normal</string>
+    <string name="special_new">Novo dia especial</string>
+    <string name="special_day">Dia</string>
 </resources>

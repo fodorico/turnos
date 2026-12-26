@@ -518,4 +518,11 @@
     <string name="error_too_many_no_shows">El negocio no toma reservas online por las faltas anteriores. Escribile directamente.</string>
     <string name="service_rebook">Invitar a volver, días después (0 = no)</string>
     <string name="service_rebook_hint">Le llega un mensaje a quien acepta promociones, salvo que ya haya reservado de nuevo.</string>
+    <string name="special_button">Horarios especiales</string>
+    <string name="special_title">Horarios especiales de %1$s</string>
+    <string name="special_note">Un día con horario especial reemplaza el horario de la semana ese día. Para cerrar un día usá Feriados y cierres o Bloqueos.</string>
+    <string name="special_empty">No hay días con horario especial.</string>
+    <string name="special_remove">Volver al normal</string>
+    <string name="special_new">Nuevo día especial</string>
+    <string name="special_day">Día</string>
 </resources>
