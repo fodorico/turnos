@@ -809,3 +809,20 @@ async def check_booking_limit(
     )
     if (upcoming or 0) >= business.max_active_bookings:
         raise HTTPException(status.HTTP_409_CONFLICT, "too_many_bookings")
+
+
+async def check_first_visit(db: AsyncSession, service: Service, customer: Customer) -> None:
+    """403 new_customers_only when the service is for a first visit and the customer already
+    has a booking at the business that wasn't cancelled or expired."""
+    if not service.new_customers_only or customer.id is None:
+        return
+    earlier = await db.scalar(
+        select(Booking.id)
+        .where(
+            Booking.customer_id == customer.id,
+            Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+        )
+        .limit(1)
+    )
+    if earlier is not None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "new_customers_only")

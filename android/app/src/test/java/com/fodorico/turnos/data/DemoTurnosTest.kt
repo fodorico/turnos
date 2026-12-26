@@ -1037,3 +1037,29 @@ class DemoActivityTest {
         assertEquals(422, (error as TurnosException).status)
     }
 }
+
+
+/** A service only for someone's first visit, in the demo. */
+class DemoFirstVisitTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun onlyNewCustomersBookIt() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        demo.updateService(
+            barba.id,
+            com.fodorico.turnos.domain.ServiceInput(
+                barba.name, barba.description, barba.durationMinutes, barba.priceMinor, barba.depositKind, barba.depositValue,
+                barba.resourceIds, barba.active, barba.bufferMinutes, barba.questions, barba.capacity, barba.rebookDays, newCustomersOnly = true,
+            ),
+        )
+        assertEquals(true, demo.business(DemoTurnos.SLUG).services.first { it.id == barba.id }.newCustomersOnly)
+        val slots = demo.availability(DemoTurnos.SLUG, barba.id, LocalDate.of(2027, 3, 3), null)
+        val refused = runCatching {
+            demo.book(DemoTurnos.SLUG, barba.id, null, slots.first().startsAt, CustomerInput("Ana Gómez", "+5491155550001"), "")
+        }.exceptionOrNull()
+        assertEquals("new_customers_only", (refused as TurnosException).code)
+        demo.book(DemoTurnos.SLUG, barba.id, null, slots.first().startsAt, CustomerInput("Nueva Persona", "1155550555"), "")
+    }
+}

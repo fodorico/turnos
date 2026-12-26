@@ -343,6 +343,7 @@ class ServiceCreate(_DepositRules):
     # Time after each booking that stays blocked.
     buffer_minutes: int = Field(default=0, ge=0, le=240)
     rebook_days: int = Field(default=0, ge=0, le=365)
+    new_customers_only: bool = False
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -361,6 +362,7 @@ class ServiceUpdate(_DepositRules):
     duration_minutes: int | None = Field(default=None, ge=5, le=24 * 60)
     buffer_minutes: int | None = Field(default=None, ge=0, le=240)
     rebook_days: int | None = Field(default=None, ge=0, le=365)
+    new_customers_only: bool | None = None
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -377,6 +379,7 @@ class ServiceRead(BaseModel):
     duration_minutes: int
     buffer_minutes: int
     rebook_days: int = 0
+    new_customers_only: bool = False
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int
@@ -433,6 +436,8 @@ class PublicServiceRead(BaseModel):
     extras: list[ExtraRead] = []
     # Some times cost more or less (price rules); the slots say what each costs.
     has_price_rules: bool = False
+    # Only for someone's first visit.
+    new_customers_only: bool = False
 
 
 class PublicBusinessRead(BaseModel):

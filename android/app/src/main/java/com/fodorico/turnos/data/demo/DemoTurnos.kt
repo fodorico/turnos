@@ -1459,14 +1459,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun createService(input: ServiceInput): Service = mutex.withLock {
         input.resourceIds.forEach { resource(it) }
-        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365))
+        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly)
             .also { services += it }
     }
 
     override suspend fun updateService(id: Int, input: ServiceInput): Service = mutex.withLock {
         val index = services.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "service_not_found")
         input.resourceIds.forEach { resource(it) }
-        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365))
+        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly)
             .also { services[index] = it }
     }
 
@@ -1534,6 +1534,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     capacity = service.capacity,
                     extras = extras.filter { it.serviceId == service.id && it.active },
                     hasPriceRules = priceRules.any { it.active && (it.serviceId == null || it.serviceId == service.id) },
+                    newCustomersOnly = service.newCustomersOnly,
                 )
             },
             ratingAverage = reviews.filter { !it.hidden }.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),
@@ -1580,6 +1581,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (who.id in blockedCustomers) fail(403, "customer_blocked")
         val rule = noShowRuleFor(who.id)
         if (rule == NoShowRule.BLOCK) fail(403, "too_many_no_shows")
+        if (service.newCustomersOnly && bookings.any {
+                it.booking.customer.id == who.id && it.booking.status != BookingStatus.CANCELLED && it.booking.status != BookingStatus.EXPIRED
+            }
+        ) fail(403, "new_customers_only")
         if (business.maxActiveBookings > 0) {
             val upcoming = bookings.count { it.booking.customer.id == who.id && it.booking.status.active && !it.booking.startsAt.isBefore(now()) }
             if (upcoming >= business.maxActiveBookings) fail(409, "too_many_bookings")
