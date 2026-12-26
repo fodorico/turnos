@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -145,6 +146,7 @@ private fun ServiceCard(service: PublicService, currency: String, onClick: () ->
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(service.name, style = MaterialTheme.typography.titleMedium)
             if (service.description.isNotBlank()) Text(service.description, style = MaterialTheme.typography.bodyMedium)
+            if (service.capacity > 1) Text(stringResource(R.string.class_badge, service.capacity), style = MaterialTheme.typography.bodySmall)
             Text(
                 stringResource(R.string.minutes, service.durationMinutes) + " · " + priceText(service.priceMinor, service.depositMinor, currency),
                 style = MaterialTheme.typography.bodySmall,
@@ -178,10 +180,31 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var giftCard by remember { mutableStateOf("") }
         var usePackage by remember { mutableStateOf(false) }
         var quote by remember { mutableStateOf<Quote?>(null) }
-        val slots = rememberLoad(resourceId, date) { deps.booker.availability(slug, serviceId, date, resourceId) }
+        var seats by remember { mutableIntStateOf(1) }
+        val isClass = service.capacity > 1
+        val slots = rememberLoad(resourceId, date, seats) { deps.booker.availability(slug, serviceId, date, resourceId, seats) }
+        // For several people, the price and deposit come from the server, with any codes typed.
+        LaunchedEffect(seats) {
+            quote = if (seats > 1) runCatching { deps.booker.quote(slug, serviceId, coupon, giftCard, seats) }.getOrNull() else null
+        }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${business.name} · ${service.name}", style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.minutes, service.durationMinutes) + " · " + priceText(service.priceMinor, service.depositMinor, business.currency))
+            Text(
+                stringResource(R.string.minutes, service.durationMinutes) + " · " +
+                    if (isClass) stringResource(R.string.per_person, Money.format(service.priceMinor, business.currency))
+                    else priceText(service.priceMinor, service.depositMinor, business.currency),
+            )
+            if (isClass) {
+                SeatsPicker(service.capacity, seats) { seats = it; slot = null }
+                quote?.takeIf { seats > 1 }?.let { q ->
+                    Text(
+                        stringResource(R.string.quote_price, Money.format(q.priceMinor, business.currency)) +
+                            if (q.depositMinor > 0) " · " + stringResource(R.string.quote_deposit, Money.format(q.depositMinor, business.currency)) else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("book_total"),
+                    )
+                }
+            }
             if (service.resources.size > 1) {
                 Text(stringResource(R.string.who), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -252,7 +275,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     onClick = {
                         scope.launch {
                             try {
-                                quote = deps.booker.quote(slug, serviceId, coupon, giftCard)
+                                quote = deps.booker.quote(slug, serviceId, coupon, giftCard, seats)
                             } catch (e: Exception) {
                                 quote = null
                                 snackbar.showSnackbar(errorMessage(context, e))
@@ -278,7 +301,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             val toPay = when {
                 usePackage -> 0L
                 quote != null -> quote!!.toPayMinor
-                else -> service.depositMinor
+                else -> service.depositMinor * seats
             }
             if (business.requiresApproval) {
                 Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
@@ -318,6 +341,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 note.trim(),
                                 answers.map { it.trim() },
                                 BookingCodes(coupon, giftCard, usePackage),
+                                seats,
                             )
                             deps.rememberBooking(created.token)
                             replace(Route.MyBooking(created.token))
@@ -383,6 +407,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             if (booking.discountMinor > 0) Text(stringResource(R.string.booking_discount, Money.format(booking.discountMinor, booking.currency)))
             if (booking.giftCardMinor > 0) Text(stringResource(R.string.booking_gift_card, Money.format(booking.giftCardMinor, booking.currency)))
             if (booking.paidWithPackage) Text(stringResource(R.string.booking_package))
+            if (booking.seats > 1) Text(stringResource(R.string.seats_many, booking.seats))
             if (booking.status == BookingStatus.PENDING_APPROVAL) Text(stringResource(R.string.booking_waiting_approval))
             if (booking.status == BookingStatus.PENDING_DEPOSIT) {
                 booking.holdExpiresAt?.let { Text(stringResource(R.string.booking_hold, time(it, zone))) }
@@ -481,7 +506,7 @@ private fun MoveDialog(deps: AppDeps, booking: MyBooking, zone: ZoneId, onDismis
     val today = LocalDate.now(deps.clock.withZone(zone))
     var date by remember { mutableStateOf(booking.startsAt.atZone(zone).toLocalDate().coerceAtLeast(today)) }
     var picked by remember { mutableStateOf<Slot?>(null) }
-    val slots = rememberLoad(date) { deps.booker.availability(booking.businessSlug, booking.serviceId, date, null) }
+    val slots = rememberLoad(date) { deps.booker.availability(booking.businessSlug, booking.serviceId, date, null, booking.seats) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.booking_move_title)) },

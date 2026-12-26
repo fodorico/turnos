@@ -154,6 +154,7 @@ object TurnosJson {
         resourceIds = json.getJSONArray("resource_ids").ints(),
         bufferMinutes = json.optInt("buffer_minutes"),
         questions = questions(json.optJSONArray("questions")),
+        capacity = json.optInt("capacity", 1),
     )
 
     fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
@@ -166,6 +167,7 @@ object TurnosJson {
         .put("deposit_value", if (input.depositKind == DepositKind.NONE) 0 else input.depositValue)
         .put("resource_ids", JSONArray(input.resourceIds))
         .put("questions", questionsJson(input.questions))
+        .put("capacity", input.capacity)
 
     fun customerJson(customer: CustomerInput): JSONObject = JSONObject()
         .put("full_name", customer.fullName)
@@ -207,6 +209,7 @@ object TurnosJson {
             couponCode = json.stringOrNull("coupon_code"),
             giftCardMinor = json.optLong("gift_card_minor"),
             customerPackageId = if (!json.has("customer_package_id") || json.isNull("customer_package_id")) null else json.getInt("customer_package_id"),
+            seats = json.optInt("seats", 1),
         )
     }
 
@@ -265,6 +268,7 @@ object TurnosJson {
                     PublicResource(it.getInt("id"), it.getString("name"), it.getString("kind"))
                 },
                 questions = questions(service.optJSONArray("questions")),
+                capacity = service.optInt("capacity", 1),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),
@@ -275,7 +279,12 @@ object TurnosJson {
     )
 
     fun slots(json: JSONObject): List<Slot> = json.getJSONArray("slots").map {
-        Slot(it.instant("starts_at"), it.instant("ends_at"), it.getJSONArray("resource_ids").ints())
+        Slot(
+            it.instant("starts_at"),
+            it.instant("ends_at"),
+            it.getJSONArray("resource_ids").ints(),
+            if (!it.has("seats_left") || it.isNull("seats_left")) null else it.getInt("seats_left"),
+        )
     }
 
     fun myBooking(json: JSONObject) = MyBooking(
@@ -303,6 +312,7 @@ object TurnosJson {
         discountMinor = json.optLong("discount_minor"),
         giftCardMinor = json.optLong("gift_card_minor"),
         paidWithPackage = json.optBoolean("paid_with_package"),
+        seats = json.optInt("seats", 1),
     )
 
     // Sales

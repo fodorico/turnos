@@ -396,3 +396,62 @@ class DemoSalesTest {
         assertFalse(demo.myBooking(booked.token).refundDue)
     }
 }
+
+/** Group classes in the demo: seats shared at one time, as the server counts them. */
+class DemoClassesTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val day = LocalDate.of(2027, 3, 3)
+
+    private fun at(hour: Int, minute: Int = 0): Instant = day.atTime(hour, minute).atZone(zone).toInstant()
+
+    @Test
+    fun aClassTakesPeopleUntilItIsFull() = runTest {
+        val demo = DemoTurnos(clock)
+        val taller = demo.business(DemoTurnos.SLUG).services.first { it.name == "Taller de peinados" }
+        assertEquals(6, taller.capacity)
+        assertEquals(6, demo.availability(DemoTurnos.SLUG, taller.id, day, null).first { it.startsAt == at(10) }.seatsLeft)
+        val four = demo.book(DemoTurnos.SLUG, taller.id, null, at(10), CustomerInput("Ana", "1155550001"), "", seats = 4)
+        assertEquals(3_200_000, four.booking.priceMinor)
+        assertEquals(800_000, four.booking.depositMinor)
+        assertEquals(4, four.booking.seats)
+        val slots = demo.availability(DemoTurnos.SLUG, taller.id, day, null)
+        assertEquals(2, slots.first { it.startsAt == at(10) }.seatsLeft)
+        // Another time of the class can't overlap the one booked.
+        assertTrue(slots.none { it.startsAt == at(10, 30) })
+        assertTrue(demo.availability(DemoTurnos.SLUG, taller.id, day, null, seats = 3).none { it.startsAt == at(10) })
+        demo.book(DemoTurnos.SLUG, taller.id, null, at(10), CustomerInput("Bruno", "1155550002"), "", seats = 2)
+        val full = runCatching {
+            demo.book(DemoTurnos.SLUG, taller.id, null, at(10), CustomerInput("Carla", "1155550003"), "")
+        }.exceptionOrNull() as TurnosException
+        assertEquals("slot_unavailable", full.code)
+        // Nothing else fits on Rosa while the class is on.
+        val corte = demo.services().first { it.name == "Corte" }
+        val rosa = demo.resources().first { it.name == "Rosa" }
+        assertTrue(demo.availability(DemoTurnos.SLUG, corte.id, day, rosa.id).none { it.startsAt == at(10) })
+        demo.cancel(four.token)
+        assertEquals(4, demo.availability(DemoTurnos.SLUG, taller.id, day, null).first { it.startsAt == at(10) }.seatsLeft)
+    }
+
+    @Test
+    fun aOnePersonServiceTakesOneSeat() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val error = runCatching {
+            demo.book(DemoTurnos.SLUG, barba.id, null, at(15), CustomerInput("Ana", "1155550001"), "", seats = 2)
+        }.exceptionOrNull() as TurnosException
+        assertEquals("one_seat", error.code)
+    }
+
+    @Test
+    fun thePanelFillsAClass() = runTest {
+        val demo = DemoTurnos(clock)
+        val taller = demo.services().first { it.name == "Taller de peinados" }
+        val rosa = demo.resources().first { it.name == "Rosa" }
+        demo.book(taller.id, rosa.id, at(10), CustomerInput("Ana", "1155550001"), "", seats = 5)
+        demo.book(taller.id, rosa.id, at(10), CustomerInput("Bruno", "1155550002"), "")
+        val full = runCatching { demo.book(taller.id, rosa.id, at(10), CustomerInput("Carla", "1155550003"), "") }
+        assertEquals("class_full", (full.exceptionOrNull() as TurnosException).code)
+        assertEquals(2, demo.bookings(day).count { it.serviceId == taller.id })
+    }
+}

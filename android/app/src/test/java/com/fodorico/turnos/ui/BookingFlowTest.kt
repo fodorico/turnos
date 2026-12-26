@@ -94,6 +94,27 @@ class BookingFlowTest {
     }
 
     @Test
+    fun aCustomerBooksAClassForThreePeople() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.onNodeWithText("Taller de peinados").performScrollTo().performClick()
+        compose.onNodeWithTag("seats_3").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("book_total") > 0 }
+        compose.onNodeWithText("Precio $ 24.000", substring = true).assertExists()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("11:00 · 6 lugares") > 0 }
+        compose.onNodeWithText("11:00 · 6 lugares").performScrollTo().performClick()
+        compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
+        compose.onNodeWithTag("book_phone").performScrollTo().performTextInput("1155550000")
+        compose.onNodeWithTag("book_submit").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_approve") > 0 }
+        val today = java.time.LocalDate.of(2027, 3, 1)
+        assertEquals(3, runBlocking { demo.bookings(today).first { it.serviceName == "Taller de peinados" }.seats })
+    }
+
+    @Test
     fun theOwnerCreatesAGiftCard() {
         val demo = DemoTurnos(clock)
         compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }

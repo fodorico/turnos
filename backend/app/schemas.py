@@ -34,6 +34,7 @@ def _lower(value: str) -> str:
 
 
 Email = Annotated[EmailStr, AfterValidator(_lower)]
+SEATS = Annotated[int, Field(ge=1, le=50)]
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=30)]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 ShortName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -277,6 +278,8 @@ class ServiceCreate(_DepositRules):
     # The resources that can give it (at least one).
     resource_ids: list[int] = Field(min_length=1, max_length=200)
     questions: Questions = []
+    # More than 1 makes it a group class: that many people at one time on a resource.
+    capacity: int = Field(default=1, ge=1, le=200)
 
 
 class ServiceUpdate(_DepositRules):
@@ -291,6 +294,7 @@ class ServiceUpdate(_DepositRules):
     deposit_value: int | None = Field(default=None, ge=0)
     resource_ids: list[int] | None = Field(default=None, min_length=1, max_length=200)
     questions: Questions | None = None
+    capacity: int | None = Field(default=None, ge=1, le=200)
     is_active: bool | None = None
 
 
@@ -307,6 +311,7 @@ class ServiceRead(BaseModel):
     is_active: bool
     resource_ids: list[int]
     questions: list[Question]
+    capacity: int
 
 
 # Public booking page
@@ -328,6 +333,8 @@ class PublicServiceRead(BaseModel):
     deposit_minor: int
     resources: list[PublicResourceRead]
     questions: list[Question]
+    # More than 1: a group class, and the customer can book for several people.
+    capacity: int = 1
 
 
 class PublicBusinessRead(BaseModel):
@@ -356,6 +363,8 @@ class SlotRead(BaseModel):
     ends_at: datetime
     # Who is free then; booking without a resource takes the first.
     resource_ids: list[int]
+    # For a group class: the most people that can still book this time on one resource.
+    seats_left: int | None = None
 
 
 class AvailabilityRead(BaseModel):
@@ -380,6 +389,8 @@ class PublicBookingCreate(BaseModel):
     answers: list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]] = Field(
         default=[], max_length=10
     )
+    # People it's for, only more than 1 in a group class. The price is per person.
+    seats: SEATS = 1
     coupon_code: Code | None = None
     gift_card_code: Code | None = None
     # Use a session of a package the customer (by phone) bought, when one covers the service.
@@ -388,6 +399,7 @@ class PublicBookingCreate(BaseModel):
 
 class QuoteCreate(BaseModel):
     service_id: int
+    seats: SEATS = 1
     coupon_code: Code | None = None
     gift_card_code: Code | None = None
 
@@ -436,6 +448,7 @@ class PublicBookingRead(BaseModel):
     change_until: datetime
     # When the customer said they're coming.
     attendance_confirmed_at: datetime | None = None
+    seats: int = 1
     discount_minor: int = 0
     gift_card_minor: int = 0
     paid_with_package: bool = False
@@ -496,6 +509,7 @@ class BookingRead(BaseModel):
     answers: list[AnswerRead]
     attendance_confirmed_at: datetime | None
     series_id: str | None
+    seats: int
     discount_minor: int
     coupon_code: str | None
     gift_card_minor: int
@@ -513,6 +527,7 @@ class PanelBookingCreate(BaseModel):
     starts_at: AwareDatetime
     customer: CustomerIn
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    seats: SEATS = 1
 
 
 class RecurringBookingCreate(PanelBookingCreate):

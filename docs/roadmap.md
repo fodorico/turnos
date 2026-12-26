@@ -49,5 +49,5 @@ Comparado con Fresha, Booksy y AgendaPro.
 - [x] Tanda 5 (v0.7.0): web con agregar al calendario, mapa, afiche con QR, instalable y turnero
   para poner en otra web; turnos fijos semanales desde el panel.
 - [x] Tanda 6 (v0.8.0): cupones de descuento, bonos de sesiones y gift cards, en la web, la app y el panel.
-- [ ] Tanda 7: clases grupales con cupo y reservas para varias personas.
+- [x] Tanda 7 (v0.9.0): clases grupales con cupo por horario y reservas para varias personas, en la web, la app y el panel.
 - [ ] Tanda 8: tarjeta de sellos, clientes inactivos, campañas simuladas, exportar e importar CSV.

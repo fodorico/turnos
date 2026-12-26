@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -92,6 +93,9 @@ fun errorMessage(context: Context, error: Throwable): String {
         "invalid_gift_card" -> R.string.error_invalid_gift_card
         "no_package" -> R.string.error_no_package
         "code_taken" -> R.string.error_code_taken
+        "class_full" -> R.string.error_class_full
+        "one_seat" -> R.string.error_one_seat
+        "package_one_seat" -> R.string.error_package_one_seat
         else -> if ((error as? TurnosException)?.status == 422) R.string.error_invalid else null
     }
     return if (id != null) context.getString(id) else context.getString(R.string.error_generic, code ?: error.javaClass.simpleName)
@@ -181,6 +185,23 @@ fun DayChips(from: LocalDate, count: Int, selected: LocalDate, onSelect: (LocalD
 }
 
 /** Free start times to pick one. */
+/** How many people a group class booking is for, 1 to the class's capacity (10 at most). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SeatsPicker(capacity: Int, seats: Int, onChange: (Int) -> Unit) {
+    Text(stringResource(R.string.seats_title), style = MaterialTheme.typography.titleMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        (1..minOf(capacity, 10)).forEach { count ->
+            FilterChip(
+                selected = count == seats,
+                onClick = { onChange(count) },
+                label = { Text(if (count == 1) stringResource(R.string.seats_one) else stringResource(R.string.seats_many, count)) },
+                modifier = Modifier.testTag("seats_$count"),
+            )
+        }
+    }
+}
+
 @Composable
 fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, onSelect: (Slot) -> Unit) {
     if (slots.isEmpty()) {
@@ -189,7 +210,13 @@ fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, onSelect: (Sl
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         slots.forEach { slot ->
-            FilterChip(selected = slot.startsAt == selected, onClick = { onSelect(slot) }, label = { Text(time(slot.startsAt, zone)) })
+            val clock = time(slot.startsAt, zone)
+            val label = when (val left = slot.seatsLeft) {
+                null -> clock
+                1 -> stringResource(R.string.slot_one_seat, clock)
+                else -> stringResource(R.string.slot_seats, clock, left)
+            }
+            FilterChip(selected = slot.startsAt == selected, onClick = { onSelect(slot) }, label = { Text(label) })
         }
     }
 }

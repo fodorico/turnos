@@ -271,7 +271,8 @@ async function businessPage(slug) {
     business.services.map((service) => el("button", { class: "card", onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
       el("strong", {}, service.name),
       service.description && el("div", { class: "small muted" }, service.description),
-      el("div", { class: "small" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}`
+      service.capacity > 1 && el("div", { class: "small" }, `Clase grupal, hasta ${service.capacity} personas`),
+      el("div", { class: "small" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${service.capacity > 1 ? " por persona" : ""}`
         + (service.deposit_minor > 0 ? ` · seña ${money(service.deposit_minor, business.currency)}` : " · sin seña")))),
     el("p", { class: "small muted" }, `Podés cancelar o cambiar tu turno hasta ${business.cancel_until_hours} h antes.`),
     business.reviews.length > 0 && el("h2", {}, "Reseñas"),
@@ -282,7 +283,9 @@ async function businessPage(slug) {
 }
 
 /** Free times for a service: day chips, then the slots of the chosen day. */
-function slotPicker(business, service, onPick, { initialDay } = {}) {
+// For a group class, `seats` says for how many people to look (a number or a function).
+function slotPicker(business, service, onPick, { initialDay, seats = 1 } = {}) {
+  const howMany = () => (typeof seats === "function" ? seats() : seats);
   const zone = business.timezone;
   const days = nextDays(zone, Math.min(business.max_days_ahead + 1, 30));
   const state = { day: initialDay || days[0], resource: null };
@@ -298,6 +301,7 @@ function slotPicker(business, service, onPick, { initialDay } = {}) {
     box.replaceChildren(dayChips, el("p", { class: "muted small" }, "Buscando horarios…"));
     const query = new URLSearchParams({ service_id: service.id, day: state.day });
     if (state.resource !== null) query.set("resource_id", state.resource);
+    if (howMany() > 1) query.set("seats", howMany());
     try {
       const { slots } = await api(`/api/public/businesses/${encodeURIComponent(business.slug)}/availability?${query}`);
       if (!slots.length) {
@@ -306,7 +310,9 @@ function slotPicker(business, service, onPick, { initialDay } = {}) {
         return;
       }
       let selected = null;
-      const slotRow = () => chips(slots.map((slot) => [slot.starts_at, clock(slot.starts_at, zone)]), selected, (value) => {
+      const label = (slot) => clock(slot.starts_at, zone)
+        + (slot.seats_left !== null && slot.seats_left !== undefined ? ` · ${slot.seats_left} ${slot.seats_left === 1 ? "lugar" : "lugares"}` : "");
+      const slotRow = () => chips(slots.map((slot) => [slot.starts_at, label(slot)]), selected, (value) => {
         selected = value;
         box.lastChild.replaceWith(slotRow());
         onPick({ starts_at: value, resource_id: state.resource }, { day: state.day });
@@ -318,7 +324,9 @@ function slotPicker(business, service, onPick, { initialDay } = {}) {
     }
   }
   render();
-  return el("div", {}, resources, box);
+  const node = el("div", {}, resources, box);
+  node.refresh = () => { onPick(null); render(); };
+  return node;
 }
 
 async function bookPage(slug, serviceId) {
@@ -341,15 +349,30 @@ async function bookPage(slug, serviceId) {
     ...(coupon.input.value.trim() ? { coupon_code: coupon.input.value.trim() } : {}),
     ...(gift.input.value.trim() ? { gift_card_code: gift.input.value.trim() } : {}),
   });
+  // A group class can be booked for several people; the price is per person.
+  const isClass = service.capacity > 1;
+  const seatsBox = el("select", { "aria-label": "Personas" },
+    Array.from({ length: Math.min(service.capacity, 10) }, (_, i) => el("option", { value: String(i + 1) }, i === 0 ? "1 persona" : `${i + 1} personas`)));
+  const seats = () => (isClass ? Number(seatsBox.value) : 1);
+  const total = el("p", { class: "small", hidden: true });
   const apply = el("button", { class: "btn secondary", type: "button" }, "Aplicar");
-  apply.addEventListener("click", async () => {
+  const refreshQuote = async () => {
     const given = codes();
-    if (!given.coupon_code && !given.gift_card_code) {
+    if (!given.coupon_code && !given.gift_card_code && seats() === 1) {
       summary.hidden = true;
+      total.hidden = true;
       return;
     }
     try {
-      const quote = await api(`/api/public/businesses/${encodeURIComponent(slug)}/quote`, { service_id: service.id, ...given });
+      const quote = await api(`/api/public/businesses/${encodeURIComponent(slug)}/quote`, { service_id: service.id, seats: seats(), ...given });
+      if (!given.coupon_code && !given.gift_card_code) {
+        total.textContent = `Total ${money(quote.price_minor, business.currency)} para ${seats()} personas`
+          + (quote.deposit_minor ? ` · seña ${money(quote.deposit_minor, business.currency)}` : "");
+        total.hidden = false;
+        summary.hidden = true;
+        return;
+      }
+      total.hidden = true;
       const cur = business.currency;
       const lines = [`Precio ${money(quote.price_minor, cur)}`];
       if (quote.discount_minor) lines.push(`descuento ${money(quote.discount_minor, cur)}`);
@@ -362,7 +385,8 @@ async function bookPage(slug, serviceId) {
       summary.hidden = true;
       toast(message(error));
     }
-  });
+  };
+  apply.addEventListener("click", refreshQuote);
   const extras = el("details", { class: "extras" },
     el("summary", {}, "¿Tenés un cupón, gift card o bono?"),
     coupon.node, gift.node,
@@ -382,6 +406,10 @@ async function bookPage(slug, serviceId) {
     picked = slot;
     emptyDay = info.empty ? info.day : null;
     update();
+  }, { seats });
+  seatsBox.addEventListener("change", () => {
+    picker.refresh();
+    refreshQuote();
   });
   waitlist.addEventListener("click", async () => {
     try {
@@ -404,6 +432,7 @@ async function bookPage(slug, serviceId) {
           customer: customer(),
           note: note.input.value.trim(),
           answers: questions.map((q) => q.input.value.trim()),
+          ...(seats() > 1 ? { seats: seats() } : {}),
           ...codes(),
           ...(usePackage.checked ? { use_package: true } : {}),
         });
@@ -429,7 +458,10 @@ async function bookPage(slug, serviceId) {
   show(
     el("p", {}, el("a", { href: base(slug) }, `← ${business.name}`)),
     el("h1", {}, service.name),
-    el("p", { class: "muted" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}`),
+    el("p", { class: "muted" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${isClass ? " por persona" : ""}`),
+    isClass && el("h2", {}, "¿Cuántas personas?"),
+    isClass && seatsBox,
+    isClass && total,
     el("h2", {}, "¿Cuándo?"),
     picker,
     form,
@@ -455,7 +487,7 @@ async function bookingPage(token) {
     el("div", { class: "card" },
       el("strong", {}, booking.service_name),
       el("div", {}, `${when(booking.starts_at, zone)} · ${booking.resource_name}`),
-      el("div", { class: "small muted" }, booking.customer_name),
+      el("div", { class: "small muted" }, booking.customer_name + (booking.seats > 1 ? ` · ${booking.seats} personas` : "")),
       el("p", {}, el("span", { class: "status", "data-status": booking.status }, STATUS[booking.status] || booking.status)),
       booking.deposit_minor > 0 && el("div", { class: "small" },
         `Seña ${money(booking.deposit_minor, booking.currency)}${booking.deposit_paid ? " · pagada" : ""}`),
@@ -598,7 +630,7 @@ function movePage(token, booking, business) {
   show(
     el("h1", {}, "Cambiar turno"),
     el("p", { class: "muted" }, `${booking.service_name} · ahora: ${when(booking.starts_at, business.timezone)}`),
-    slotPicker(business, service, (slot) => { picked = slot; save.disabled = !slot; }),
+    slotPicker(business, service, (slot) => { picked = slot; save.disabled = !slot; }, { seats: booking.seats || 1 }),
     save,
     el("button", { class: "btn secondary", onclick: () => bookingPage(token).catch(failed) }, "Volver"),
   );

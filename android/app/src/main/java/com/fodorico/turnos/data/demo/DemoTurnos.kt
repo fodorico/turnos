@@ -110,6 +110,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val token: String,
         val blockedUntil: Instant = booking.endsAt,
         val giftCardId: Int? = null,
+        /** Set for a group class: what the class's bookings at one time share. */
+        val classKey: String? = null,
     )
 
     private data class DemoOwned(val customerId: Int, var owned: OwnedPackage, val serviceIds: List<Int>)
@@ -147,6 +149,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             questions = listOf(Question("¿Tenés alguna alergia?", required = true), Question("¿Qué color querés?")),
         )
         services += Service(id(), "Barba", "Perfilado y toalla caliente", 20, 600_000, DepositKind.NONE, 0, true, listOf(all[1]))
+        services += Service(
+            id(), "Taller de peinados", "Clase grupal: peinados para fiestas", 90, 800_000, DepositKind.FIXED, 200_000, true, listOf(all[0]),
+            capacity = 6,
+        )
         coupons += Coupon(id(), "BIENVENIDA10", CouponKind.PERCENT, 10, emptyList(), null, 0, null, true)
         salesPackages += SalesPackage(id(), "4 cortes", listOf(services[0].id), 4, 4_000_000, 60, true)
         seedToday()
@@ -238,9 +244,28 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         b.status == BookingStatus.CONFIRMED || b.status == BookingStatus.PENDING_APPROVAL ||
             (b.status == BookingStatus.PENDING_DEPOSIT && b.holdExpiresAt?.isAfter(now) == true)
 
-    private fun clashes(resourceId: Int, start: Instant, end: Instant, except: Int?): Boolean = bookings.any {
+    /** Whether another active booking takes the resource then; the bookings of the same group
+     *  class ([key]) share it. */
+    private fun clashes(resourceId: Int, start: Instant, end: Instant, except: Int?, key: String? = null): Boolean = bookings.any {
         val b = it.booking
-        b.id != except && b.resourceId == resourceId && holdsTime(b, now()) && start < it.blockedUntil && b.startsAt < end
+        b.id != except && b.resourceId == resourceId && holdsTime(b, now()) && start < it.blockedUntil && b.startsAt < end &&
+            (key == null || it.classKey != key)
+    }
+
+    private fun classKey(service: Service, resourceId: Int, start: Instant): String? =
+        if (service.isClass) "c:${service.id}:$resourceId:$start" else null
+
+    /** The class key to book [seats] people with, as the server does: 422 `one_seat` for more
+     *  than one on a service of one person at a time, 409 `class_full` when there's no room. */
+    private fun takeSeats(service: Service, resourceId: Int, start: Instant, seats: Int, except: Int? = null): String? {
+        val key = classKey(service, resourceId, start)
+        if (key == null) {
+            if (seats != 1) fail(422, "one_seat")
+            return null
+        }
+        val taken = bookings.filter { it.classKey == key && it.booking.id != except && holdsTime(it.booking, now()) }.sumOf { it.booking.seats }
+        if (taken + seats > service.capacity) fail(409, "class_full")
+        return key
     }
 
     private fun extraOf(serviceId: Int): Duration =
@@ -250,7 +275,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     private fun resource(id: Int): Resource = resources.firstOrNull { it.id == id } ?: fail(404, "resource_not_found")
 
-    private fun slotsFor(service: Service, day: LocalDate, resourceId: Int?, except: Int? = null): List<Slot> {
+    private fun slotsFor(service: Service, day: LocalDate, resourceId: Int?, except: Int? = null, seats: Int = 1): List<Slot> {
         val ids = service.resourceIds.filter { id -> resources.first { it.id == id }.active }
         if (resourceId != null && resourceId !in ids) fail(404, "resource_not_found")
         val candidates = if (resourceId != null) listOf(resourceId) else ids
@@ -258,19 +283,29 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
         val duration = Duration.ofMinutes(service.durationMinutes.toLong())
         val window = Availability.window(business, now())
-        val byStart = sortedMapOf<Instant, MutableList<Int>>()
+        val byStart = sortedMapOf<Instant, MutableList<Pair<Int, Int>>>()
         val extra = Duration.ofMinutes(service.bufferMinutes.toLong())
+        // A group class's own bookings don't block it; they take its seats instead.
+        val ownClass = "c:${service.id}:"
         for (id in candidates) {
-            val booked = bookings
+            val near = bookings
                 .filter { it.booking.id != except && it.booking.resourceId == id && holdsTime(it.booking, now()) }
                 .filter { it.booking.startsAt < dayEnd.plus(extra) && it.blockedUntil > dayStart }
-                .map { it.booking.startsAt to it.blockedUntil }
+            val (classBookings, others) = near.partition { service.isClass && it.classKey?.startsWith(ownClass) == true }
+            val booked = others.map { it.booking.startsAt to it.blockedUntil }
             val blocked = (timeOff[id].orEmpty() + closures).map { it.startsAt to it.endsAt }
             val hours = resource(id).hours.filter { it.weekday == Availability.weekday(day) }
             Availability.freeStarts(day, zone, hours, booked + blocked, duration, Duration.ofMinutes(business.slotStepMinutes.toLong()), window, extra)
-                .forEach { byStart.getOrPut(it) { mutableListOf() } += id }
+                .forEach { start ->
+                    val end = start.plus(duration).plus(extra)
+                    val clash = classBookings.any { it.booking.startsAt != start && start < it.blockedUntil && it.booking.startsAt < end }
+                    val left = service.capacity - classBookings.filter { it.booking.startsAt == start }.sumOf { it.booking.seats }
+                    if (!clash && left >= seats) byStart.getOrPut(start) { mutableListOf() } += id to left
+                }
         }
-        return byStart.map { (start, ids) -> Slot(start, start.plus(duration), ids) }
+        return byStart.map { (start, free) ->
+            Slot(start, start.plus(duration), free.map { it.first }, if (service.isClass) free.maxOf { it.second } else null)
+        }
     }
 
     private fun customerFor(input: CustomerInput): Customer {
@@ -356,6 +391,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             discountMinor = b.discountMinor,
             giftCardMinor = b.giftCardMinor,
             paidWithPackage = b.customerPackageId != null,
+            seats = b.seats,
         )
     }
 
@@ -564,14 +600,15 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         bookings.first { it.booking.id == id }.booking
     }
 
-    override suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String): Booking = mutex.withLock {
+    override suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String, seats: Int): Booking = mutex.withLock {
         expireHolds()
         val service = service(serviceId)
         if (resourceId !in service.resourceIds) fail(404, "resource_not_found")
         val resource = resource(resourceId)
         val end = startsAt.plus(Duration.ofMinutes(service.durationMinutes.toLong()))
         val blockedUntil = end.plus(Duration.ofMinutes(service.bufferMinutes.toLong()))
-        if (clashes(resourceId, startsAt, blockedUntil, null)) fail(409, "slot_taken")
+        val key = takeSeats(service, resourceId, startsAt, seats)
+        if (clashes(resourceId, startsAt, blockedUntil, null, key)) fail(409, "slot_taken")
         val b = Booking(
             id = id(),
             status = BookingStatus.CONFIRMED,
@@ -582,7 +619,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             customer = customerFor(customer),
             startsAt = startsAt,
             endsAt = end,
-            priceMinor = service.priceMinor,
+            priceMinor = service.priceMinor * seats,
             depositMinor = 0,
             currency = business.currency,
             depositPaid = false,
@@ -591,8 +628,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             note = note,
             cancelledBy = null,
             online = false,
+            seats = seats,
         )
-        bookings += DemoBooking(b, UUID.randomUUID().toString(), blockedUntil)
+        bookings += DemoBooking(b, UUID.randomUUID().toString(), blockedUntil, classKey = key)
         changed(b, null)
         b
     }
@@ -620,7 +658,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             val start = first.plusWeeks((n * everyWeeks).toLong()).toInstant()
             val end = start.plus(Duration.ofMinutes(service.durationMinutes.toLong()))
             val blockedUntil = end.plus(Duration.ofMinutes(service.bufferMinutes.toLong()))
-            if (clashes(resourceId, start, blockedUntil, null)) {
+            val key = classKey(service, resourceId, start)
+            val full = key != null && runCatching { takeSeats(service, resourceId, start, 1) }.isFailure
+            if (full || clashes(resourceId, start, blockedUntil, null, key)) {
                 skipped += start
                 continue
             }
@@ -645,7 +685,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 online = false,
                 seriesId = seriesId,
             )
-            bookings += DemoBooking(b, UUID.randomUUID().toString(), blockedUntil)
+            bookings += DemoBooking(b, UUID.randomUUID().toString(), blockedUntil, classKey = key)
             // One message for the series; each booking still gets its reminder.
             if (created.isEmpty()) changed(b, null) else scheduleReminder(b)
             created += b
@@ -673,9 +713,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (target.id !in service(b.serviceId).resourceIds) fail(404, "resource_not_found")
         val end = startsAt.plus(Duration.between(b.startsAt, b.endsAt))
         val blockedUntil = end.plus(extraOf(b.serviceId))
-        if (clashes(target.id, startsAt, blockedUntil, b.id)) fail(409, "slot_taken")
+        val key = takeSeats(service(b.serviceId), target.id, startsAt, b.seats, except = b.id)
+        if (clashes(target.id, startsAt, blockedUntil, b.id, key)) fail(409, "slot_taken")
         val index = bookings.indexOfFirst { it.booking.id == id }
-        bookings[index] = bookings[index].copy(blockedUntil = blockedUntil)
+        bookings[index] = bookings[index].copy(blockedUntil = blockedUntil, classKey = key)
         val moved = replace(b.copy(resourceId = target.id, resourceName = target.name, startsAt = startsAt, endsAt = end))
         if (startsAt != b.startsAt) changed(moved, b.status, movedFrom = b.startsAt)
         moved
@@ -816,14 +857,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun createService(input: ServiceInput): Service = mutex.withLock {
         input.resourceIds.forEach { resource(it) }
-        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions)
+        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200))
             .also { services += it }
     }
 
     override suspend fun updateService(id: Int, input: ServiceInput): Service = mutex.withLock {
         val index = services.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "service_not_found")
         input.resourceIds.forEach { resource(it) }
-        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions)
+        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200))
             .also { services[index] = it }
     }
 
@@ -867,6 +908,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     depositMinor = service.depositMinor,
                     resources = service.resourceIds.map(::resource).filter { it.active }.map { PublicResource(it.id, it.name, it.kind) },
                     questions = service.questions,
+                    capacity = service.capacity,
                 )
             },
             ratingAverage = reviews.filter { !it.hidden }.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),
@@ -877,10 +919,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         )
     }
 
-    override suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?): List<Slot> = mutex.withLock {
+    override suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int): List<Slot> = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()
-        slotsFor(service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found"), day, resourceId)
+        slotsFor(service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found"), day, resourceId, seats = seats)
     }
 
     override suspend fun book(
@@ -892,22 +934,27 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         note: String,
         answers: List<String>,
         codes: BookingCodes,
+        seats: Int,
     ): NewBooking = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()
         val service = service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
         val day = startsAt.atZone(zone).toLocalDate()
-        val slot = slotsFor(service, day, resourceId).firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")
+        if (seats > 1 && !service.isClass) fail(422, "one_seat")
+        if (codes.usePackage && seats > 1) fail(422, "package_one_seat")
+        val slot = slotsFor(service, day, resourceId, seats = seats).firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")
         val resource = resource(slot.resourceIds.first())
         val who = customerFor(customer)
         if (who.id in blockedCustomers) fail(403, "customer_blocked")
         val answered = answersFor(service, answers)
+        val key = takeSeats(service, resource.id, startsAt, seats)
         val coupon = codes.coupon.takeIf { it.isNotBlank() }?.let { findCoupon(it, service) }
         val card = codes.giftCard.takeIf { it.isNotBlank() }?.let { findGiftCard(it) }
         val pack = if (codes.usePackage) usablePackage(who.id, service) ?: fail(422, "no_package") else null
-        val discount = coupon?.let { Sales.discount(service.priceMinor, it.kind, it.value) } ?: 0
-        val price = service.priceMinor - discount
-        val deposit = if (who.trusted || pack != null) 0 else service.depositFor(price)
+        val fullPrice = service.priceMinor * seats
+        val discount = coupon?.let { Sales.discount(fullPrice, it.kind, it.value) } ?: 0
+        val price = fullPrice - discount
+        val deposit = if (who.trusted || pack != null) 0 else service.depositFor(price, seats)
         val fromCard = card?.let { Sales.fromGiftCard(deposit, it.balanceMinor) } ?: 0
         val owed = deposit - fromCard
         coupon?.let { c -> coupons.replaceAll { if (it.id == c.id) it.copy(uses = it.uses + 1) else it } }
@@ -944,12 +991,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             couponCode = coupon?.code,
             giftCardMinor = fromCard,
             customerPackageId = pack?.owned?.id,
+            seats = seats,
         )
         val item = DemoBooking(
             b,
             UUID.randomUUID().toString().replace("-", ""),
             slot.endsAt.plus(extraOf(service.id)),
             giftCardId = card?.id?.takeIf { fromCard > 0 },
+            classKey = key,
         )
         bookings += item
         if (holds) newPayment(b)
@@ -986,14 +1035,15 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         }
         .minByOrNull { it.owned.expiresAt }
 
-    override suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String): Quote = mutex.withLock {
+    override suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String, seats: Int): Quote = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         val service = service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
         val c = coupon.takeIf { it.isNotBlank() }?.let { findCoupon(it, service) }
         val card = giftCard.takeIf { it.isNotBlank() }?.let { findGiftCard(it) }
-        val discount = c?.let { Sales.discount(service.priceMinor, it.kind, it.value) } ?: 0
-        val price = service.priceMinor - discount
-        val deposit = service.depositFor(price)
+        val fullPrice = service.priceMinor * seats
+        val discount = c?.let { Sales.discount(fullPrice, it.kind, it.value) } ?: 0
+        val price = fullPrice - discount
+        val deposit = service.depositFor(price, seats)
         val fromCard = card?.let { Sales.fromGiftCard(deposit, it.balanceMinor) } ?: 0
         Quote(price, discount, deposit, fromCard, deposit - fromCard, card?.balanceMinor)
     }
@@ -1112,11 +1162,12 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (!b.status.active) fail(409, "not_active")
         if (!canChange(b)) fail(409, "too_late")
         val service = service(b.serviceId)
-        val slot = slotsFor(service, startsAt.atZone(zone).toLocalDate(), resourceId, except = b.id)
+        val slot = slotsFor(service, startsAt.atZone(zone).toLocalDate(), resourceId, except = b.id, seats = b.seats)
             .firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")
         val resource = resource(slot.resourceIds.first())
+        val key = takeSeats(service, resource.id, startsAt, b.seats, except = b.id)
         val index = bookings.indexOfFirst { it.token == token }
-        bookings[index] = bookings[index].copy(blockedUntil = slot.endsAt.plus(extraOf(service.id)))
+        bookings[index] = bookings[index].copy(blockedUntil = slot.endsAt.plus(extraOf(service.id)), classKey = key)
         val moved = replace(b.copy(resourceId = resource.id, resourceName = resource.name, startsAt = startsAt, endsAt = slot.endsAt))
         if (startsAt != b.startsAt) changed(moved, b.status, token = token, movedFrom = b.startsAt)
         view(mine(token))
@@ -1147,12 +1198,17 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             val b = bookings.first { it.booking.id == payment.bookingId }.booking.copy(depositPaid = true)
             val updated = when {
                 b.status == BookingStatus.CANCELLED -> replace(b.copy(refundDue = true))
-                b.status == BookingStatus.PENDING_DEPOSIT || b.status == BookingStatus.EXPIRED ->
-                    if (clashes(b.resourceId, b.startsAt, b.endsAt.plus(extraOf(b.serviceId)), b.id)) {
+                b.status == BookingStatus.PENDING_DEPOSIT || b.status == BookingStatus.EXPIRED -> {
+                    val item = bookings.first { it.booking.id == b.id }
+                    // A late payment gets its class seats back only while the class has room.
+                    val full = b.status == BookingStatus.EXPIRED && item.classKey != null &&
+                        runCatching { takeSeats(service(b.serviceId), b.resourceId, b.startsAt, b.seats, except = b.id) }.isFailure
+                    if (full || clashes(b.resourceId, b.startsAt, b.endsAt.plus(extraOf(b.serviceId)), b.id, item.classKey)) {
                         replace(b.copy(status = BookingStatus.EXPIRED, refundDue = true))
                     } else {
                         replace(b.copy(status = BookingStatus.CONFIRMED, holdExpiresAt = null))
                     }
+                }
                 else -> replace(b)
             }
             changed(updated, b.status)

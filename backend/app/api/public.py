@@ -2,9 +2,10 @@
 book, pay the deposit and manage their booking with the private link they get."""
 
 from datetime import UTC, date, datetime, timedelta
+from typing import Annotated
 
 import segno
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
@@ -16,15 +17,16 @@ from app.bookings import (
     answers_for,
     bookable_service,
     can_change,
+    class_slots,
     create_online_booking,
     customer_for,
     expire_holds,
-    free_slots,
     now,
     pick_resource,
     public_view,
     save_booking,
     start_checkout,
+    take_seats,
 )
 from app.models import (
     ACTIVE_STATUSES,
@@ -137,6 +139,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 buffer_minutes=service.buffer_minutes,
                 price_minor=service.price_minor,
                 deposit_minor=service.deposit_minor(),
+                capacity=service.capacity,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(id=resource.id, name=resource.name, kind=resource.kind)
@@ -151,20 +154,31 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
 
 @router.get("/businesses/{slug}/availability", responses=NOT_FOUND)
 async def get_availability(
-    slug: str, service_id: int, day: date, db: DbSession, resource_id: int | None = None
+    slug: str,
+    service_id: int,
+    day: date,
+    db: DbSession,
+    resource_id: int | None = None,
+    seats: Annotated[int, Query(ge=1, le=50)] = 1,
 ) -> AvailabilityRead:
     """Free start times for the service on `day` (the business's local date), with who is free
-    at each; `resource_id` narrows it to one."""
+    at each; `resource_id` narrows it to one. For a group class, the times with `seats` left,
+    and how many are left."""
     business = await _business(db, slug)
     service = await bookable_service(db, business, service_id)
     ids = active_resource_ids(service, resource_id)
-    slots = await free_slots(db, business, service, day, ids, now())
+    slots = await class_slots(db, business, service, day, ids, now(), seats=seats)
     length = timedelta(minutes=service.duration_minutes)
     return AvailabilityRead(
         date=day,
         slots=[
-            SlotRead(starts_at=start, ends_at=start + length, resource_ids=resources)
-            for start, resources in slots.items()
+            SlotRead(
+                starts_at=start,
+                ends_at=start + length,
+                resource_ids=[resource for resource, _ in free],
+                seats_left=max(left for _, left in free) if service.capacity > 1 else None,
+            )
+            for start, free in slots.items()
         ],
     )
 
@@ -189,7 +203,13 @@ async def create_booking(
     business = await _business(db, slug)
     service = await bookable_service(db, business, body.service_id)
     await expire_holds(db, at)
-    resource_id = await pick_resource(db, business, service, body.starts_at, body.resource_id, at)
+    if body.seats > 1 and service.capacity <= 1:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "one_seat")
+    if body.use_package and body.seats > 1:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "package_one_seat")
+    resource_id = await pick_resource(
+        db, business, service, body.starts_at, body.resource_id, at, seats=body.seats
+    )
     customer = await customer_for(db, business, body.customer)
     if customer.blocked:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "customer_blocked")
@@ -218,6 +238,7 @@ async def create_booking(
         at,
         answers,
         credits,
+        body.seats,
     )
     await booking_changed(db, settings, booking, None, at, token=token)
     await db.commit()
@@ -246,9 +267,10 @@ async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
     card = (
         await find_gift_card(db, business, body.gift_card_code, at) if body.gift_card_code else None
     )
-    discount = coupon.discount(service.price_minor) if coupon else 0
-    price = service.price_minor - discount
-    deposit = service.deposit_minor(price)
+    full_price = service.price_minor * body.seats
+    discount = coupon.discount(full_price) if coupon else 0
+    price = full_price - discount
+    deposit = service.deposit_minor(price if discount else None, body.seats)
     from_card = min(card.balance_minor, deposit) if card else 0
     quoted = QuoteRead(
         price_minor=price,
@@ -320,10 +342,20 @@ async def move_my_booking(
     _check_can_change(business, booking, at)
     service = await bookable_service(db, business, booking.service_id)
     resource_id = await pick_resource(
-        db, business, service, body.starts_at, body.resource_id, at, except_booking=booking.id
+        db,
+        business,
+        service,
+        body.starts_at,
+        body.resource_id,
+        at,
+        except_booking=booking.id,
+        seats=booking.seats,
     )
     starts_at = body.starts_at.astimezone(UTC)
     moved_from = booking.starts_at
+    booking.class_key = await take_seats(
+        db, service, resource_id, starts_at, booking.seats, at, except_booking=booking.id
+    )
     booking.resource_id = resource_id
     booking.starts_at = starts_at
     booking.ends_at = starts_at + timedelta(minutes=service.duration_minutes)

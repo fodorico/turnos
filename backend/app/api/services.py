@@ -28,6 +28,7 @@ def _read(service: Service) -> ServiceRead:
         is_active=service.is_active,
         resource_ids=sorted(resource.id for resource in service.resources),
         questions=[Question.model_validate(item) for item in service.questions],
+        capacity=service.capacity,
     )
 
 

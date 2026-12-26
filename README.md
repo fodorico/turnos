@@ -26,6 +26,9 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
   ponga el negocio (24 horas antes por defecto).
 - **Seña:** la paga en el checkout del proveedor y el proveedor avisa a la API. Por ahora el
   proveedor es simulado; Mercado Pago viene después, con las credenciales de cada negocio.
+- **Clases grupales:** un servicio con cupo (por ejemplo yoga para 12) deja que varias personas
+  reserven el mismo horario hasta llenarlo, y una reserva puede ser para varias personas. El
+  precio y la seña fija son por persona, y cada horario muestra los lugares libres.
 - **Ventas:** cupones de descuento (porcentaje o monto, con vencimiento y usos máximos), bonos
   de sesiones que el negocio vende y el cliente usa al reservar sin pagar seña, y gift cards con
   saldo que paga la seña. Si el turno se cancela o la seña vence, vuelven la sesión, el saldo y
