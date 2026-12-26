@@ -6,13 +6,14 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.strategy_options import _AbstractLoad
 
 from app.api.deps import Payments
 from app.auth import AppSettings, CurrentUser, DbSession
 from app.bookings import (
+    class_key,
     customer_for,
     expire_holds,
     holds_time,
@@ -20,6 +21,7 @@ from app.bookings import (
     now,
     save_booking,
     start_checkout,
+    take_seats,
 )
 from app.models import (
     ACTIVE_STATUSES,
@@ -162,6 +164,7 @@ async def create_panel_booking(
     customer = await customer_for(db, business, body.customer)
     starts_at = body.starts_at.astimezone(UTC)
     ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+    key = await take_seats(db, service, resource.id, starts_at, body.seats, now())
     booking = Booking(
         business_id=business.id,
         service_id=service.id,
@@ -172,11 +175,13 @@ async def create_panel_booking(
         blocked_until=ends_at + timedelta(minutes=service.buffer_minutes),
         status=BookingStatus.CONFIRMED,
         source=BookingSource.PANEL,
-        price_minor=service.price_minor,
+        price_minor=service.price_minor * body.seats,
         deposit_minor=0,
         currency=business.currency,
         manage_token_hash=hash_token(new_manage_token()),
         note=body.note,
+        seats=body.seats,
+        class_key=key,
     )
     db.add(booking)
     await save_booking(db)
@@ -214,16 +219,27 @@ async def create_recurring_bookings(
         starts_at = local.astimezone(UTC)
         ends_at = starts_at + timedelta(minutes=service.duration_minutes)
         blocked_until = ends_at + timedelta(minutes=service.buffer_minutes)
-        taken = await db.scalar(
-            select(Booking.id).where(
-                Booking.resource_id == resource.id,
-                Booking.starts_at < blocked_until,
-                Booking.blocked_until > starts_at,
-                holds_time(at),
-            )
+        key = class_key(service, resource.id, starts_at)
+        clash = select(Booking.id).where(
+            Booking.resource_id == resource.id,
+            Booking.starts_at < blocked_until,
+            Booking.blocked_until > starts_at,
+            holds_time(at),
         )
-        if taken is not None or any(
-            b.starts_at < blocked_until and b.blocked_until > starts_at for b in created
+        if key is not None:
+            # The class's own bookings at that time share it while there are seats.
+            clash = clash.where(or_(Booking.class_key.is_(None), Booking.class_key != key))
+        taken = await db.scalar(clash)
+        full = False
+        if key is not None and taken is None:
+            try:
+                await take_seats(db, service, resource.id, starts_at, body.seats, at)
+            except HTTPException:
+                full = True
+        if (
+            taken is not None
+            or full
+            or any(b.starts_at < blocked_until and b.blocked_until > starts_at for b in created)
         ):
             skipped.append(starts_at)
             continue
@@ -237,12 +253,14 @@ async def create_recurring_bookings(
             blocked_until=blocked_until,
             status=BookingStatus.CONFIRMED,
             source=BookingSource.PANEL,
-            price_minor=service.price_minor,
+            price_minor=service.price_minor * body.seats,
             deposit_minor=0,
             currency=business.currency,
             manage_token_hash=hash_token(new_manage_token()),
             note=body.note,
             series_id=series_id,
+            seats=body.seats,
+            class_key=key,
         )
         db.add(booking)
         created.append(booking)
@@ -375,10 +393,13 @@ async def move_booking(
     booking = await _owned(db, user.business_id, booking_id)
     if booking.status not in ACTIVE_STATUSES:
         raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
-    _, resource = await _service_and_resource(
+    service, resource = await _service_and_resource(
         db, user.business_id, booking.service_id, body.resource_id or booking.resource_id
     )
     starts_at = body.starts_at.astimezone(UTC)
+    booking.class_key = await take_seats(
+        db, service, resource.id, starts_at, booking.seats, now(), except_booking=booking.id
+    )
     length = booking.ends_at - booking.starts_at
     extra = booking.blocked_until - booking.ends_at
     moved_from = booking.starts_at

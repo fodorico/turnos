@@ -23,7 +23,7 @@ button.card:hover { border-color: var(--accent); }
 .chip { border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px; padding: 6px 12px; font: inherit; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 label { display: block; margin: 10px 0 4px; font-size: .95rem; }
-input, textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; }
+input, textarea, select { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; }
 textarea { min-height: 70px; }
 .btn { display: block; width: 100%; margin: 12px 0 0; padding: 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg); font: inherit; font-weight: 600; cursor: pointer; }
 .btn.secondary { background: transparent; color: var(--accent); }

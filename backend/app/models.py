@@ -239,6 +239,8 @@ class Service(Base):
         _enum(DepositKind, 10), default=DepositKind.NONE
     )
     deposit_value: Mapped[int] = mapped_column(BigInteger, default=0)
+    # More than 1 makes it a group class: that many people share one time on the resource.
+    capacity: Mapped[int] = mapped_column(default=1, server_default="1")
     # What to ask whoever books it: [{"label": "¿Primera vez?", "required": false}].
     questions: Mapped[list[dict[str, object]]] = mapped_column(JSONB, default=list)
     is_active: Mapped[bool] = mapped_column(default=True)
@@ -246,13 +248,14 @@ class Service(Base):
 
     resources: Mapped[list[Resource]] = relationship(secondary=service_resources, lazy="raise")
 
-    def deposit_minor(self, price_minor: int | None = None) -> int:
+    def deposit_minor(self, price_minor: int | None = None, seats: int = 1) -> int:
         """The deposit this service asks for, in minor units, never more than the price: its own,
-        or `price_minor` when a discount lowered it."""
-        price = self.price_minor if price_minor is None else price_minor
+        or for `price_minor` when a discount lowered it or several people book. A fixed deposit
+        is per person."""
+        price = self.price_minor * seats if price_minor is None else price_minor
         match self.deposit_kind:
             case DepositKind.FIXED:
-                return min(self.deposit_value, price)
+                return min(self.deposit_value * seats, price)
             case DepositKind.PERCENT:
                 # Rounded half up to the minor unit.
                 return (price * self.deposit_value + 50) // 100
@@ -317,12 +320,15 @@ class Booking(Base):
         CheckConstraint("starts_at < ends_at", name="starts_before_ends"),
         CheckConstraint("ends_at <= blocked_until", name="blocked_after_end"),
         CheckConstraint("deposit_minor <= price_minor", name="deposit_within_price"),
+        CheckConstraint("seats >= 1", name="seats_positive"),
         # Two active bookings can never overlap on one resource, even when two customers book the
-        # same time at once. Pending bookings whose hold ran out are marked expired before each
-        # new booking, so they don't keep the time.
+        # same time at once; only bookings of the same group class (same class_key) share it.
+        # Pending bookings whose hold ran out are marked expired before each new booking, so they
+        # don't keep the time.
         ExcludeConstraint(
             (Column("resource_id"), "="),
             (text("tstzrange(starts_at, blocked_until)"), "&&"),
+            (text("coalesce(class_key, 'booking:' || id::text)"), "<>"),
             name="ex_bookings_no_overlap",
             using="gist",
             where=text("status IN ('pending_approval', 'pending_deposit', 'confirmed')"),
@@ -340,6 +346,10 @@ class Booking(Base):
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # The end plus the service's extra time: until then nothing else fits on the resource.
     blocked_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # People it's for; more than 1 only in a group class.
+    seats: Mapped[int] = mapped_column(default=1, server_default="1")
+    # Set for a group class: the service, resource and start it shares with the class's others.
+    class_key: Mapped[str | None] = mapped_column(String(80), index=True)
     status: Mapped[BookingStatus] = mapped_column(_enum(BookingStatus, 20))
     source: Mapped[BookingSource] = mapped_column(_enum(BookingSource, 10))
     # Copied from the service when booked, so later price changes don't touch it.

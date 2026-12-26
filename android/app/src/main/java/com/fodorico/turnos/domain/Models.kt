@@ -126,13 +126,25 @@ data class Service(
     /** Time after each booking that stays blocked. */
     val bufferMinutes: Int = 0,
     val questions: List<Question> = emptyList(),
+    /** More than 1 makes it a group class: that many people at one time on a resource. */
+    val capacity: Int = 1,
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
         get() = Deposits.of(priceMinor, depositKind, depositValue)
 
+    val isClass: Boolean
+        get() = capacity > 1
+
     /** The deposit when a coupon lowered the price to [discountedMinor]. */
     fun depositFor(discountedMinor: Long): Long = Deposits.of(discountedMinor, depositKind, depositValue)
+
+    /** The deposit for [seats] people, on [priceMinor] (the full price for them, or less with a
+     *  coupon). A fixed deposit is per person. */
+    fun depositFor(priceMinor: Long, seats: Int): Long = when (depositKind) {
+        DepositKind.FIXED -> minOf(depositValue * seats, priceMinor)
+        else -> Deposits.of(priceMinor, depositKind, depositValue)
+    }
 }
 
 /** Something the business asks whoever books a service. */
@@ -215,13 +227,21 @@ data class Booking(
     val giftCardMinor: Long = 0,
     /** Set when a session of a customer's package paid for it. */
     val customerPackageId: Int? = null,
+    /** People it's for; more than 1 only in a group class. */
+    val seats: Int = 1,
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */
 data class WeeklySeries(val seriesId: String, val created: List<Booking>, val skipped: List<Instant>)
 
 /** A free start time and who is free then. */
-data class Slot(val startsAt: Instant, val endsAt: Instant, val resourceIds: List<Int>)
+data class Slot(
+    val startsAt: Instant,
+    val endsAt: Instant,
+    val resourceIds: List<Int>,
+    /** For a group class: the most people that can still book this time on one resource. */
+    val seatsLeft: Int? = null,
+)
 
 data class PublicResource(val id: Int, val name: String, val kind: String)
 
@@ -235,6 +255,8 @@ data class PublicService(
     val depositMinor: Long,
     val resources: List<PublicResource>,
     val questions: List<Question> = emptyList(),
+    /** More than 1: a group class, and the customer can book for several people. */
+    val capacity: Int = 1,
 )
 
 /** A business's booking page. */
@@ -284,6 +306,7 @@ data class MyBooking(
     val discountMinor: Long = 0,
     val giftCardMinor: Long = 0,
     val paidWithPackage: Boolean = false,
+    val seats: Int = 1,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */
@@ -311,6 +334,7 @@ data class ServiceInput(
     val active: Boolean = true,
     val bufferMinutes: Int = 0,
     val questions: List<Question> = emptyList(),
+    val capacity: Int = 1,
 )
 
 /** A panel account. */

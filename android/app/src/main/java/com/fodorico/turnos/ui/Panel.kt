@@ -246,6 +246,7 @@ private fun BookingCard(booking: Booking, business: Business, onClick: () -> Uni
                 if (booking.refundDue) add(stringResource(R.string.agenda_refund_due))
                 if (booking.attendanceConfirmedAt != null) add(stringResource(R.string.agenda_coming))
                 if (booking.seriesId != null) add(stringResource(R.string.agenda_weekly))
+                if (booking.seats > 1) add(stringResource(R.string.seats_many, booking.seats))
                 if (!booking.online) add(stringResource(R.string.agenda_from_panel))
             }
             if (extras.isNotEmpty()) Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
@@ -356,6 +357,7 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
     var phone by remember { mutableStateOf("") }
     var weekly by remember { mutableStateOf(false) }
     var weeks by remember { mutableStateOf("8") }
+    var seats by remember { mutableIntStateOf(1) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -369,7 +371,7 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                     Text(stringResource(R.string.service), style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         services.forEach { service ->
-                            FilterChip(service.id == serviceId, { serviceId = service.id; resourceId = null; slot = null }, label = { Text(service.name) })
+                            FilterChip(service.id == serviceId, { serviceId = service.id; resourceId = null; slot = null; seats = 1 }, label = { Text(service.name) })
                         }
                     }
                     val service = services.firstOrNull { it.id == serviceId }
@@ -381,10 +383,11 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                             }
                         }
                     }
+                    if (service != null && service.isClass) SeatsPicker(service.capacity, seats) { seats = it; slot = null }
                     val pickedResource = resourceId
                     if (service != null && pickedResource != null) {
-                        val slots = rememberLoad(service.id, pickedResource, date) {
-                            deps.booker.availability(business.slug, service.id, date, pickedResource)
+                        val slots = rememberLoad(service.id, pickedResource, date, seats) {
+                            deps.booker.availability(business.slug, service.id, date, pickedResource, seats)
                         }
                         Loading(slots) { SlotChips(it, business.timezone, slot?.startsAt) { picked -> slot = picked } }
                     }
@@ -426,7 +429,7 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                                 val series = panel.bookWeekly(s, r, picked.startsAt, who, "", count)
                                 snackbar.showSnackbar(context.getString(R.string.weekly_done, series.created.size, series.skipped.size))
                             } else {
-                                panel.book(s, r, picked.startsAt, who, "")
+                                panel.book(s, r, picked.startsAt, who, "", seats)
                             }
                             onBooked()
                         } catch (e: Exception) {
@@ -491,6 +494,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var description by remember { mutableStateOf(service?.description.orEmpty()) }
     var duration by remember { mutableStateOf(service?.durationMinutes?.toString() ?: "30") }
     var buffer by remember { mutableStateOf(service?.bufferMinutes?.toString() ?: "0") }
+    var capacity by remember { mutableStateOf(service?.capacity?.toString() ?: "1") }
     var price by remember { mutableStateOf(service?.let { Money.format(it.priceMinor, currency).replace("$", "").trim() }.orEmpty()) }
     var kind by remember { mutableStateOf(service?.depositKind ?: DepositKind.NONE) }
     var depositText by remember {
@@ -510,13 +514,14 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     val scope = rememberCoroutineScope()
     val minutes = duration.toIntOrNull()
     val extra = buffer.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..240 }
+    val people = capacity.ifBlank { "1" }.toIntOrNull()?.takeIf { it in 1..200 }
     val priceMinor = Money.parse(price, currency)
     val depositValue = when (kind) {
         DepositKind.NONE -> 0L
         DepositKind.FIXED -> Money.parse(depositText, currency)?.takeIf { it > 0 }
         DepositKind.PERCENT -> depositText.toLongOrNull()?.takeIf { it in 1..100 }
     }
-    val valid = name.isNotBlank() && minutes != null && minutes in 5..1440 && extra != null && priceMinor != null && depositValue != null && chosen.isNotEmpty() &&
+    val valid = name.isNotBlank() && minutes != null && minutes in 5..1440 && extra != null && people != null && priceMinor != null && depositValue != null && chosen.isNotEmpty() &&
         questions.all { it.label.isNotBlank() }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -539,6 +544,15 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     supportingText = { Text(stringResource(R.string.service_buffer_hint)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                OutlinedTextField(
+                    capacity,
+                    { capacity = it.filter(Char::isDigit) },
+                    label = { Text(stringResource(R.string.service_capacity)) },
+                    supportingText = { Text(stringResource(R.string.service_capacity_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.testTag("service_capacity"),
                 )
                 OutlinedTextField(
                     price,
@@ -613,6 +627,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         active = active,
                         bufferMinutes = extra ?: return@TextButton,
                         questions = questions.map { it.copy(label = it.label.trim()) },
+                        capacity = people ?: return@TextButton,
                     )
                     scope.launch {
                         try {

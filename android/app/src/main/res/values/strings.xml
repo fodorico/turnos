@@ -372,4 +372,17 @@
     <string name="error_invalid_gift_card">Esa gift card no existe, venció o no tiene saldo.</string>
     <string name="error_no_package">No encontramos un bono con sesiones para este servicio a tu teléfono.</string>
     <string name="error_code_taken">Ya hay un cupón con ese código.</string>
+    <!-- Group classes -->
+    <string name="service_capacity">Cupo por horario</string>
+    <string name="service_capacity_hint">1 es un turno individual. Más de 1 es una clase grupal.</string>
+    <string name="seats_title">¿Cuántas personas?</string>
+    <string name="seats_one">1 persona</string>
+    <string name="seats_many">%1$d personas</string>
+    <string name="slot_one_seat">%1$s · 1 lugar</string>
+    <string name="slot_seats">%1$s · %2$d lugares</string>
+    <string name="per_person">%1$s por persona</string>
+    <string name="class_badge">Clase grupal, hasta %1$d personas</string>
+    <string name="error_class_full">La clase ya está completa en ese horario.</string>
+    <string name="error_one_seat">Este servicio es para una persona por turno.</string>
+    <string name="error_package_one_seat">El bono sirve para una persona por turno.</string>
 </resources>

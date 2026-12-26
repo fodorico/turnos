@@ -60,7 +60,8 @@ interface Panel {
     suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null): Booking
 
     /** Booked by the business itself: confirmed and without a deposit. */
-    suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String): Booking
+    /** For a group class, [seats] people; 409 `class_full` when it has no room. */
+    suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String, seats: Int = 1): Booking
 
     suspend fun move(id: Int, startsAt: Instant, resourceId: Int?): Booking
 
@@ -162,7 +163,8 @@ interface Panel {
 interface Booker {
     suspend fun business(slug: String): PublicBusiness
 
-    suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?): List<Slot>
+    /** For a group class, the times with [seats] left. */
+    suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int = 1): List<Slot>
 
     /** [answers] go one per question of the service, in order. */
     suspend fun book(
@@ -174,11 +176,12 @@ interface Booker {
         note: String,
         answers: List<String> = emptyList(),
         codes: BookingCodes = BookingCodes(),
+        seats: Int = 1,
     ): NewBooking
 
     /** The price and what's left to pay with a coupon and a gift card; uses nothing up.
      *  422 `invalid_coupon` or `invalid_gift_card` when a code can't be used. */
-    suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String): Quote
+    suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String, seats: Int = 1): Quote
 
     suspend fun myBooking(token: String): MyBooking
 

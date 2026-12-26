@@ -9,7 +9,7 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -97,9 +97,11 @@ async def busy_times(
     end: datetime,
     at: datetime,
     except_booking: int | None = None,
+    skip_class_of: int | None = None,
 ) -> dict[int, list[Interval]]:
     """What takes up each resource between start and end: its bookings with their extra time,
-    its time off, and the business's closures."""
+    its time off, and the business's closures. `skip_class_of` leaves out the bookings of that
+    group class service, which `class_groups` counts instead."""
     busy: dict[int, list[Interval]] = defaultdict(list)
     bookings = select(Booking.resource_id, Booking.starts_at, Booking.blocked_until).where(
         Booking.resource_id.in_(resource_ids),
@@ -109,6 +111,10 @@ async def busy_times(
     )
     if except_booking is not None:
         bookings = bookings.where(Booking.id != except_booking)
+    if skip_class_of is not None:
+        bookings = bookings.where(
+            or_(Booking.class_key.is_(None), ~Booking.class_key.startswith(f"c:{skip_class_of}:"))
+        )
     time_off = select(TimeOff.resource_id, TimeOff.starts_at, TimeOff.ends_at).where(
         TimeOff.resource_id.in_(resource_ids), TimeOff.starts_at < end, TimeOff.ends_at > start
     )
@@ -126,6 +132,48 @@ async def busy_times(
     return busy
 
 
+def class_key(service: Service, resource_id: int, starts_at: datetime) -> str | None:
+    """What the bookings of one group class share; None for a service of one person at a time."""
+    if service.capacity <= 1:
+        return None
+    return f"c:{service.id}:{resource_id}:{starts_at.astimezone(UTC).isoformat()}"
+
+
+async def class_groups(
+    db: AsyncSession,
+    service: Service,
+    resource_ids: list[int],
+    start: datetime,
+    end: datetime,
+    at: datetime,
+    except_booking: int | None = None,
+) -> dict[tuple[int, datetime], tuple[datetime, int]]:
+    """The group class's times already booked between start and end, by resource and start: how
+    long each blocks the resource and the seats taken."""
+    query = (
+        select(
+            Booking.resource_id,
+            Booking.starts_at,
+            func.max(Booking.blocked_until),
+            func.sum(Booking.seats),
+        )
+        .where(
+            Booking.resource_id.in_(resource_ids),
+            Booking.class_key.startswith(f"c:{service.id}:"),
+            Booking.starts_at < end,
+            Booking.blocked_until > start,
+            holds_time(at),
+        )
+        .group_by(Booking.resource_id, Booking.starts_at)
+    )
+    if except_booking is not None:
+        query = query.where(Booking.id != except_booking)
+    return {
+        (resource_id, starts_at): (blocked_until, int(taken))
+        for resource_id, starts_at, blocked_until, taken in await db.execute(query)
+    }
+
+
 async def free_slots(
     db: AsyncSession,
     business: Business,
@@ -134,8 +182,26 @@ async def free_slots(
     resource_ids: list[int],
     at: datetime,
     except_booking: int | None = None,
+    seats: int = 1,
 ) -> dict[datetime, list[int]]:
-    """Each free start time on `day` for `service`, with the resources free then."""
+    """Each free start time on `day` for `service`, with the resources free then. For a group
+    class, a time already booked counts as free while it has `seats` left."""
+    slots = await class_slots(db, business, service, day, resource_ids, at, except_booking, seats)
+    return {start: [resource for resource, _ in free] for start, free in slots.items()}
+
+
+async def class_slots(
+    db: AsyncSession,
+    business: Business,
+    service: Service,
+    day: date,
+    resource_ids: list[int],
+    at: datetime,
+    except_booking: int | None = None,
+    seats: int = 1,
+) -> dict[datetime, list[tuple[int, int]]]:
+    """Like `free_slots`, with the seats left on each resource (always the service's capacity,
+    1 for a service of one person at a time, on a time nobody booked yet)."""
     tz = ZoneInfo(business.timezone)
     hours: dict[int, list[tuple[time, time]]] = defaultdict(list)
     rows = await db.execute(
@@ -148,8 +214,24 @@ async def free_slots(
     start, end = day_bounds(day, tz)
     # A day's last booking can run its extra time past midnight.
     end += timedelta(minutes=service.buffer_minutes)
-    busy = await busy_times(db, business.id, resource_ids, start, end, at, except_booking)
-    slots: dict[datetime, list[int]] = defaultdict(list)
+    is_class = service.capacity > 1
+    busy = await busy_times(
+        db,
+        business.id,
+        resource_ids,
+        start,
+        end,
+        at,
+        except_booking,
+        skip_class_of=service.id if is_class else None,
+    )
+    groups = (
+        await class_groups(db, service, resource_ids, start, end, at, except_booking)
+        if is_class
+        else {}
+    )
+    length = timedelta(minutes=service.duration_minutes + service.buffer_minutes)
+    slots: dict[datetime, list[tuple[int, int]]] = defaultdict(list)
     for resource_id in resource_ids:
         for slot in free_starts(
             day,
@@ -161,7 +243,18 @@ async def free_slots(
             window(business, at),
             timedelta(minutes=service.buffer_minutes),
         ):
-            slots[slot].append(resource_id)
+            left = service.capacity
+            clash = False
+            for (group_resource, group_start), (group_until, taken) in groups.items():
+                if group_resource != resource_id:
+                    continue
+                if group_start == slot:
+                    left -= taken
+                elif slot < group_until and group_start < slot + length:
+                    # Another time of the same class overlaps this one.
+                    clash = True
+            if not clash and left >= seats:
+                slots[slot].append((resource_id, left))
     return dict(sorted(slots.items()))
 
 
@@ -193,9 +286,11 @@ async def pick_resource(
     resource_id: int | None,
     at: datetime,
     except_booking: int | None = None,
+    seats: int = 1,
 ) -> int:
     """The resource that takes a booking at `starts_at`: the one asked for, or the first free.
-    422 slot_unavailable when that time isn't one of the free ones."""
+    422 slot_unavailable when that time isn't one of the free ones (for a group class, when it
+    hasn't `seats` left)."""
     starts_at = starts_at.astimezone(UTC)
     day = starts_at.astimezone(ZoneInfo(business.timezone)).date()
     slots = await free_slots(
@@ -206,6 +301,7 @@ async def pick_resource(
         active_resource_ids(service, resource_id),
         at,
         except_booking,
+        seats,
     )
     free = slots.get(starts_at)
     if not free:
@@ -239,6 +335,35 @@ def answers_for(service: Service, answers: list[str]) -> list[dict[str, str]]:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "missing_answer")
         paired.append({"question": str(question["label"]), "answer": answer})
     return paired
+
+
+async def take_seats(
+    db: AsyncSession,
+    service: Service,
+    resource_id: int,
+    starts_at: datetime,
+    seats: int,
+    at: datetime,
+    except_booking: int | None = None,
+) -> str | None:
+    """Check there's room for `seats` people and return the class key to book with. 422
+    one_seat when a service of one person at a time is booked for more; 409 class_full when the
+    class has no room. Holds a lock on the class until the transaction ends, so two customers
+    can't take the last seat at once."""
+    key = class_key(service, resource_id, starts_at)
+    if key is None:
+        if seats != 1:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "one_seat")
+        return None
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtext(key))))
+    taken = select(func.coalesce(func.sum(Booking.seats), 0)).where(
+        Booking.class_key == key, holds_time(at)
+    )
+    if except_booking is not None:
+        taken = taken.where(Booking.id != except_booking)
+    if (await db.scalar(taken) or 0) + seats > service.capacity:
+        raise HTTPException(status.HTTP_409_CONFLICT, "class_full")
+    return key
 
 
 def new_manage_token() -> str:
@@ -318,17 +443,25 @@ async def create_online_booking(
     at: datetime,
     answers: list[dict[str, str]] | None = None,
     credits: Credits | None = None,
+    seats: int = 1,
 ) -> tuple[Booking, str, Payment | None]:
     """A booking from the public page: confirmed at once when nothing is left to pay (no
     deposit, a trusted customer, a package session, or a gift card that covers it), otherwise
     pending, holding its time while the customer pays.
 
-    A coupon lowers the price, and the deposit is worked out from the lower price."""
+    The price is per person. A coupon lowers it, and the deposit is worked out from the lower
+    price."""
     credits = credits or Credits()
     token = new_manage_token()
-    discount = credits.coupon.discount(service.price_minor) if credits.coupon else 0
-    price = service.price_minor - discount
-    deposit = 0 if customer.trusted or credits.package else service.deposit_minor(price)
+    key = await take_seats(db, service, resource_id, starts_at, seats, at)
+    full_price = service.price_minor * seats
+    discount = credits.coupon.discount(full_price) if credits.coupon else 0
+    price = full_price - discount
+    deposit = (
+        0
+        if customer.trusted or credits.package
+        else service.deposit_minor(price if discount else None, seats)
+    )
     from_card = min(credits.gift_card.balance_minor, deposit) if credits.gift_card else 0
     owed = deposit - from_card
     if credits.coupon:
@@ -367,6 +500,8 @@ async def create_online_booking(
         manage_token_hash=hash_token(token),
         note=note,
         answers=answers or [],
+        seats=seats,
+        class_key=key,
     )
     db.add(booking)
     await save_booking(db)
@@ -411,6 +546,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         starts_at=booking.starts_at,
         ends_at=booking.ends_at,
         price_minor=booking.price_minor,
+        seats=booking.seats,
         deposit_minor=booking.deposit_minor,
         currency=booking.currency,
         deposit_paid=booking.deposit_paid,
@@ -459,7 +595,25 @@ async def apply_payment(
         assert booking is not None
         booking.deposit_paid = True
         before = booking.status
-        if booking.status in (BookingStatus.PENDING_DEPOSIT, BookingStatus.EXPIRED):
+        full = False
+        if booking.class_key is not None and booking.status == BookingStatus.EXPIRED:
+            # A late payment gets its class seats back only while the class has room.
+            service = await db.get_one(Service, booking.service_id)
+            try:
+                await take_seats(
+                    db,
+                    service,
+                    booking.resource_id,
+                    booking.starts_at,
+                    booking.seats,
+                    now(),
+                    except_booking=booking.id,
+                )
+            except HTTPException:
+                full = True
+        if full:
+            booking.refund_due = True
+        elif booking.status in (BookingStatus.PENDING_DEPOSIT, BookingStatus.EXPIRED):
             try:
                 async with db.begin_nested():
                     booking.status = BookingStatus.CONFIRMED
