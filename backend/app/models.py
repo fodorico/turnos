@@ -381,6 +381,14 @@ class Booking(Base):
     note: Mapped[str] = mapped_column(String(500), default="")
     # The service's questions with the customer's answers: [{"question": …, "answer": …}].
     answers: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list)
+    # Extras added to the service, as they were when booked:
+    # [{"id": …, "name": …, "price_minor": …, "minutes": …}]. Their minutes lengthen it.
+    extras: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB, default=list, server_default="[]"
+    )
+    extra_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
+    # What a price rule (a time with a different price) added to the price, or took off it.
+    adjustment_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # What a coupon took off the service's price (price_minor is already the discounted one).
     discount_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     coupon_code: Mapped[str | None] = mapped_column(String(30))
@@ -639,4 +647,56 @@ class Campaign(Base):
     tag: Mapped[str | None] = mapped_column(String(30))
     inactive_days: Mapped[int | None]
     recipients: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ServiceExtra(Base):
+    """Something a customer can add to a service when booking (e.g. a hair wash): it adds to the
+    price per person and, with minutes, to how long it takes."""
+
+    __tablename__ = "service_extras"
+    __table_args__ = (
+        CheckConstraint("price_minor >= 0", name="extra_price_not_negative"),
+        CheckConstraint("minutes BETWEEN 0 AND 240", name="extra_minutes_range"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    service_id: Mapped[int] = mapped_column(
+        ForeignKey("services.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    price_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    minutes: Mapped[int] = mapped_column(default=0)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PriceRule(Base):
+    """A different price at some times: a percentage up or down for bookings that start on these
+    weekdays between `starts` and `ends`, local time (e.g. 20 % off on Tuesday mornings)."""
+
+    __tablename__ = "price_rules"
+    __table_args__ = (
+        CheckConstraint("percent BETWEEN -90 AND 200 AND percent <> 0", name="rule_percent_range"),
+        CheckConstraint("starts < ends", name="rule_starts_before_ends"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    # Only this service; None is every service.
+    service_id: Mapped[int | None] = mapped_column(
+        ForeignKey("services.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    # Monday is 0.
+    weekdays: Mapped[list[int]] = mapped_column(ARRAY(Integer))
+    starts: Mapped[time] = mapped_column(Time)
+    ends: Mapped[time] = mapped_column(Time)
+    percent: Mapped[int] = mapped_column()
+    is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -94,6 +94,12 @@ data class Quote(
     /** What's left to pay online now. */
     val toPayMinor: Long,
     val giftCardBalanceMinor: Long?,
+    /** Of the price, for everyone booked: what the extras add and what a price rule changes. */
+    val extrasMinor: Long = 0,
+    val adjustmentMinor: Long = 0,
+    val ruleName: String = "",
+    /** How much longer the extras make it. */
+    val extraMinutes: Int = 0,
 )
 
 object Sales {

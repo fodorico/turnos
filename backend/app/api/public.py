@@ -35,16 +35,20 @@ from app.models import (
     Business,
     CancelledBy,
     Customer,
+    PriceRule,
     Review,
     Service,
+    ServiceExtra,
     WaitlistEntry,
 )
 from app.notify import booking_changed, manage_url, page_url
+from app.pricing import adjustment, chosen_extras, price_at, rule_at, rules_for
 from app.sales import Credits, find_coupon, find_gift_card, usable_package
 from app.schemas import (
     AvailabilityRead,
     BookingMove,
     ErrorRead,
+    ExtraRead,
     PublicBookingCreate,
     PublicBookingCreated,
     PublicBookingRead,
@@ -87,11 +91,27 @@ async def _booking(db: DbSession, token: str) -> Booking:
 async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
     """The business and what it offers: active services with the resources that give them."""
     business = await _business(db, slug)
-    services = await db.scalars(
-        select(Service)
-        .where(Service.business_id == business.id, Service.is_active)
-        .options(selectinload(Service.resources))
-        .order_by(Service.id)
+    services = list(
+        await db.scalars(
+            select(Service)
+            .where(Service.business_id == business.id, Service.is_active)
+            .options(selectinload(Service.resources))
+            .order_by(Service.id)
+        )
+    )
+    extras: dict[int, list[ServiceExtra]] = {}
+    for extra in await db.scalars(
+        select(ServiceExtra)
+        .where(ServiceExtra.business_id == business.id, ServiceExtra.is_active)
+        .order_by(ServiceExtra.id)
+    ):
+        extras.setdefault(extra.service_id, []).append(extra)
+    rule_services = set(
+        await db.scalars(
+            select(PriceRule.service_id).where(
+                PriceRule.business_id == business.id, PriceRule.is_active
+            )
+        )
     )
     visible = (Review.business_id == business.id) & Review.hidden.is_(False)
     average, count = (
@@ -142,6 +162,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 price_minor=service.price_minor,
                 deposit_minor=service.deposit_minor(),
                 capacity=service.capacity,
+                extras=[ExtraRead.model_validate(item) for item in extras.get(service.id, [])],
+                has_price_rules=None in rule_services or service.id in rule_services,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(id=resource.id, name=resource.name, kind=resource.kind)
@@ -162,27 +184,36 @@ async def get_availability(
     db: DbSession,
     resource_id: int | None = None,
     seats: Annotated[int, Query(ge=1, le=50)] = 1,
+    extra_ids: Annotated[list[int], Query(max_length=10)] = [],  # noqa: B006
 ) -> AvailabilityRead:
     """Free start times for the service on `day` (the business's local date), with who is free
     at each; `resource_id` narrows it to one. For a group class, the times with `seats` left,
-    and how many are left."""
+    and how many are left. Extras with minutes (`extra_ids`) need a longer free time. Each time
+    says its price per person, which a price rule can change."""
     business = await _business(db, slug)
     service = await bookable_service(db, business, service_id)
     ids = active_resource_ids(service, resource_id)
-    slots = await class_slots(db, business, service, day, ids, now(), seats=seats)
-    length = timedelta(minutes=service.duration_minutes)
-    return AvailabilityRead(
-        date=day,
-        slots=[
+    chosen = await chosen_extras(db, service, extra_ids)
+    added = sum(extra.minutes for extra in chosen)
+    slots = await class_slots(
+        db, business, service, day, ids, now(), seats=seats, extra_minutes=added
+    )
+    length = timedelta(minutes=service.duration_minutes + added)
+    rules = await rules_for(db, business, service)
+    read: list[SlotRead] = []
+    for start, free in slots.items():
+        rule = rule_at(rules, business, start)
+        read.append(
             SlotRead(
                 starts_at=start,
                 ends_at=start + length,
                 resource_ids=[resource for resource, _ in free],
                 seats_left=max(left for _, left in free) if service.capacity > 1 else None,
+                price_minor=service.price_minor + adjustment(service.price_minor, rule),
+                rule_name=rule.name if rule else "",
             )
-            for start, free in slots.items()
-        ],
-    )
+        )
+    return AvailabilityRead(date=day, slots=read)
 
 
 @router.post(
@@ -209,8 +240,17 @@ async def create_booking(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "one_seat")
     if body.use_package and body.seats > 1:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "package_one_seat")
+    chosen = await chosen_extras(db, service, body.extra_ids)
+    pricing = await price_at(db, business, service, body.starts_at, chosen)
     resource_id = await pick_resource(
-        db, business, service, body.starts_at, body.resource_id, at, seats=body.seats
+        db,
+        business,
+        service,
+        body.starts_at,
+        body.resource_id,
+        at,
+        seats=body.seats,
+        extra_minutes=pricing.extra_minutes,
     )
     customer = await customer_for(db, business, body.customer)
     if customer.blocked:
@@ -241,6 +281,7 @@ async def create_booking(
         answers,
         credits,
         body.seats,
+        pricing,
     )
     await booking_changed(db, settings, booking, None, at, token=token)
     await db.commit()
@@ -258,21 +299,25 @@ async def create_booking(
     responses={404: {"model": ErrorRead}, 422: {"model": ErrorRead}},
 )
 async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
-    """The price, deposit and what's left to pay with a coupon and a gift card, before booking.
-    422 invalid_coupon or invalid_gift_card when a code can't be used. Nothing is used up."""
+    """The price, deposit and what's left to pay with extras, a coupon and a gift card, before
+    booking; with `starts_at`, its price rule too. 422 invalid_coupon, invalid_gift_card or
+    invalid_extra when one can't be used. Nothing is used up."""
     at = now()
     business = await _business(db, slug)
     service = await bookable_service(db, business, body.service_id)
+    pricing = await price_at(
+        db, business, service, body.starts_at, await chosen_extras(db, service, body.extra_ids)
+    )
     coupon = (
         await find_coupon(db, business, body.coupon_code, service, at) if body.coupon_code else None
     )
     card = (
         await find_gift_card(db, business, body.gift_card_code, at) if body.gift_card_code else None
     )
-    full_price = service.price_minor * body.seats
+    full_price = pricing.per_person_minor * body.seats
     discount = coupon.discount(full_price) if coupon else 0
     price = full_price - discount
-    deposit = service.deposit_minor(price if discount else None, body.seats)
+    deposit = service.deposit_minor(price, body.seats)
     from_card = min(card.balance_minor, deposit) if card else 0
     quoted = QuoteRead(
         price_minor=price,
@@ -281,6 +326,10 @@ async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
         gift_card_minor=from_card,
         to_pay_minor=deposit - from_card,
         gift_card_balance_minor=card.balance_minor if card else None,
+        extras_minor=pricing.extras_minor * body.seats,
+        adjustment_minor=pricing.adjustment_minor * body.seats,
+        rule_name=pricing.rule.name if pricing.rule else "",
+        extra_minutes=pricing.extra_minutes,
     )
     await db.rollback()
     return quoted
@@ -352,6 +401,7 @@ async def move_my_booking(
         at,
         except_booking=booking.id,
         seats=booking.seats,
+        extra_minutes=booking.extra_minutes,
     )
     starts_at = body.starts_at.astimezone(UTC)
     moved_from = booking.starts_at
@@ -360,7 +410,10 @@ async def move_my_booking(
     )
     booking.resource_id = resource_id
     booking.starts_at = starts_at
-    booking.ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+    # The price stays as booked; only the time changes.
+    booking.ends_at = starts_at + timedelta(
+        minutes=service.duration_minutes + booking.extra_minutes
+    )
     booking.blocked_until = booking.ends_at + timedelta(minutes=service.buffer_minutes)
     await save_booking(db)
     if moved_from != starts_at:

@@ -147,3 +147,30 @@ class OccupancyTest {
         assertNull(Occupancy.ratio(10, 0))
     }
 }
+
+class PricingTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+
+    @Test
+    fun adjustmentRoundsLikeTheServer() {
+        assertEquals(-240_000, Pricing.adjustment(1_200_000, -20))
+        assertEquals(1, Pricing.adjustment(5, 10))
+        assertEquals(-1, Pricing.adjustment(5, -10))
+        assertEquals(0, Pricing.adjustment(1_000, null))
+    }
+
+    @Test
+    fun aServicesOwnRuleComesFirst() {
+        val all = PriceRule(1, "Mañanas", null, listOf(1), LocalTime.of(9, 0), LocalTime.of(12, 0), -20)
+        val own = PriceRule(2, "Corte temprano", 7, listOf(1), LocalTime.of(9, 0), LocalTime.of(10, 0), 10)
+        val tuesdayNine = LocalDate.of(2027, 3, 2).atTime(9, 30).atZone(zone).toInstant()
+        val tuesdayEleven = LocalDate.of(2027, 3, 2).atTime(11, 0).atZone(zone).toInstant()
+        val tuesdayNoon = LocalDate.of(2027, 3, 2).atTime(12, 0).atZone(zone).toInstant()
+        assertEquals(own, Pricing.ruleAt(listOf(all, own), 7, zone, tuesdayNine))
+        assertEquals(all, Pricing.ruleAt(listOf(all, own), 8, zone, tuesdayNine))
+        assertEquals(all, Pricing.ruleAt(listOf(all, own), 7, zone, tuesdayEleven))
+        assertNull(Pricing.ruleAt(listOf(all, own), 7, zone, tuesdayNoon))
+        assertNull(Pricing.ruleAt(listOf(all.copy(active = false)), 7, zone, tuesdayEleven))
+        assertEquals("invalid_percent", Pricing.validate(PriceRuleInput("X", null, listOf(0), LocalTime.of(9, 0), LocalTime.of(10, 0), 0)))
+    }
+}

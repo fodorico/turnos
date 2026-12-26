@@ -335,6 +335,28 @@ class PublicResourceRead(BaseModel):
     kind: str
 
 
+class ExtraRead(BaseModel):
+    """An extra a customer can add to the service."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    price_minor: int
+    minutes: int
+
+
+class BookedExtraRead(BaseModel):
+    """An extra as it was when booked."""
+
+    name: str
+    price_minor: int
+    minutes: int
+
+
+ExtraIds = Annotated[list[int], Field(max_length=10)]
+
+
 class PublicServiceRead(BaseModel):
     id: int
     name: str
@@ -347,6 +369,9 @@ class PublicServiceRead(BaseModel):
     questions: list[Question]
     # More than 1: a group class, and the customer can book for several people.
     capacity: int = 1
+    extras: list[ExtraRead] = []
+    # Some times cost more or less (price rules); the slots say what each costs.
+    has_price_rules: bool = False
 
 
 class PublicBusinessRead(BaseModel):
@@ -380,6 +405,9 @@ class SlotRead(BaseModel):
     resource_ids: list[int]
     # For a group class: the most people that can still book this time on one resource.
     seats_left: int | None = None
+    # The price per person at this time, with its price rule, before extras and codes.
+    price_minor: int | None = None
+    rule_name: str = ""
 
 
 class AvailabilityRead(BaseModel):
@@ -410,6 +438,7 @@ class PublicBookingCreate(BaseModel):
     seats: SEATS = 1
     coupon_code: Code | None = None
     gift_card_code: Code | None = None
+    extra_ids: ExtraIds = []
     # Use a session of a package the customer (by phone) bought, when one covers the service.
     use_package: bool = False
 
@@ -419,6 +448,9 @@ class QuoteCreate(BaseModel):
     seats: SEATS = 1
     coupon_code: Code | None = None
     gift_card_code: Code | None = None
+    extra_ids: ExtraIds = []
+    # The time, for its price rule; without it no rule applies.
+    starts_at: AwareDatetime | None = None
 
 
 class QuoteRead(BaseModel):
@@ -431,6 +463,12 @@ class QuoteRead(BaseModel):
     # What's left to pay online now.
     to_pay_minor: int
     gift_card_balance_minor: int | None
+    # Of the price: what the extras add and what a price rule changes, for everyone booked.
+    extras_minor: int = 0
+    adjustment_minor: int = 0
+    rule_name: str = ""
+    # How much longer the extras make it.
+    extra_minutes: int = 0
 
 
 class BookingMove(BaseModel):
@@ -475,6 +513,8 @@ class PublicBookingRead(BaseModel):
     loyalty_reward: str = ""
     # A booking they came to can get one review; null until they leave it.
     review_rating: int | None = None
+    extras: list[BookedExtraRead] = []
+    adjustment_minor: int = 0
 
 
 class PublicBookingCreated(PublicBookingRead):
@@ -537,6 +577,8 @@ class BookingRead(BaseModel):
     customer_package_id: int | None
     cancelled_by: CancelledBy | None
     created_at: datetime
+    extras: list[BookedExtraRead] = []
+    adjustment_minor: int = 0
 
 
 class PanelBookingCreate(BaseModel):
@@ -549,6 +591,7 @@ class PanelBookingCreate(BaseModel):
     customer: CustomerIn
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
     seats: SEATS = 1
+    extra_ids: ExtraIds = []
 
 
 class RecurringBookingCreate(PanelBookingCreate):
@@ -556,6 +599,8 @@ class RecurringBookingCreate(PanelBookingCreate):
 
     every_weeks: int = Field(default=1, ge=1, le=4)
     count: int = Field(ge=2, le=52)
+    # A weekly series books the service alone.
+    extra_ids: Annotated[list[int], Field(max_length=0)] = []
 
 
 class RecurringBookingsRead(BaseModel):
@@ -931,3 +976,58 @@ class GiftCardRead(BaseModel):
 
 
 PublicBusinessRead.model_rebuild()
+
+
+# Extras and price rules
+
+
+class ExtraCreate(BaseModel):
+    name: ShortName
+    price_minor: int = Field(ge=0)
+    minutes: int = Field(default=0, ge=0, le=240)
+
+
+class ExtraUpdate(BaseModel):
+    name: ShortName | None = None
+    price_minor: int | None = Field(default=None, ge=0)
+    minutes: int | None = Field(default=None, ge=0, le=240)
+    is_active: bool | None = None
+
+
+class ExtraAdminRead(ExtraRead):
+    service_id: int
+    is_active: bool
+
+
+class PriceRuleCreate(BaseModel):
+    """A percentage up or down for bookings that start on these weekdays (Monday is 0) between
+    two local times, e.g. -20 on Tuesday and Wednesday mornings."""
+
+    name: ShortName
+    service_id: int | None = None
+    weekdays: Annotated[list[Annotated[int, Field(ge=0, le=6)]], Field(min_length=1, max_length=7)]
+    starts: time
+    ends: time
+    percent: int = Field(ge=-90, le=200)
+
+    @model_validator(mode="after")
+    def _check(self) -> PriceRuleCreate:
+        if self.percent == 0:
+            raise ValueError("percent can't be 0")
+        if self.starts >= self.ends:
+            raise ValueError("starts must be before ends")
+        self.weekdays = sorted(set(self.weekdays))
+        return self
+
+
+class PriceRuleRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    service_id: int | None
+    weekdays: list[int]
+    starts: time
+    ends: time
+    percent: int
+    is_active: bool

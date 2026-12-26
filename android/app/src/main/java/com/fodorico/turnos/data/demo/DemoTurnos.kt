@@ -3,6 +3,11 @@ package com.fodorico.turnos.data.demo
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.domain.Pricing
+import com.fodorico.turnos.domain.PriceRuleInput
+import com.fodorico.turnos.domain.PriceRule
+import com.fodorico.turnos.domain.Extra
+import com.fodorico.turnos.domain.BookedExtra
 import com.fodorico.turnos.domain.Availability
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
@@ -109,6 +114,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val salesPackages = mutableListOf<SalesPackage>()
     private val owned = mutableListOf<DemoOwned>()
     private val giftCards = mutableListOf<GiftCard>()
+    private val extras = mutableListOf<Extra>()
+    private val priceRules = mutableListOf<PriceRule>()
     private var calendarVersion = 1
     private var nextId = 1
 
@@ -162,6 +169,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             capacity = 6,
         )
         coupons += Coupon(id(), "BIENVENIDA10", CouponKind.PERCENT, 10, emptyList(), null, 0, null, true)
+        extras += Extra(id(), "Hidratación", 300_000, minutes = 15, serviceId = services[0].id)
         salesPackages += SalesPackage(id(), "4 cortes", listOf(services[0].id), 4, 4_000_000, 60, true)
         seedToday()
     }
@@ -283,13 +291,31 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     private fun resource(id: Int): Resource = resources.firstOrNull { it.id == id } ?: fail(404, "resource_not_found")
 
-    private fun slotsFor(service: Service, day: LocalDate, resourceId: Int?, except: Int? = null, seats: Int = 1): List<Slot> {
+    /** The service's active extras with these ids, as the server checks them. */
+    private fun chosenExtras(service: Service, ids: List<Int>): List<Extra> {
+        if (ids.toSet().size != ids.size) fail(422, "invalid_extra")
+        val chosen = ids.map { id -> extras.firstOrNull { it.id == id && it.serviceId == service.id && it.active } ?: fail(422, "invalid_extra") }
+        if (service.isClass && chosen.any { it.minutes > 0 }) fail(422, "extra_time_class")
+        return chosen
+    }
+
+    private fun ruleFor(service: Service, start: Instant?): PriceRule? =
+        start?.let { Pricing.ruleAt(priceRules, service.id, zone, it) }
+
+    private fun slotsFor(
+        service: Service,
+        day: LocalDate,
+        resourceId: Int?,
+        except: Int? = null,
+        seats: Int = 1,
+        extraMinutes: Int = 0,
+    ): List<Slot> {
         val ids = service.resourceIds.filter { id -> resources.first { it.id == id }.active }
         if (resourceId != null && resourceId !in ids) fail(404, "resource_not_found")
         val candidates = if (resourceId != null) listOf(resourceId) else ids
         val dayStart = day.atStartOfDay(zone).toInstant()
         val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
-        val duration = Duration.ofMinutes(service.durationMinutes.toLong())
+        val duration = Duration.ofMinutes((service.durationMinutes + extraMinutes).toLong())
         val window = Availability.window(business, now())
         val byStart = sortedMapOf<Instant, MutableList<Pair<Int, Int>>>()
         val extra = Duration.ofMinutes(service.bufferMinutes.toLong())
@@ -312,7 +338,12 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 }
         }
         return byStart.map { (start, free) ->
-            Slot(start, start.plus(duration), free.map { it.first }, if (service.isClass) free.maxOf { it.second } else null)
+            val rule = ruleFor(service, start)
+            Slot(
+                start, start.plus(duration), free.map { it.first }, if (service.isClass) free.maxOf { it.second } else null,
+                priceMinor = service.priceMinor + Pricing.adjustment(service.priceMinor, rule?.percent),
+                ruleName = rule?.name.orEmpty(),
+            )
         }
     }
 
@@ -424,6 +455,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             loyaltyStamps = stamps(b.customer.id).first,
             loyaltyVisits = business.loyaltyVisits,
             loyaltyReward = business.loyaltyReward,
+            extras = b.extras,
+            adjustmentMinor = b.adjustmentMinor,
         )
     }
 
@@ -640,12 +673,22 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         bookings.first { it.booking.id == id }.booking
     }
 
-    override suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String, seats: Int): Booking = mutex.withLock {
+    override suspend fun book(
+        serviceId: Int,
+        resourceId: Int,
+        startsAt: Instant,
+        customer: CustomerInput,
+        note: String,
+        seats: Int,
+        extraIds: List<Int>,
+    ): Booking = mutex.withLock {
         expireHolds()
         val service = service(serviceId)
         if (resourceId !in service.resourceIds) fail(404, "resource_not_found")
         val resource = resource(resourceId)
-        val end = startsAt.plus(Duration.ofMinutes(service.durationMinutes.toLong()))
+        val added = chosenExtras(service, extraIds)
+        val adjustment = Pricing.adjustment(service.priceMinor, ruleFor(service, startsAt)?.percent)
+        val end = startsAt.plus(Duration.ofMinutes((service.durationMinutes + added.sumOf { it.minutes }).toLong()))
         val blockedUntil = end.plus(Duration.ofMinutes(service.bufferMinutes.toLong()))
         val key = takeSeats(service, resourceId, startsAt, seats)
         if (clashes(resourceId, startsAt, blockedUntil, null, key)) fail(409, "slot_taken")
@@ -659,7 +702,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             customer = customerFor(customer),
             startsAt = startsAt,
             endsAt = end,
-            priceMinor = service.priceMinor * seats,
+            priceMinor = (service.priceMinor + adjustment + added.sumOf { it.priceMinor }) * seats,
             depositMinor = 0,
             currency = business.currency,
             depositPaid = false,
@@ -669,6 +712,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             cancelledBy = null,
             online = false,
             seats = seats,
+            extras = added.map { BookedExtra(it.name, it.priceMinor, it.minutes) },
+            adjustmentMinor = adjustment * seats,
         )
         bookings += DemoBooking(b, UUID.randomUUID().toString(), blockedUntil, classKey = key)
         changed(b, null)
@@ -1024,6 +1069,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     resources = service.resourceIds.map(::resource).filter { it.active }.map { PublicResource(it.id, it.name, it.kind) },
                     questions = service.questions,
                     capacity = service.capacity,
+                    extras = extras.filter { it.serviceId == service.id && it.active },
+                    hasPriceRules = priceRules.any { it.active && (it.serviceId == null || it.serviceId == service.id) },
                 )
             },
             ratingAverage = reviews.filter { !it.hidden }.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),
@@ -1034,10 +1081,11 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         )
     }
 
-    override suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int): List<Slot> = mutex.withLock {
+    override suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int, extraIds: List<Int>): List<Slot> = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()
-        slotsFor(service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found"), day, resourceId, seats = seats)
+        val service = service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
+        slotsFor(service, day, resourceId, seats = seats, extraMinutes = chosenExtras(service, extraIds).sumOf { it.minutes })
     }
 
     override suspend fun book(
@@ -1050,6 +1098,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         answers: List<String>,
         codes: BookingCodes,
         seats: Int,
+        extraIds: List<Int>,
     ): NewBooking = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()
@@ -1057,7 +1106,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val day = startsAt.atZone(zone).toLocalDate()
         if (seats > 1 && !service.isClass) fail(422, "one_seat")
         if (codes.usePackage && seats > 1) fail(422, "package_one_seat")
-        val slot = slotsFor(service, day, resourceId, seats = seats).firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")
+        val added = chosenExtras(service, extraIds)
+        val slot = slotsFor(service, day, resourceId, seats = seats, extraMinutes = added.sumOf { it.minutes })
+            .firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")
+        val adjustment = Pricing.adjustment(service.priceMinor, ruleFor(service, startsAt)?.percent)
         val resource = resource(slot.resourceIds.first())
         val who = customerFor(customer)
         if (who.id in blockedCustomers) fail(403, "customer_blocked")
@@ -1066,7 +1118,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val coupon = codes.coupon.takeIf { it.isNotBlank() }?.let { findCoupon(it, service) }
         val card = codes.giftCard.takeIf { it.isNotBlank() }?.let { findGiftCard(it) }
         val pack = if (codes.usePackage) usablePackage(who.id, service) ?: fail(422, "no_package") else null
-        val fullPrice = service.priceMinor * seats
+        val fullPrice = (service.priceMinor + adjustment + added.sumOf { it.priceMinor }) * seats
         val discount = coupon?.let { Sales.discount(fullPrice, it.kind, it.value) } ?: 0
         val price = fullPrice - discount
         val deposit = if (who.trusted || pack != null) 0 else service.depositFor(price, seats)
@@ -1107,6 +1159,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             giftCardMinor = fromCard,
             customerPackageId = pack?.owned?.id,
             seats = seats,
+            extras = added.map { BookedExtra(it.name, it.priceMinor, it.minutes) },
+            adjustmentMinor = adjustment * seats,
         )
         val item = DemoBooking(
             b,
@@ -1150,17 +1204,34 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         }
         .minByOrNull { it.owned.expiresAt }
 
-    override suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String, seats: Int): Quote = mutex.withLock {
+    override suspend fun quote(
+        slug: String,
+        serviceId: Int,
+        coupon: String,
+        giftCard: String,
+        seats: Int,
+        extraIds: List<Int>,
+        startsAt: Instant?,
+    ): Quote = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         val service = service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
+        val added = chosenExtras(service, extraIds)
+        val rule = ruleFor(service, startsAt)
+        val adjustment = Pricing.adjustment(service.priceMinor, rule?.percent)
         val c = coupon.takeIf { it.isNotBlank() }?.let { findCoupon(it, service) }
         val card = giftCard.takeIf { it.isNotBlank() }?.let { findGiftCard(it) }
-        val fullPrice = service.priceMinor * seats
+        val fullPrice = (service.priceMinor + adjustment + added.sumOf { it.priceMinor }) * seats
         val discount = c?.let { Sales.discount(fullPrice, it.kind, it.value) } ?: 0
         val price = fullPrice - discount
         val deposit = service.depositFor(price, seats)
         val fromCard = card?.let { Sales.fromGiftCard(deposit, it.balanceMinor) } ?: 0
-        Quote(price, discount, deposit, fromCard, deposit - fromCard, card?.balanceMinor)
+        Quote(
+            price, discount, deposit, fromCard, deposit - fromCard, card?.balanceMinor,
+            extrasMinor = added.sumOf { it.priceMinor } * seats,
+            adjustmentMinor = adjustment * seats,
+            ruleName = rule?.name.orEmpty(),
+            extraMinutes = added.sumOf { it.minutes },
+        )
     }
 
     // Sales
@@ -1229,6 +1300,40 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         giftCards[index]
     }
 
+    // Extras and price rules
+
+    override suspend fun extras(serviceId: Int): List<Extra> = mutex.withLock {
+        service(serviceId)
+        extras.filter { it.serviceId == serviceId }
+    }
+
+    override suspend fun createExtra(serviceId: Int, name: String, priceMinor: Long, minutes: Int): Extra = mutex.withLock {
+        val service = service(serviceId)
+        if (name.isBlank()) fail(422, "invalid_name")
+        if (priceMinor < 0 || minutes !in 0..240) fail(422, "invalid_extra")
+        if (service.isClass && minutes > 0) fail(422, "extra_time_class")
+        Extra(id(), name.trim(), priceMinor, minutes, serviceId = serviceId).also { extras += it }
+    }
+
+    override suspend fun setExtraActive(id: Int, active: Boolean): Extra = mutex.withLock {
+        val index = extras.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "extra_not_found")
+        extras[index].copy(active = active).also { extras[index] = it }
+    }
+
+    override suspend fun priceRules(): List<PriceRule> = mutex.withLock { priceRules.toList() }
+
+    override suspend fun createPriceRule(input: PriceRuleInput): PriceRule = mutex.withLock {
+        Pricing.validate(input)?.let { fail(422, it) }
+        input.serviceId?.let { service(it) }
+        PriceRule(id(), input.name.trim(), input.serviceId, input.weekdays.distinct().sorted(), input.starts, input.ends, input.percent)
+            .also { priceRules += it }
+    }
+
+    override suspend fun setPriceRuleActive(id: Int, active: Boolean): PriceRule = mutex.withLock {
+        val index = priceRules.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "price_rule_not_found")
+        priceRules[index].copy(active = active).also { priceRules[index] = it }
+    }
+
     override suspend fun myBooking(token: String): MyBooking = mutex.withLock {
         expireHolds()
         view(mine(token))
@@ -1277,7 +1382,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (!b.status.active) fail(409, "not_active")
         if (!canChange(b)) fail(409, "too_late")
         val service = service(b.serviceId)
-        val slot = slotsFor(service, startsAt.atZone(zone).toLocalDate(), resourceId, except = b.id, seats = b.seats)
+        val slot = slotsFor(service, startsAt.atZone(zone).toLocalDate(), resourceId, except = b.id, seats = b.seats, extraMinutes = b.extras.sumOf { it.minutes })
             .firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")
         val resource = resource(slot.resourceIds.first())
         val key = takeSeats(service, resource.id, startsAt, b.seats, except = b.id)

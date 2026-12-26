@@ -55,6 +55,6 @@ Comparado con Fresha, Booksy y AgendaPro.
 Tercera ronda:
 
 - [x] Tanda 9 (v0.11.0): cada cuenta del equipo con su agenda y comisión por profesional en el reporte.
-- [ ] Tanda 10: extras por servicio y precios por horario.
+- [x] Tanda 10 (v0.12.0): extras por servicio (suman precio y tiempo) y precios por horario.
 - [ ] Tanda 11: comprobante del turno y pago total online simulado.
 - [ ] Tanda 12: web en varios idiomas, modo oscuro y accesibilidad.

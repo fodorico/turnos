@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -191,10 +192,18 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var seats by remember { mutableIntStateOf(1) }
         var promos by remember { mutableStateOf(false) }
         val isClass = service.capacity > 1
-        val slots = rememberLoad(resourceId, date, seats) { deps.booker.availability(slug, serviceId, date, resourceId, seats) }
-        // For several people, the price and deposit come from the server, with any codes typed.
-        LaunchedEffect(seats) {
-            quote = if (seats > 1) runCatching { deps.booker.quote(slug, serviceId, coupon, giftCard, seats) }.getOrNull() else null
+        // Extras the customer adds: more price, and with minutes, longer free times.
+        val chosen = remember(service.id) { mutableStateListOf<Int>() }
+        val extraIds = chosen.toList()
+        val slots = rememberLoad(resourceId, date, seats, extraIds) { deps.booker.availability(slug, serviceId, date, resourceId, seats, extraIds) }
+        // With several people, extras or a price for the time, the total comes from the server.
+        val needsQuote = seats > 1 || extraIds.isNotEmpty() || (service.hasPriceRules && slot != null)
+        LaunchedEffect(seats, extraIds, slot?.startsAt) {
+            quote = if (needsQuote) {
+                runCatching { deps.booker.quote(slug, serviceId, coupon, giftCard, seats, extraIds, slot?.startsAt) }.getOrNull()
+            } else {
+                null
+            }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${business.name} · ${service.name}", style = MaterialTheme.typography.titleLarge)
@@ -203,17 +212,33 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     if (isClass) stringResource(R.string.per_person, Money.format(service.priceMinor, business.currency))
                     else priceText(service.priceMinor, service.depositMinor, business.currency),
             )
-            if (isClass) {
-                SeatsPicker(service.capacity, seats) { seats = it; slot = null }
-                quote?.takeIf { seats > 1 }?.let { q ->
-                    Text(
-                        stringResource(R.string.quote_price, Money.format(q.priceMinor, business.currency)) +
-                            if (q.depositMinor > 0) " · " + stringResource(R.string.quote_deposit, Money.format(q.depositMinor, business.currency)) else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.testTag("book_total"),
-                    )
+            if (isClass) SeatsPicker(service.capacity, seats) { seats = it; slot = null }
+            if (service.extras.isNotEmpty()) {
+                Text(stringResource(R.string.extras_title), style = MaterialTheme.typography.titleMedium)
+                service.extras.forEach { extra ->
+                    val price = Money.format(extra.priceMinor, business.currency)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            extra.id in chosen,
+                            { on -> if (on) chosen += extra.id else chosen -= extra.id; slot = null },
+                            modifier = Modifier.testTag("book_extra_${extra.id}"),
+                        )
+                        Text(
+                            if (extra.minutes > 0) stringResource(R.string.extra_label_minutes, extra.name, price, extra.minutes)
+                            else stringResource(R.string.extra_label, extra.name, price),
+                        )
+                    }
                 }
             }
+            quote?.takeIf { needsQuote && coupon.isBlank() && giftCard.isBlank() }?.let { q ->
+                val parts = buildList {
+                    add(stringResource(R.string.quote_total, Money.format(q.priceMinor, business.currency)) + if (q.ruleName.isNotBlank()) " " + stringResource(R.string.quote_rule, q.ruleName) else "")
+                    if (q.extraMinutes > 0) add(stringResource(R.string.minutes, service.durationMinutes + q.extraMinutes))
+                    if (q.depositMinor > 0) add(stringResource(R.string.quote_deposit, Money.format(q.depositMinor, business.currency)))
+                }
+                Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_total"))
+            }
+            if (service.hasPriceRules) Text(stringResource(R.string.price_by_time), style = MaterialTheme.typography.bodySmall)
             if (service.resources.size > 1) {
                 Text(stringResource(R.string.who), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -229,7 +254,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             }
             Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium)
             DayChips(today, minOf(business.maxDaysAhead + 1, 30), date) { date = it; slot = null }
-            Loading(slots) { SlotChips(it, zone, slot?.startsAt) { picked -> slot = picked } }
+            Loading(slots) { SlotChips(it, zone, slot?.startsAt, business.currency.takeIf { service.hasPriceRules }) { picked -> slot = picked } }
             val noSlots = (slots.state as? Load.Ready)?.value?.isEmpty() == true
             if (noSlots) Text(stringResource(R.string.waitlist_join_hint), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.your_details), style = MaterialTheme.typography.titleMedium)
@@ -288,7 +313,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     onClick = {
                         scope.launch {
                             try {
-                                quote = deps.booker.quote(slug, serviceId, coupon, giftCard, seats)
+                                quote = deps.booker.quote(slug, serviceId, coupon, giftCard, seats, extraIds, slot?.startsAt)
                             } catch (e: Exception) {
                                 quote = null
                                 snackbar.showSnackbar(errorMessage(context, e))
@@ -355,6 +380,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 answers.map { it.trim() },
                                 BookingCodes(coupon, giftCard, usePackage),
                                 seats,
+                                extraIds,
                             )
                             deps.rememberBooking(created.token)
                             replace(Route.MyBooking(created.token))
@@ -416,6 +442,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                         Money.format(booking.depositMinor, booking.currency),
                     ),
                 )
+            }
+            if (booking.extras.isNotEmpty()) {
+                Text(stringResource(R.string.booking_extras, booking.extras.joinToString(", ") { it.name }), modifier = Modifier.testTag("my_booking_extras"))
             }
             if (booking.discountMinor > 0) Text(stringResource(R.string.booking_discount, Money.format(booking.discountMinor, booking.currency)))
             if (booking.giftCardMinor > 0) Text(stringResource(R.string.booking_gift_card, Money.format(booking.giftCardMinor, booking.currency)))

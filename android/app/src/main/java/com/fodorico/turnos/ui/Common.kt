@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.fodorico.turnos.R
 import com.fodorico.turnos.data.TurnosException
 import com.fodorico.turnos.data.remote.ServerUnreachable
+import com.fodorico.turnos.domain.Money
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Slot
 import kotlinx.coroutines.CancellationException
@@ -97,6 +98,8 @@ fun errorMessage(context: Context, error: Throwable): String {
         "no_recipients" -> R.string.error_no_recipients
         "no_reward" -> R.string.error_no_reward
         "no_resource" -> R.string.error_no_resource
+        "invalid_extra" -> R.string.error_invalid_extra
+        "extra_time_class" -> R.string.error_extra_time_class
         "one_seat" -> R.string.error_one_seat
         "package_one_seat" -> R.string.error_package_one_seat
         else -> if ((error as? TurnosException)?.status == 422) R.string.error_invalid else null
@@ -206,7 +209,7 @@ fun SeatsPicker(capacity: Int, seats: Int, onChange: (Int) -> Unit) {
 }
 
 @Composable
-fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, onSelect: (Slot) -> Unit) {
+fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, currency: String? = null, onSelect: (Slot) -> Unit) {
     if (slots.isEmpty()) {
         Text(stringResource(R.string.no_slots), style = MaterialTheme.typography.bodyMedium)
         return
@@ -218,6 +221,10 @@ fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, onSelect: (Sl
                 null -> clock
                 1 -> stringResource(R.string.slot_one_seat, clock)
                 else -> stringResource(R.string.slot_seats, clock, left)
+            }.let { text ->
+                // With price rules, each time says what it costs.
+                val price = slot.priceMinor
+                if (currency != null && price != null) stringResource(R.string.slot_price, text, Money.format(price, currency)) else text
             }
             FilterChip(selected = slot.startsAt == selected, onClick = { onSelect(slot) }, label = { Text(label) })
         }

@@ -2,6 +2,9 @@ package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.PriceRuleInput
+import com.fodorico.turnos.domain.PriceRule
+import com.fodorico.turnos.domain.Extra
 import com.fodorico.turnos.domain.Account
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
@@ -48,10 +51,11 @@ class RemoteBooker(private val api: ApiClient) : Booker {
     override suspend fun business(slug: String): PublicBusiness =
         TurnosJson.publicBusiness(api.get("/api/public/businesses/${encode(slug)}") as JSONObject)
 
-    override suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int): List<Slot> {
+    override suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int, extraIds: List<Int>): List<Slot> {
         val resource = resourceId?.let { "&resource_id=$it" }.orEmpty()
         val people = if (seats > 1) "&seats=$seats" else ""
-        val path = "/api/public/businesses/${encode(slug)}/availability?service_id=$serviceId&day=$day$resource$people"
+        val extras = extraIds.joinToString("") { "&extra_ids=$it" }
+        val path = "/api/public/businesses/${encode(slug)}/availability?service_id=$serviceId&day=$day$resource$people$extras"
         return TurnosJson.slots(api.get(path) as JSONObject)
     }
 
@@ -65,6 +69,7 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         answers: List<String>,
         codes: BookingCodes,
         seats: Int,
+        extraIds: List<Int>,
     ): NewBooking {
         val body = JSONObject()
             .put("service_id", serviceId)
@@ -75,12 +80,15 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         resourceId?.let { body.put("resource_id", it) }
         TurnosJson.putCodes(body, codes)
         if (seats > 1) body.put("seats", seats)
+        if (extraIds.isNotEmpty()) body.put("extra_ids", JSONArray(extraIds))
         val json = api.post("/api/public/businesses/${encode(slug)}/bookings", body) as JSONObject
         return NewBooking(json.getString("manage_token"), TurnosJson.myBooking(json))
     }
 
-    override suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String, seats: Int): Quote {
+    override suspend fun quote(slug: String, serviceId: Int, coupon: String, giftCard: String, seats: Int, extraIds: List<Int>, startsAt: Instant?): Quote {
         val body = TurnosJson.putCodes(JSONObject().put("service_id", serviceId).put("seats", seats), BookingCodes(coupon, giftCard))
+        if (extraIds.isNotEmpty()) body.put("extra_ids", JSONArray(extraIds))
+        startsAt?.let { body.put("starts_at", it.toString()) }
         return TurnosJson.quote(api.post("/api/public/businesses/${encode(slug)}/quote", body) as JSONObject)
     }
 
@@ -168,7 +176,7 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
         return TurnosJson.booking(api.post("/api/bookings/$id/status", body, token) as JSONObject)
     }
 
-    override suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String, seats: Int): Booking {
+    override suspend fun book(serviceId: Int, resourceId: Int, startsAt: Instant, customer: CustomerInput, note: String, seats: Int, extraIds: List<Int>): Booking {
         val body = JSONObject()
             .put("service_id", serviceId)
             .put("resource_id", resourceId)
@@ -176,6 +184,7 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
             .put("customer", TurnosJson.customerJson(customer))
             .put("note", note)
             .put("seats", seats)
+        if (extraIds.isNotEmpty()) body.put("extra_ids", JSONArray(extraIds))
         return TurnosJson.booking(api.post("/api/bookings", body, token) as JSONObject)
     }
 
@@ -244,6 +253,26 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun setStaffActive(id: Int, active: Boolean): StaffMember =
         TurnosJson.staffMember(api.patch("/api/staff/$id", JSONObject().put("is_active", active), token) as JSONObject)
+
+    override suspend fun extras(serviceId: Int): List<Extra> =
+        TurnosJson.extras(api.get("/api/services/$serviceId/extras", token) as JSONArray)
+
+    override suspend fun createExtra(serviceId: Int, name: String, priceMinor: Long, minutes: Int): Extra {
+        val body = JSONObject().put("name", name).put("price_minor", priceMinor).put("minutes", minutes)
+        return TurnosJson.extra(api.post("/api/services/$serviceId/extras", body, token) as JSONObject)
+    }
+
+    override suspend fun setExtraActive(id: Int, active: Boolean): Extra =
+        TurnosJson.extra(api.patch("/api/extras/$id", JSONObject().put("is_active", active), token) as JSONObject)
+
+    override suspend fun priceRules(): List<PriceRule> =
+        TurnosJson.priceRules(api.get("/api/price-rules", token) as JSONArray)
+
+    override suspend fun createPriceRule(input: PriceRuleInput): PriceRule =
+        TurnosJson.priceRule(api.post("/api/price-rules", TurnosJson.priceRuleJson(input), token) as JSONObject)
+
+    override suspend fun setPriceRuleActive(id: Int, active: Boolean): PriceRule =
+        TurnosJson.priceRule(api.patch("/api/price-rules/$id", JSONObject().put("is_active", active), token) as JSONObject)
 
     override suspend fun linkStaff(id: Int, resourceId: Int?): StaffMember =
         TurnosJson.staffMember(api.patch("/api/staff/$id", JSONObject().put("resource_id", resourceId ?: JSONObject.NULL), token) as JSONObject)

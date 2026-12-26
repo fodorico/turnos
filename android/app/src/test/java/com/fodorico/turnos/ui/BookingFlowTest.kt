@@ -103,7 +103,7 @@ class BookingFlowTest {
         compose.onNodeWithText("Taller de peinados").performScrollTo().performClick()
         compose.onNodeWithTag("seats_3").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("book_total") > 0 }
-        compose.onNodeWithText("Precio $ 24.000", substring = true).assertExists()
+        compose.onNodeWithText("Total $ 24.000", substring = true).assertExists()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("11:00 · 6 lugares") > 0 }
         compose.onNodeWithText("11:00 · 6 lugares").performScrollTo().performClick()
         compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
@@ -134,6 +134,47 @@ class BookingFlowTest {
         compose.onNodeWithTag("campaign_send").performScrollTo().performClick()
         compose.waitUntil(5_000) { runBlocking { demo.campaigns().isNotEmpty() } }
         assertTrue(runBlocking { demo.messages().any { it.kind == "campaign" && it.body.startsWith("Hola Eva, 2x1") } })
+    }
+
+    @Test
+    fun anExtraAddsToThePriceAndTheBooking() {
+        val demo = DemoTurnos(clock)
+        val extra = runBlocking { demo.business(DemoTurnos.SLUG).services.first { it.name == "Corte" }.extras.single() }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.onNodeWithText("Corte").performClick()
+        compose.onNodeWithTag("book_extra_${extra.id}").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("book_total") > 0 }
+        compose.onNodeWithText("Total $ 15.000 · 45 min", substring = true).assertExists()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("09:00") > 0 }
+        compose.onNodeWithText("09:00").performScrollTo().performClick()
+        compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
+        compose.onNodeWithTag("book_phone").performScrollTo().performTextInput("1155550000")
+        compose.onNodeWithTag("book_submit").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_approve") > 0 }
+        compose.onNodeWithTag("pay_approve").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("my_booking_extras") > 0 }
+        compose.onNodeWithText("Con Hidratación").assertExists()
+    }
+
+    @Test
+    fun theOwnerAddsAPriceRule() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.onNodeWithTag("tab_services").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("price_rules_open") > 0 }
+        compose.onNodeWithTag("price_rules_open").performClick()
+        compose.onNodeWithTag("rule_name").performTextInput("Mañanas")
+        compose.onNodeWithTag("rule_percent").performTextInput("-20")
+        compose.onNodeWithTag("rule_add").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.priceRules() }.isNotEmpty() }
+        val rule = runBlocking { demo.priceRules() }.single()
+        assertEquals(-20, rule.percent)
+        assertEquals(listOf(0, 1, 2, 3, 4), rule.weekdays)
     }
 
     @Test

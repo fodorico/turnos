@@ -286,7 +286,8 @@ async function businessPage(slug) {
 
 /** Free times for a service: day chips, then the slots of the chosen day. */
 // For a group class, `seats` says for how many people to look (a number or a function).
-function slotPicker(business, service, onPick, { initialDay, seats = 1 } = {}) {
+// `extraIds` (a function) gives the extras chosen: those with minutes need a longer time.
+function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds = () => [] } = {}) {
   const howMany = () => (typeof seats === "function" ? seats() : seats);
   const zone = business.timezone;
   const days = nextDays(zone, Math.min(business.max_days_ahead + 1, 30));
@@ -294,7 +295,10 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1 } = {}) {
   const box = el("div");
   const resources = service.resources.length > 1
     ? el("div", {}) : null;
+  // Only the latest search draws: an earlier one that answers late is dropped.
+  let searches = 0;
   async function render() {
+    const search = ++searches;
     if (resources) {
       resources.replaceChildren(el("label", {}, "¿Con quién?"),
         chips([[null, "Cualquiera"], ...service.resources.map((r) => [r.id, r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }));
@@ -304,16 +308,20 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1 } = {}) {
     const query = new URLSearchParams({ service_id: service.id, day: state.day });
     if (state.resource !== null) query.set("resource_id", state.resource);
     if (howMany() > 1) query.set("seats", howMany());
+    extraIds().forEach((id) => query.append("extra_ids", id));
     try {
       const { slots } = await api(`/api/public/businesses/${encodeURIComponent(business.slug)}/availability?${query}`);
+      if (search !== searches) return;
       if (!slots.length) {
         box.replaceChildren(dayChips, el("p", { class: "muted" }, "No hay horarios libres ese día."));
         onPick(null, { empty: true, day: state.day });
         return;
       }
       let selected = null;
+      // With price rules, each time says what it costs.
       const label = (slot) => clock(slot.starts_at, zone)
-        + (slot.seats_left !== null && slot.seats_left !== undefined ? ` · ${slot.seats_left} ${slot.seats_left === 1 ? "lugar" : "lugares"}` : "");
+        + (slot.seats_left !== null && slot.seats_left !== undefined ? ` · ${slot.seats_left} ${slot.seats_left === 1 ? "lugar" : "lugares"}` : "")
+        + (service.has_price_rules && slot.price_minor !== null && slot.price_minor !== undefined ? ` · ${money(slot.price_minor, business.currency)}` : "");
       const slotRow = () => chips(slots.map((slot) => [slot.starts_at, label(slot)]), selected, (value) => {
         selected = value;
         box.lastChild.replaceWith(slotRow());
@@ -322,7 +330,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1 } = {}) {
       box.replaceChildren(dayChips, slotRow());
       onPick(null, { day: state.day });
     } catch (error) {
-      box.replaceChildren(dayChips, el("p", {}, message(error)));
+      if (search === searches) box.replaceChildren(dayChips, el("p", {}, message(error)));
     }
   }
   render();
@@ -356,19 +364,34 @@ async function bookPage(slug, serviceId) {
   const seatsBox = el("select", { "aria-label": "Personas" },
     Array.from({ length: Math.min(service.capacity, 10) }, (_, i) => el("option", { value: String(i + 1) }, i === 0 ? "1 persona" : `${i + 1} personas`)));
   const seats = () => (isClass ? Number(seatsBox.value) : 1);
-  const total = el("p", { class: "small", hidden: true });
+  const total = el("p", { class: "small", hidden: true, "aria-live": "polite" });
   const apply = el("button", { class: "btn secondary", type: "button" }, "Aplicar");
+  // Extras the customer can add: each adds to the price and maybe to the time.
+  const addOns = (service.extras || []).map((extra) => ({
+    extra,
+    box: el("input", { type: "checkbox", value: String(extra.id) }),
+  }));
+  const extraIds = () => addOns.filter((item) => item.box.checked).map((item) => item.extra.id);
   const refreshQuote = async () => {
     const given = codes();
-    if (!given.coupon_code && !given.gift_card_code && seats() === 1) {
+    const timed = service.has_price_rules && picked;
+    if (!given.coupon_code && !given.gift_card_code && seats() === 1 && !extraIds().length && !timed) {
       summary.hidden = true;
       total.hidden = true;
       return;
     }
     try {
-      const quote = await api(`/api/public/businesses/${encodeURIComponent(slug)}/quote`, { service_id: service.id, seats: seats(), ...given });
+      const quote = await api(`/api/public/businesses/${encodeURIComponent(slug)}/quote`, {
+        service_id: service.id,
+        seats: seats(),
+        ...given,
+        ...(extraIds().length ? { extra_ids: extraIds() } : {}),
+        ...(picked ? { starts_at: picked.starts_at } : {}),
+      });
       if (!given.coupon_code && !given.gift_card_code) {
-        total.textContent = `Total ${money(quote.price_minor, business.currency)} para ${seats()} personas`
+        total.textContent = `Total ${money(quote.price_minor, business.currency)}${seats() > 1 ? ` para ${seats()} personas` : ""}`
+          + (quote.rule_name ? ` (${quote.rule_name})` : "")
+          + (quote.extra_minutes ? ` · ${service.duration_minutes + quote.extra_minutes} min` : "")
           + (quote.deposit_minor ? ` · seña ${money(quote.deposit_minor, business.currency)}` : "");
         total.hidden = false;
         summary.hidden = true;
@@ -414,7 +437,12 @@ async function bookPage(slug, serviceId) {
     picked = slot;
     emptyDay = info.empty ? info.day : null;
     update();
-  }, { seats });
+    if (service.has_price_rules && slot) refreshQuote();
+  }, { seats, extraIds });
+  addOns.forEach(({ box }) => box.addEventListener("change", () => {
+    picker.refresh();
+    refreshQuote();
+  }));
   seatsBox.addEventListener("change", () => {
     picker.refresh();
     refreshQuote();
@@ -441,6 +469,7 @@ async function bookPage(slug, serviceId) {
           note: note.input.value.trim(),
           answers: questions.map((q) => q.input.value.trim()),
           ...(seats() > 1 ? { seats: seats() } : {}),
+          ...(extraIds().length ? { extra_ids: extraIds() } : {}),
           ...codes(),
           ...(usePackage.checked ? { use_package: true } : {}),
         });
@@ -470,7 +499,12 @@ async function bookPage(slug, serviceId) {
     el("p", { class: "muted" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${isClass ? " por persona" : ""}`),
     isClass && el("h2", {}, "¿Cuántas personas?"),
     isClass && seatsBox,
-    isClass && total,
+    addOns.length > 0 && el("h2", {}, "¿Querés agregar algo?"),
+    addOns.length > 0 && el("div", { class: "stack" }, addOns.map(({ extra, box }) =>
+      el("label", { class: "check" }, box,
+        ` ${extra.name} · +${money(extra.price_minor, business.currency)}${extra.minutes ? ` · +${extra.minutes} min` : ""}`))),
+    total,
+    service.has_price_rules && el("p", { class: "small muted" }, "El precio cambia según el horario."),
     el("h2", {}, "¿Cuándo?"),
     picker,
     form,
@@ -500,6 +534,9 @@ async function bookingPage(token) {
       el("p", {}, el("span", { class: "status", "data-status": booking.status }, STATUS[booking.status] || booking.status)),
       booking.deposit_minor > 0 && el("div", { class: "small" },
         `Seña ${money(booking.deposit_minor, booking.currency)}${booking.deposit_paid ? " · pagada" : ""}`),
+      (booking.extras || []).length > 0 && el("div", { class: "small" },
+        `Con ${booking.extras.map((extra) => extra.name).join(", ")}`),
+      el("div", { class: "small" }, `Precio ${money(booking.price_minor, booking.currency)}`),
       booking.discount_minor > 0 && el("div", { class: "small" }, `Descuento ${money(booking.discount_minor, booking.currency)}`),
       booking.gift_card_minor > 0 && el("div", { class: "small" }, `Pagado con gift card ${money(booking.gift_card_minor, booking.currency)}`),
       booking.paid_with_package && el("div", { class: "small" }, "Usaste una sesión de tu bono"),
