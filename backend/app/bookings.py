@@ -18,10 +18,12 @@ from sqlalchemy.sql import ColumnElement
 from app.availability import Window, day_bounds, free_starts
 from app.config import Settings
 from app.models import (
+    ACTIVE_STATUSES,
     Booking,
     BookingSource,
     BookingStatus,
     Business,
+    Closure,
     Customer,
     Payment,
     PaymentStatus,
@@ -53,10 +55,10 @@ def window(business: Business, at: datetime) -> Window:
 
 
 def holds_time(at: datetime) -> ColumnElement[bool]:
-    """Bookings that take up their time at `at`: confirmed ones, and pending ones whose hold
-    hasn't run out."""
+    """Bookings that take up their time at `at`: confirmed ones, those waiting for the business
+    to accept them, and pending ones whose hold hasn't run out."""
     return or_(
-        Booking.status == BookingStatus.CONFIRMED,
+        Booking.status.in_((BookingStatus.CONFIRMED, BookingStatus.PENDING_APPROVAL)),
         and_(Booking.status == BookingStatus.PENDING_DEPOSIT, Booking.hold_expires_at > at),
     )
 
@@ -72,17 +74,20 @@ async def expire_holds(db: AsyncSession, at: datetime) -> None:
 
 async def busy_times(
     db: AsyncSession,
+    business_id: int,
     resource_ids: list[int],
     start: datetime,
     end: datetime,
     at: datetime,
     except_booking: int | None = None,
 ) -> dict[int, list[Interval]]:
+    """What takes up each resource between start and end: its bookings with their extra time,
+    its time off, and the business's closures."""
     busy: dict[int, list[Interval]] = defaultdict(list)
-    bookings = select(Booking.resource_id, Booking.starts_at, Booking.ends_at).where(
+    bookings = select(Booking.resource_id, Booking.starts_at, Booking.blocked_until).where(
         Booking.resource_id.in_(resource_ids),
         Booking.starts_at < end,
-        Booking.ends_at > start,
+        Booking.blocked_until > start,
         holds_time(at),
     )
     if except_booking is not None:
@@ -93,6 +98,14 @@ async def busy_times(
     for query in (bookings, time_off):
         for resource_id, busy_start, busy_end in await db.execute(query):
             busy[resource_id].append((busy_start, busy_end))
+    closures = await db.execute(
+        select(Closure.starts_at, Closure.ends_at).where(
+            Closure.business_id == business_id, Closure.starts_at < end, Closure.ends_at > start
+        )
+    )
+    for closed_start, closed_end in closures:
+        for resource_id in resource_ids:
+            busy[resource_id].append((closed_start, closed_end))
     return busy
 
 
@@ -116,7 +129,9 @@ async def free_slots(
     for resource_id, starts, ends in rows:
         hours[resource_id].append((starts, ends))
     start, end = day_bounds(day, tz)
-    busy = await busy_times(db, resource_ids, start, end, at, except_booking)
+    # A day's last booking can run its extra time past midnight.
+    end += timedelta(minutes=service.buffer_minutes)
+    busy = await busy_times(db, business.id, resource_ids, start, end, at, except_booking)
     slots: dict[datetime, list[int]] = defaultdict(list)
     for resource_id in resource_ids:
         for slot in free_starts(
@@ -127,6 +142,7 @@ async def free_slots(
             timedelta(minutes=service.duration_minutes),
             timedelta(minutes=business.slot_step_minutes),
             window(business, at),
+            timedelta(minutes=service.buffer_minutes),
         ):
             slots[slot].append(resource_id)
     return dict(sorted(slots.items()))
@@ -223,12 +239,14 @@ async def start_checkout(
     business: Business,
     booking: Booking,
     service_name: str,
-    token: str,
+    token: str | None,
 ) -> Payment:
-    """A new payment attempt for the booking's deposit, and where to pay it."""
+    """A new payment attempt for the booking's deposit, and where to pay it. Without the
+    customer's token (when the business accepts a booking), paying sends them to the booking web's
+    start."""
     assert booking.hold_expires_at is not None
     reference = secrets.token_urlsafe(16)
-    back_url = manage_url(settings, token)
+    back_url = manage_url(settings, token) if token else settings.public_web_url
     request = CheckoutRequest(
         reference=reference,
         title=f"Seña: {service_name} en {business.name}",
@@ -277,26 +295,33 @@ async def create_online_booking(
     token = new_manage_token()
     deposit = service.deposit_minor()
     starts_at = starts_at.astimezone(UTC)
+    ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+    if business.requires_approval:
+        status_ = BookingStatus.PENDING_APPROVAL
+    else:
+        status_ = BookingStatus.PENDING_DEPOSIT if deposit else BookingStatus.CONFIRMED
+    holds = status_ == BookingStatus.PENDING_DEPOSIT
     booking = Booking(
         business_id=business.id,
         service_id=service.id,
         resource_id=resource_id,
         customer_id=customer.id,
         starts_at=starts_at,
-        ends_at=starts_at + timedelta(minutes=service.duration_minutes),
-        status=BookingStatus.PENDING_DEPOSIT if deposit else BookingStatus.CONFIRMED,
+        ends_at=ends_at,
+        blocked_until=ends_at + timedelta(minutes=service.buffer_minutes),
+        status=status_,
         source=BookingSource.ONLINE,
         price_minor=service.price_minor,
         deposit_minor=deposit,
         currency=business.currency,
-        hold_expires_at=at + timedelta(minutes=business.deposit_hold_minutes) if deposit else None,
+        hold_expires_at=at + timedelta(minutes=business.deposit_hold_minutes) if holds else None,
         manage_token_hash=hash_token(token),
         note=note,
     )
     db.add(booking)
     await save_booking(db)
     payment = None
-    if deposit:
+    if holds:
         payment = await start_checkout(
             db, settings, provider, business, booking, service.name, token
         )
@@ -308,10 +333,7 @@ def change_deadline(business: Business, booking: Booking) -> datetime:
 
 
 def can_change(business: Business, booking: Booking, at: datetime) -> bool:
-    return booking.status in (
-        BookingStatus.PENDING_DEPOSIT,
-        BookingStatus.CONFIRMED,
-    ) and at <= change_deadline(business, booking)
+    return booking.status in ACTIVE_STATUSES and at <= change_deadline(business, booking)
 
 
 async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> PublicBookingRead:

@@ -40,7 +40,9 @@ import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.Links
 import com.fodorico.turnos.domain.Money
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.PublicService
+import com.fodorico.turnos.domain.Contact
 import com.fodorico.turnos.domain.Slot
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -86,11 +88,31 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
     Loading(page) { business ->
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(business.name, style = MaterialTheme.typography.headlineSmall)
+            ProfileBlock(deps, business.profile)
+            if (business.requiresApproval) Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleMedium)
             business.services.forEach { service ->
                 ServiceCard(service, business.currency) { go(Route.Book(slug, service.id)) }
             }
             Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** The business's description, address and ways to reach it. */
+@Composable
+private fun ProfileBlock(deps: AppDeps, profile: Profile) {
+    if (profile.description.isNotBlank()) Text(profile.description)
+    if (profile.address.isNotBlank()) Text(profile.address, style = MaterialTheme.typography.bodyMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Contact.whatsappUrl(profile.whatsapp)?.let { url ->
+            OutlinedButton(onClick = { deps.onOpenUrl(url) }) { Text(stringResource(R.string.contact_whatsapp)) }
+        }
+        if (profile.phone.isNotBlank()) {
+            OutlinedButton(onClick = { deps.onDial(profile.phone) }) { Text(stringResource(R.string.contact_call)) }
+        }
+        Contact.instagramUrl(profile.instagram)?.let { url ->
+            OutlinedButton(onClick = { deps.onOpenUrl(url) }) { Text(stringResource(R.string.contact_instagram)) }
         }
     }
 }
@@ -167,7 +189,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
-            if (service.depositMinor > 0) Text(stringResource(R.string.deposit_explained), style = MaterialTheme.typography.bodySmall)
+            if (business.requiresApproval) {
+                Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
+            } else if (service.depositMinor > 0) {
+                Text(stringResource(R.string.deposit_explained), style = MaterialTheme.typography.bodySmall)
+            }
             val picked = slot
             Button(
                 onClick = {
@@ -202,7 +228,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 modifier = Modifier.fillMaxWidth().testTag("book_submit"),
             ) {
                 Text(
-                    if (service.depositMinor > 0) {
+                    if (service.depositMinor > 0 && !business.requiresApproval) {
                         stringResource(R.string.book_with_deposit, Money.format(service.depositMinor, business.currency))
                     } else {
                         stringResource(R.string.book_button, picked?.let { time(it.startsAt, zone) }.orEmpty())
@@ -244,6 +270,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                     ),
                 )
             }
+            if (booking.status == BookingStatus.PENDING_APPROVAL) Text(stringResource(R.string.booking_waiting_approval))
             if (booking.status == BookingStatus.PENDING_DEPOSIT) {
                 booking.holdExpiresAt?.let { Text(stringResource(R.string.booking_hold, time(it, zone))) }
                 val checkout = booking.checkoutUrl

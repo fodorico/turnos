@@ -104,12 +104,22 @@ class TokenRead(BaseModel):
 # Business
 
 
+Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+Short = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
+
+
 class BusinessRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     name: str
     slug: str
+    description: str
+    address: str
+    phone: str
+    whatsapp: str
+    instagram: str
+    requires_approval: bool
     timezone: str
     currency: str
     slot_step_minutes: int
@@ -122,6 +132,12 @@ class BusinessRead(BaseModel):
 class BusinessUpdate(BaseModel):
     name: ShortName | None = None
     slug: Slug | None = None
+    description: Text | None = None
+    address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=32)] | None = None
+    whatsapp: Annotated[str, StringConstraints(strip_whitespace=True, max_length=32)] | None = None
+    instagram: Short | None = None
+    requires_approval: bool | None = None
     timezone: TimeZone | None = None
     slot_step_minutes: int | None = Field(default=None, ge=5, le=240)
     min_notice_minutes: int | None = Field(default=None, ge=0, le=60 * 24 * 30)
@@ -196,6 +212,19 @@ class TimeOffCreate(BaseModel):
         return self
 
 
+class ClosureCreate(TimeOffCreate):
+    pass
+
+
+class ClosureRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    starts_at: datetime
+    ends_at: datetime
+    reason: str
+
+
 class TimeOffRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -225,6 +254,8 @@ class ServiceCreate(_DepositRules):
     name: ShortName
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
     duration_minutes: int = Field(ge=5, le=24 * 60)
+    # Time after each booking that stays blocked.
+    buffer_minutes: int = Field(default=0, ge=0, le=240)
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -238,6 +269,7 @@ class ServiceUpdate(_DepositRules):
         None
     )
     duration_minutes: int | None = Field(default=None, ge=5, le=24 * 60)
+    buffer_minutes: int | None = Field(default=None, ge=0, le=240)
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -250,6 +282,7 @@ class ServiceRead(BaseModel):
     name: str
     description: str
     duration_minutes: int
+    buffer_minutes: int
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int
@@ -272,6 +305,7 @@ class PublicServiceRead(BaseModel):
     name: str
     description: str
     duration_minutes: int
+    buffer_minutes: int
     price_minor: int
     deposit_minor: int
     resources: list[PublicResourceRead]
@@ -280,6 +314,13 @@ class PublicServiceRead(BaseModel):
 class PublicBusinessRead(BaseModel):
     name: str
     slug: str
+    description: str
+    address: str
+    phone: str
+    whatsapp: str
+    instagram: str
+    # Bookings wait for the business to accept them.
+    requires_approval: bool
     timezone: str
     currency: str
     max_days_ahead: int

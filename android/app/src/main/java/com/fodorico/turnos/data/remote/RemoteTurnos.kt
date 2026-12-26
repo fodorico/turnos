@@ -3,9 +3,11 @@ package com.fodorico.turnos.data.remote
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.Account
+import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.BusinessSettings
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
@@ -83,6 +85,28 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun business(): Business =
         TurnosJson.business(api.get("/api/business", token) as JSONObject).also { cached = it }
+
+    override suspend fun updateBusiness(settings: BusinessSettings): Business =
+        TurnosJson.business(api.patch("/api/business", TurnosJson.settingsJson(settings), token) as JSONObject).also { cached = it }
+
+    override suspend fun closures(): List<Block> = TurnosJson.blocks(api.get("/api/business/closures", token) as JSONArray)
+
+    override suspend fun addClosure(startsAt: Instant, endsAt: Instant, reason: String): Block =
+        TurnosJson.block(api.post("/api/business/closures", TurnosJson.blockJson(startsAt, endsAt, reason), token) as JSONObject)
+
+    override suspend fun deleteClosure(id: Int) {
+        api.delete("/api/business/closures/$id", token)
+    }
+
+    override suspend fun timeOff(resourceId: Int): List<Block> =
+        TurnosJson.blocks(api.get("/api/resources/$resourceId/time-off", token) as JSONArray)
+
+    override suspend fun addTimeOff(resourceId: Int, startsAt: Instant, endsAt: Instant, reason: String): Block =
+        TurnosJson.block(api.post("/api/resources/$resourceId/time-off", TurnosJson.blockJson(startsAt, endsAt, reason), token) as JSONObject)
+
+    override suspend fun deleteTimeOff(resourceId: Int, id: Int) {
+        api.delete("/api/resources/$resourceId/time-off/$id", token)
+    }
 
     override suspend fun bookings(day: LocalDate): List<Booking> {
         val zone = (cached ?: business()).timezone

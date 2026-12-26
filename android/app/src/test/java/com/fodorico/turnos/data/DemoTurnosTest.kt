@@ -74,3 +74,60 @@ private fun <T> assertNotNull(value: T?): T {
     org.junit.Assert.assertNotNull(value)
     return value!!
 }
+
+/** The business's rules in the demo: approval, closures, time off and extra time. */
+class DemoRulesTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val tomorrow = LocalDate.of(2027, 3, 2)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    private fun at(hour: Int, minute: Int = 0): Instant = tomorrow.atTime(hour, minute).atZone(zone).toInstant()
+
+    @Test
+    fun withApprovalABookingWaitsAndThenAsksTheDeposit() = runTest {
+        val demo = DemoTurnos(clock)
+        val business = demo.business()
+        demo.updateBusiness(
+            com.fodorico.turnos.domain.BusinessSettings(
+                business.name, business.profile, true, business.slotStepMinutes, business.minNoticeMinutes,
+                business.maxDaysAhead, business.depositHoldMinutes, business.cancelUntilHours,
+            ),
+        )
+        val corte = demo.services().first { it.name == "Corte" }
+        val created = demo.book(DemoTurnos.SLUG, corte.id, null, at(9), ana, "")
+        assertEquals(BookingStatus.PENDING_APPROVAL, created.booking.status)
+        val booking = demo.bookings(tomorrow).single()
+        assertEquals(BookingStatus.PENDING_DEPOSIT, demo.setStatus(booking.id, BookingStatus.CONFIRMED).status)
+        assertNotNull(demo.myBooking(created.token).checkoutUrl)
+    }
+
+    @Test
+    fun aClosureLeavesNoTimesAndTimeOffOnlyItsResource() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val rosa = demo.resources().first { it.name == "Rosa" }
+        demo.addTimeOff(rosa.id, at(0), at(23, 59), "Médico")
+        val slot = demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null).first { it.startsAt == at(9) }
+        assertEquals(1, slot.resourceIds.size)
+        demo.addClosure(at(0), at(23, 59), "Feriado")
+        assertTrue(demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null).isEmpty())
+    }
+
+    @Test
+    fun extraTimeBlocksTheNextStart() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        demo.updateService(
+            barba.id,
+            com.fodorico.turnos.domain.ServiceInput(
+                barba.name, barba.description, barba.durationMinutes, barba.priceMinor, barba.depositKind,
+                barba.depositValue, barba.resourceIds, bufferMinutes = 10,
+            ),
+        )
+        demo.book(DemoTurnos.SLUG, barba.id, null, at(9), ana, "")
+        val starts = demo.availability(DemoTurnos.SLUG, barba.id, tomorrow, null).map { it.startsAt }
+        assertFalse(at(9, 15) in starts)
+        assertTrue(at(9, 30) in starts)
+    }
+}

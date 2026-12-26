@@ -1,8 +1,10 @@
 package com.fodorico.turnos.data
 
+import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingStatus
 import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.BusinessSettings
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
@@ -19,6 +21,22 @@ import java.time.LocalDate
 /** A business's side: its agenda, services and resources. */
 interface Panel {
     suspend fun business(): Business
+
+    suspend fun updateBusiness(settings: BusinessSettings): Business
+
+    /** Stretches the whole business is closed, earliest first. */
+    suspend fun closures(): List<Block>
+
+    suspend fun addClosure(startsAt: Instant, endsAt: Instant, reason: String): Block
+
+    suspend fun deleteClosure(id: Int)
+
+    /** A resource's time off, earliest first. */
+    suspend fun timeOff(resourceId: Int): List<Block>
+
+    suspend fun addTimeOff(resourceId: Int, startsAt: Instant, endsAt: Instant, reason: String): Block
+
+    suspend fun deleteTimeOff(resourceId: Int, id: Int)
 
     /** Bookings starting on [day] in the business's local time, earliest first. */
     suspend fun bookings(day: LocalDate): List<Booking>

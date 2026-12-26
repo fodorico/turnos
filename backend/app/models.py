@@ -75,7 +75,30 @@ class Business(Base):
     # Until how many hours before the start a customer can cancel or move a booking with its link
     # and keep the deposit (the business returns it; this app never holds the money).
     cancel_until_hours: Mapped[int] = mapped_column(default=24)
+    # Online bookings wait for the business to accept them before they count (or ask a deposit).
+    requires_approval: Mapped[bool] = mapped_column(default=False)
+    # What customers see on the booking page.
+    description: Mapped[str] = mapped_column(String(500), default="")
+    address: Mapped[str] = mapped_column(String(200), default="")
+    phone: Mapped[str] = mapped_column(String(32), default="")
+    whatsapp: Mapped[str] = mapped_column(String(32), default="")
+    instagram: Mapped[str] = mapped_column(String(60), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Closure(Base):
+    """A stretch the whole business is closed (a holiday, vacations): nothing can be booked."""
+
+    __tablename__ = "closures"
+    __table_args__ = (CheckConstraint("starts_at < ends_at", name="starts_before_ends"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(String(120), default="")
 
 
 class User(Base):
@@ -188,6 +211,7 @@ class Service(Base):
     __tablename__ = "services"
     __table_args__ = (
         CheckConstraint("duration_minutes > 0", name="duration_positive"),
+        CheckConstraint("buffer_minutes >= 0", name="buffer_not_negative"),
         CheckConstraint("price_minor >= 0", name="price_not_negative"),
         CheckConstraint("deposit_value >= 0", name="deposit_not_negative"),
         CheckConstraint(
@@ -202,6 +226,8 @@ class Service(Base):
     name: Mapped[str] = mapped_column(String(80))
     description: Mapped[str] = mapped_column(String(500), default="")
     duration_minutes: Mapped[int]
+    # Time after each booking that stays blocked: cleaning a room, getting ready for the next one.
+    buffer_minutes: Mapped[int] = mapped_column(default=0)
     price_minor: Mapped[int] = mapped_column(BigInteger)
     deposit_kind: Mapped[DepositKind] = mapped_column(
         _enum(DepositKind, 10), default=DepositKind.NONE
@@ -239,6 +265,8 @@ class Customer(Base):
 
 
 class BookingStatus(StrEnum):
+    # Holds its time until the business accepts or rejects it.
+    PENDING_APPROVAL = "pending_approval"
     # Holds its time until hold_expires_at, waiting for the deposit.
     PENDING_DEPOSIT = "pending_deposit"
     CONFIRMED = "confirmed"
@@ -250,7 +278,11 @@ class BookingStatus(StrEnum):
 
 
 # Bookings in these states take up their resource's time.
-ACTIVE_STATUSES = (BookingStatus.PENDING_DEPOSIT, BookingStatus.CONFIRMED)
+ACTIVE_STATUSES = (
+    BookingStatus.PENDING_APPROVAL,
+    BookingStatus.PENDING_DEPOSIT,
+    BookingStatus.CONFIRMED,
+)
 
 
 class BookingSource(StrEnum):
@@ -267,16 +299,17 @@ class Booking(Base):
     __tablename__ = "bookings"
     __table_args__ = (
         CheckConstraint("starts_at < ends_at", name="starts_before_ends"),
+        CheckConstraint("ends_at <= blocked_until", name="blocked_after_end"),
         CheckConstraint("deposit_minor <= price_minor", name="deposit_within_price"),
         # Two active bookings can never overlap on one resource, even when two customers book the
         # same time at once. Pending bookings whose hold ran out are marked expired before each
         # new booking, so they don't keep the time.
         ExcludeConstraint(
             (Column("resource_id"), "="),
-            (text("tstzrange(starts_at, ends_at)"), "&&"),
+            (text("tstzrange(starts_at, blocked_until)"), "&&"),
             name="ex_bookings_no_overlap",
             using="gist",
-            where=text("status IN ('pending_deposit', 'confirmed')"),
+            where=text("status IN ('pending_approval', 'pending_deposit', 'confirmed')"),
         ),
     )
 
@@ -289,6 +322,8 @@ class Booking(Base):
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"))
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # The end plus the service's extra time: until then nothing else fits on the resource.
+    blocked_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[BookingStatus] = mapped_column(_enum(BookingStatus, 20))
     source: Mapped[BookingSource] = mapped_column(_enum(BookingSource, 10))
     # Copied from the service when booked, so later price changes don't touch it.

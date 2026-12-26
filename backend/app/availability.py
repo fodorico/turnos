@@ -37,11 +37,13 @@ def free_starts(
     duration: timedelta,
     step: timedelta,
     window: Window,
+    extra: timedelta = timedelta(),
 ) -> list[datetime]:
     """Start times (in UTC, sorted) on `day` for a booking of `duration`.
 
     A start falls every `step` from the start of each working range, the whole booking fits in
-    that range, it doesn't overlap anything `busy` (bookings, time off) and it's inside `window`.
+    that range, it and its `extra` time after don't overlap anything `busy` (bookings, time off,
+    closures) and it's inside `window`. The extra time may run past the range's end.
     """
     if day > window.last_day:
         return []
@@ -52,7 +54,8 @@ def free_starts(
         end = datetime.combine(day, range_end, tzinfo=tz).astimezone(UTC)
         current = start
         while current + duration <= end:
-            if current >= window.earliest and not _overlaps(current, current + duration, busy):
+            blocked = current + duration + extra
+            if current >= window.earliest and not _overlaps(current, blocked, busy):
                 starts.add(current)
             current += step
     return sorted(starts)

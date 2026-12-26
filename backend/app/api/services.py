@@ -20,6 +20,7 @@ def _read(service: Service) -> ServiceRead:
         name=service.name,
         description=service.description,
         duration_minutes=service.duration_minutes,
+        buffer_minutes=service.buffer_minutes,
         price_minor=service.price_minor,
         deposit_kind=service.deposit_kind,
         deposit_value=service.deposit_value,

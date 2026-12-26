@@ -50,6 +50,7 @@
     <string name="error_generic">Algo salió mal (%1$s). Probá de nuevo.</string>
 
     <!-- Status -->
+    <string name="status_pending_approval">Por aceptar</string>
     <string name="status_pending_deposit">Esperando seña</string>
     <string name="status_confirmed">Confirmado</string>
     <string name="status_cancelled">Cancelado</string>
@@ -178,6 +179,47 @@
     <string name="business_notice">Se reserva con al menos %1$d minutos de anticipación y hasta %2$d días antes.</string>
     <string name="share_booking_text">Tengo turno en %1$s: %2$s, el %3$s.</string>
     <string name="share_business_text">Reservá tu turno en %1$s desde la app Turnos con el código %2$s</string>
+
+    <!-- Tanda 1: perfil, reglas, aprobación, tiempo extra y bloqueos -->
+    <string name="approval_note">El negocio confirma cada turno antes de que quede reservado.</string>
+    <string name="booking_waiting_approval">El negocio todavía tiene que aceptar tu turno. Te avisamos cuando lo haga.</string>
+    <string name="contact_whatsapp">Escribir por WhatsApp</string>
+    <string name="contact_call">Llamar</string>
+    <string name="contact_instagram">Ver Instagram</string>
+    <string name="action_accept">Aceptar el turno</string>
+    <string name="action_reject">Rechazar</string>
+    <string name="service_buffer">Tiempo extra después, en minutos</string>
+    <string name="service_buffer_hint">Para limpiar, preparar o descansar entre turnos</string>
+    <string name="business_edit">Editar el negocio</string>
+    <string name="business_profile">Lo que ven tus clientes</string>
+    <string name="business_description">Descripción</string>
+    <string name="business_address">Dirección</string>
+    <string name="business_phone">Teléfono</string>
+    <string name="business_whatsapp">WhatsApp</string>
+    <string name="business_instagram">Instagram (sin @)</string>
+    <string name="business_approval">Aceptar cada turno a mano</string>
+    <string name="business_approval_hint">Los turnos de la app quedan por aceptar hasta que los confirmes.</string>
+    <string name="rule_step">Cada cuántos minutos empieza un turno</string>
+    <string name="rule_notice">Anticipación mínima, en minutos</string>
+    <string name="rule_days">Hasta cuántos días antes se reserva</string>
+    <string name="rule_hold">Minutos para pagar la seña</string>
+    <string name="rule_cancel">Horas antes para cancelar o cambiar</string>
+    <string name="rules_invalid">Revisá los números: tienen que ser enteros dentro de lo razonable.</string>
+    <string name="closures_title">Feriados y cierres</string>
+    <string name="closures_empty">No cargaste cierres.</string>
+    <string name="closure_new">Cerrar días</string>
+    <string name="block_from">Desde (día)</string>
+    <string name="block_to">Hasta (día, incluido)</string>
+    <string name="block_reason">Motivo (opcional)</string>
+    <string name="block_dates_hint">Escribí los días como 2027-03-24.</string>
+    <string name="block_hours">Solo de cierta hora a cierta hora (opcional)</string>
+    <string name="block_delete">Quitar</string>
+    <string name="block_line">%1$s a %2$s</string>
+    <string name="time_off_title">Bloqueos de %1$s</string>
+    <string name="time_off_button">Bloqueos</string>
+    <string name="time_off_empty">Sin bloqueos.</string>
+    <string name="time_off_new">Bloquear</string>
+    <string name="profile_saved">Guardado.</string>
 
     <string name="weekday_0">Lun</string>
     <string name="weekday_1">Mar</string>

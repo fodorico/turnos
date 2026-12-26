@@ -19,8 +19,8 @@ object Availability {
     )
 
     /** Start times on [day] for a booking of [duration], every [step] from the start of each of
-     *  [hours] (that day's ranges), fitting in its range, overlapping nothing [busy] and inside
-     *  [window]. Sorted. */
+     *  [hours] (that day's ranges), fitting in its range, overlapping nothing [busy] with its
+     *  [extra] time after it, and inside [window]. Sorted. */
     fun freeStarts(
         day: LocalDate,
         zone: ZoneId,
@@ -29,6 +29,7 @@ object Availability {
         duration: Duration,
         step: Duration,
         window: Window,
+        extra: Duration = Duration.ZERO,
     ): List<Instant> {
         if (day > window.lastDay) return emptyList()
         val starts = sortedSetOf<Instant>()
@@ -37,7 +38,7 @@ object Availability {
             val end = day.atTime(range.ends).atZone(zone).toInstant()
             var current = start
             while (!current.plus(duration).isAfter(end)) {
-                val currentEnd = current.plus(duration)
+                val currentEnd = current.plus(duration).plus(extra)
                 val free = busy.none { (busyStart, busyEnd) -> current < busyEnd && busyStart < currentEnd }
                 if (!current.isBefore(window.earliest) && free) starts += current
                 current = current.plus(step)
