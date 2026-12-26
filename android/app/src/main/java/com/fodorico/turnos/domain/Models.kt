@@ -311,7 +311,14 @@ data class PublicBusiness(
 )
 
 /** A review on the booking page; only the first name shows who wrote it. */
-data class PublicReview(val firstName: String, val rating: Int, val comment: String, val createdAt: Instant)
+data class PublicReview(
+    val firstName: String,
+    val rating: Int,
+    val comment: String,
+    val createdAt: Instant,
+    /** The business's public answer; empty when it hasn't answered. */
+    val reply: String = "",
+)
 
 /** A booking as its customer sees it with their private link. */
 data class MyBooking(
@@ -440,6 +447,9 @@ data class Review(
     val comment: String,
     val hidden: Boolean,
     val createdAt: Instant,
+    /** The business's public answer; empty when it hasn't answered. */
+    val reply: String = "",
+    val repliedAt: Instant? = null,
 )
 
 data class ServiceReport(val serviceId: Int, val name: String, val bookings: Int, val completed: Int, val revenueMinor: Long)

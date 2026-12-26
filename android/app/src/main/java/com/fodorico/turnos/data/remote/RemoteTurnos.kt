@@ -260,6 +260,9 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun setReviewHidden(id: Int, hidden: Boolean): List<Review> =
         TurnosJson.reviews(api.patch("/api/reviews/$id", JSONObject().put("hidden", hidden), token) as JSONArray)
 
+    override suspend fun replyToReview(id: Int, reply: String): List<Review> =
+        TurnosJson.reviews(api.patch("/api/reviews/$id", JSONObject().put("reply", reply), token) as JSONArray)
+
     override suspend fun report(from: LocalDate, to: LocalDate): Report =
         TurnosJson.report(api.get("/api/reports?from=$from&to=$to", token) as JSONObject)
 

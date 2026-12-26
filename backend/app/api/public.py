@@ -155,6 +155,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 rating=review.rating,
                 comment=review.comment,
                 created_at=review.created_at,
+                reply=review.reply,
+                replied_at=review.replied_at,
             )
             for review, name in latest
         ],

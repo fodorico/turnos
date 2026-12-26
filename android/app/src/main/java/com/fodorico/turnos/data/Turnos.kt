@@ -131,6 +131,9 @@ interface Panel {
 
     suspend fun setReviewHidden(id: Int, hidden: Boolean): List<Review>
 
+    /** Answer a review on the business page; an empty reply takes the answer down. Owner only. */
+    suspend fun replyToReview(id: Int, reply: String): List<Review>
+
     /** Owner only. */
     suspend fun report(from: LocalDate, to: LocalDate): Report
 

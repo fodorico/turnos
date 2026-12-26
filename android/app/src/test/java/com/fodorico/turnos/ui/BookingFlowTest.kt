@@ -287,6 +287,32 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theOwnerRepliesToAReview() {
+        val demo = DemoTurnos(clock)
+        val review = runBlocking {
+            val barba = demo.services().first { it.name == "Barba" }
+            val day = java.time.LocalDate.of(2027, 3, 3)
+            val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+            val created = demo.book(DemoTurnos.SLUG, barba.id, null, start, com.fodorico.turnos.domain.CustomerInput("Dora Paz", "1155550009"), "")
+            demo.setStatus(demo.bookings(day).single().id, com.fodorico.turnos.domain.BookingStatus.COMPLETED)
+            demo.review(created.token, 5, "Excelente")
+            demo.reviews().single()
+        }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("tab_business") > 0 }
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_reviews").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("review_reply_button_${review.id}") > 0 }
+        compose.onNodeWithTag("review_reply_button_${review.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("review_reply_text").performTextInput("Gracias por venir")
+        compose.onNodeWithTag("review_reply_save").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("review_reply_${review.id}") > 0 }
+        assertEquals("Gracias por venir", runBlocking { demo.reviews().first { it.id == review.id } }.reply)
+    }
+
+    @Test
     fun theStartScreenPicksTheTheme() {
         val themes = mutableListOf<String>()
         compose.setContent { TurnosTheme { TurnosApp(deps(DemoTurnos(clock), mutableListOf(), themes)) } }

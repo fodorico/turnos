@@ -1043,6 +1043,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         reviews.sortedByDescending { it.createdAt }
     }
 
+    override suspend fun replyToReview(id: Int, reply: String): List<Review> = mutex.withLock {
+        val text = reply.trim()
+        if (text.length > 500) fail(422, "invalid")
+        val index = reviews.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "review_not_found")
+        if (text != reviews[index].reply) reviews[index] = reviews[index].copy(reply = text, repliedAt = if (text.isEmpty()) null else now())
+        reviews.sortedByDescending { it.createdAt }
+    }
+
     override suspend fun report(from: LocalDate, to: LocalDate): Report = mutex.withLock {
         if (to < from || Duration.between(from.atStartOfDay(), to.atStartOfDay()).toDays() > 366) fail(422, "invalid_range")
         expireHolds()
@@ -1229,7 +1237,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             ratingAverage = reviews.filter { !it.hidden }.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),
             ratingCount = reviews.count { !it.hidden },
             reviews = reviews.filter { !it.hidden }.sortedByDescending { it.createdAt }.take(10).map {
-                PublicReview(it.customerName.substringBefore(' '), it.rating, it.comment, it.createdAt)
+                PublicReview(it.customerName.substringBefore(' '), it.rating, it.comment, it.createdAt, it.reply)
             },
         )
     }

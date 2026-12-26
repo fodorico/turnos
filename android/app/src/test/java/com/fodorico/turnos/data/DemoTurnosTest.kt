@@ -273,6 +273,12 @@ class DemoInsightsTest {
         val page = demo.business(DemoTurnos.SLUG)
         assertEquals(4.0, page.ratingAverage!!, 0.0)
         assertEquals("Dora", page.reviews.single().firstName)
+        val id = demo.reviews().single().id
+        val answered = demo.replyToReview(id, "  ¡Gracias, Dora!  ").single()
+        assertEquals("¡Gracias, Dora!", answered.reply)
+        assertTrue(answered.repliedAt != null)
+        assertEquals("¡Gracias, Dora!", demo.business(DemoTurnos.SLUG).reviews.single().reply)
+        assertEquals("", demo.replyToReview(id, "").single().reply)
         demo.setReviewHidden(demo.reviews().single().id, true)
         assertEquals(0, demo.business(DemoTurnos.SLUG).ratingCount)
     }

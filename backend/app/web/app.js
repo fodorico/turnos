@@ -33,6 +33,7 @@ document.documentElement.lang = LANG;
 
 const TRANSLATIONS = {
   en: {
+    "Respuesta de {0}:": "Reply from {0}:",
     "No queda nada para pagar online en este turno.": "Nothing is left to pay online for this booking.",
     "Pagar el resto": "Pay the rest",
     "Pagar el resto online": "Pay the rest online",
@@ -217,6 +218,7 @@ const TRANSLATIONS = {
     "Saltar al contenido": "Skip to content",
   },
   pt: {
+    "Respuesta de {0}:": "Resposta de {0}:",
     "No queda nada para pagar online en este turno.": "Não falta nada para pagar online neste agendamento.",
     "Pagar el resto": "Pagar o restante",
     "Pagar el resto online": "Pagar o restante online",
@@ -711,7 +713,8 @@ async function businessPage(slug) {
     business.reviews.length > 0 && el("h2", {}, t("Reseñas")),
     business.reviews.map((review) => el("div", { class: "card" },
       el("div", {}, stars(review.rating), ` ${review.first_name}`),
-      review.comment && el("div", { class: "small" }, review.comment))),
+      review.comment && el("div", { class: "small" }, review.comment),
+      review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply))),
   );
 }
 

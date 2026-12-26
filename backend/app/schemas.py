@@ -813,6 +813,8 @@ class PublicReviewRead(BaseModel):
     rating: int
     comment: str
     created_at: datetime
+    reply: str = ""
+    replied_at: datetime | None = None
 
 
 class ReviewRead(BaseModel):
@@ -824,10 +826,15 @@ class ReviewRead(BaseModel):
     comment: str
     hidden: bool
     created_at: datetime
+    reply: str = ""
+    replied_at: datetime | None = None
 
 
 class ReviewUpdate(BaseModel):
-    hidden: bool
+    """Leave a field out to keep it. An empty reply takes the answer down."""
+
+    hidden: bool | None = None
+    reply: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
 
 
 # Reports
