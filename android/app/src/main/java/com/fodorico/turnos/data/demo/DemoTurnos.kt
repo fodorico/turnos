@@ -46,6 +46,7 @@ import com.fodorico.turnos.domain.Occupancy
 import com.fodorico.turnos.domain.PublicReview
 import com.fodorico.turnos.domain.Question
 import com.fodorico.turnos.domain.Report
+import com.fodorico.turnos.domain.BusyHours
 import com.fodorico.turnos.domain.ResourceReport
 import com.fodorico.turnos.domain.Review
 import com.fodorico.turnos.domain.UpcomingBirthday
@@ -1363,6 +1364,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 ServiceReport(serviceId, service(serviceId).name, items.size, done.size, done.sumOf { it.priceMinor })
             }.sortedWith(compareByDescending<ServiceReport> { it.revenueMinor }.thenByDescending { it.bookings }),
             resources = resourceRows,
+            busyHours = BusyHours.of(inRange, zone),
         )
     }
 

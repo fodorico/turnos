@@ -548,4 +548,6 @@
     <string name="business_max_active">Cada cliente pode ter até %1$d horários futuros agendados online.</string>
     <string name="agenda_search">Buscar horários por cliente</string>
     <string name="agenda_search_empty">Nenhum horário desse cliente.</string>
+    <string name="report_busy_hours">Horários mais pedidos (agendamentos)</string>
+    <string name="report_busy_line">%1$s %2$s: %3$d</string>
 </resources>

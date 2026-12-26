@@ -572,4 +572,6 @@
     <string name="business_max_active">Cada cliente puede tener hasta %1$d turnos próximos reservados online.</string>
     <string name="agenda_search">Buscar turnos por cliente</string>
     <string name="agenda_search_empty">No hay turnos de ese cliente.</string>
+    <string name="report_busy_hours">Horarios más pedidos (turnos)</string>
+    <string name="report_busy_line">%1$s %2$s: %3$d</string>
 </resources>

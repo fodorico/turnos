@@ -940,6 +940,13 @@ class ResourceReport(BaseModel):
     commission_minor: int = 0
 
 
+class BusyHour(BaseModel):
+    # 0 is Monday, in the business's time zone.
+    weekday: int
+    hour: int
+    bookings: int
+
+
 class ReportRead(BaseModel):
     """What happened between two days, both included, in the business's time zone."""
 
@@ -964,6 +971,9 @@ class ReportRead(BaseModel):
     reviews: int
     services: list[ServiceReport]
     resources: list[ResourceReport]
+    # The most booked weekday and hour pairs, most first, ten at most; cancelled and expired
+    # bookings don't count.
+    busy_hours: list[BusyHour] = []
 
 
 # Team and calendar

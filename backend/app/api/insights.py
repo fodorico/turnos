@@ -23,6 +23,7 @@ from app.models import (
     WorkingHours,
 )
 from app.schemas import (
+    BusyHour,
     ErrorRead,
     ReportRead,
     ResourceReport,
@@ -89,6 +90,18 @@ async def get_report(
     takes_time = (BookingStatus.CONFIRMED, BookingStatus.COMPLETED, BookingStatus.NO_SHOW)
     booked = [b for b in bookings if b.status in takes_time]
     due = counts[BookingStatus.COMPLETED] + counts[BookingStatus.NO_SHOW]
+    busy: dict[tuple[int, int], int] = defaultdict(int)
+    for booking in bookings:
+        if booking.status in (BookingStatus.CANCELLED, BookingStatus.EXPIRED):
+            continue
+        local = booking.starts_at.astimezone(tz)
+        busy[(local.weekday(), local.hour)] += 1
+    busy_hours = [
+        BusyHour(weekday=weekday, hour=hour, bookings=count)
+        for (weekday, hour), count in sorted(
+            busy.items(), key=lambda item: (-item[1], item[0][0], item[0][1])
+        )[:10]
+    ]
 
     services = {
         s.id: s for s in await db.scalars(select(Service).where(Service.business_id == business.id))
@@ -209,6 +222,7 @@ async def get_report(
         reviews=review_count,
         services=service_rows,
         resources=resource_rows,
+        busy_hours=busy_hours,
     )
 
 

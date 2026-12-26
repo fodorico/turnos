@@ -3,6 +3,7 @@ package com.fodorico.turnos.data
 import com.fodorico.turnos.data.demo.DemoTurnos
 import com.fodorico.turnos.domain.BookingCodes
 import com.fodorico.turnos.domain.BookingStatus
+import com.fodorico.turnos.domain.BusyHour
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.CustomerUpdate
 import com.fodorico.turnos.domain.Links
@@ -987,5 +988,27 @@ class DemoBookingSearchTest {
         assertEquals(emptyList<String>(), demo.searchBookings("nadie así").map { it.customer.fullName })
         val error = runCatching { demo.searchBookings("x") }.exceptionOrNull()
         assertEquals(422, (error as TurnosException).status)
+    }
+}
+
+
+/** The most booked weekday and hour pairs, in the demo and the domain. */
+class BusyHoursTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theBusiestHoursComeFirst() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val zone = demo.business().timezone
+        // Two Wednesdays, one week apart, at the same first free time.
+        val first = demo.availability(DemoTurnos.SLUG, barba.id, LocalDate.of(2027, 3, 3), null).first().startsAt
+        val second = first.plus(java.time.Duration.ofDays(7))
+        demo.book(DemoTurnos.SLUG, barba.id, null, first, CustomerInput("Uno", "1155550801"), "")
+        demo.book(DemoTurnos.SLUG, barba.id, null, second, CustomerInput("Dos", "1155550802"), "")
+        val report = demo.report(LocalDate.of(2027, 3, 2), LocalDate.of(2027, 3, 12))
+        val at = first.atZone(zone)
+        assertEquals(BusyHour(at.dayOfWeek.value - 1, at.hour, 2), report.busyHours.first())
+        assertEquals(report.busyHours.sortedByDescending { it.bookings }, report.busyHours)
     }
 }
