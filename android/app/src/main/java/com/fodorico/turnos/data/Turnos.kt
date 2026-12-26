@@ -30,6 +30,8 @@ import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.ProductSale
+import com.fodorico.turnos.domain.Product
 import com.fodorico.turnos.domain.NewBooking
 import com.fodorico.turnos.domain.OwnedPackage
 import com.fodorico.turnos.domain.PackageInput
@@ -230,6 +232,21 @@ interface Panel {
 
     /** What came in on [day], the business's local date. */
     suspend fun cash(day: LocalDate): CashDay
+
+    /** Products sold at the counter, active ones first. */
+    suspend fun products(): List<Product>
+
+    /** Owner only; a null [stock] doesn't keep count. */
+    suspend fun createProduct(name: String, priceMinor: Long, stock: Int?): Product
+
+    /** Owner only. Null leaves a field as it is; [trackStock] false stops counting stock. */
+    suspend fun updateProduct(id: Int, name: String? = null, priceMinor: Long? = null, stock: Int? = null, trackStock: Boolean? = null, active: Boolean? = null): Product
+
+    /** Record a sale; 409 `out_of_stock` when there aren't enough, `product_inactive` when it's off. */
+    suspend fun sellProduct(productId: Int, quantity: Int, method: CounterMethod, bookingId: Int? = null): ProductSale
+
+    /** Owner only: undo a sale recorded by mistake; the units go back to the stock. */
+    suspend fun undoSale(id: Int)
 
     suspend fun priceRules(): List<PriceRule>
 

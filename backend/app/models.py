@@ -789,3 +789,50 @@ class CounterPayment(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )
+
+
+class Product(Base):
+    """Something the business sells at the counter (shampoo, a drink, grip tape), with its stock
+    when it keeps count."""
+
+    __tablename__ = "products"
+    __table_args__ = (
+        CheckConstraint("price_minor >= 0", name="product_price_not_negative"),
+        CheckConstraint("stock IS NULL OR stock >= 0", name="product_stock_not_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    price_minor: Mapped[int] = mapped_column(BigInteger)
+    # None: the business doesn't keep count.
+    stock: Mapped[int | None] = mapped_column()
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ProductSale(Base):
+    """Products sold at the counter, alone or with a booking, and how they were paid."""
+
+    __tablename__ = "product_sales"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="sale_quantity_positive"),
+        CheckConstraint("unit_price_minor >= 0", name="sale_price_not_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"))
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id", ondelete="SET NULL"))
+    quantity: Mapped[int] = mapped_column()
+    # The price when it was sold, so a later change doesn't rewrite the day's cash.
+    unit_price_minor: Mapped[int] = mapped_column(BigInteger)
+    method: Mapped[CounterMethod] = mapped_column(_enum(CounterMethod, 10))
+    taken_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

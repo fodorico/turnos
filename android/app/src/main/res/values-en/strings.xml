@@ -501,4 +501,21 @@
     <string name="special_remove">Back to normal</string>
     <string name="special_new">New special day</string>
     <string name="special_day">Day</string>
+    <string name="products_title">Products</string>
+    <string name="products_empty">No products yet. Use them to sell at the business and count them in the cash.</string>
+    <string name="product_stock">%1$d left</string>
+    <string name="product_no_stock">Stock not tracked</string>
+    <string name="product_sell">Sell</string>
+    <string name="product_pause">Pause</string>
+    <string name="product_resume">Resume</string>
+    <string name="product_new">New product</string>
+    <string name="product_name">Name</string>
+    <string name="product_price">Price</string>
+    <string name="product_stock_field">Stock (empty if you don\'t count it)</string>
+    <string name="product_sold">Sale of %1$s recorded</string>
+    <string name="product_sell_title">Sell %1$s</string>
+    <string name="product_quantity">Quantity</string>
+    <string name="cash_products">Products</string>
+    <string name="error_out_of_stock">There isn\'t enough stock of that product.</string>
+    <string name="error_product_inactive">That product is paused.</string>
 </resources>

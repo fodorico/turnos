@@ -341,6 +341,29 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theOwnerSellsAProductAtTheCounter() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("tab_business") > 0 }
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_products").performScrollTo().performClick()
+        compose.onNodeWithTag("product_name").performScrollTo().performTextInput("Shampoo")
+        compose.onNodeWithTag("product_price").performScrollTo().performTextInput("8000")
+        compose.onNodeWithTag("product_stock").performScrollTo().performTextInput("3")
+        compose.onNodeWithTag("product_add").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.products() }.isNotEmpty() }
+        val shampoo = runBlocking { demo.products() }.single()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("product_sell_${shampoo.id}") > 0 }
+        compose.onNodeWithTag("product_sell_${shampoo.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("sell_method_card").performClick()
+        compose.onNodeWithTag("product_sell_save").performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.products() }.single().stock == 2 }
+        assertEquals(shampoo.priceMinor, runBlocking { demo.cash(java.time.LocalDate.of(2027, 3, 1)) }.productsMinor)
+    }
+
+    @Test
     fun theStartScreenPicksTheTheme() {
         val themes = mutableListOf<String>()
         compose.setContent { TurnosTheme { TurnosApp(deps(DemoTurnos(clock), mutableListOf(), themes)) } }

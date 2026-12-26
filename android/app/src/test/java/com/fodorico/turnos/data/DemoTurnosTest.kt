@@ -807,3 +807,30 @@ class DemoSpecialHoursTest {
         assertEquals(weekly.map { it.startsAt }, demo.availability(DemoTurnos.SLUG, corte.id, day, rosa.id).map { it.startsAt })
     }
 }
+
+
+/** Products sold at the counter count in the day's cash, in the demo. */
+class DemoProductsTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun salesLowerTheStockAndCountInTheCash() = runTest {
+        val demo = DemoTurnos(clock)
+        val today = LocalDate.of(2027, 3, 1)
+        val before = demo.cash(today).totalMinor
+        val shampoo = demo.createProduct("Shampoo", 800_000, 2)
+        val sale = demo.sellProduct(shampoo.id, 1, com.fodorico.turnos.domain.CounterMethod.CASH)
+        assertEquals(800_000, sale.totalMinor)
+        assertEquals(1, demo.products().single().stock)
+        val error = runCatching { demo.sellProduct(shampoo.id, 2, com.fodorico.turnos.domain.CounterMethod.CARD) }.exceptionOrNull()
+        assertEquals("out_of_stock", (error as TurnosException).code)
+        val cash = demo.cash(today)
+        assertEquals(800_000, cash.productsMinor)
+        assertEquals(before + 800_000, cash.totalMinor)
+        demo.undoSale(sale.id)
+        assertEquals(2, demo.products().single().stock)
+        demo.updateProduct(shampoo.id, active = false)
+        val paused = runCatching { demo.sellProduct(shampoo.id, 1, com.fodorico.turnos.domain.CounterMethod.CASH) }.exceptionOrNull()
+        assertEquals("product_inactive", (paused as TurnosException).code)
+    }
+}

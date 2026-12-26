@@ -525,4 +525,21 @@
     <string name="special_remove">Volver al normal</string>
     <string name="special_new">Nuevo día especial</string>
     <string name="special_day">Día</string>
+    <string name="products_title">Productos</string>
+    <string name="products_empty">Todavía no hay productos. Sirven para vender en el local y que entren en la caja.</string>
+    <string name="product_stock">Quedan %1$d</string>
+    <string name="product_no_stock">Sin control de stock</string>
+    <string name="product_sell">Vender</string>
+    <string name="product_pause">Pausar</string>
+    <string name="product_resume">Reactivar</string>
+    <string name="product_new">Nuevo producto</string>
+    <string name="product_name">Nombre</string>
+    <string name="product_price">Precio</string>
+    <string name="product_stock_field">Stock (vacío si no lo contás)</string>
+    <string name="product_sold">Venta de %1$s registrada</string>
+    <string name="product_sell_title">Vender %1$s</string>
+    <string name="product_quantity">Cantidad</string>
+    <string name="cash_products">Productos</string>
+    <string name="error_out_of_stock">No hay stock suficiente de ese producto.</string>
+    <string name="error_product_inactive">Ese producto está pausado.</string>
 </resources>

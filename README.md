@@ -40,6 +40,8 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Idiomas y accesibilidad:** la web de reservas está en español, inglés y portugués (toma el
   idioma del navegador y se cambia arriba), tiene tema claro u oscuro, y se puede usar con
   teclado y lector de pantalla. La app también permite elegir el tema.
+- **Productos en el local:** el negocio carga productos con stock opcional, los vende con su
+  medio de pago y entran en la caja del día.
 - **Horarios especiales:** un día puntual puede tener su propio horario, por ejemplo abrir un
   domingo o cerrar antes un viernes.
 - **Invitación a volver:** cada servicio elige a los cuántos días se invita al cliente a

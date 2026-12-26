@@ -50,6 +50,8 @@ import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.ProductSale
+import com.fodorico.turnos.domain.Product
 import com.fodorico.turnos.domain.NoShowRule
 import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.PublicBusiness
@@ -285,6 +287,28 @@ object TurnosJson {
             CashResourceTotal(it.getInt("resource_id"), it.getString("name"), it.getLong("amount_minor"), it.getLong("tip_minor"))
         },
         payments = json.getJSONArray("payments").map(::counterPayment),
+        productsMinor = json.optLong("products_minor"),
+        sales = json.optJSONArray("sales")?.map(::productSale).orEmpty(),
+    )
+
+    fun product(json: JSONObject) = Product(
+        id = json.getInt("id"),
+        name = json.getString("name"),
+        priceMinor = json.getLong("price_minor"),
+        stock = if (json.isNull("stock")) null else json.getInt("stock"),
+        active = json.optBoolean("is_active", true),
+    )
+
+    fun products(json: JSONArray): List<Product> = json.map(::product)
+
+    fun productSale(json: JSONObject) = ProductSale(
+        id = json.getInt("id"),
+        productId = json.getInt("product_id"),
+        bookingId = if (json.isNull("booking_id")) null else json.getInt("booking_id"),
+        quantity = json.getInt("quantity"),
+        unitPriceMinor = json.getLong("unit_price_minor"),
+        method = CounterMethod.from(json.getString("method")),
+        createdAt = json.instant("created_at"),
     )
 
     fun bookedExtras(json: JSONArray?): List<BookedExtra> =

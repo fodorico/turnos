@@ -16,6 +16,7 @@ from app.models import (
     CounterPayment,
     Payment,
     PaymentStatus,
+    ProductSale,
     Resource,
 )
 from app.schemas import (
@@ -25,6 +26,7 @@ from app.schemas import (
     CounterPaymentCreate,
     CounterPaymentRead,
     ErrorRead,
+    ProductSaleRead,
 )
 
 router = APIRouter(tags=["cash"])
@@ -134,6 +136,17 @@ async def cash_day(user: CurrentUser, db: DbSession, day: date | None = None) ->
         )
     )
     online_minor = sum(online)
+    sales = list(
+        await db.scalars(
+            select(ProductSale)
+            .where(
+                ProductSale.business_id == business.id,
+                ProductSale.created_at >= start,
+                ProductSale.created_at < end,
+            )
+            .order_by(ProductSale.created_at, ProductSale.id)
+        )
+    )
     methods: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
     by_resource: dict[int, list[int]] = defaultdict(lambda: [0, 0])
     for item in here:
@@ -143,6 +156,11 @@ async def cash_day(user: CurrentUser, db: DbSession, day: date | None = None) ->
         totals[2] += 1
         by_resource[item.resource_id][0] += item.amount_minor
         by_resource[item.resource_id][1] += item.tip_minor
+    for sale in sales:
+        totals = methods[sale.method.value]
+        totals[0] += sale.quantity * sale.unit_price_minor
+        totals[2] += 1
+    products_minor = sum(sale.quantity * sale.unit_price_minor for sale in sales)
     names = dict(
         (
             await db.execute(
@@ -158,7 +176,8 @@ async def cash_day(user: CurrentUser, db: DbSession, day: date | None = None) ->
         counter_minor=counter_minor,
         tips_minor=tips_minor,
         online_minor=online_minor,
-        total_minor=counter_minor + tips_minor + online_minor,
+        products_minor=products_minor,
+        total_minor=counter_minor + tips_minor + online_minor + products_minor,
         methods=[
             CashMethodTotal(method=method, amount_minor=a, tip_minor=t, count=c)
             for method, (a, t, c) in sorted(methods.items())
@@ -168,4 +187,5 @@ async def cash_day(user: CurrentUser, db: DbSession, day: date | None = None) ->
             for rid, (a, t) in sorted(by_resource.items(), key=lambda kv: names.get(kv[0], ""))
         ],
         payments=[CounterPaymentRead.model_validate(item) for item in here],
+        sales=[ProductSaleRead.model_validate(sale) for sale in sales],
     )
