@@ -228,6 +228,7 @@ class BookingFlowTest {
         compose.onNodeWithTag("take_payment_tip").performTextInput("1000")
         compose.onNodeWithTag("take_payment_save").performClick()
         compose.waitUntil(5_000) { runBlocking { demo.receipt(ana.id) }.dueMinor == 0L }
+        compose.onNodeWithText("Cerrar").performClick()
         compose.onNodeWithTag("tab_business").performClick()
         compose.onNodeWithTag("business_cash").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("cash_total") > 0 }
