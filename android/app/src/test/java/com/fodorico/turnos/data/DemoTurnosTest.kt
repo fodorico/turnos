@@ -919,3 +919,25 @@ class DemoStaffNoteTest {
         assertEquals("", demo.setStaffNote(id, "").staffNote)
     }
 }
+
+
+/** The cash as a CSV, in the demo. */
+class DemoCashExportTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun everyMovementGoesInTimeOrder() = runTest {
+        val demo = DemoTurnos(clock)
+        val today = LocalDate.of(2027, 3, 1)
+        val cash = com.fodorico.turnos.domain.CounterMethod.CASH
+        val gel = demo.createProduct("=Gel", 300_000, null)
+        demo.sellProduct(gel.id, 2, cash)
+        demo.addExpense(today, "Alquiler", "Marzo", 400_000, com.fodorico.turnos.domain.CounterMethod.TRANSFER)
+        val lines = demo.exportCash(today, today).trim().lines()
+        assertEquals("fecha,hora,tipo,medio,detalle,ingreso,gasto,propina", lines.first())
+        assertEquals("2027-03-01,,gasto,transferencia,Alquiler · Marzo,,4000.00,", lines[1])
+        assertEquals(true, lines.any { it.contains(",venta,efectivo,'=Gel x2,6000.00,,") })
+        val error = runCatching { demo.exportCash(today, today.minusDays(1)) }.exceptionOrNull()
+        assertEquals(422, (error as TurnosException).status)
+    }
+}

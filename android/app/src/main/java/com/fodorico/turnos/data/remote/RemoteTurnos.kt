@@ -447,6 +447,8 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun exportCustomers(): String = api.getText("/api/customers/export.csv", token)
 
+    override suspend fun exportCash(from: LocalDate, to: LocalDate): String = api.getText("/api/cash/export.csv?from=$from&to=$to", token)
+
     override suspend fun coupons(): List<Coupon> = TurnosJson.coupons(api.get("/api/coupons", token) as JSONArray)
 
     override suspend fun createCoupon(input: CouponInput): Coupon =

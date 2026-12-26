@@ -564,4 +564,6 @@
     <string name="staff_note">Nota interna</string>
     <string name="staff_note_hint">Solo la ve el equipo, nunca el cliente.</string>
     <string name="staff_note_line">Nota interna: %1$s</string>
+    <string name="cash_export_day">Exportar día</string>
+    <string name="cash_export_month">Exportar mes</string>
 </resources>

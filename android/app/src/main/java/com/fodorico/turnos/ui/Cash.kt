@@ -15,6 +15,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -153,6 +154,22 @@ fun CashDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: () ->
                     if (cash.expensesMinor > 0) {
                         line(stringResource(R.string.cash_expenses), -cash.expensesMinor)
                         line(stringResource(R.string.cash_net), cash.netMinor, strong = true, tag = "cash_net")
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        fun export(from: LocalDate, to: LocalDate) {
+                            scope.launch {
+                                try {
+                                    deps.onShare(panel.exportCash(from, to))
+                                } catch (e: Exception) {
+                                    snackbar.showSnackbar(errorMessage(context, e))
+                                }
+                            }
+                        }
+                        OutlinedButton(onClick = { export(date, date) }, modifier = Modifier.testTag("cash_export_day")) { Text(stringResource(R.string.cash_export_day)) }
+                        OutlinedButton(
+                            onClick = { export(date.withDayOfMonth(1), date.withDayOfMonth(date.lengthOfMonth())) },
+                            modifier = Modifier.testTag("cash_export_month"),
+                        ) { Text(stringResource(R.string.cash_export_month)) }
                     }
                     if (cash.resources.isNotEmpty()) {
                         HorizontalDivider()

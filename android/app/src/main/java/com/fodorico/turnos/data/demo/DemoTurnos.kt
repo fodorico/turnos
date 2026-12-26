@@ -1236,6 +1236,43 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         (listOf(header) + rows).joinToString("\n") + "\n"
     }
 
+    override suspend fun exportCash(from: LocalDate, to: LocalDate): String = mutex.withLock {
+        checkRange(from, to)
+        val start = from.atStartOfDay(zone).toInstant()
+        val end = to.plusDays(1).atStartOfDay(zone).toInstant()
+        fun inRange(at: Instant) = !at.isBefore(start) && at.isBefore(end)
+        fun money(minor: Long) = if (minor == 0L) "" else "%.2f".format(java.util.Locale.ROOT, minor / 100.0)
+        fun who(bookingId: Int?): String = bookings.firstOrNull { it.booking.id == bookingId }?.booking
+            ?.let { "${current(it).customer.fullName} · ${it.serviceName}" }.orEmpty()
+        val names = mapOf(CounterMethod.CASH to "efectivo", CounterMethod.TRANSFER to "transferencia", CounterMethod.CARD to "tarjeta", CounterMethod.OTHER to "otro")
+        // (when, kind, method, detail, income, expense, tip); an expense has a day and no time.
+        val rows = mutableListOf<List<Any>>()
+        counter.filter { inRange(it.createdAt) }.forEach {
+            val detail = listOf(who(it.bookingId), it.note).filter(String::isNotBlank).joinToString(" · ")
+            rows += listOf(it.createdAt, "cobro", names.getValue(it.method), detail, it.amountMinor, 0L, it.tipMinor)
+        }
+        payments.filter { it.status == "approved" && it.paidAt != null && inRange(it.paidAt!!) }.forEach {
+            rows += listOf(it.paidAt!!, "online", "", who(it.bookingId), it.amountMinor, 0L, 0L)
+        }
+        sales.filter { inRange(it.createdAt) }.forEach { sale ->
+            val name = products.firstOrNull { it.id == sale.productId }?.name.orEmpty()
+            rows += listOf(sale.createdAt, "venta", names.getValue(sale.method), "$name x${sale.quantity}", sale.totalMinor, 0L, 0L)
+        }
+        spending.filter { it.day in from..to }.forEach {
+            val detail = listOf(it.category, it.description).filter(String::isNotBlank).joinToString(" · ")
+            rows += listOf(it.day.atStartOfDay(zone).toInstant(), "gasto", names.getValue(it.method), detail, 0L, it.amountMinor, 0L)
+        }
+        val lines = rows.sortedWith(compareBy({ it[0] as Instant }, { it[1] as String })).map { row ->
+            val at = (row[0] as Instant).atZone(zone)
+            listOf(
+                at.toLocalDate().toString(),
+                if (row[1] == "gasto") "" else "%02d:%02d".format(at.hour, at.minute),
+                row[1], row[2], row[3], money(row[4] as Long), money(row[5] as Long), money(row[6] as Long),
+            ).joinToString(",") { Csv.cell(it.toString()) }
+        }
+        (listOf("fecha,hora,tipo,medio,detalle,ingreso,gasto,propina") + lines).joinToString("\n") + "\n"
+    }
+
     override suspend fun reviews(): List<Review> = mutex.withLock { reviews.sortedByDescending { it.createdAt } }
 
     override suspend fun setReviewHidden(id: Int, hidden: Boolean): List<Review> = mutex.withLock {
