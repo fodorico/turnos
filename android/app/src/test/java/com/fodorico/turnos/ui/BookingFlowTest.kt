@@ -555,8 +555,9 @@ class BookingFlowTest {
 
         compose.onNodeWithTag("start_panel").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") > 0 }
-        compose.onNodeWithText("Ana Gómez").performClick()
-        compose.onNodeWithTag("action_completed").performClick()
+        // The day's summary sits above the list, so the card may be below the fold.
+        compose.onNodeWithText("Ana Gómez").performScrollTo().performClick()
+        compose.onNodeWithTag("action_completed").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Atendido") > 0 }
     }
 
