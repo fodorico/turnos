@@ -78,6 +78,9 @@ data class Business(
     /** After that many no-shows (0 is off), [noShowRule] applies to their online bookings. */
     val noShowLimit: Int = 0,
     val noShowRule: NoShowRule = NoShowRule.DEPOSIT,
+    /** A greeting on customers' birthdays, to those who accept promotions; an empty message uses the default. */
+    val birthdayGreeting: Boolean = false,
+    val birthdayMessage: String = "",
 )
 
 /** What happens online to a customer with too many no-shows. */
@@ -119,6 +122,8 @@ data class BusinessSettings(
     val allowFullPayment: Boolean = false,
     val noShowLimit: Int = 0,
     val noShowRule: NoShowRule = NoShowRule.DEPOSIT,
+    val birthdayGreeting: Boolean = false,
+    val birthdayMessage: String = "",
 )
 
 /** One range of a resource's hours on one date. */
@@ -230,7 +235,12 @@ data class CustomerCard(
     /** Stamps on their loyalty card, and whether a reward waits to be given. */
     val loyaltyStamps: Int = 0,
     val rewardReady: Boolean = false,
+    /** "MM-DD", without the year. */
+    val birthday: String? = null,
 )
+
+/** A customer whose birthday comes soon; [daysUntil] 0 is today. */
+data class UpcomingBirthday(val customerId: Int, val fullName: String, val birthday: String, val daysUntil: Int)
 
 /** The owner's changes to a customer; null leaves a field as it is. */
 data class CustomerUpdate(
@@ -239,6 +249,8 @@ data class CustomerUpdate(
     val blocked: Boolean? = null,
     val trusted: Boolean? = null,
     val acceptsMarketing: Boolean? = null,
+    /** "MM-DD" sets it; an empty string takes it off. */
+    val birthday: String? = null,
 )
 
 /** Who books, as typed on the form. [acceptsMarketing] true when they ticked "send me

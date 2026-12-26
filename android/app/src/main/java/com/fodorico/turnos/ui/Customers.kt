@@ -70,6 +70,19 @@ fun CustomersTab(deps: AppDeps, panel: Panel, business: Business) {
                 tags.forEach { item -> FilterChip(tag == item, { tag = item }, label = { Text(item) }) }
             }
         }
+        val coming = rememberLoad(version) { panel.birthdays(7) }
+        (coming.state as? Load.Ready)?.value?.takeIf { it.isNotEmpty() }?.let { soon ->
+            val today = stringResource(R.string.birthday_today)
+            val inDays = stringResource(R.string.birthday_in_days, 0).replace("0", "{n}")
+            Text(
+                stringResource(
+                    R.string.birthdays_week,
+                    soon.joinToString(", ") { "${it.fullName} (${if (it.daysUntil == 0) today else inDays.replace("{n}", it.daysUntil.toString())})" },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("customers_birthdays"),
+            )
+        }
         Loading(list) { customers ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (customers.isEmpty()) Text(stringResource(R.string.customers_empty))
@@ -124,6 +137,8 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
     var trusted by remember(customer?.id) { mutableStateOf(customer?.trusted ?: false) }
     var blocked by remember(customer?.id) { mutableStateOf(customer?.blocked ?: false) }
     var marketing by remember(customer?.id) { mutableStateOf(customer?.acceptsMarketing ?: false) }
+    var birthday by remember(customer?.id) { mutableStateOf(customer?.birthday.orEmpty()) }
+    val birthdayOk = birthday.isBlank() || birthdayValid(birthday.trim())
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(customer?.fullName.orEmpty()) },
@@ -147,6 +162,15 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
                         label = { Text(stringResource(R.string.customer_tags)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("customer_tags"),
+                    )
+                    OutlinedTextField(
+                        birthday,
+                        { birthday = it.take(5) },
+                        label = { Text(stringResource(R.string.customer_birthday)) },
+                        supportingText = { Text(stringResource(if (birthdayOk) R.string.customer_birthday_hint else R.string.customer_birthday_invalid)) },
+                        isError = !birthdayOk,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("customer_birthday"),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(trusted, { trusted = it }, modifier = Modifier.testTag("customer_trusted"))
@@ -202,7 +226,15 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
                 onClick = {
                     scope.launch {
                         try {
-                            val update = CustomerUpdate(notes = notes, tags = Tags.parse(tags), trusted = trusted, blocked = blocked, acceptsMarketing = marketing)
+                            if (!birthdayOk) return@launch
+                            val update = CustomerUpdate(
+                                notes = notes,
+                                tags = Tags.parse(tags),
+                                trusted = trusted,
+                                blocked = blocked,
+                                acceptsMarketing = marketing,
+                                birthday = birthday.trim(),
+                            )
                             panel.updateCustomer(customerId, update)
                             onChanged()
                             onDismiss()
@@ -302,4 +334,11 @@ fun WaitlistDialog(panel: Panel, onDismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
+}
+
+/** "MM-DD" for a real day of the year, February 29 included. */
+internal fun birthdayValid(text: String): Boolean {
+    if (!Regex("""\d{2}-\d{2}""").matches(text)) return false
+    val (month, day) = text.split("-").map { it.toInt() }
+    return runCatching { java.time.LocalDate.of(2000, month, day) }.isSuccess
 }

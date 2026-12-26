@@ -40,6 +40,8 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Idiomas y accesibilidad:** la web de reservas está en español, inglés y portugués (toma el
   idioma del navegador y se cambia arriba), tiene tema claro u oscuro, y se puede usar con
   teclado y lector de pantalla. La app también permite elegir el tema.
+- **Cumpleaños:** el negocio anota el cumpleaños de cada cliente, ve los de la semana y puede
+  mandar un saludo simulado a quien acepta promociones.
 - **Gastos y resultados:** el negocio carga sus gastos por categoría y ve cuánto le queda en el
   día, la semana o el mes.
 - **Productos en el local:** el negocio carga productos con stock opcional, los vende con su

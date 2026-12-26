@@ -4,7 +4,7 @@ No messaging provider is connected yet (WhatsApp, SMS or email): messages go to 
 as sent (simulated) once their time comes, and the business reads them in the panel. Plugging a
 provider in later means sending what's due instead of only showing it."""
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select, update
@@ -291,3 +291,76 @@ def notification_status(notification: Notification, booking: Booking | None, at:
     ):
         return "skipped"
     return "sent"
+
+
+def next_birthday(month: int, day: int, today: date) -> date:
+    """The next time that birthday comes, today included; February 29 is the 28th in other
+    years."""
+    for year in (today.year, today.year + 1):
+        try:
+            candidate = date(year, month, day)
+        except ValueError:
+            candidate = date(year, 2, 28)
+        if candidate >= today:
+            return candidate
+    raise AssertionError("unreachable")
+
+
+DEFAULT_BIRTHDAY = "¡Feliz cumpleaños, {nombre}! Te saludamos desde {negocio}."
+
+
+async def schedule_birthday(
+    db: AsyncSession, business: Business, customer: Customer, at: datetime
+) -> None:
+    """The greeting for the customer's next birthday at 10:00 local time, replacing one not
+    yet sent. Only with the greeting on, a birthday set and promotions accepted."""
+    await db.execute(
+        update(Notification)
+        .where(
+            Notification.customer_id == customer.id,
+            Notification.kind == NotificationKind.BIRTHDAY,
+            Notification.send_at > at,
+            Notification.cancelled.is_(False),
+        )
+        .values(cancelled=True)
+    )
+    if (
+        not business.birthday_greeting
+        or not customer.accepts_marketing
+        or customer.birth_month is None
+        or customer.birth_day is None
+    ):
+        return
+    tz = ZoneInfo(business.timezone)
+    today = at.astimezone(tz).date()
+    day = next_birthday(customer.birth_month, customer.birth_day, today)
+    send_at = datetime.combine(day, time(10), tzinfo=tz)
+    if send_at <= at:
+        day = next_birthday(customer.birth_month, customer.birth_day, today + timedelta(days=1))
+        send_at = datetime.combine(day, time(10), tzinfo=tz)
+    template = business.birthday_message or DEFAULT_BIRTHDAY
+    body = template.replace("{nombre}", customer.full_name).replace("{negocio}", business.name)
+    await queue(db, business, customer, NotificationKind.BIRTHDAY, body, send_at)
+
+
+async def refresh_birthdays(db: AsyncSession, business: Business, at: datetime) -> None:
+    """Make sure every customer who should get a greeting has the next one queued; one that
+    already went out leaves the next year's to be queued here."""
+    if not business.birthday_greeting:
+        return
+    pending = select(Notification.customer_id).where(
+        Notification.business_id == business.id,
+        Notification.kind == NotificationKind.BIRTHDAY,
+        Notification.send_at > at,
+        Notification.cancelled.is_(False),
+    )
+    customers = await db.scalars(
+        select(Customer).where(
+            Customer.business_id == business.id,
+            Customer.accepts_marketing.is_(True),
+            Customer.birth_month.is_not(None),
+            Customer.id.not_in(pending),
+        )
+    )
+    for customer in customers:
+        await schedule_birthday(db, business, customer, at)

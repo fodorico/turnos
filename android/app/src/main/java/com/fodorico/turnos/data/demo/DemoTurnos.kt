@@ -48,6 +48,7 @@ import com.fodorico.turnos.domain.Question
 import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.ResourceReport
 import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.UpcomingBirthday
 import com.fodorico.turnos.domain.SpecialDay
 import com.fodorico.turnos.domain.SpecialRange
 import com.fodorico.turnos.domain.ServiceReport
@@ -138,6 +139,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val products = mutableListOf<Product>()
     private val sales = mutableListOf<ProductSale>()
     private val spending = mutableListOf<Expense>()
+    private val birthdays = mutableMapOf<Int, Pair<Int, Int>>()
     private var calendarVersion = 1
     private var nextId = 1
 
@@ -418,6 +420,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             tags = customer.tags,
             blocked = customer.id in blockedCustomers,
             trusted = customer.trusted,
+            birthday = birthdays[customer.id]?.let { (m, d) -> "%02d-%02d".format(m, d) },
             bookings = theirs.size,
             completed = completed.size,
             noShows = theirs.count { it.status == BookingStatus.NO_SHOW },
@@ -773,6 +776,41 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         )
     }
 
+    /** The next time a birthday comes, today included; February 29 is the 28th in other years. */
+    private fun nextBirthday(month: Int, day: Int, today: LocalDate): LocalDate =
+        listOf(today.year, today.year + 1).map { year ->
+            runCatching { LocalDate.of(year, month, day) }.getOrElse { LocalDate.of(year, 2, 28) }
+        }.first { !it.isBefore(today) }
+
+    private fun scheduleBirthday(customer: Customer) {
+        val now = now()
+        messages.filter { it.kind == "birthday" && it.customer.id == customer.id && !it.cancelled && it.sendAt.isAfter(now) }.forEach { it.cancelled = true }
+        val (month, day) = birthdays[customer.id] ?: return
+        if (!business.birthdayGreeting || customer.id !in acceptsMarketing) return
+        val today = now.atZone(zone).toLocalDate()
+        var sendAt = nextBirthday(month, day, today).atTime(10, 0).atZone(zone).toInstant()
+        if (!sendAt.isAfter(now)) sendAt = nextBirthday(month, day, today.plusDays(1)).atTime(10, 0).atZone(zone).toInstant()
+        val template = business.birthdayMessage.ifBlank { "¡Feliz cumpleaños, {nombre}! Te saludamos desde {negocio}." }
+        queue("birthday", customer, template.replace("{nombre}", customer.fullName).replace("{negocio}", business.name), sendAt, null)
+    }
+
+    private fun refreshBirthdays() {
+        if (!business.birthdayGreeting) return
+        val now = now()
+        customers.filter { it.id in birthdays && it.id in acceptsMarketing }
+            .filter { c -> messages.none { it.kind == "birthday" && it.customer.id == c.id && !it.cancelled && it.sendAt.isAfter(now) } }
+            .forEach(::scheduleBirthday)
+    }
+
+    override suspend fun birthdays(days: Int): List<UpcomingBirthday> = mutex.withLock {
+        val today = now().atZone(zone).toLocalDate()
+        customers.mapNotNull { c ->
+            val (month, day) = birthdays[c.id] ?: return@mapNotNull null
+            val until = Duration.between(today.atStartOfDay(), nextBirthday(month, day, today).atStartOfDay()).toDays().toInt()
+            if (until <= days) UpcomingBirthday(c.id, c.fullName, "%02d-%02d".format(month, day), until) else null
+        }.sortedWith(compareBy({ it.daysUntil }, { it.fullName }))
+    }
+
     private fun cancelRebook(which: (DemoMessage) -> Boolean) {
         val now = now()
         messages.filter { it.kind == "rebook" && !it.cancelled && it.sendAt.isAfter(now) && which(it) }.forEach { it.cancelled = true }
@@ -886,7 +924,12 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             allowFullPayment = settings.allowFullPayment,
             noShowLimit = settings.noShowLimit.coerceIn(0, 20),
             noShowRule = settings.noShowRule,
+            birthdayGreeting = settings.birthdayGreeting,
+            birthdayMessage = settings.birthdayMessage.trim().take(300),
         )
+        val now = now()
+        messages.filter { it.kind == "birthday" && !it.cancelled && it.sendAt.isAfter(now) }.forEach { it.cancelled = true }
+        refreshBirthdays()
         business
     }
 
@@ -1123,6 +1166,18 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         update.notes?.let { customerNotes[id] = it.trim() }
         update.blocked?.let { if (it) blockedCustomers += id else blockedCustomers -= id }
         update.acceptsMarketing?.let { if (it) acceptsMarketing += id else acceptsMarketing -= id }
+        update.birthday?.let { text ->
+            if (text.isEmpty()) {
+                birthdays.remove(id)
+            } else {
+                val parts = text.split("-").mapNotNull { it.toIntOrNull() }
+                val valid = Regex("""\d{2}-\d{2}""").matches(text) && parts.size == 2 &&
+                    runCatching { LocalDate.of(2000, parts[0], parts[1]) }.isSuccess
+                if (!valid) fail(422, "invalid")
+                birthdays[id] = parts[0] to parts[1]
+            }
+        }
+        if (update.birthday != null || update.acceptsMarketing != null) scheduleBirthday(customer)
         card(customer, withHistory = true)
     }
 
@@ -1293,6 +1348,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun messages(): List<Message> = mutex.withLock {
         expireHolds()
+        refreshBirthdays()
         messages.sortedWith(compareByDescending<DemoMessage> { it.sendAt }.thenByDescending { it.id }).map {
             Message(it.id, it.kind, it.customer.phone, it.customer.fullName, it.bookingId, it.body, it.sendAt, statusOf(it))
         }

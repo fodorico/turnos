@@ -146,6 +146,8 @@ class BusinessRead(BaseModel):
     allow_full_payment: bool = False
     no_show_limit: int = 0
     no_show_rule: NoShowRule = NoShowRule.DEPOSIT
+    birthday_greeting: bool = False
+    birthday_message: str = ""
 
 
 class BusinessUpdate(BaseModel):
@@ -173,6 +175,11 @@ class BusinessUpdate(BaseModel):
     # After that many no-shows the rule applies to online bookings; 0 turns it off.
     no_show_limit: int | None = Field(default=None, ge=0, le=20)
     no_show_rule: NoShowRule | None = None
+    birthday_greeting: bool | None = None
+    # {nombre} becomes the customer's name; empty uses the default greeting.
+    birthday_message: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+    ) = None
 
 
 # Resources
@@ -738,6 +745,8 @@ class CustomerRead(BaseModel):
     # Stamps on their loyalty card, and whether a reward waits to be given.
     loyalty_stamps: int = 0
     reward_ready: bool = False
+    # "MM-DD", without the year.
+    birthday: str | None = None
 
 
 class CustomerDetail(CustomerRead):
@@ -753,6 +762,27 @@ class CustomerUpdate(BaseModel):
     trusted: bool | None = None
     # The customer told the business they want (or don't want) promotions.
     accepts_marketing: bool | None = None
+    # "MM-DD" sets it; an empty string takes it off.
+    birthday: Annotated[str, StringConstraints(pattern=r"^(\d{2}-\d{2})?$")] | None = None
+
+    @model_validator(mode="after")
+    def _real_birthday(self) -> CustomerUpdate:
+        if self.birthday:
+            month, day = (int(part) for part in self.birthday.split("-"))
+            # 2000 is a leap year, so February 29 counts.
+            try:
+                date(2000, month, day)
+            except ValueError as error:
+                raise ValueError("not a date") from error
+        return self
+
+
+class BirthdayRead(BaseModel):
+    customer_id: int
+    full_name: str
+    birthday: str
+    # 0 is today.
+    days_until: int
 
 
 class CustomerImport(BaseModel):

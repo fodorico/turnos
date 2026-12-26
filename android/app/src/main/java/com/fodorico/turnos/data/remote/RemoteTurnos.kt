@@ -31,6 +31,7 @@ import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Message
 import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.UpcomingBirthday
 import com.fodorico.turnos.domain.SpecialDay
 import com.fodorico.turnos.domain.SpecialRange
 import com.fodorico.turnos.domain.StaffMember
@@ -344,6 +345,9 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun undoSale(id: Int) {
         api.delete("/api/product-sales/$id", token)
     }
+
+    override suspend fun birthdays(days: Int): List<UpcomingBirthday> =
+        TurnosJson.birthdays(api.get("/api/customers/birthdays?days=$days", token) as JSONArray)
 
     override suspend fun expenses(from: LocalDate, to: LocalDate): List<Expense> =
         TurnosJson.expenses(api.get("/api/expenses?from=$from&to=$to", token) as JSONArray)

@@ -1,8 +1,10 @@
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from app.auth import CurrentUser, DbSession, OwnerUser
-from app.models import Business, Closure
+from app.bookings import now
+from app.models import Business, Closure, Notification, NotificationKind
+from app.notify import refresh_birthdays
 from app.schemas import BusinessRead, BusinessUpdate, ClosureCreate, ClosureRead, ErrorRead
 
 router = APIRouter(prefix="/api/business", tags=["business"])
@@ -24,6 +26,19 @@ async def update_business(body: BusinessUpdate, user: OwnerUser, db: DbSession) 
             raise HTTPException(status.HTTP_409_CONFLICT, "slug_taken")
     for field, value in changes.items():
         setattr(business, field, value)
+    if {"birthday_greeting", "birthday_message", "timezone", "name"} & changes.keys():
+        # The greetings waiting to go out follow the new settings.
+        await db.execute(
+            update(Notification)
+            .where(
+                Notification.business_id == business.id,
+                Notification.kind == NotificationKind.BIRTHDAY,
+                Notification.send_at > now(),
+                Notification.cancelled.is_(False),
+            )
+            .values(cancelled=True)
+        )
+        await refresh_birthdays(db, business, now())
     await db.commit()
     return BusinessRead.model_validate(business)
 

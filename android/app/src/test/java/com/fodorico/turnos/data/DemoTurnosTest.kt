@@ -865,3 +865,37 @@ class DemoExpensesTest {
         assertEquals(422, (error as TurnosException).status)
     }
 }
+
+
+/** Birthdays and their greeting, in the demo. */
+class DemoBirthdaysTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun aBirthdayShowsThisWeekAndGetsAGreeting() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val day = LocalDate.of(2027, 3, 3)
+        val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+        demo.book(DemoTurnos.SLUG, barba.id, null, start, CustomerInput("Dora Paz", "1155550009", acceptsMarketing = true), "")
+        val dora = demo.customers().first { it.fullName == "Dora Paz" }
+        val b = demo.business()
+        demo.updateBusiness(
+            com.fodorico.turnos.domain.BusinessSettings(
+                b.name, b.profile, b.requiresApproval, b.slotStepMinutes, b.minNoticeMinutes, b.maxDaysAhead,
+                b.depositHoldMinutes, b.cancelUntilHours, b.reminderHours, b.loyaltyVisits, b.loyaltyReward, b.allowFullPayment,
+                birthdayGreeting = true, birthdayMessage = "¡Feliz cumple, {nombre}!",
+            ),
+        )
+        assertEquals("03-04", demo.updateCustomer(dora.id, com.fodorico.turnos.domain.CustomerUpdate(birthday = "03-04")).birthday)
+        assertEquals(listOf(3), demo.birthdays(7).map { it.daysUntil })
+        val greeting = demo.messages().single { it.kind == "birthday" }
+        assertEquals("¡Feliz cumple, Dora Paz!", greeting.body)
+        assertEquals(com.fodorico.turnos.domain.MessageStatus.SCHEDULED, greeting.status)
+        val bad = runCatching { demo.updateCustomer(dora.id, com.fodorico.turnos.domain.CustomerUpdate(birthday = "02-30")) }.exceptionOrNull()
+        assertEquals(422, (bad as TurnosException).status)
+        demo.updateCustomer(dora.id, com.fodorico.turnos.domain.CustomerUpdate(birthday = ""))
+        assertEquals(emptyList<com.fodorico.turnos.domain.UpcomingBirthday>(), demo.birthdays(7))
+        assertTrue(demo.messages().filter { it.kind == "birthday" }.all { it.status == com.fodorico.turnos.domain.MessageStatus.CANCELLED })
+    }
+}
