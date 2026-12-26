@@ -441,6 +441,30 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theAgendaShowsTheServiceColor() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)).first { it.customer.fullName == "Ana Gómez" } }
+        val service = runBlocking { demo.services() }.first { it.id == ana.serviceId }
+        runBlocking {
+            demo.updateService(
+                service.id,
+                com.fodorico.turnos.domain.ServiceInput(
+                    service.name, service.description, service.durationMinutes, service.priceMinor, service.depositKind, service.depositValue,
+                    service.resourceIds, service.active, service.bufferMinutes, service.questions, service.capacity, service.rebookDays,
+                    color = "#43A047",
+                ),
+            )
+        }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        // The card merges what's inside it, so the strip is in the unmerged tree.
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasTestTag("booking_color_${ana.id}"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
     fun theCashExportsTheMonth() {
         val demo = DemoTurnos(clock)
         runBlocking { demo.addExpense(java.time.LocalDate.of(2027, 3, 1), "Alquiler", "", 300_000, com.fodorico.turnos.domain.CounterMethod.CASH) }

@@ -336,6 +336,10 @@ class _DepositRules(BaseModel):
         return self
 
 
+# A color for the agenda: #RRGGBB, or empty for none.
+ServiceColor = Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")]
+
+
 class ServiceCreate(_DepositRules):
     name: ShortName
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
@@ -344,6 +348,7 @@ class ServiceCreate(_DepositRules):
     buffer_minutes: int = Field(default=0, ge=0, le=240)
     rebook_days: int = Field(default=0, ge=0, le=365)
     new_customers_only: bool = False
+    color: ServiceColor = ""
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -363,6 +368,7 @@ class ServiceUpdate(_DepositRules):
     buffer_minutes: int | None = Field(default=None, ge=0, le=240)
     rebook_days: int | None = Field(default=None, ge=0, le=365)
     new_customers_only: bool | None = None
+    color: ServiceColor | None = None
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -380,6 +386,7 @@ class ServiceRead(BaseModel):
     buffer_minutes: int
     rebook_days: int = 0
     new_customers_only: bool = False
+    color: str = ""
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int
@@ -626,13 +633,17 @@ class NamedRead(BaseModel):
     name: str
 
 
+class ServiceNamedRead(NamedRead):
+    color: str = ""
+
+
 class BookingRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     status: BookingStatus
     source: BookingSource
-    service: NamedRead
+    service: ServiceNamedRead
     resource: NamedRead
     customer: BookingCustomerRead
     starts_at: datetime

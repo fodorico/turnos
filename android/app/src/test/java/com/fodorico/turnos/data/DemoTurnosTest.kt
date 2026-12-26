@@ -1103,3 +1103,29 @@ class DaySummaryTest {
         assertEquals(summary.bookings, summary.confirmed + summary.pending + summary.completed + summary.noShows)
     }
 }
+
+
+/** A service's color in the agenda, in the demo. */
+class DemoServiceColorTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theColorReachesTheAgenda() = runTest {
+        val demo = DemoTurnos(clock)
+        val today = LocalDate.of(2027, 3, 1)
+        val first = demo.bookings(today).first()
+        val service = demo.services().first { it.id == first.serviceId }
+        demo.updateService(
+            service.id,
+            com.fodorico.turnos.domain.ServiceInput(
+                service.name, service.description, service.durationMinutes, service.priceMinor, service.depositKind, service.depositValue,
+                service.resourceIds, service.active, service.bufferMinutes, service.questions, service.capacity, service.rebookDays,
+                service.newCustomersOnly, color = "#1E88E5",
+            ),
+        )
+        assertEquals("#1E88E5", demo.services().first { it.id == service.id }.color)
+        assertEquals("#1E88E5", demo.bookings(today).first { it.id == first.id }.serviceColor)
+        assertEquals(0xFF1E88E5L, com.fodorico.turnos.domain.ServiceColors.argb("#1E88E5"))
+        assertEquals(null, com.fodorico.turnos.domain.ServiceColors.argb("azul"))
+    }
+}
