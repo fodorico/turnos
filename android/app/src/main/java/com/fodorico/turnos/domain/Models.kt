@@ -116,6 +116,8 @@ data class Resource(
     val kind: String,
     val active: Boolean = true,
     val hours: List<HoursRange> = emptyList(),
+    /** The professional's share of what their attended bookings earn, in percent. */
+    val commissionPercent: Int = 0,
 )
 
 data class Service(
@@ -423,6 +425,9 @@ data class ResourceReport(
     val workingMinutes: Int,
     /** 0 to 1; null without working hours. */
     val occupancy: Double?,
+    /** What its attended bookings earned, and the professional's commission on it. */
+    val revenueMinor: Long = 0,
+    val commissionMinor: Long = 0,
 )
 
 /** What happened between two days, both included. */
@@ -448,4 +453,12 @@ data class Report(
 )
 
 /** Someone with an account in the business: the owner, or staff. */
-data class StaffMember(val id: Int, val email: String, val fullName: String, val owner: Boolean, val active: Boolean)
+data class StaffMember(
+    val id: Int,
+    val email: String,
+    val fullName: String,
+    val owner: Boolean,
+    val active: Boolean,
+    /** Their own resource (agenda), when linked. */
+    val resourceId: Int? = null,
+)

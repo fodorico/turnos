@@ -126,6 +126,14 @@ interface Panel {
 
     suspend fun setStaffActive(id: Int, active: Boolean): StaffMember
 
+    /** Link a team account (the owner's too) to its resource, or unlink it with null. */
+    suspend fun linkStaff(id: Int, resourceId: Int?): StaffMember
+
+    /** The resource linked to the signed-in account, so its agenda can open on their own. */
+    suspend fun myResourceId(): Int?
+
+    suspend fun setResourceCommission(id: Int, percent: Int): Resource
+
     /** Owner only: the agenda as a calendar feed to subscribe to. */
     suspend fun calendarUrl(): String
 

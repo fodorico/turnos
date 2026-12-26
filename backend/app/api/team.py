@@ -46,12 +46,15 @@ async def list_staff(user: CurrentUser, db: DbSession) -> list[StaffRead]:
 async def add_staff(body: StaffCreate, user: OwnerUser, db: DbSession) -> StaffRead:
     """An account for someone on the team. Staff see and work the agenda, customers and messages;
     only the owner changes the business, its services, resources, team and reports."""
+    if body.resource_id is not None:
+        await _own_resource(db, user.business_id, body.resource_id)
     member = User(
         business_id=user.business_id,
         email=body.email,
         full_name=body.full_name,
         password_hash=await hash_password(body.password),
         role=Role.STAFF,
+        resource_id=body.resource_id,
     )
     db.add(member)
     try:
@@ -69,18 +72,32 @@ async def add_staff(body: StaffCreate, user: OwnerUser, db: DbSession) -> StaffR
 async def update_staff(
     user_id: int, body: StaffUpdate, user: OwnerUser, db: DbSession
 ) -> StaffRead:
-    """Turn a staff account off (it can't sign in) or on again. The owner can't turn themselves
-    off (409 cannot_change_owner)."""
+    """Turn a staff account off (it can't sign in) or on again, or link it to its resource (its
+    own agenda). The owner can link themselves but can't turn themselves off (409
+    cannot_change_owner)."""
     member = await db.scalar(
         select(User).where(User.id == user_id, User.business_id == user.business_id)
     )
     if member is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "user_not_found")
-    if member.role == Role.OWNER:
-        raise HTTPException(status.HTTP_409_CONFLICT, "cannot_change_owner")
-    member.is_active = body.is_active
+    if body.is_active is not None:
+        if member.role == Role.OWNER:
+            raise HTTPException(status.HTTP_409_CONFLICT, "cannot_change_owner")
+        member.is_active = body.is_active
+    if "resource_id" in body.model_fields_set:
+        if body.resource_id is not None:
+            await _own_resource(db, user.business_id, body.resource_id)
+        member.resource_id = body.resource_id
     await db.commit()
     return StaffRead.model_validate(member)
+
+
+async def _own_resource(db: DbSession, business_id: int, resource_id: int) -> None:
+    found = await db.scalar(
+        select(Resource.id).where(Resource.id == resource_id, Resource.business_id == business_id)
+    )
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "resource_not_found")
 
 
 def _calendar_url(settings: AppSettings, token: str) -> str:

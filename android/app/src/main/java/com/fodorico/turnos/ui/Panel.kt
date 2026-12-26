@@ -37,6 +37,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -197,12 +198,33 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
     val day = rememberLoad(date) { panel.bookings(date) }
     var open by remember { mutableStateOf<Booking?>(null) }
     var adding by remember { mutableStateOf(false) }
+    // A professional's agenda opens on their own resource; they can still see everyone's.
+    val people = rememberLoad(Unit) { panel.resources().filter { it.active } to runCatching { panel.myResourceId() }.getOrNull() }
+    var only by remember { mutableStateOf<Int?>(null) }
+    var picked by remember { mutableStateOf(false) }
+    LaunchedEffect(people.state) {
+        val mine = (people.state as? Load.Ready)?.value?.second
+        if (mine != null && !picked) {
+            only = mine
+            picked = true
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(business.name, style = MaterialTheme.typography.titleLarge)
             DayBar(date, { date = it })
             TextButton(onClick = { date = LocalDate.now(deps.clock.withZone(zone)) }) { Text(stringResource(R.string.today)) }
-            Loading(day) { bookings ->
+            val resources = (people.state as? Load.Ready)?.value?.first.orEmpty()
+            if (resources.size > 1) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(only == null, { only = null; picked = true }, label = { Text(stringResource(R.string.agenda_everyone)) })
+                    resources.forEach { resource ->
+                        FilterChip(only == resource.id, { only = resource.id; picked = true }, label = { Text(resource.name) }, modifier = Modifier.testTag("agenda_only_${resource.id}"))
+                    }
+                }
+            }
+            Loading(day) { all ->
+                val bookings = all.filter { only == null || it.resourceId == only }
                 if (bookings.isEmpty()) Text(stringResource(R.string.agenda_empty))
                 bookings.forEach { booking -> BookingCard(booking, business) { open = booking } }
             }
@@ -674,6 +696,7 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
     var adding by remember { mutableStateOf(false) }
     var hoursOf by remember { mutableStateOf<Resource?>(null) }
     var blocksOf by remember { mutableStateOf<Resource?>(null) }
+    var commissionOf by remember { mutableStateOf<Resource?>(null) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -701,9 +724,15 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
                                 })
                             }
                             Text(hoursSummary(resource.hours), style = MaterialTheme.typography.bodySmall)
+                            if (resource.commissionPercent > 0) {
+                                Text(stringResource(R.string.resource_commission, resource.commissionPercent), style = MaterialTheme.typography.bodySmall)
+                            }
                             Row {
                                 TextButton(onClick = { hoursOf = resource }) { Text(stringResource(R.string.resource_hours)) }
                                 TextButton(onClick = { blocksOf = resource }) { Text(stringResource(R.string.time_off_button)) }
+                                TextButton(onClick = { commissionOf = resource }, modifier = Modifier.testTag("resource_commission_${resource.id}")) {
+                                    Text(stringResource(R.string.resource_commission_button))
+                                }
                             }
                         }
                     }
@@ -716,6 +745,43 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
             icon = { Icon(Icons.Filled.Add, null) },
             text = { Text(stringResource(R.string.resource_new)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
+    }
+    commissionOf?.let { resource ->
+        var percent by remember(resource.id) { mutableStateOf(resource.commissionPercent.toString()) }
+        val value = percent.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..100 }
+        AlertDialog(
+            onDismissRequest = { commissionOf = null },
+            title = { Text(stringResource(R.string.resource_commission_title, resource.name)) },
+            text = {
+                OutlinedTextField(
+                    percent,
+                    { percent = it.filter(Char::isDigit).take(3) },
+                    label = { Text(stringResource(R.string.resource_commission_field)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.testTag("commission_percent"),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val chosen = value ?: return@TextButton
+                        scope.launch {
+                            try {
+                                panel.setResourceCommission(resource.id, chosen)
+                                commissionOf = null
+                                version++
+                            } catch (e: Exception) {
+                                snackbar.showSnackbar(errorMessage(context, e))
+                            }
+                        }
+                    },
+                    enabled = value != null,
+                    modifier = Modifier.testTag("commission_save"),
+                ) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { commissionOf = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     if (adding) {

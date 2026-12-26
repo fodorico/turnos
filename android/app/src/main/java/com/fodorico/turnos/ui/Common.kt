@@ -96,6 +96,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "class_full" -> R.string.error_class_full
         "no_recipients" -> R.string.error_no_recipients
         "no_reward" -> R.string.error_no_reward
+        "no_resource" -> R.string.error_no_resource
         "one_seat" -> R.string.error_one_seat
         "package_one_seat" -> R.string.error_package_one_seat
         else -> if ((error as? TurnosException)?.status == 422) R.string.error_invalid else null

@@ -137,6 +137,19 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theAgendaShowsOneProfessional() {
+        val demo = DemoTurnos(clock)
+        val julian = runBlocking { demo.resources().first { it.name == "Julián" } }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") > 0 }
+        compose.onNodeWithTag("agenda_only_${julian.id}").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") == 0 }
+        compose.onNodeWithText("Bruno Díaz").assertExists()
+    }
+
+    @Test
     fun theOwnerCreatesAGiftCard() {
         val demo = DemoTurnos(clock)
         compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }

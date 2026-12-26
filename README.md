@@ -29,6 +29,8 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Clases grupales:** un servicio con cupo (por ejemplo yoga para 12) deja que varias personas
   reserven el mismo horario hasta llenarlo, y una reserva puede ser para varias personas. El
   precio y la seña fija son por persona, y cada horario muestra los lugares libres.
+- **Profesionales:** cada cuenta del equipo puede tener su agenda (su recurso), y el reporte
+  muestra lo que ganó cada profesional y su comisión.
 - **Fidelidad y campañas:** tarjeta de fidelidad (cada N visitas, un premio que el negocio
   entrega), lista de clientes que dejaron de venir, y campañas simuladas que solo llegan a quien
   marcó que acepta promociones. Clientes y turnos se exportan en CSV, y los clientes se importan

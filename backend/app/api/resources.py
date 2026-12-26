@@ -39,6 +39,7 @@ async def _read(db: DbSession, resource: Resource) -> ResourceRead:
         name=resource.name,
         kind=resource.kind,
         is_active=resource.is_active,
+        commission_percent=resource.commission_percent,
         hours=[HoursRange.model_validate(item) for item in hours],
     )
 
@@ -64,7 +65,8 @@ async def create_resource(body: ResourceCreate, user: OwnerUser, db: DbSession) 
 async def update_resource(
     resource_id: int, body: ResourceUpdate, user: OwnerUser, db: DbSession
 ) -> ResourceRead:
-    """Rename it or turn it off; an inactive resource takes no new bookings."""
+    """Rename it, set its commission, or turn it off; an inactive resource takes no new
+    bookings."""
     resource = await owned_resource(db, user.business_id, resource_id)
     for field, value in body.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(resource, field, value)

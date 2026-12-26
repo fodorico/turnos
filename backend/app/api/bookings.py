@@ -108,10 +108,16 @@ async def list_bookings(
     starts_to: Annotated[datetime, Query(alias="to")],
     resource_id: int | None = None,
     status_in: Annotated[list[BookingStatus] | None, Query(alias="status")] = None,
+    mine: bool = False,
 ) -> list[BookingRead]:
-    """Bookings starting in [from, to), oldest first; at most 62 days at a time."""
+    """Bookings starting in [from, to), oldest first; at most 62 days at a time. `mine` keeps
+    those on the resource linked to the account (409 no_resource when none is)."""
     if starts_to <= starts_from or starts_to - starts_from > timedelta(days=62):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_range")
+    if mine:
+        if user.resource_id is None:
+            raise HTTPException(status.HTTP_409_CONFLICT, "no_resource")
+        resource_id = user.resource_id
     await expire_holds(db, now())
     await db.commit()
     query = (

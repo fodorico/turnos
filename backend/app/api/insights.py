@@ -149,7 +149,10 @@ async def get_report(
                 close_at = datetime.combine(day, ends, tzinfo=tz).astimezone(UTC)
                 working += _open_minutes(open_at, close_at, blocked)
         mine = [b for b in booked if b.resource_id == resource.id]
-        minutes = sum(_minutes(b.starts_at, b.ends_at) for b in mine)
+        # A group class takes its time once, however many booked it.
+        times = {(b.class_key or f"booking:{b.id}"): b for b in mine}
+        minutes = sum(_minutes(b.starts_at, b.ends_at) for b in times.values())
+        earned = sum(b.price_minor for b in came if b.resource_id == resource.id)
         if not working and not mine:
             continue
         resource_rows.append(
@@ -160,6 +163,8 @@ async def get_report(
                 booked_minutes=minutes,
                 working_minutes=working,
                 occupancy=round(min(1.0, minutes / working), 3) if working else None,
+                revenue_minor=earned,
+                commission_minor=(earned * resource.commission_percent + 50) // 100,
             )
         )
     total_working = sum(row.working_minutes for row in resource_rows)

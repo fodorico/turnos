@@ -245,6 +245,17 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun setStaffActive(id: Int, active: Boolean): StaffMember =
         TurnosJson.staffMember(api.patch("/api/staff/$id", JSONObject().put("is_active", active), token) as JSONObject)
 
+    override suspend fun linkStaff(id: Int, resourceId: Int?): StaffMember =
+        TurnosJson.staffMember(api.patch("/api/staff/$id", JSONObject().put("resource_id", resourceId ?: JSONObject.NULL), token) as JSONObject)
+
+    override suspend fun myResourceId(): Int? {
+        val me = api.get("/api/auth/me", token) as JSONObject
+        return if (!me.has("resource_id") || me.isNull("resource_id")) null else me.getInt("resource_id")
+    }
+
+    override suspend fun setResourceCommission(id: Int, percent: Int): Resource =
+        TurnosJson.resource(api.patch("/api/resources/$id", JSONObject().put("commission_percent", percent), token) as JSONObject)
+
     override suspend fun calendarUrl(): String = (api.get("/api/business/calendar", token) as JSONObject).getString("url")
 
     override suspend fun rotateCalendar(): String = (api.post("/api/business/calendar/rotate", token = token) as JSONObject).getString("url")
