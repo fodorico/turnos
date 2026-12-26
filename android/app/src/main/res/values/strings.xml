@@ -615,4 +615,5 @@
     <string name="agenda_week_of">Semana del %1$s</string>
     <string name="agenda_week_day">%1$s: %2$d turnos</string>
     <string name="agenda_week_more">y %1$d más</string>
+    <string name="hours_copy_from">Copiar el horario de</string>
 </resources>

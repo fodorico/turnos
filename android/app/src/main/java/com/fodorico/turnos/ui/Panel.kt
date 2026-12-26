@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
+import com.fodorico.turnos.domain.HoursShape
 import com.fodorico.turnos.domain.ServiceColors
 import com.fodorico.turnos.domain.Week
 import androidx.compose.foundation.layout.Arrangement
@@ -1096,7 +1097,8 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
     }
     specialOf?.let { resource -> SpecialDaysDialog(panel, resource, onDismiss = { specialOf = null }) }
     hoursOf?.let { resource ->
-        HoursDialog(resource, onDismiss = { hoursOf = null }) { hours ->
+        val others = (loaded.state as? Load.Ready)?.value.orEmpty().filter { it.id != resource.id && it.hours.isNotEmpty() }
+        HoursDialog(resource, others, onDismiss = { hoursOf = null }) { hours ->
             hoursOf = null
             scope.launch {
                 try {
@@ -1137,7 +1139,7 @@ private fun parseTime(text: String): LocalTime? = runCatching { LocalTime.parse(
  * hours can be set again day by day.
  */
 @Composable
-private fun HoursDialog(resource: Resource, onDismiss: () -> Unit, onSave: (List<HoursRange>) -> Unit) {
+private fun HoursDialog(resource: Resource, others: List<Resource>, onDismiss: () -> Unit, onSave: (List<HoursRange>) -> Unit) {
     val first = resource.hours.groupBy { it.weekday }.values.firstOrNull().orEmpty()
     var days by remember { mutableStateOf(resource.hours.map { it.weekday }.toSet().ifEmpty { (0..4).toSet() }) }
     var from1 by remember { mutableStateOf(first.getOrNull(0)?.starts?.toString() ?: "09:00") }
@@ -1164,6 +1166,24 @@ private fun HoursDialog(resource: Resource, onDismiss: () -> Unit, onSave: (List
         title = { Text(stringResource(R.string.hours_title, resource.name)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (others.isNotEmpty()) {
+                    Text(stringResource(R.string.hours_copy_from), style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        others.forEach { other ->
+                            OutlinedButton(
+                                onClick = {
+                                    val shape = HoursShape.of(other.hours)
+                                    days = shape.days
+                                    from1 = shape.ranges.getOrNull(0)?.first?.toString().orEmpty()
+                                    to1 = shape.ranges.getOrNull(0)?.second?.toString().orEmpty()
+                                    from2 = shape.ranges.getOrNull(1)?.first?.toString().orEmpty()
+                                    to2 = shape.ranges.getOrNull(1)?.second?.toString().orEmpty()
+                                },
+                                modifier = Modifier.testTag("hours_copy_${other.id}"),
+                            ) { Text(other.name) }
+                        }
+                    }
+                }
                 Text(stringResource(R.string.hours_days), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (0..6).forEach { day ->

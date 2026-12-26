@@ -1223,3 +1223,25 @@ class WeekTest {
         assertEquals(LocalDate.of(2027, 3, 7), days.last())
     }
 }
+
+
+/** Copying one professional's hours into another's dialog. */
+class HoursShapeTest {
+    @Test
+    fun theShapeTakesTheOpenDaysAndTheFirstDaysRanges() {
+        val nine = java.time.LocalTime.of(9, 0)
+        val one = java.time.LocalTime.of(13, 0)
+        val four = java.time.LocalTime.of(16, 0)
+        val eight = java.time.LocalTime.of(20, 0)
+        val hours = listOf(
+            com.fodorico.turnos.domain.HoursRange(2, four, eight),
+            com.fodorico.turnos.domain.HoursRange(2, nine, one),
+            com.fodorico.turnos.domain.HoursRange(4, nine, one),
+            com.fodorico.turnos.domain.HoursRange(4, four, eight),
+        )
+        val shape = com.fodorico.turnos.domain.HoursShape.of(hours)
+        assertEquals(setOf(2, 4), shape.days)
+        assertEquals(listOf(nine to one, four to eight), shape.ranges)
+        assertEquals(emptySet<Int>(), com.fodorico.turnos.domain.HoursShape.of(emptyList()).days)
+    }
+}

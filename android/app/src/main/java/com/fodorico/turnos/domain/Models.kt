@@ -632,3 +632,15 @@ object Week {
 
     fun days(day: java.time.LocalDate): List<java.time.LocalDate> = start(day).let { first -> (0L..6L).map(first::plusDays) }
 }
+
+
+/** One set of hours for the hours dialog: the days it's open and up to two ranges. */
+data class HoursShape(val days: Set<Int>, val ranges: List<Pair<java.time.LocalTime, java.time.LocalTime>>) {
+    companion object {
+        /** How a resource's hours fill the dialog: its open days, with the ranges of the first one. */
+        fun of(hours: List<HoursRange>): HoursShape {
+            val first = hours.groupBy { it.weekday }.toSortedMap().values.firstOrNull().orEmpty().sortedBy { it.starts }
+            return HoursShape(hours.map { it.weekday }.toSet(), first.map { it.starts to it.ends })
+        }
+    }
+}

@@ -591,4 +591,5 @@
     <string name="agenda_week_of">Semana de %1$s</string>
     <string name="agenda_week_day">%1$s: %2$d horários</string>
     <string name="agenda_week_more">e mais %1$d</string>
+    <string name="hours_copy_from">Copiar o horário de</string>
 </resources>
