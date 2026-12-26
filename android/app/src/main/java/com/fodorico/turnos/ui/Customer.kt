@@ -59,7 +59,6 @@ import com.fodorico.turnos.domain.Stars
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
 
 @Composable
 fun FindBusinessScreen(deps: AppDeps, go: (Route) -> Unit) {
@@ -118,7 +117,7 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
             Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall)
             business.ratingAverage?.let { average ->
                 Text(
-                    stringResource(R.string.reviews_summary, Stars.text(average), String.format(Locale.forLanguageTag("es"), "%.1f", average), business.ratingCount),
+                    stringResource(R.string.reviews_summary, Stars.text(average), String.format(appLocale(), "%.1f", average), business.ratingCount),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.testTag("rating"),
                 )

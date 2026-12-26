@@ -499,4 +499,6 @@
     <string name="booking_pay_rest">Pagar el resto online</string>
     <string name="pay_title_rest">Pago del resto</string>
     <string name="error_nothing_due">No queda nada para pagar online en este turno.</string>
+    <string name="language_title">Idioma</string>
+    <string name="language_phone">El del teléfono</string>
 </resources>
