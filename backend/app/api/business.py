@@ -1,9 +1,9 @@
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.auth import CurrentUser, DbSession, OwnerUser
-from app.models import Business
-from app.schemas import BusinessRead, BusinessUpdate, ErrorRead
+from app.models import Business, Closure
+from app.schemas import BusinessRead, BusinessUpdate, ClosureCreate, ClosureRead, ErrorRead
 
 router = APIRouter(prefix="/api/business", tags=["business"])
 
@@ -26,3 +26,36 @@ async def update_business(body: BusinessUpdate, user: OwnerUser, db: DbSession) 
         setattr(business, field, value)
     await db.commit()
     return BusinessRead.model_validate(business)
+
+
+@router.get("/closures")
+async def list_closures(user: CurrentUser, db: DbSession) -> list[ClosureRead]:
+    """Days or stretches the whole business is closed, earliest first."""
+    items = await db.scalars(
+        select(Closure).where(Closure.business_id == user.business_id).order_by(Closure.starts_at)
+    )
+    return [ClosureRead.model_validate(item) for item in items]
+
+
+@router.post("/closures", status_code=status.HTTP_201_CREATED)
+async def add_closure(body: ClosureCreate, user: CurrentUser, db: DbSession) -> ClosureRead:
+    """Close the whole business for a stretch (a holiday, vacations). Bookings already in it
+    stay; cancel them from the agenda if needed."""
+    item = Closure(business_id=user.business_id, **body.model_dump())
+    db.add(item)
+    await db.commit()
+    return ClosureRead.model_validate(item)
+
+
+@router.delete(
+    "/closures/{closure_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": ErrorRead}},
+)
+async def delete_closure(closure_id: int, user: CurrentUser, db: DbSession) -> None:
+    result = await db.execute(
+        delete(Closure).where(Closure.id == closure_id, Closure.business_id == user.business_id)
+    )
+    if result.rowcount == 0:  # type: ignore[attr-defined]
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "closure_not_found")
+    await db.commit()

@@ -24,7 +24,7 @@ from app.bookings import (
     save_booking,
     start_checkout,
 )
-from app.models import Booking, BookingStatus, Business, CancelledBy, Service
+from app.models import ACTIVE_STATUSES, Booking, BookingStatus, Business, CancelledBy, Service
 from app.schemas import (
     AvailabilityRead,
     BookingMove,
@@ -73,6 +73,12 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
     return PublicBusinessRead(
         name=business.name,
         slug=business.slug,
+        description=business.description,
+        address=business.address,
+        phone=business.phone,
+        whatsapp=business.whatsapp,
+        instagram=business.instagram,
+        requires_approval=business.requires_approval,
         timezone=business.timezone,
         currency=business.currency,
         max_days_ahead=business.max_days_ahead,
@@ -83,6 +89,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 name=service.name,
                 description=service.description,
                 duration_minutes=service.duration_minutes,
+                buffer_minutes=service.buffer_minutes,
                 price_minor=service.price_minor,
                 deposit_minor=service.deposit_minor(),
                 resources=[
@@ -169,7 +176,7 @@ async def get_my_booking(token: str, db: DbSession) -> PublicBookingRead:
 
 
 def _check_can_change(business: Business, booking: Booking, at: datetime) -> None:
-    if booking.status not in (BookingStatus.PENDING_DEPOSIT, BookingStatus.CONFIRMED):
+    if booking.status not in ACTIVE_STATUSES:
         raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
     if not can_change(business, booking, at):
         raise HTTPException(status.HTTP_409_CONFLICT, "too_late")
@@ -219,6 +226,7 @@ async def move_my_booking(token: str, body: BookingMove, db: DbSession) -> Publi
     booking.resource_id = resource_id
     booking.starts_at = starts_at
     booking.ends_at = starts_at + timedelta(minutes=service.duration_minutes)
+    booking.blocked_until = booking.ends_at + timedelta(minutes=service.buffer_minutes)
     await save_booking(db)
     await db.commit()
     return await public_view(db, booking, at)

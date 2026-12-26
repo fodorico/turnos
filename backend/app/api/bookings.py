@@ -8,8 +8,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.strategy_options import _AbstractLoad
 
-from app.auth import CurrentUser, DbSession
-from app.bookings import customer_for, expire_holds, new_manage_token, now, save_booking
+from app.api.deps import Payments
+from app.auth import AppSettings, CurrentUser, DbSession
+from app.bookings import (
+    customer_for,
+    expire_holds,
+    new_manage_token,
+    now,
+    save_booking,
+    start_checkout,
+)
 from app.models import (
     ACTIVE_STATUSES,
     Booking,
@@ -35,6 +43,8 @@ NOT_FOUND: dict[int | str, dict[str, object]] = {404: {"model": ErrorRead}}
 
 # Which status a booking can go to from each one, from the panel.
 TRANSITIONS: dict[BookingStatus, set[BookingStatus]] = {
+    # Accepting it confirms it, or asks the deposit when the service has one.
+    BookingStatus.PENDING_APPROVAL: {BookingStatus.CONFIRMED, BookingStatus.CANCELLED},
     BookingStatus.PENDING_DEPOSIT: {BookingStatus.CONFIRMED, BookingStatus.CANCELLED},
     BookingStatus.CONFIRMED: {
         BookingStatus.CANCELLED,
@@ -144,13 +154,15 @@ async def create_panel_booking(
     await expire_holds(db, now())
     customer = await customer_for(db, business, body.customer)
     starts_at = body.starts_at.astimezone(UTC)
+    ends_at = starts_at + timedelta(minutes=service.duration_minutes)
     booking = Booking(
         business_id=business.id,
         service_id=service.id,
         resource_id=resource.id,
         customer_id=customer.id,
         starts_at=starts_at,
-        ends_at=starts_at + timedelta(minutes=service.duration_minutes),
+        ends_at=ends_at,
+        blocked_until=ends_at + timedelta(minutes=service.buffer_minutes),
         status=BookingStatus.CONFIRMED,
         source=BookingSource.PANEL,
         price_minor=service.price_minor,
@@ -170,16 +182,39 @@ async def create_panel_booking(
     responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead}},
 )
 async def set_booking_status(
-    booking_id: int, body: BookingStatusUpdate, user: CurrentUser, db: DbSession
+    booking_id: int,
+    body: BookingStatusUpdate,
+    user: CurrentUser,
+    db: DbSession,
+    settings: AppSettings,
+    payments: Payments,
 ) -> BookingRead:
-    """Confirm (e.g. the deposit came by transfer), cancel, or mark it done or a no-show. A
-    business's cancel marks a paid deposit to give back; `refund_due: false` records that it
-    was."""
-    await expire_holds(db, now())
+    """Accept or reject a booking waiting for approval, confirm one (e.g. the deposit came by
+    transfer), cancel, or mark it done or a no-show. Accepting a booking whose service asks a
+    deposit leaves it waiting for the deposit, with its hold starting then, unless
+    `deposit_paid: true` says it came another way. A business's cancel marks a paid deposit to
+    give back; `refund_due: false` records that it was."""
+    at = now()
+    await expire_holds(db, at)
     booking = await _owned(db, user.business_id, booking_id)
     if body.status != booking.status:
         if body.status not in TRANSITIONS[booking.status]:
             raise HTTPException(status.HTTP_409_CONFLICT, "invalid_transition")
+        if (
+            booking.status == BookingStatus.PENDING_APPROVAL
+            and body.status == BookingStatus.CONFIRMED
+            and booking.deposit_minor > 0
+            and not booking.deposit_paid
+            and not body.deposit_paid
+        ):
+            business = await db.get_one(Business, user.business_id)
+            booking.status = BookingStatus.PENDING_DEPOSIT
+            booking.hold_expires_at = at + timedelta(minutes=business.deposit_hold_minutes)
+            await start_checkout(
+                db, settings, payments, business, booking, booking.service.name, None
+            )
+            await db.commit()
+            return await _read(db, user.business_id, booking.id)
         booking.status = body.status
         if body.status == BookingStatus.CANCELLED:
             booking.cancelled_by = CancelledBy.BUSINESS
@@ -212,9 +247,11 @@ async def move_booking(
     )
     starts_at = body.starts_at.astimezone(UTC)
     length = booking.ends_at - booking.starts_at
+    extra = booking.blocked_until - booking.ends_at
     booking.resource_id = resource.id
     booking.starts_at = starts_at
     booking.ends_at = starts_at + length
+    booking.blocked_until = booking.ends_at + extra
     await save_booking(db)
     await db.commit()
     return await _read(db, user.business_id, booking.id)
