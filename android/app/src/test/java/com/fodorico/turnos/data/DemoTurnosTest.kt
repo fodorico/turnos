@@ -783,3 +783,27 @@ class DemoRebookTest {
         assertEquals(com.fodorico.turnos.domain.MessageStatus.CANCELLED, demo.messages().single { it.kind == "rebook" }.status)
     }
 }
+
+
+/** A date with its own hours replaces the weekly ones, in the demo. */
+class DemoSpecialHoursTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val day = LocalDate.of(2027, 3, 3)
+
+    @Test
+    fun aSpecialDayChangesTheTimesOnOffer() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val rosa = demo.resources().first { it.name == "Rosa" }
+        val weekly = demo.availability(DemoTurnos.SLUG, corte.id, day, rosa.id)
+        assertTrue(weekly.isNotEmpty())
+        val saved = demo.setSpecialDay(rosa.id, day, listOf(com.fodorico.turnos.domain.SpecialRange(java.time.LocalTime.of(20, 0), java.time.LocalTime.of(22, 0))))
+        assertEquals(listOf(day), saved.map { it.day })
+        val special = demo.availability(DemoTurnos.SLUG, corte.id, day, rosa.id)
+        assertTrue(special.isNotEmpty())
+        assertTrue(special.all { it.startsAt.atZone(zone).hour >= 20 })
+        assertEquals(emptyList<com.fodorico.turnos.domain.SpecialDay>(), demo.setSpecialDay(rosa.id, day, emptyList()))
+        assertEquals(weekly.map { it.startsAt }, demo.availability(DemoTurnos.SLUG, corte.id, day, rosa.id).map { it.startsAt })
+    }
+}

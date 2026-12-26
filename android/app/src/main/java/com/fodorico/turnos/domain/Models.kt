@@ -1,6 +1,7 @@
 package com.fodorico.turnos.domain
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -119,6 +120,16 @@ data class BusinessSettings(
     val noShowLimit: Int = 0,
     val noShowRule: NoShowRule = NoShowRule.DEPOSIT,
 )
+
+/** One range of a resource's hours on one date. */
+data class SpecialRange(val starts: LocalTime, val ends: LocalTime) {
+    init {
+        require(starts < ends) { "$starts is not before $ends" }
+    }
+}
+
+/** A date with its own hours, replacing the weekly ones that day. */
+data class SpecialDay(val day: LocalDate, val hours: List<SpecialRange>)
 
 /** A stretch when a resource (time off) or the whole business (a closure) can't be booked. */
 data class Block(val id: Int, val startsAt: Instant, val endsAt: Instant, val reason: String)

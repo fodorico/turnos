@@ -31,6 +31,8 @@ import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Message
 import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.SpecialDay
+import com.fodorico.turnos.domain.SpecialRange
 import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.WeeklySeries
@@ -182,6 +184,12 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun deleteTimeOff(resourceId: Int, id: Int) {
         api.delete("/api/resources/$resourceId/time-off/$id", token)
     }
+
+    override suspend fun specialDays(resourceId: Int): List<SpecialDay> =
+        TurnosJson.specialDays(api.get("/api/resources/$resourceId/special-days", token) as JSONArray)
+
+    override suspend fun setSpecialDay(resourceId: Int, day: LocalDate, hours: List<SpecialRange>): List<SpecialDay> =
+        TurnosJson.specialDays(api.put("/api/resources/$resourceId/special-days/$day", TurnosJson.specialDayJson(hours), token) as JSONArray)
 
     override suspend fun bookings(day: LocalDate): List<Booking> {
         val zone = (cached ?: business()).timezone

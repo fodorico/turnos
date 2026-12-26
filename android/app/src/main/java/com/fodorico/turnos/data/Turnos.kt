@@ -23,6 +23,8 @@ import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.Message
 import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.Review
+import com.fodorico.turnos.domain.SpecialDay
+import com.fodorico.turnos.domain.SpecialRange
 import com.fodorico.turnos.domain.StaffMember
 import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.WeeklySeries
@@ -61,6 +63,12 @@ interface Panel {
     suspend fun addTimeOff(resourceId: Int, startsAt: Instant, endsAt: Instant, reason: String): Block
 
     suspend fun deleteTimeOff(resourceId: Int, id: Int)
+
+    /** The dates from today on with their own hours. */
+    suspend fun specialDays(resourceId: Int): List<SpecialDay>
+
+    /** Give a date its own hours; an empty list goes back to the weekly hours. Owner only. */
+    suspend fun setSpecialDay(resourceId: Int, day: LocalDate, hours: List<SpecialRange>): List<SpecialDay>
 
     /** Bookings starting on [day] in the business's local time, earliest first. */
     suspend fun bookings(day: LocalDate): List<Booking>

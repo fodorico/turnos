@@ -211,6 +211,22 @@ class WorkingHours(Base):
     ends: Mapped[time] = mapped_column(Time)
 
 
+class SpecialHours(Base):
+    """One range of a resource's hours on one date, in the business's local time. A date with any
+    replaces the weekly hours that day: a Sunday opened for the holidays, a shorter Friday."""
+
+    __tablename__ = "special_hours"
+    __table_args__ = (CheckConstraint("starts < ends", name="special_starts_before_ends"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resource_id: Mapped[int] = mapped_column(
+        ForeignKey("resources.id", ondelete="CASCADE"), index=True
+    )
+    day: Mapped[date] = mapped_column(Date)
+    starts: Mapped[time] = mapped_column(Time)
+    ends: Mapped[time] = mapped_column(Time)
+
+
 class TimeOff(Base):
     """A stretch a resource can't be booked: a holiday, a day off, a court under repair."""
 
