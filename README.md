@@ -40,6 +40,9 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Idiomas y accesibilidad:** la web de reservas está en español, inglés y portugués (toma el
   idioma del navegador y se cambia arriba), tiene tema claro u oscuro, y se puede usar con
   teclado y lector de pantalla. La app también permite elegir el tema.
+- **Cobro en el local y caja:** el equipo registra lo que se cobra en el local (efectivo,
+  transferencia, tarjeta u otro, con propina), el comprobante lo descuenta, y la caja del día
+  suma por medio de pago, por profesional y lo que entró online.
 - **Fidelidad y campañas:** tarjeta de fidelidad (cada N visitas, un premio que el negocio
   entrega), lista de clientes que dejaron de venir, y campañas simuladas que solo llegan a quien
   marcó que acepta promociones. Clientes y turnos se exportan en CSV, y los clientes se importan

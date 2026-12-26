@@ -56,11 +56,13 @@ fun ReceiptDialog(load: suspend () -> Receipt, onShare: (String) -> Unit, onDism
                     line(stringResource(R.string.receipt_total), receipt.priceMinor, strong = true)
                     if (receipt.paidOnlineMinor > 0) line(stringResource(R.string.receipt_paid_online), -receipt.paidOnlineMinor)
                     if (receipt.giftCardMinor > 0) line(stringResource(R.string.receipt_gift_card), -receipt.giftCardMinor)
+                    if (receipt.paidHereMinor > 0) line(stringResource(R.string.receipt_paid_here), -receipt.paidHereMinor)
                     if (receipt.paidWithPackage) {
                         Text(stringResource(R.string.receipt_package), style = MaterialTheme.typography.bodySmall)
                     } else {
                         line(stringResource(R.string.receipt_due), receipt.dueMinor, strong = true, tag = "receipt_due")
                     }
+                    if (receipt.tipsMinor > 0) line(stringResource(R.string.receipt_tips), receipt.tipsMinor)
                     if (receipt.refundDue) Text(stringResource(R.string.receipt_refund), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.receipt_not_invoice), style = MaterialTheme.typography.bodySmall)
                 }

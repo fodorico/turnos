@@ -37,6 +37,9 @@ data class Receipt(
     val dueMinor: Long,
     val refundDue: Boolean,
     val payments: List<ReceiptPayment> = emptyList(),
+    /** Paid at the business (cash, transfer, card), tips aside. */
+    val paidHereMinor: Long = 0,
+    val tipsMinor: Long = 0,
 )
 
 object Receipts {
@@ -58,6 +61,8 @@ object Receipts {
         appendLine("Total: ${Money.format(receipt.priceMinor, cur)}")
         if (receipt.paidOnlineMinor > 0) appendLine("Pagado online: ${Money.format(receipt.paidOnlineMinor, cur)}")
         if (receipt.giftCardMinor > 0) appendLine("Pagado con gift card: ${Money.format(receipt.giftCardMinor, cur)}")
+        if (receipt.paidHereMinor > 0) appendLine("Pagado en el local: ${Money.format(receipt.paidHereMinor, cur)}")
+        if (receipt.tipsMinor > 0) appendLine("Propina: ${Money.format(receipt.tipsMinor, cur)}")
         if (receipt.paidWithPackage) appendLine("Pagado con una sesión del bono") else appendLine("A pagar en el local: ${Money.format(receipt.dueMinor, cur)}")
         if (receipt.refundDue) appendLine("El negocio tiene que devolver lo pagado.")
         append("No es una factura.")

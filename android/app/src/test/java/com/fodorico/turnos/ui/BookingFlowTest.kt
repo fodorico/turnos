@@ -214,6 +214,29 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theOwnerTakesAPaymentAndSeesTheDaysCash() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)).first { it.customer.fullName == "Ana Gómez" } }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_${ana.id}") > 0 }
+        compose.onNodeWithTag("booking_${ana.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("action_take_payment").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("take_payment_due") > 0 }
+        compose.onNodeWithTag("method_transfer").performClick()
+        compose.onNodeWithTag("take_payment_tip").performTextInput("1000")
+        compose.onNodeWithTag("take_payment_save").performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.receipt(ana.id) }.dueMinor == 0L }
+        compose.onNodeWithText("Cerrar").performClick()
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_cash").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("cash_total") > 0 }
+        val total = runBlocking { demo.cash(java.time.LocalDate.of(2027, 3, 1)) }.totalMinor
+        compose.onNodeWithTag("cash_total").assertTextEquals(com.fodorico.turnos.domain.Money.format(total, "ARS"))
+    }
+
+    @Test
     fun theStartScreenPicksTheTheme() {
         val themes = mutableListOf<String>()
         compose.setContent { TurnosTheme { TurnosApp(deps(DemoTurnos(clock), mutableListOf(), themes)) } }

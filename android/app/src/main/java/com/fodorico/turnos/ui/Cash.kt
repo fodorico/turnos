@@ -1,0 +1,183 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
+package com.fodorico.turnos.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.fodorico.turnos.R
+import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.Booking
+import com.fodorico.turnos.domain.Business
+import com.fodorico.turnos.domain.CounterMethod
+import com.fodorico.turnos.domain.Money
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+fun methodLabel(method: CounterMethod): Int = when (method) {
+    CounterMethod.CASH -> R.string.method_cash
+    CounterMethod.TRANSFER -> R.string.method_transfer
+    CounterMethod.CARD -> R.string.method_card
+    CounterMethod.OTHER -> R.string.method_other
+}
+
+/** Take money at the business for a booking: what's left to pay, how, and any tip. */
+@Composable
+fun TakePaymentDialog(panel: Panel, booking: Booking, onDismiss: () -> Unit, onTaken: () -> Unit) {
+    val receipt = rememberLoad(booking.id) { panel.receipt(booking.id) }
+    var amount by remember { mutableStateOf("") }
+    var tip by remember { mutableStateOf("") }
+    var method by remember { mutableStateOf(CounterMethod.CASH) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val due = (receipt.state as? Load.Ready)?.value?.dueMinor
+    // Starts with what's left to pay, once the receipt says it.
+    LaunchedEffect(due) {
+        if (due != null && amount.isEmpty() && due > 0) amount = Money.format(due, booking.currency).filter { it.isDigit() || it == ',' }
+    }
+    val amountMinor = amount.ifBlank { "0" }.let { Money.parse(it, booking.currency) }?.takeIf { it >= 0 }
+    val tipMinor = tip.ifBlank { "0" }.let { Money.parse(it, booking.currency) }?.takeIf { it >= 0 }
+    val valid = amountMinor != null && tipMinor != null && amountMinor + tipMinor > 0
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.take_payment_title, booking.customer.fullName)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                due?.let { Text(stringResource(R.string.take_payment_due, Money.format(it, booking.currency)), modifier = Modifier.testTag("take_payment_due")) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CounterMethod.entries.forEach { option ->
+                        FilterChip(method == option, { method = option }, label = { Text(stringResource(methodLabel(option))) }, modifier = Modifier.testTag("method_${option.api}"))
+                    }
+                }
+                OutlinedTextField(
+                    amount,
+                    { amount = it },
+                    label = { Text(stringResource(R.string.take_payment_amount)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().testTag("take_payment_amount"),
+                )
+                OutlinedTextField(
+                    tip,
+                    { tip = it },
+                    label = { Text(stringResource(R.string.take_payment_tip)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().testTag("take_payment_tip"),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val a = amountMinor ?: return@TextButton
+                    val t = tipMinor ?: return@TextButton
+                    scope.launch {
+                        try {
+                            panel.takePayment(booking.id, method, a, t)
+                            snackbar.showSnackbar(context.getString(R.string.take_payment_done, Money.format(a + t, booking.currency)))
+                            onTaken()
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        }
+                    }
+                },
+                enabled = valid,
+                modifier = Modifier.testTag("take_payment_save"),
+            ) { Text(stringResource(R.string.take_payment_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** What came in on a day: at the business by method and professional, tips and online. */
+@Composable
+fun CashDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: () -> Unit) {
+    var date by remember { mutableStateOf(LocalDate.now(deps.clock.withZone(business.timezone))) }
+    var version by remember { mutableIntStateOf(0) }
+    val loaded = rememberLoad(date, version) { panel.cash(date) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.cash_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                DayBar(date, { date = it })
+                Loading(loaded) { cash ->
+                    val cur = cash.currency
+                    @Composable
+                    fun line(label: String, amount: Long, strong: Boolean = false, tag: String? = null) {
+                        Row(Modifier.fillMaxWidth()) {
+                            Text(label, modifier = Modifier.weight(1f), fontWeight = if (strong) FontWeight.Bold else null)
+                            Text(Money.format(amount, cur), fontWeight = if (strong) FontWeight.Bold else null, modifier = if (tag != null) Modifier.testTag(tag) else Modifier)
+                        }
+                    }
+                    if (cash.payments.isEmpty() && cash.onlineMinor == 0L) Text(stringResource(R.string.cash_empty), style = MaterialTheme.typography.bodySmall)
+                    cash.methods.forEach { line(stringResource(methodLabel(it.method)) + " (${it.count})", it.amountMinor) }
+                    if (cash.tipsMinor > 0) line(stringResource(R.string.cash_tips), cash.tipsMinor)
+                    if (cash.onlineMinor > 0) line(stringResource(R.string.cash_online), cash.onlineMinor)
+                    line(stringResource(R.string.cash_total), cash.totalMinor, strong = true, tag = "cash_total")
+                    if (cash.resources.isNotEmpty()) {
+                        HorizontalDivider()
+                        Text(stringResource(R.string.cash_by_resource), style = MaterialTheme.typography.titleSmall)
+                        cash.resources.forEach { line(it.name, it.amountMinor + it.tipMinor) }
+                    }
+                    if (cash.payments.isNotEmpty()) {
+                        HorizontalDivider()
+                        cash.payments.forEach { payment ->
+                            Row(Modifier.fillMaxWidth()) {
+                                Text(
+                                    "${time(payment.createdAt, business.timezone)} · ${stringResource(methodLabel(payment.method))} · ${Money.format(payment.amountMinor + payment.tipMinor, cur)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        try {
+                                            panel.deleteCounterPayment(payment.id)
+                                            version++
+                                        } catch (e: Exception) {
+                                            snackbar.showSnackbar(errorMessage(context, e))
+                                        }
+                                    }
+                                }) { Text(stringResource(R.string.cash_undo)) }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}

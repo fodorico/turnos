@@ -2,6 +2,9 @@ package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.CounterPayment
+import com.fodorico.turnos.domain.CounterMethod
+import com.fodorico.turnos.domain.CashDay
 import com.fodorico.turnos.domain.Receipt
 import com.fodorico.turnos.domain.PriceRuleInput
 import com.fodorico.turnos.domain.PriceRule
@@ -280,6 +283,21 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun setExtraActive(id: Int, active: Boolean): Extra =
         TurnosJson.extra(api.patch("/api/extras/$id", JSONObject().put("is_active", active), token) as JSONObject)
+
+    override suspend fun counterPayments(bookingId: Int): List<CounterPayment> =
+        TurnosJson.counterPayments(api.get("/api/bookings/$bookingId/counter-payments", token) as JSONArray)
+
+    override suspend fun takePayment(bookingId: Int, method: CounterMethod, amountMinor: Long, tipMinor: Long, note: String): CounterPayment {
+        val body = JSONObject().put("method", method.api).put("amount_minor", amountMinor).put("tip_minor", tipMinor).put("note", note)
+        return TurnosJson.counterPayment(api.post("/api/bookings/$bookingId/counter-payments", body, token) as JSONObject)
+    }
+
+    override suspend fun deleteCounterPayment(id: Int) {
+        api.delete("/api/counter-payments/$id", token)
+    }
+
+    override suspend fun cash(day: LocalDate): CashDay =
+        TurnosJson.cashDay(api.get("/api/cash?day=$day", token) as JSONObject)
 
     override suspend fun receipt(bookingId: Int): Receipt =
         TurnosJson.receipt(api.get("/api/bookings/$bookingId/receipt", token) as JSONObject)

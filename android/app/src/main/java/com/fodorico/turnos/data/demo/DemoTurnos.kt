@@ -3,6 +3,11 @@ package com.fodorico.turnos.data.demo
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.domain.CounterPayment
+import com.fodorico.turnos.domain.CounterMethod
+import com.fodorico.turnos.domain.CashResourceTotal
+import com.fodorico.turnos.domain.CashMethodTotal
+import com.fodorico.turnos.domain.CashDay
 import com.fodorico.turnos.domain.ReceiptPayment
 import com.fodorico.turnos.domain.ReceiptLine
 import com.fodorico.turnos.domain.Receipt
@@ -119,6 +124,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val giftCards = mutableListOf<GiftCard>()
     private val extras = mutableListOf<Extra>()
     private val priceRules = mutableListOf<PriceRule>()
+    private val counter = mutableListOf<CounterPayment>()
     private var calendarVersion = 1
     private var nextId = 1
 
@@ -485,6 +491,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             if (b.discountMinor > 0) add(ReceiptLine(b.couponCode?.let { "Cupón $it" } ?: "Descuento", -b.discountMinor))
         }
         val online = paid.sumOf { it.amountMinor }
+        val here = counter.filter { it.bookingId == b.id }
+        val paidHere = here.sumOf { it.amountMinor }
         val pack = b.customerPackageId != null
         return Receipt(
             number = "${business.id}-${b.id.toString().padStart(6, '0')}",
@@ -507,9 +515,62 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             paidOnlineMinor = online,
             giftCardMinor = b.giftCardMinor,
             paidWithPackage = pack,
-            dueMinor = if (pack) 0 else maxOf(0, b.priceMinor - online - b.giftCardMinor),
+            dueMinor = if (pack) 0 else maxOf(0, b.priceMinor - online - b.giftCardMinor - paidHere),
             refundDue = b.refundDue,
-            payments = paid.map { ReceiptPayment(it.paidAt ?: now(), it.amountMinor, "mock") },
+            payments = paid.map { ReceiptPayment(it.paidAt ?: now(), it.amountMinor, "mock") } +
+                here.filter { it.amountMinor > 0 }.map { ReceiptPayment(it.createdAt, it.amountMinor, it.method.api) },
+            paidHereMinor = paidHere,
+            tipsMinor = here.sumOf { it.tipMinor },
+        )
+    }
+
+    // Payments at the business and the day's cash
+
+    override suspend fun counterPayments(bookingId: Int): List<CounterPayment> = mutex.withLock {
+        bookings.firstOrNull { it.booking.id == bookingId } ?: fail(404, "booking_not_found")
+        counter.filter { it.bookingId == bookingId }
+    }
+
+    override suspend fun takePayment(bookingId: Int, method: CounterMethod, amountMinor: Long, tipMinor: Long, note: String): CounterPayment = mutex.withLock {
+        val b = bookings.firstOrNull { it.booking.id == bookingId }?.booking ?: fail(404, "booking_not_found")
+        if (amountMinor < 0 || tipMinor < 0 || amountMinor + tipMinor == 0L) fail(422, "invalid_amount")
+        if (b.status == BookingStatus.CANCELLED || b.status == BookingStatus.EXPIRED) fail(409, "cancelled")
+        val payment = CounterPayment(id(), b.id, b.resourceId, method, amountMinor, tipMinor, note.trim().take(200), now())
+        counter += payment
+        replace(b.copy(counterPaidMinor = b.counterPaidMinor + amountMinor))
+        payment
+    }
+
+    override suspend fun deleteCounterPayment(id: Int) = mutex.withLock {
+        val payment = counter.firstOrNull { it.id == id } ?: fail(404, "payment_not_found")
+        counter.remove(payment)
+        val b = bookings.first { it.booking.id == payment.bookingId }.booking
+        replace(b.copy(counterPaidMinor = maxOf(0, b.counterPaidMinor - payment.amountMinor)))
+        Unit
+    }
+
+    override suspend fun cash(day: LocalDate): CashDay = mutex.withLock {
+        val start = day.atStartOfDay(zone).toInstant()
+        val end = day.plusDays(1).atStartOfDay(zone).toInstant()
+        val here = counter.filter { !it.createdAt.isBefore(start) && it.createdAt.isBefore(end) }
+        val online = payments.filter { it.status == "approved" && it.paidAt != null && !it.paidAt!!.isBefore(start) && it.paidAt!!.isBefore(end) }
+            .sumOf { it.amountMinor }
+        val counterMinor = here.sumOf { it.amountMinor }
+        val tips = here.sumOf { it.tipMinor }
+        CashDay(
+            day = day,
+            currency = business.currency,
+            counterMinor = counterMinor,
+            tipsMinor = tips,
+            onlineMinor = online,
+            totalMinor = counterMinor + tips + online,
+            methods = here.groupBy { it.method }.toSortedMap(compareBy { it.api }).map { (method, items) ->
+                CashMethodTotal(method, items.sumOf { it.amountMinor }, items.sumOf { it.tipMinor }, items.size)
+            },
+            resources = here.groupBy { it.resourceId }.map { (id, items) ->
+                CashResourceTotal(id, resources.firstOrNull { it.id == id }?.name.orEmpty(), items.sumOf { it.amountMinor }, items.sumOf { it.tipMinor })
+            }.sortedBy { it.name },
+            payments = here,
         )
     }
 

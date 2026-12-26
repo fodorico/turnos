@@ -33,6 +33,12 @@ document.documentElement.lang = LANG;
 
 const TRANSLATIONS = {
   en: {
+    "otro medio": "other method",
+    "tarjeta": "card",
+    "transferencia": "transfer",
+    "efectivo": "cash",
+    "Propina: {0}. ¡Gracias!": "Tip: {0}. Thank you!",
+    "Pagado en el local": "Paid at the business",
     "Ese horario lo acaban de tomar. Elegí otro.": "Someone just booked that time. Please pick another.",
     "Ese horario ya no está libre. Elegí otro.": "That time is no longer free. Please pick another.",
     "Ya pasó el límite para cambiar o cancelar este turno. Escribile al negocio.": "It's too late to change or cancel this booking. Please contact the business.",
@@ -207,6 +213,12 @@ const TRANSLATIONS = {
     "Saltar al contenido": "Skip to content",
   },
   pt: {
+    "otro medio": "outro meio",
+    "tarjeta": "cartão",
+    "transferencia": "transferência",
+    "efectivo": "dinheiro",
+    "Propina: {0}. ¡Gracias!": "Gorjeta: {0}. Obrigado!",
+    "Pagado en el local": "Pago no local",
     "Ese horario lo acaban de tomar. Elegí otro.": "Alguém acabou de reservar esse horário. Escolha outro.",
     "Ese horario ya no está libre. Elegí otro.": "Esse horário não está mais livre. Escolha outro.",
     "Ya pasó el límite para cambiar o cancelar este turno. Escribile al negocio.": "Já passou o prazo para mudar ou cancelar este horário. Fale com o estabelecimento.",
@@ -405,6 +417,9 @@ const STATUS = {
   completed: "Atendido",
   no_show: "No asistió",
 };
+
+// How a payment was made, for the receipt.
+const METHODS = { mock: "online", cash: "efectivo", transfer: "transferencia", card: "tarjeta", other: "otro medio" };
 
 class ApiError extends Error {
   constructor(status, code) {
@@ -1091,10 +1106,12 @@ async function receiptPage(token) {
           row(t("Total"), r.price_minor, true),
           r.paid_online_minor > 0 && row(t("Pagado online"), -r.paid_online_minor),
           r.gift_card_minor > 0 && row(t("Pagado con gift card"), -r.gift_card_minor),
+          r.paid_here_minor > 0 && row(t("Pagado en el local"), -r.paid_here_minor),
           !r.paid_with_package && row(t("A pagar en el local"), r.due_minor, true))),
       r.paid_with_package && el("p", { class: "small" }, t("Pagado con una sesión de tu bono.")),
+      r.tips_minor > 0 && el("p", { class: "small" }, t("Propina: {0}. ¡Gracias!", money(r.tips_minor, cur))),
       r.refund_due && el("p", { class: "small" }, t("El negocio te tiene que devolver lo que pagaste.")),
-      r.payments.length > 0 && el("p", { class: "small muted" }, r.payments.map((p) => t("Pago del {0}: {1}", when(p.paid_at, r.timezone), money(p.amount_minor, cur))).join(" · ")),
+      r.payments.length > 0 && el("p", { class: "small muted" }, r.payments.map((p) => t("Pago del {0}: {1}", when(p.paid_at, r.timezone), money(p.amount_minor, cur)) + (METHODS[p.provider] ? ` (${t(METHODS[p.provider])})` : "")).join(" · ")),
       el("p", { class: "small muted" }, t("Emitido el {0}. No es una factura.", when(r.issued_at, r.timezone)))),
     el("button", { class: "btn no-print", onclick: () => window.print() }, t("Imprimir o guardar en PDF")),
   );

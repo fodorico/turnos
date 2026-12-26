@@ -393,6 +393,8 @@ class Booking(Base):
     adjustment_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # The customer chose to pay the whole price online: deposit_minor is the price.
     paid_in_full: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # What was paid at the business (cash, transfer, card), tips aside.
+    counter_paid_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # What a coupon took off the service's price (price_minor is already the discounted one).
     discount_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     coupon_code: Mapped[str | None] = mapped_column(String(30))
@@ -704,3 +706,41 @@ class PriceRule(Base):
     percent: Mapped[int] = mapped_column()
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CounterMethod(StrEnum):
+    CASH = "cash"
+    TRANSFER = "transfer"
+    CARD = "card"
+    OTHER = "other"
+
+
+class CounterPayment(Base):
+    """Money taken at the business for a booking (the rest of the price, or all of it), with how
+    it was paid and any tip. The day's cash report adds them up."""
+
+    __tablename__ = "counter_payments"
+    __table_args__ = (
+        CheckConstraint(
+            "amount_minor >= 0 AND tip_minor >= 0", name="counter_amounts_not_negative"
+        ),
+        CheckConstraint("amount_minor + tip_minor > 0", name="counter_something_paid"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    booking_id: Mapped[int] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE"), index=True
+    )
+    # Who gave the service, for the cash report by professional.
+    resource_id: Mapped[int] = mapped_column(ForeignKey("resources.id", ondelete="CASCADE"))
+    method: Mapped[CounterMethod] = mapped_column(_enum(CounterMethod, 10))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    tip_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    note: Mapped[str] = mapped_column(String(200), default="")
+    taken_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

@@ -252,6 +252,8 @@ data class Booking(
     val extras: List<BookedExtra> = emptyList(),
     /** What a price rule added to the price, or took off it (negative). */
     val adjustmentMinor: Long = 0,
+    /** What was paid at the business, tips aside. */
+    val counterPaidMinor: Long = 0,
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */

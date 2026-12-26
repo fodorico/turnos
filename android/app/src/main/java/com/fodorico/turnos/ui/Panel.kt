@@ -269,6 +269,7 @@ private fun BookingCard(booking: Booking, business: Business, onClick: () -> Uni
                 if (booking.attendanceConfirmedAt != null) add(stringResource(R.string.agenda_coming))
                 if (booking.seriesId != null) add(stringResource(R.string.agenda_weekly))
                 if (booking.seats > 1) add(stringResource(R.string.seats_many, booking.seats))
+                if (booking.counterPaidMinor > 0) add(stringResource(R.string.agenda_paid_here, Money.format(booking.counterPaidMinor, booking.currency)))
                 if (!booking.online) add(stringResource(R.string.agenda_from_panel))
             }
             if (extras.isNotEmpty()) Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
@@ -301,6 +302,7 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     val scope = rememberCoroutineScope()
     var card by remember { mutableStateOf(false) }
     var receipt by remember { mutableStateOf(false) }
+    var charging by remember { mutableStateOf(false) }
     fun change(status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null) {
         scope.launch {
             try {
@@ -315,7 +317,7 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
         onDismissRequest = onDismiss,
         title = { Text("${booking.customer.fullName} · ${time(booking.startsAt, business.timezone)}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${booking.serviceName} · ${booking.resourceName}")
                 Text(statusLabel(booking.status))
                 if (booking.attendanceConfirmedAt != null) Text(stringResource(R.string.agenda_coming), style = MaterialTheme.typography.labelMedium)
@@ -352,6 +354,11 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                         modifier = Modifier.fillMaxWidth().testTag("action_cancel_series"),
                     ) { Text(stringResource(R.string.weekly_cancel)) }
                 }
+                if (booking.status != BookingStatus.CANCELLED && booking.status != BookingStatus.EXPIRED) {
+                    OutlinedButton(onClick = { charging = true }, modifier = Modifier.fillMaxWidth().testTag("action_take_payment")) {
+                        Text(stringResource(R.string.take_payment))
+                    }
+                }
                 if (booking.refundDue) {
                     OutlinedButton(onClick = { change(booking.status, refundDue = false) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.action_refunded))
@@ -372,6 +379,12 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     )
     if (card) CustomerDialog(deps, panel, business, booking.customer.id, onDismiss = { card = false }, onChanged = onChanged)
     if (receipt) ReceiptDialog({ panel.receipt(booking.id) }, deps.onShare) { receipt = false }
+    if (charging) {
+        TakePaymentDialog(panel, booking, onDismiss = { charging = false }) {
+            charging = false
+            onChanged()
+        }
+    }
 }
 
 @Composable
@@ -959,6 +972,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     var reports by remember { mutableStateOf(false) }
     var reviewing by remember { mutableStateOf(false) }
     var team by remember { mutableStateOf(false) }
+    var cashOpen by remember { mutableStateOf(false) }
     var calendar by remember { mutableStateOf(false) }
     var sales by remember { mutableStateOf(false) }
     var campaigns by remember { mutableStateOf(false) }
@@ -1001,6 +1015,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         OutlinedButton(onClick = { outbox = true }, modifier = Modifier.testTag("business_messages")) { Text(stringResource(R.string.messages_title)) }
         OutlinedButton(onClick = { waitlist = true }, modifier = Modifier.testTag("business_waitlist")) { Text(stringResource(R.string.waitlist_title)) }
         OutlinedButton(onClick = { reports = true }, modifier = Modifier.testTag("business_reports")) { Text(stringResource(R.string.reports_title)) }
+        OutlinedButton(onClick = { cashOpen = true }, modifier = Modifier.testTag("business_cash")) { Text(stringResource(R.string.cash_title)) }
         OutlinedButton(onClick = { reviewing = true }, modifier = Modifier.testTag("business_reviews")) { Text(stringResource(R.string.reviews_title)) }
         OutlinedButton(onClick = { sales = true }, modifier = Modifier.testTag("business_sales")) { Text(stringResource(R.string.sales_title)) }
         OutlinedButton(onClick = { campaigns = true }, modifier = Modifier.testTag("business_campaigns")) { Text(stringResource(R.string.campaigns_title)) }
@@ -1046,6 +1061,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     if (reports) ReportDialog(deps, panel, business, onDismiss = { reports = false })
     if (reviewing) ReviewsDialog(panel, onDismiss = { reviewing = false })
     if (team) TeamDialog(panel, onDismiss = { team = false })
+    if (cashOpen) CashDialog(deps, panel, business, onDismiss = { cashOpen = false })
     if (calendar) CalendarDialog(deps, panel, onDismiss = { calendar = false })
     if (sales) SalesDialog(deps, panel, business, onDismiss = { sales = false })
     if (campaigns) CampaignsDialog(panel, onDismiss = { campaigns = false })
