@@ -65,3 +65,10 @@ Cuarta ronda:
 - [x] Tanda 14 (v0.16.0): pagar el resto online después de la seña (simulado), donde el negocio acepta pagos totales.
 - [x] Tanda 15 (v0.17.0): la app en inglés y portugués, con selector de idioma en la pantalla de inicio.
 - [x] Tanda 16 (v0.18.0): el negocio responde las reseñas y la respuesta se ve en su página, en la web y en la app.
+
+## Quinta ronda
+
+- [x] Tanda 17 (v0.19.0): faltas automáticas: después de las faltas que elija el negocio, el cliente paga seña (la del servicio o la mitad del precio) o no puede reservar online.
+- [ ] Tanda 18: aviso para volver, días después del turno, según el servicio.
+- [ ] Tanda 19: horarios especiales por fecha.
+- [ ] Tanda 20: venta de productos en el local junto al cobro.

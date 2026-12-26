@@ -47,6 +47,12 @@ class Role(StrEnum):
     STAFF = "staff"
 
 
+class NoShowRule(StrEnum):
+    # The service's deposit, or half the price where it takes none, even for trusted customers.
+    DEPOSIT = "deposit"
+    BLOCK = "block"
+
+
 class Business(Base):
     """Anyone who takes bookings: a clinic, a barber, a padel club, a rehearsal room. Customers
     book on its public page, /{slug}."""
@@ -94,6 +100,12 @@ class Business(Base):
     loyalty_reward: Mapped[str] = mapped_column(String(120), default="", server_default="")
     # Customers booking online can pay the whole price instead of the deposit.
     allow_full_payment: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # After that many no-shows (0 is off), a customer booking online always pays a deposit, or
+    # can't book online at all.
+    no_show_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    no_show_rule: Mapped[NoShowRule] = mapped_column(
+        _enum(NoShowRule, 10), default=NoShowRule.DEPOSIT, server_default="deposit"
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

@@ -485,4 +485,11 @@
     <string name="review_reply_remove">Remover resposta</string>
     <string name="review_reply_shown">Sua resposta: %1$s</string>
     <string name="review_reply_public">Resposta de %1$s: %2$s</string>
+    <string name="no_show_title">Faltas</string>
+    <string name="no_show_limit">Faltas para aplicar a regra (0 = não)</string>
+    <string name="no_show_deposit">Pede sinal</string>
+    <string name="no_show_block">Não agenda online</string>
+    <string name="business_no_show_deposit">Com %1$d faltas, o cliente paga sinal para agendar online.</string>
+    <string name="business_no_show_block">Com %1$d faltas, o cliente não pode agendar online.</string>
+    <string name="error_too_many_no_shows">O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.</string>
 </resources>

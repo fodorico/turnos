@@ -33,6 +33,7 @@ document.documentElement.lang = LANG;
 
 const TRANSLATIONS = {
   en: {
+    "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "The business doesn't take online bookings because of earlier no-shows. Contact them directly.",
     "Respuesta de {0}:": "Reply from {0}:",
     "No queda nada para pagar online en este turno.": "Nothing is left to pay online for this booking.",
     "Pagar el resto": "Pay the rest",
@@ -218,6 +219,7 @@ const TRANSLATIONS = {
     "Saltar al contenido": "Skip to content",
   },
   pt: {
+    "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
     "Respuesta de {0}:": "Resposta de {0}:",
     "No queda nada para pagar online en este turno.": "Não falta nada para pagar online neste agendamento.",
     "Pagar el resto": "Pagar o restante",
@@ -407,6 +409,7 @@ const ERRORS = {
   missing_answer: "Falta responder una pregunta obligatoria.",
   not_pending: "Este turno no tiene una seña pendiente.",
   nothing_due: "No queda nada para pagar online en este turno.",
+  too_many_no_shows: "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.",
   not_completed: "Vas a poder dejar tu reseña después del turno.",
   already_reviewed: "Ya dejaste una reseña para este turno.",
   payment_not_found: "No encontramos ese pago.",

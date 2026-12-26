@@ -56,6 +56,7 @@ import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.NoShowRule
 import com.fodorico.turnos.domain.NewBooking
 import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.PublicBusiness
@@ -754,8 +755,17 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             loyaltyVisits = settings.loyaltyVisits.coerceIn(0, 100),
             loyaltyReward = settings.loyaltyReward.trim().take(120),
             allowFullPayment = settings.allowFullPayment,
+            noShowLimit = settings.noShowLimit.coerceIn(0, 20),
+            noShowRule = settings.noShowRule,
         )
         business
+    }
+
+    /** The rule a customer falls under for their no-shows, if any. */
+    private fun noShowRuleFor(customerId: Int): NoShowRule? {
+        if (business.noShowLimit <= 0) return null
+        val missed = bookings.count { it.booking.customer.id == customerId && current(it.booking).status == BookingStatus.NO_SHOW }
+        return if (missed >= business.noShowLimit) business.noShowRule else null
     }
 
     override suspend fun closures(): List<Block> = mutex.withLock { closures.sortedBy { it.startsAt } }
@@ -1276,6 +1286,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val resource = resource(slot.resourceIds.first())
         val who = customerFor(customer)
         if (who.id in blockedCustomers) fail(403, "customer_blocked")
+        val rule = noShowRuleFor(who.id)
+        if (rule == NoShowRule.BLOCK) fail(403, "too_many_no_shows")
         val answered = answersFor(service, answers)
         val key = takeSeats(service, resource.id, startsAt, seats)
         val coupon = codes.coupon.takeIf { it.isNotBlank() }?.let { findCoupon(it, service) }
@@ -1288,6 +1300,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val deposit = when {
             pack != null -> 0
             inFull -> price
+            rule == NoShowRule.DEPOSIT -> service.depositFor(price, seats).takeIf { it > 0 } ?: (price / 2)
             who.trusted -> 0
             else -> service.depositFor(price, seats)
         }

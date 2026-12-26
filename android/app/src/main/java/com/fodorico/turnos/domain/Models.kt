@@ -74,7 +74,24 @@ data class Business(
     val loyaltyReward: String = "",
     /** Customers booking online can pay the whole price instead of the deposit. */
     val allowFullPayment: Boolean = false,
+    /** After that many no-shows (0 is off), [noShowRule] applies to their online bookings. */
+    val noShowLimit: Int = 0,
+    val noShowRule: NoShowRule = NoShowRule.DEPOSIT,
 )
+
+/** What happens online to a customer with too many no-shows. */
+enum class NoShowRule(val wire: String) {
+    /** They pay the service's deposit, or half the price where it takes none, even if trusted. */
+    DEPOSIT("deposit"),
+
+    /** They can't book online; the business still can for them. */
+    BLOCK("block"),
+    ;
+
+    companion object {
+        fun from(wire: String?): NoShowRule = entries.firstOrNull { it.wire == wire } ?: DEPOSIT
+    }
+}
 
 /** What customers see about a business on its booking page. */
 data class Profile(
@@ -99,6 +116,8 @@ data class BusinessSettings(
     val loyaltyVisits: Int = 0,
     val loyaltyReward: String = "",
     val allowFullPayment: Boolean = false,
+    val noShowLimit: Int = 0,
+    val noShowRule: NoShowRule = NoShowRule.DEPOSIT,
 )
 
 /** A stretch when a resource (time off) or the whole business (a closure) can't be booked. */
