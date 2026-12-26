@@ -347,6 +347,15 @@ w = await open(`/turno/${restToken}`);
 await waitFor(w, () => text(w).includes("Ver comprobante"), "paid booking");
 check(!button(w, "Pagar el resto online"), "nothing is left to pay online");
 
+// The business's policy: the customer accepts it before booking
+const patchBusiness = (body) => fetch(BASE + "/api/business", { method: "POST", headers: { "Content-Type": "application/json", "X-HTTP-Method-Override": "PATCH", cookie }, body: JSON.stringify(body) });
+await patchBusiness({ booking_policy: "Cancelá con 24 h de anticipación." });
+w = await open(`/${slug}/reservar/${tennis.id}`);
+await waitFor(w, () => text(w).includes("Cancelá con 24 h de anticipación."), "the policy shows");
+const policyBox = w.document.querySelector("#accept-policy");
+check(!!policyBox && text(w).includes("Leí y acepto la política del negocio"), "the policy asks to be accepted");
+await patchBusiness({ booking_policy: "" });
+
 // Other languages: the header picks it, and the pages and receipt follow
 storage = { ...storage, "turnos.lang": "en" };
 w = await open(`/${slug}`);

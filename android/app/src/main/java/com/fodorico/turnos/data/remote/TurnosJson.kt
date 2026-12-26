@@ -125,6 +125,7 @@ object TurnosJson {
         .put("allow_full_payment", settings.allowFullPayment)
         .put("no_show_limit", settings.noShowLimit)
         .put("max_active_bookings", settings.maxActiveBookings)
+        .put("booking_policy", settings.bookingPolicy)
         .put("no_show_rule", settings.noShowRule.wire)
         .put("birthday_greeting", settings.birthdayGreeting)
         .put("birthday_message", settings.birthdayMessage)
@@ -168,6 +169,7 @@ object TurnosJson {
         noShowLimit = json.optInt("no_show_limit"),
         noShowRule = NoShowRule.from(json.optString("no_show_rule")),
         maxActiveBookings = json.optInt("max_active_bookings"),
+        bookingPolicy = json.optString("booking_policy"),
         birthdayGreeting = json.optBoolean("birthday_greeting"),
         birthdayMessage = json.optString("birthday_message"),
     )
@@ -489,6 +491,7 @@ object TurnosJson {
         reviews = json.optJSONArray("reviews")?.map {
             PublicReview(it.optString("first_name"), it.getInt("rating"), it.optString("comment"), it.instant("created_at"), it.optString("reply"))
         }.orEmpty(),
+        bookingPolicy = json.optString("booking_policy"),
     )
 
     fun slots(json: JSONObject): List<Slot> = json.getJSONArray("slots").map {
@@ -658,6 +661,7 @@ object TurnosJson {
         if (codes.coupon.isNotBlank()) body.put("coupon_code", codes.coupon.trim())
         if (codes.giftCard.isNotBlank()) body.put("gift_card_code", codes.giftCard.trim())
         if (codes.usePackage) body.put("use_package", true)
+        if (codes.acceptPolicy) body.put("accept_policy", true)
         return body
     }
 

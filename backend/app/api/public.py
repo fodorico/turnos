@@ -139,6 +139,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         loyalty_visits=business.loyalty_visits,
         loyalty_reward=business.loyalty_reward,
         allow_full_payment=business.allow_full_payment,
+        booking_policy=business.booking_policy,
         name=business.name,
         slug=business.slug,
         description=business.description,
@@ -264,6 +265,8 @@ async def create_booking(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "package_one_seat")
     if body.pay_in_full and not business.allow_full_payment:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "full_payment_off")
+    if business.booking_policy and not body.accept_policy:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "policy_not_accepted")
     chosen = await chosen_extras(db, service, body.extra_ids)
     pricing = await price_at(db, business, service, body.starts_at, chosen)
     resource_id = await pick_resource(
@@ -314,6 +317,8 @@ async def create_booking(
         pay_in_full=body.pay_in_full and not body.use_package,
         must_pay_deposit=rule == NoShowRule.DEPOSIT,
     )
+    if business.booking_policy:
+        booking.policy_accepted_at = at
     await booking_changed(db, settings, booking, None, at, token=token)
     await db.commit()
     view = await public_view(db, booking, at)

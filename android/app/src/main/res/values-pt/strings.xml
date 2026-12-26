@@ -578,4 +578,10 @@
     <string name="customer_alert_hint">Aparece em cada horário deste cliente, por exemplo uma alergia.</string>
     <string name="customer_alert_line">Atenção: %1$s</string>
     <string name="action_whatsapp">WhatsApp</string>
+    <string name="policy_title">Política de %1$s</string>
+    <string name="policy_accept">Li e aceito a política do negócio</string>
+    <string name="error_policy_not_accepted">Para agendar você precisa aceitar a política do negócio.</string>
+    <string name="policy_settings">Política para agendar</string>
+    <string name="policy_field">Política que o cliente aceita</string>
+    <string name="policy_hint">Por exemplo, como cancelar ou o que acontece se atrasar. Vazia não pede nada.</string>
 </resources>

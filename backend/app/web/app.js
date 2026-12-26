@@ -37,6 +37,9 @@ const TRANSLATIONS = {
     "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.": "You already have the most bookings this business takes per person. Wait until one has passed or contact them directly.",
     "Este servicio es solo para la primera visita. Elegí otro servicio.": "This service is only for a first visit. Please pick another service.",
     "Solo para la primera visita": "Only for a first visit",
+    "Política de {0}": "{0}'s policy",
+    " Leí y acepto la política del negocio": " I've read and accept the business's policy",
+    "Para reservar tenés que aceptar la política del negocio.": "To book you need to accept the business's policy.",
     "Respuesta de {0}:": "Reply from {0}:",
     "No queda nada para pagar online en este turno.": "Nothing is left to pay online for this booking.",
     "Pagar el resto": "Pay the rest",
@@ -226,6 +229,9 @@ const TRANSLATIONS = {
     "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.": "Você já tem o máximo de horários que este negócio aceita por pessoa. Espere um passar ou fale direto com ele.",
     "Este servicio es solo para la primera visita. Elegí otro servicio.": "Este serviço é só para a primeira visita. Escolha outro serviço.",
     "Solo para la primera visita": "Só para a primeira visita",
+    "Política de {0}": "Política de {0}",
+    " Leí y acepto la política del negocio": " Li e aceito a política do negócio",
+    "Para reservar tenés que aceptar la política del negocio.": "Para agendar você precisa aceitar a política do negócio.",
     "Respuesta de {0}:": "Resposta de {0}:",
     "No queda nada para pagar online en este turno.": "Não falta nada para pagar online neste agendamento.",
     "Pagar el resto": "Pagar o restante",
@@ -418,6 +424,7 @@ const ERRORS = {
   too_many_no_shows: "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.",
   too_many_bookings: "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.",
   new_customers_only: "Este servicio es solo para la primera visita. Elegí otro servicio.",
+  policy_not_accepted: "Para reservar tenés que aceptar la política del negocio.",
   not_completed: "Vas a poder dejar tu reseña después del turno.",
   already_reviewed: "Ya dejaste una reseña para este turno.",
   payment_not_found: "No encontramos ese pago.",
@@ -876,6 +883,7 @@ async function bookPage(slug, serviceId) {
   const submit = el("button", { class: "btn", type: "submit", disabled: true }, t("Reservar"));
   const waitlist = el("button", { class: "btn secondary", type: "button", hidden: true }, t("Avisame si se libera un horario"));
   const promos = el("input", { type: "checkbox" });
+  const policy = el("input", { type: "checkbox", id: "accept-policy" });
   const customer = () => ({
     full_name: name.input.value.trim(),
     phone: phone.input.value.trim(),
@@ -885,7 +893,7 @@ async function bookPage(slug, serviceId) {
   const ready = () => customer().full_name && customer().phone.replace(/\D/g, "").length >= 6;
   const answered = () => service.questions.every((q, i) => !q.required || questions[i].input.value.trim());
   const update = () => {
-    submit.disabled = !(picked && ready() && answered());
+    submit.disabled = !(picked && ready() && answered() && (!business.booking_policy || policy.checked));
     waitlist.hidden = !emptyDay;
     waitlist.disabled = !ready();
   };
@@ -929,6 +937,7 @@ async function bookPage(slug, serviceId) {
           ...(payAll.checked && !usePackage.checked ? { pay_in_full: true } : {}),
           ...codes(),
           ...(usePackage.checked ? { use_package: true } : {}),
+          ...(business.booking_policy ? { accept_policy: policy.checked } : {}),
         });
         saveToken(created.manage_token);
         if (EMBED) embedDone(created, business);
@@ -947,6 +956,10 @@ async function bookPage(slug, serviceId) {
     el("label", { class: "check small" }, promos, t(" Quiero recibir novedades y promociones de {0}", business.name)),
     canPayAll && el("label", { class: "check" }, payAll, t(" Pagar el total ahora")),
     extras,
+    business.booking_policy && el("div", { class: "notice small" },
+      el("strong", {}, t("Política de {0}", business.name)),
+      el("p", { class: "pre" }, business.booking_policy),
+      el("label", { class: "check" }, policy, t(" Leí y acepto la política del negocio"))),
     business.requires_approval
       ? el("p", { class: "small muted" }, t("El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga."))
       : service.deposit_minor > 0 && el("p", { class: "small muted" }, t("Para confirmar el turno pagás una seña de {0}. Te guardamos el horario mientras pagás.", money(service.deposit_minor, business.currency))),

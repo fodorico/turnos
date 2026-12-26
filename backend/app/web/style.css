@@ -66,3 +66,6 @@ h1:focus { outline: none; }
 .prefs { display: flex; gap: 6px; }
 select.pref { width: auto; padding: 4px 6px; font-size: .85rem; background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* A business's own text, with its line breaks. */
+.pre { white-space: pre-line; margin: 0.25rem 0; }

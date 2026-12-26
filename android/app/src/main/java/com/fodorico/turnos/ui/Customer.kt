@@ -200,6 +200,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var quote by remember { mutableStateOf<Quote?>(null) }
         var seats by remember { mutableIntStateOf(1) }
         var promos by remember { mutableStateOf(false) }
+        var policyAccepted by remember { mutableStateOf(false) }
         var payAll by remember { mutableStateOf(false) }
         val isClass = service.capacity > 1
         // Extras the customer adds: more price, and with minutes, longer free times.
@@ -292,6 +293,15 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 val promosLabel = stringResource(R.string.book_promos, business.name)
                 Switch(promos, { promos = it }, modifier = Modifier.testTag("book_promos").semantics { contentDescription = promosLabel })
                 Text(stringResource(R.string.book_promos, business.name), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+            }
+            if (business.bookingPolicy.isNotBlank()) {
+                Text(stringResource(R.string.policy_title, business.name), style = MaterialTheme.typography.titleSmall)
+                Text(business.bookingPolicy, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_policy_text"))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val policyLabel = stringResource(R.string.policy_accept)
+                    Switch(policyAccepted, { policyAccepted = it }, modifier = Modifier.testTag("book_policy").semantics { contentDescription = policyLabel })
+                    Text(policyLabel, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+                }
             }
             if (business.allowFullPayment) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -399,7 +409,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }, acceptsMarketing = promos.takeIf { it }),
                                 note.trim(),
                                 answers.map { it.trim() },
-                                BookingCodes(coupon, giftCard, usePackage),
+                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted),
                                 seats,
                                 extraIds,
                                 payAll && !usePackage,
@@ -419,7 +429,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                         }
                     }
                 },
-                enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6 && answered && !sending,
+                enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6 && answered && !sending &&
+                    (business.bookingPolicy.isBlank() || policyAccepted),
                 modifier = Modifier.fillMaxWidth().testTag("book_submit"),
             ) {
                 Text(
