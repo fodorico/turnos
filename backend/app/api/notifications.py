@@ -49,6 +49,47 @@ async def list_notifications(
     ]
 
 
+@router.post(
+    "/api/notifications/{notification_id}/cancel",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead}},
+)
+async def cancel_notification(
+    notification_id: int, user: CurrentUser, db: DbSession
+) -> NotificationRead:
+    """Stop a message that hasn't gone out yet (409 already_sent otherwise)."""
+    at = now()
+    row = (
+        await db.execute(
+            select(Notification, Customer.full_name, Booking)
+            .join(Customer, Customer.id == Notification.customer_id)
+            .outerjoin(Booking, Booking.id == Notification.booking_id)
+            .where(
+                Notification.id == notification_id,
+                Notification.business_id == user.business_id,
+            )
+            .with_for_update(of=Notification)
+        )
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "notification_not_found")
+    notification, name, booking = row
+    if notification_status(notification, booking, at) != "scheduled":
+        raise HTTPException(status.HTTP_409_CONFLICT, "already_sent")
+    notification.cancelled = True
+    await db.commit()
+    return NotificationRead(
+        id=notification.id,
+        kind=notification.kind,
+        channel=notification.channel,
+        to=notification.to,
+        customer_name=name,
+        booking_id=notification.booking_id,
+        body=notification.body,
+        send_at=notification.send_at,
+        status="cancelled",
+    )
+
+
 @router.get("/api/waitlist")
 async def list_waitlist(user: CurrentUser, db: DbSession) -> list[WaitlistRead]:
     """Who waits for a time, from today on, by day."""

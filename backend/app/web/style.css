@@ -599,3 +599,22 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .weekday-bars .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: .5rem; align-items: end; height: 9rem; margin-top: .75rem; }
 .weekday-bars .bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: .15rem; text-transform: capitalize; }
 .weekday-bars .bar-fill { display: block; width: 70%; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--accent); }
+
+/* Round 19: the year, a customer's page, gift card balance, links */
+.year-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: .35rem; align-items: end; height: 9rem; margin: .75rem 0 .25rem; }
+.year-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; text-decoration: none; color: inherit; text-transform: capitalize; }
+.year-col .bars-pair { display: flex; align-items: flex-end; gap: 2px; height: 100%; width: 100%; justify-content: center; }
+.year-col .bar-fill { display: block; width: 40%; min-height: 1px; border-radius: 4px 4px 0 0; }
+.year-col .bar-fill.in { background: var(--accent); }
+.year-col .bar-fill.out { background: var(--line-strong); }
+.customer-head .row { gap: .75rem; align-items: center; }
+.customer-link { color: inherit; text-decoration: none; }
+.customer-link:hover strong { text-decoration: underline; }
+.history-item .status { justify-self: start; }
+.tag-editor { gap: .5rem; margin: .5rem 0; flex-wrap: wrap; }
+.tag-editor input { max-width: 14rem; }
+.sort-select { margin-left: auto; }
+.methods-set { border: 1px solid var(--line); border-radius: 12px; padding: .5rem .75rem; }
+.methods-set .row { gap: 1rem; flex-wrap: wrap; }
+.gift-check { display: flex; flex-direction: column; gap: .75rem; max-width: 26rem; }
+.low-stock-banner a { font-weight: 600; }

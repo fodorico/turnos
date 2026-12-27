@@ -129,6 +129,12 @@ class Business(Base):
     # Messages the team sends often, ready to pick when writing to a customer on WhatsApp;
     # {nombre}, {dia} and {hora} are filled in with the booking's.
     quick_replies: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    # More places customers find the business, for its page; empty shows none.
+    website: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    facebook: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    tiktok: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    # How customers can pay at the business, as counter methods, for its page.
+    accepted_methods: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     no_show_rule: Mapped[NoShowRule] = mapped_column(
         _enum(NoShowRule, 10), default=NoShowRule.DEPOSIT, server_default="deposit"
     )
@@ -911,6 +917,8 @@ class Product(Base):
     price_minor: Mapped[int] = mapped_column(BigInteger)
     # None: the business doesn't keep count.
     stock: Mapped[int | None] = mapped_column()
+    # With stock counted: at that many or fewer the panel warns it's running out; 0 never.
+    low_stock_at: Mapped[int] = mapped_column(default=3, server_default="3")
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

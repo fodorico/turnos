@@ -50,6 +50,7 @@ from app.models import (
     CancelledBy,
     Closure,
     Customer,
+    GiftCard,
     NoShowRule,
     PriceRule,
     Review,
@@ -70,7 +71,7 @@ from app.pricing import (
     rules_for,
 )
 from app.receipts import receipt
-from app.sales import Credits, find_coupon, find_gift_card, usable_package
+from app.sales import Credits, find_coupon, find_gift_card, normalize_code, usable_package
 from app.schemas import (
     AvailabilityRead,
     BookingMove,
@@ -80,6 +81,8 @@ from app.schemas import (
     FaqItem,
     FreeDayRead,
     FreeDaysRead,
+    GiftCardBalance,
+    GiftCardCheck,
     HoursRange,
     NextFreeRead,
     PublicBookingCreate,
@@ -210,6 +213,10 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         online_paused_until=business.online_paused_until,
         brand_color=business.brand_color,
         faq=[FaqItem.model_validate(item) for item in business.faq],
+        website=business.website,
+        facebook=business.facebook,
+        tiktok=business.tiktok,
+        accepted_methods=list(business.accepted_methods),
         closures=[
             PublicClosureRead.model_validate(closure)
             for closure in await db.scalars(
@@ -882,4 +889,34 @@ async def business_qr(slug: str, db: DbSession, settings: AppSettings) -> Respon
         qr.svg_inline(scale=8, border=2, dark="#1d1d1b", light="#ffffff"),
         media_type="image/svg+xml",
         headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@router.post(
+    "/businesses/{slug}/gift-cards/check",
+    responses={404: {"model": ErrorRead}, 429: {"model": ErrorRead}},
+)
+async def check_gift_card(
+    slug: str, body: GiftCardCheck, request: Request, db: DbSession, settings: AppSettings
+) -> GiftCardBalance:
+    """What a gift card of the business has left, for whoever has its code. Tries count against
+    the same limit as bookings, so codes can't be guessed one after another."""
+    _guard(request, settings, "")
+    business = await _business(db, slug)
+    card = await db.scalar(
+        select(GiftCard).where(
+            GiftCard.business_id == business.id, GiftCard.code == normalize_code(body.code)
+        )
+    )
+    if card is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "gift_card_not_found")
+    today = now().astimezone(ZoneInfo(business.timezone)).date()
+    return GiftCardBalance(
+        balance_minor=card.balance_minor,
+        amount_minor=card.amount_minor,
+        currency=business.currency,
+        expires_at=card.expires_at,
+        usable=card.is_active
+        and card.balance_minor > 0
+        and (card.expires_at is None or card.expires_at >= today),
     )
