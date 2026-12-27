@@ -61,7 +61,7 @@ class AppScreenshotsTest {
     )
 
     private fun count(tag: String? = null, text: String? = null): Int =
-        (if (tag != null) compose.onAllNodesWithTag(tag) else compose.onAllNodesWithText(text!!))
+        (if (tag != null) compose.onAllNodesWithTag(tag) else compose.onAllNodesWithText(text!!, substring = true))
             .fetchSemanticsNodes().size
 
     private fun shot(name: String) {

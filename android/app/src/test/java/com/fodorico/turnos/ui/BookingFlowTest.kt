@@ -220,7 +220,7 @@ class BookingFlowTest {
         compose.onNodeWithTag("book_extra_${extra.id}").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("book_total") > 0 }
         compose.onNodeWithText("Total $ 15.000 · 45 min", substring = true).assertExists()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("09:00") > 0 }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("09:00", substring = true) > 0 }
         compose.onNodeWithText("09:00", substring = true).performScrollTo().performClick()
         compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
         compose.onNodeWithTag("book_phone").performScrollTo().performTextInput("1155550000")
