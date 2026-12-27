@@ -507,6 +507,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             canChange = canChange(b),
             changeUntil = b.startsAt.minus(Duration.ofHours(business.cancelUntilHours.toLong())),
             attendanceConfirmedAt = b.attendanceConfirmedAt,
+            cancelReason = b.cancelReason,
             reviewRating = reviews.firstOrNull { it.bookingId == b.id }?.rating,
             discountMinor = b.discountMinor,
             giftCardMinor = b.giftCardMinor,
@@ -1058,7 +1059,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         replace(b.copy(staffNote = text))
     }
 
-    override suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean?, refundDue: Boolean?): Booking = mutex.withLock {
+    override suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean?, refundDue: Boolean?, cancelReason: String): Booking = mutex.withLock {
         expireHolds()
         var b = bookings.firstOrNull { it.booking.id == id }?.booking ?: fail(404, "booking_not_found")
         val before = b.status
@@ -1082,6 +1083,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 status = status,
                 cancelledBy = if (status == BookingStatus.CANCELLED) CancelledBy.BUSINESS else b.cancelledBy,
                 refundDue = if (status == BookingStatus.CANCELLED) paid else b.refundDue,
+                cancelReason = if (status == BookingStatus.CANCELLED) cancelReason.trim().take(200) else b.cancelReason,
                 holdExpiresAt = null,
             )
         }
@@ -1933,13 +1935,15 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (existing != null) existing.notifiedAt = null else waiting += DemoWaiting(id(), serviceId, who.id, day)
     }
 
-    override suspend fun cancel(token: String): MyBooking = mutex.withLock {
+    override suspend fun cancel(token: String, reason: String): MyBooking = mutex.withLock {
         expireHolds()
         val item = mine(token)
         val b = item.booking
         if (!b.status.active) fail(409, "not_active")
         if (!canChange(b)) fail(409, "too_late")
-        val cancelled = replace(b.copy(status = BookingStatus.CANCELLED, cancelledBy = CancelledBy.CUSTOMER, holdExpiresAt = null, refundDue = b.depositPaid))
+        val cancelled = replace(
+            b.copy(status = BookingStatus.CANCELLED, cancelledBy = CancelledBy.CUSTOMER, holdExpiresAt = null, refundDue = b.depositPaid, cancelReason = reason.trim().take(200)),
+        )
         changed(cancelled, b.status, byCustomer = true)
         view(mine(token))
     }

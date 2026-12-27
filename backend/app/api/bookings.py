@@ -531,6 +531,7 @@ async def set_booking_status(
         booking.status = body.status
         if body.status == BookingStatus.CANCELLED:
             booking.cancelled_by = CancelledBy.BUSINESS
+            booking.cancel_reason = body.cancel_reason
             booking.refund_due = booking.deposit_paid or bool(body.deposit_paid)
         if body.status not in ACTIVE_STATUSES or body.status == BookingStatus.CONFIRMED:
             booking.hold_expires_at = None

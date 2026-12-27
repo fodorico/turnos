@@ -1342,3 +1342,26 @@ class AgendaTextTest {
         assertEquals(kept.size - 1, com.fodorico.turnos.domain.AgendaText.lines(demo.bookings(day), zone).size)
     }
 }
+
+
+/** A cancel keeps why it happened. */
+class DemoCancelReasonTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    @Test
+    fun bothSidesCanSayWhy() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val day = LocalDate.of(2027, 3, 4)
+        val mine = demo.book(DemoTurnos.SLUG, corte.id, null, day.atTime(10, 0).atZone(zone).toInstant(), ana, "")
+        val cancelled = demo.cancel(mine.token, "  Me surgió un viaje ")
+        assertEquals(BookingStatus.CANCELLED, cancelled.status)
+        assertEquals("Me surgió un viaje", cancelled.cancelReason)
+        val panel = demo.book(corte.id, corte.resourceIds.first(), day.atTime(12, 0).atZone(zone).toInstant(), ana, "")
+        assertEquals("Rosa está enferma", demo.setStatus(panel.id, BookingStatus.CANCELLED, cancelReason = "Rosa está enferma").cancelReason)
+        val done = demo.book(corte.id, corte.resourceIds.first(), day.atTime(14, 0).atZone(zone).toInstant(), ana, "")
+        assertEquals("", demo.setStatus(done.id, BookingStatus.COMPLETED, cancelReason = "no aplica").cancelReason)
+    }
+}

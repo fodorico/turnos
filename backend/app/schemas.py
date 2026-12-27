@@ -613,6 +613,8 @@ class PublicBookingRead(BaseModel):
     change_until: datetime
     # When the customer said they're coming.
     attendance_confirmed_at: datetime | None = None
+    # Why it was cancelled, when someone said.
+    cancel_reason: str = ""
     seats: int = 1
     discount_minor: int = 0
     gift_card_minor: int = 0
@@ -704,6 +706,7 @@ class BookingRead(BaseModel):
     counter_paid_minor: int = 0
     staff_note: str = ""
     policy_accepted_at: datetime | None = None
+    cancel_reason: str = ""
 
 
 class StaffNoteUpdate(BaseModel):
@@ -754,6 +757,14 @@ class BookingStatusUpdate(BaseModel):
     deposit_paid: bool | None = None
     # Set once the business gave a deposit back.
     refund_due: bool | None = None
+    # With a cancel: why, for the record and for the customer.
+    cancel_reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+
+
+class CancelBody(BaseModel):
+    """Why the customer cancels, if they want to say."""
+
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
 
 
 # Payments

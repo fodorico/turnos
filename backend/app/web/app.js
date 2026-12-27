@@ -53,6 +53,8 @@ const TRANSLATIONS = {
     "Pagado en el local": "Paid at the business",
     "Ese horario lo acaban de tomar. Elegí otro.": "Someone just booked that time. Please pick another.",
     "Ese horario ya no está libre. Elegí otro.": "That time is no longer free. Please pick another.",
+    "Si querés, contale al negocio por qué cancelás.": "If you want, tell the business why you are cancelling.",
+    "Motivo: {0}": "Reason: {0}",
     "Ya pasó el límite para cambiar o cancelar este turno. Escribile al negocio.": "It's too late to change or cancel this booking. Please contact the business.",
     "Este turno ya no está activo.": "This booking is no longer active.",
     "No encontramos ese negocio. Revisá el link.": "We couldn't find that business. Please check the link.",
@@ -244,6 +246,8 @@ const TRANSLATIONS = {
     "Pagado en el local": "Pago no local",
     "Ese horario lo acaban de tomar. Elegí otro.": "Alguém acabou de reservar esse horário. Escolha outro.",
     "Ese horario ya no está libre. Elegí otro.": "Esse horário não está mais livre. Escolha outro.",
+    "Si querés, contale al negocio por qué cancelás.": "Se quiser, conte ao estabelecimento por que está cancelando.",
+    "Motivo: {0}": "Motivo: {0}",
     "Ya pasó el límite para cambiar o cancelar este turno. Escribile al negocio.": "Já passou o prazo para mudar ou cancelar este horário. Fale com o estabelecimento.",
     "Este turno ya no está activo.": "Este agendamento não está mais ativo.",
     "No encontramos ese negocio. Revisá el link.": "Não encontramos esse estabelecimento. Confira o link.",
@@ -1053,6 +1057,7 @@ async function bookingPage(token) {
     }, t("Pagar el resto online")));
   }
   if (booking.status === "pending_approval") parts.push(el("p", { class: "notice small" }, t("Te avisamos cuando el negocio acepte tu pedido.")));
+  if (booking.status === "cancelled" && booking.cancel_reason) parts.push(el("p", { class: "small muted" }, t("Motivo: {0}", booking.cancel_reason)));
   if (booking.status === "confirmed") {
     parts.push(booking.attendance_confirmed_at
       ? el("p", { class: "notice" }, t("Confirmaste que venís. ¡Te esperamos!"))
@@ -1069,7 +1074,9 @@ async function bookingPage(token) {
         class: "btn danger",
         onclick: () => {
           const warning = booking.deposit_paid ? t(" El negocio te devuelve la seña.") : "";
-          if (confirm(t("¿Cancelar tu turno de {0}?", booking.service_name) + warning)) act("cancel", {})();
+          if (!confirm(t("¿Cancelar tu turno de {0}?", booking.service_name) + warning)) return;
+          const reason = (prompt(t("Si querés, contale al negocio por qué cancelás.")) || "").trim().slice(0, 200);
+          act("cancel", reason ? { reason } : {})();
         },
       }, t("Cancelar turno")),
     );

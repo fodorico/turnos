@@ -603,4 +603,8 @@
     <string name="review_close">Mark attendance</string>
     <string name="agenda_share">Share the day</string>
     <string name="agenda_share_title">%1$s · %2$s</string>
+    <string name="cancel_reason_title">Why is it cancelled?</string>
+    <string name="cancel_reason_field">Reason, if you want to leave one</string>
+    <string name="cancel_reason_line">Reason: %1$s</string>
+    <string name="cancel_reason_customer">If you want, tell the business why</string>
 </resources>

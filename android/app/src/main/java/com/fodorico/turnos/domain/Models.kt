@@ -317,6 +317,8 @@ data class Booking(
     val staffNote: String = "",
     /** The service's color in the agenda, #RRGGBB, or empty. */
     val serviceColor: String = "",
+    /** Why it was cancelled, when someone said. */
+    val cancelReason: String = "",
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */
@@ -413,6 +415,8 @@ data class MyBooking(
     val canChange: Boolean,
     val changeUntil: Instant,
     val attendanceConfirmedAt: Instant? = null,
+    /** Why it was cancelled, when someone said. */
+    val cancelReason: String = "",
     /** Their stars, once they reviewed it. */
     val reviewRating: Int? = null,
     val discountMinor: Long = 0,

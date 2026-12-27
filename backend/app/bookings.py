@@ -694,6 +694,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         can_change=can_change(business, booking, at),
         change_until=change_deadline(business, booking),
         attendance_confirmed_at=booking.attendance_confirmed_at,
+        cancel_reason=booking.cancel_reason,
         discount_minor=booking.discount_minor,
         gift_card_minor=booking.gift_card_minor,
         paid_with_package=booking.customer_package_id is not None,

@@ -458,10 +458,11 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     var receipt by remember { mutableStateOf(false) }
     var charging by remember { mutableStateOf(false) }
     var staffNote by remember(booking.id) { mutableStateOf(booking.staffNote) }
-    fun change(status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null) {
+    var askReason by remember { mutableStateOf(false) }
+    fun change(status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null, cancelReason: String = "") {
         scope.launch {
             try {
-                panel.setStatus(booking.id, status, depositPaid, refundDue)
+                panel.setStatus(booking.id, status, depositPaid, refundDue, cancelReason)
                 onChanged()
             } catch (e: Exception) {
                 snackbar.showSnackbar(errorMessage(context, e))
@@ -506,6 +507,13 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                         modifier = Modifier.testTag("staff_note_save"),
                     ) { Text(stringResource(R.string.save)) }
                 }
+                if (booking.status == BookingStatus.CANCELLED && booking.cancelReason.isNotBlank()) {
+                    Text(
+                        stringResource(R.string.cancel_reason_line, booking.cancelReason),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("booking_cancel_reason"),
+                    )
+                }
                 if (booking.answers.isNotEmpty()) {
                     Text(stringResource(R.string.booking_answers), style = MaterialTheme.typography.titleSmall)
                     booking.answers.forEach { Text("${it.question} ${it.answer.ifBlank { "–" }}", style = MaterialTheme.typography.bodySmall) }
@@ -515,7 +523,10 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                     // accepting a request leaves the deposit to be paid.
                     val paidElsewhere = booking.status == BookingStatus.PENDING_DEPOSIT && next == BookingStatus.CONFIRMED
                     OutlinedButton(
-                        onClick = { change(next, depositPaid = if (paidElsewhere) true else null) },
+                        onClick = {
+                            if (next == BookingStatus.CANCELLED) askReason = true
+                            else change(next, depositPaid = if (paidElsewhere) true else null)
+                        },
                         modifier = Modifier.fillMaxWidth().testTag("action_${next.api}"),
                     ) { Text(actionLabel(booking.status, next)) }
                 }
@@ -607,6 +618,31 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     )
     if (card) CustomerDialog(deps, panel, business, booking.customer.id, onDismiss = { card = false }, onChanged = onChanged)
     if (receipt) ReceiptDialog({ panel.receipt(booking.id) }, deps.onShare) { receipt = false }
+    if (askReason) {
+        var reason by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { askReason = false },
+            title = { Text(stringResource(R.string.cancel_reason_title)) },
+            text = {
+                OutlinedTextField(
+                    reason,
+                    { reason = it.take(200) },
+                    label = { Text(stringResource(R.string.cancel_reason_field)) },
+                    modifier = Modifier.fillMaxWidth().testTag("cancel_reason"),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        askReason = false
+                        change(BookingStatus.CANCELLED, cancelReason = reason.trim())
+                    },
+                    modifier = Modifier.testTag("cancel_reason_confirm"),
+                ) { Text(stringResource(R.string.booking_cancel_yes)) }
+            },
+            dismissButton = { TextButton(onClick = { askReason = false }) { Text(stringResource(R.string.booking_keep)) } },
+        )
+    }
     if (charging) {
         TakePaymentDialog(panel, booking, onDismiss = { charging = false }) {
             charging = false
