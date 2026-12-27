@@ -1741,6 +1741,11 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     .map(::resource).filter { it.active }.flatMap { it.hours },
             ),
             services = services.filter { it.active && it.online }.map { service ->
+                val since = now().minus(Duration.ofDays(60))
+                val counts = bookings.map { current(it.booking) }
+                    .filter { (it.createdAt ?: it.startsAt).isAfter(since) && it.status != BookingStatus.CANCELLED && it.status != BookingStatus.EXPIRED }
+                    .groupingBy { it.serviceId }.eachCount()
+                val popularId = counts.entries.sortedWith(compareBy({ -it.value }, { it.key })).firstOrNull()?.takeIf { it.value >= 3 }?.key
                 PublicService(
                     id = service.id,
                     name = service.name,
@@ -1762,6 +1767,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     priceFrom = service.priceFrom,
                     cancelUntilHours = service.cancelUntilHours,
                     color = service.color,
+                    popular = service.id == popularId,
                 )
             },
             ratingAverage = reviews.filter { !it.hidden }.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),

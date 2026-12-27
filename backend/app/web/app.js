@@ -1003,6 +1003,32 @@ const TRANSLATIONS = {
     "¿Quitar la etiqueta {0} de todos los clientes?": "Remove the tag {0} from every customer?",
     "Última visita": "Last visit",
     "‹ Todos los clientes": "‹ All customers",
+    " Gasto fijo: se repite todos los meses": " Fixed expense: repeats every month",
+    "Bajar esta lista (CSV)": "Download this list (CSV)",
+    "Bajar este resumen (CSV)": "Download this summary (CSV)",
+    "Bajar {0}": "Move {0} down",
+    "Clientes nuevos": "New customers",
+    "Compartir este servicio": "Share this service",
+    "Copiar los gastos fijos del mes pasado": "Copy last month's fixed expenses",
+    "Copié {0} gastos fijos del mes pasado": "Copied {0} fixed expenses from last month",
+    "Dato": "Item",
+    "Desde el panel": "From the panel",
+    "El más pedido": "Most booked",
+    "Faltas": "No-shows",
+    "Faltó": "Missed",
+    "Gastó": "Spent",
+    "Los gastos fijos del mes pasado ya estaban": "Last month's fixed expenses were already there",
+    "Orden guardado": "Order saved",
+    "Señas": "Deposits",
+    "Solo mis turnos": "Only my bookings",
+    "Subir {0}": "Move {0} up",
+    "Suele pedir {0}": "Usually books {0}",
+    "Ticket promedio": "Average ticket",
+    "Valor": "Value",
+    "Vino": "Came",
+    "con {0}": "with {0}",
+    "fijo": "fixed",
+    "viene cada {0} días más o menos": "comes about every {0} days",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -1957,6 +1983,32 @@ const TRANSLATIONS = {
     "¿Quitar la etiqueta {0} de todos los clientes?": "Remover a etiqueta {0} de todos os clientes?",
     "Última visita": "Última visita",
     "‹ Todos los clientes": "‹ Todos os clientes",
+    " Gasto fijo: se repite todos los meses": " Despesa fixa: repete todo mês",
+    "Bajar esta lista (CSV)": "Baixar esta lista (CSV)",
+    "Bajar este resumen (CSV)": "Baixar este resumo (CSV)",
+    "Bajar {0}": "Descer {0}",
+    "Clientes nuevos": "Clientes novos",
+    "Compartir este servicio": "Compartilhar este serviço",
+    "Copiar los gastos fijos del mes pasado": "Copiar as despesas fixas do mês passado",
+    "Copié {0} gastos fijos del mes pasado": "Copiei {0} despesas fixas do mês passado",
+    "Dato": "Dado",
+    "Desde el panel": "Pelo painel",
+    "El más pedido": "O mais pedido",
+    "Faltas": "Faltas",
+    "Faltó": "Faltou",
+    "Gastó": "Gastou",
+    "Los gastos fijos del mes pasado ya estaban": "As despesas fixas do mês passado já estavam",
+    "Orden guardado": "Ordem salva",
+    "Señas": "Sinais",
+    "Solo mis turnos": "Só os meus horários",
+    "Subir {0}": "Subir {0}",
+    "Suele pedir {0}": "Costuma pedir {0}",
+    "Ticket promedio": "Ticket médio",
+    "Valor": "Valor",
+    "Vino": "Veio",
+    "con {0}": "com {0}",
+    "fijo": "fixo",
+    "viene cada {0} días más o menos": "vem a cada {0} dias mais ou menos",
   },
 };
 
@@ -2394,6 +2446,8 @@ function serviceCard(slug, business, service, suffix = "") {
         el("span", { class: "tag" }, `${service.duration_minutes} min`),
         service.capacity > 1 && el("span", { class: "tag accent" }, t("Clase grupal, hasta {0} personas", service.capacity)),
         service.new_customers_only && el("span", { class: "tag accent" }, t("Solo para la primera visita")),
+        service.popular && el("span", { class: "tag ok popular-tag" }, t("El más pedido")),
+        service.is_new && el("span", { class: "tag accent new-tag" }, t("Nuevo")),
         service.deposit_minor > 0
           ? el("span", { class: "tag warn" }, t("seña {0}", money(service.deposit_minor, business.currency)))
           : el("span", { class: "tag" }, t("sin seña")),
@@ -2508,6 +2562,15 @@ async function panelPage() {
   const several = resources.filter((r) => r.is_active).length > 1;
   let columns = several && localStorage.getItem("turnos.panel.columns") === "1";
   const statusChips = el("div", { class: "filters status-chips no-print", role: "group", "aria-label": t("Estado") });
+  // Someone with their own agenda can look at only their bookings.
+  let onlyMine = Boolean(me.resource_id) && localStorage.getItem("turnos.panel.mine") === "1";
+  const mineToggle = me.resource_id && el("button", { class: `chip mine-toggle${onlyMine ? " on" : ""}`, type: "button", "aria-pressed": String(onlyMine), onclick: (event) => {
+    onlyMine = !onlyMine;
+    localStorage.setItem("turnos.panel.mine", onlyMine ? "1" : "0");
+    event.currentTarget.classList.toggle("on", onlyMine);
+    event.currentTarget.setAttribute("aria-pressed", String(onlyMine));
+    draw().catch(failed);
+  } }, t("Solo mis turnos"));
   let shownStatus = null;
   // The week around the day: how many bookings each day has, one tap to open it.
   const drawWeek = async () => {
@@ -2545,7 +2608,7 @@ async function panelPage() {
     // Two days around the asked one, kept to the day in the business's own time zone.
     const from = new Date(`${shiftDay(day, -1)}T00:00:00Z`).toISOString();
     const to = new Date(`${shiftDay(day, 2)}T00:00:00Z`).toISOString();
-    const all = await api(`/api/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    const all = await api(`/api/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${onlyMine ? "&mine=true" : ""}`);
     const bookings = all.filter((b) => localDay(new Date(b.starts_at), zone) === day).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     // Someone who said they arrived since the last look: the team hears it here.
     const arrivedNow = bookings.filter((b) => b.arrived_at && b.status === "confirmed").map((b) => b.id);
@@ -2637,6 +2700,7 @@ async function panelPage() {
     title,
     summary,
     tools,
+    mineToggle && el("div", { class: "filters no-print" }, mineToggle),
     statusChips,
     list,
     el("p", { class: "small muted" }, t("Los horarios son los de {0}.", zone.split("/").pop().replace(/_/g, " "))),
@@ -2910,7 +2974,9 @@ async function panelCustomersPage() {
     if (state.inactive) params.set("inactive_days", "60");
     const customers = await api(`/api/customers?${params}`);
     list.replaceChildren(
-      el("p", { class: "small muted" }, customers.length === 1 ? t("1 cliente") : t("{0} clientes", customers.length)),
+      el("div", { class: "row between" },
+        el("p", { class: "small muted" }, customers.length === 1 ? t("1 cliente") : t("{0} clientes", customers.length)),
+        customers.length > 0 && el("button", { class: "btn secondary small-btn list-csv no-print", type: "button", onclick: () => downloadCustomers(customers, business) }, t("Bajar esta lista (CSV)"))),
       ...customers.map((c) => el("article", { class: "card customer-row" },
         el("span", { class: "avatar sm", "aria-hidden": "true" }, initials(c.full_name)),
         el("div", { class: "customer-body" },
@@ -3047,7 +3113,7 @@ async function panelReportsPage() {
       el("div", { class: "row between" }, el("strong", {}, t("Meta del mes")), el("span", {}, `${money(goal.revenue_minor, report.currency)} / ${money(goal.goal_minor, report.currency)}`)),
       el("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.min(100, Math.round((goal.revenue_minor / goal.goal_minor) * 100))) },
         el("span", { style: `width: ${Math.min(100, Math.round((goal.revenue_minor / goal.goal_minor) * 100))}%` }))),
-    el("p", { class: "no-print" }, el("a", {
+    el("p", { class: "no-print" }, el("button", { class: "btn secondary small-btn report-csv", type: "button", onclick: () => downloadReport(report, month) }, t("Bajar este resumen (CSV)")), " ", el("a", {
       class: "btn secondary small-btn", target: "_blank", rel: "noopener",
       href: `/api/bookings/export.csv?from=${encodeURIComponent(zonedInstant(first, "00:00", business.timezone))}&to=${encodeURIComponent(zonedInstant(shiftDay(last, 1), "00:00", business.timezone))}`,
     }, t("Bajar los turnos del mes (CSV)"))),
@@ -3348,11 +3414,19 @@ async function panelCashPage() {
   const description = el("input", { maxlength: 200, placeholder: t("Detalle (opcional)"), "aria-label": t("Detalle") });
   const amount = el("input", { type: "number", min: 1, step: "1", inputmode: "decimal", "aria-label": t("Monto") });
   const how = el("select", { "aria-label": t("Medio de pago") }, ["cash", "transfer", "card", "other"].map((key) => el("option", { value: key }, method(key))));
+  const fixed = el("input", { type: "checkbox" });
+  const copyFixed = el("button", { class: "btn secondary small-btn copy-fixed", type: "button", onclick: async () => {
+    let done = null;
+    await busyDo(copyFixed, async () => { done = await api("/api/expenses/copy-fixed", { month: day }); });
+    if (!done) return;
+    toast(done.copied ? t("Copié {0} gastos fijos del mes pasado", done.copied) : t("Los gastos fijos del mes pasado ya estaban"));
+    route();
+  } }, t("Copiar los gastos fijos del mes pasado"));
   const addExpense = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
     const minor = Math.round(Number(amount.value) * 100);
     if (!category.value.trim()) return toast(t("Poné una categoría."));
     if (!Number.isFinite(minor) || minor <= 0) return toast(t("Revisá el monto."));
-    const ok = await busyDo(addExpense, () => api("/api/expenses", { day, category: category.value.trim(), description: description.value.trim(), amount_minor: minor, method: how.value }), t("Gasto guardado"));
+    const ok = await busyDo(addExpense, () => api("/api/expenses", { day, category: category.value.trim(), description: description.value.trim(), amount_minor: minor, method: how.value, fixed: fixed.checked }), t("Gasto guardado"));
     if (ok) route();
   } }, t("Agregar gasto"));
   show(
@@ -3400,7 +3474,7 @@ async function panelCashPage() {
       ? el("p", { class: "small muted" }, t("No hay gastos cargados este día."))
       : el("ul", { class: "cash-list" }, cash.expenses.map((x) => el("li", { class: "card cash-item expense" },
         el("strong", {}, x.category),
-        el("span", {}, [x.description, method(x.method)].filter(Boolean).join(" · ")),
+        el("span", {}, [x.description, method(x.method), x.fixed && t("fijo")].filter(Boolean).join(" · ")),
         el("span", { class: "price" }, `− ${money(x.amount_minor, cur)}`),
         owner && el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
           if (await busyDo(event.currentTarget, () => api(`/api/expenses/${x.id}`, undefined, "DELETE"), t("Gasto quitado"))) route();
@@ -3410,7 +3484,8 @@ async function panelCashPage() {
       el("datalist", { id: "expense-categories" }, [t("Insumos"), t("Alquiler"), t("Servicios"), t("Sueldos"), t("Limpieza"), t("Otros")].map((c) => el("option", { value: c }))),
       el("div", { class: "grid-2" }, el("label", {}, t("Categoría"), category), el("label", {}, t("Monto"), amount)),
       el("div", { class: "grid-2" }, el("label", {}, t("Detalle"), description), el("label", {}, t("Medio de pago"), how)),
-      el("div", { class: "agenda-actions" }, addExpense)),
+      el("label", { class: "check small" }, fixed, t(" Gasto fijo: se repite todos los meses")),
+      el("div", { class: "agenda-actions" }, addExpense, copyFixed)),
   );
   document.body.classList.add("wide");
 }
@@ -4169,6 +4244,14 @@ async function panelServicesPage() {
   const [services, resources] = await Promise.all([api("/api/services"), api("/api/resources")]);
   const names = new Map(resources.map((r) => [r.id, r.name]));
   const depositText = (s) => (s.deposit_kind === "none" ? t("sin seña") : t("seña {0}", money(s.deposit_minor, cur)));
+  // Up or down one place: the booking page shows them in this order.
+  const move = async (button, s, step) => {
+    const ids = services.map((x) => x.id);
+    const at = ids.indexOf(s.id);
+    if (at + step < 0 || at + step >= ids.length) return;
+    [ids[at], ids[at + step]] = [ids[at + step], ids[at]];
+    if (await busyDo(button, () => api("/api/services/order", { ids }, "PUT"), t("Orden guardado"))) route();
+  };
   const card = (s) => el("section", { class: `card settings-block service-card${s.is_active ? "" : " off"}`, "data-service": s.id },
     el("div", { class: "row between" },
       el("h2", {}, s.name),
@@ -4182,6 +4265,8 @@ async function panelServicesPage() {
     owner && el("details", { class: "edit-block" }, el("summary", {}, t("Editar")), serviceForm(s, resources, cur, () => route())),
     extrasBlock(s, cur, owner),
     owner && el("div", { class: "agenda-actions" },
+      services.length > 1 && el("button", { class: "btn secondary small-btn move-up", type: "button", "aria-label": t("Subir {0}", s.name), disabled: services[0] === s, onclick: (event) => move(event.currentTarget, s, -1) }, "↑"),
+      services.length > 1 && el("button", { class: "btn secondary small-btn move-down", type: "button", "aria-label": t("Bajar {0}", s.name), disabled: services[services.length - 1] === s, onclick: (event) => move(event.currentTarget, s, 1) }, "↓"),
       el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
         if (await busyDo(event.currentTarget, () => api(`/api/services/${s.id}/duplicate`, {}), t("Servicio duplicado"))) route();
       } }, t("Duplicar")),
@@ -4810,6 +4895,7 @@ async function panelCustomerPage(id) {
       stat(money(c.spent_minor, cur), t("gastó")),
       c.completed > 0 && stat(money(Math.round(c.spent_minor / c.completed), cur), t("ticket promedio")),
       business.loyalty_visits > 0 && stat(`${c.loyalty_stamps}/${business.loyalty_visits}`, t("tarjeta"))),
+    customerHabits(c),
     el("h2", {}, t("Próximos turnos")),
     upcoming.length ? el("ul", { class: "cash-list" }, upcoming.map(row)) : el("p", { class: "small muted" }, t("No tiene turnos por venir.")),
     el("h2", {}, t("Historial")),
@@ -4849,6 +4935,63 @@ async function giftCardPage(slug) {
     result,
     el("p", {}, el("a", { href: `/${slug}` }, t("Reservar un turno"))),
   );
+}
+
+function customerHabits(c) {
+  const came = c.history.filter((b) => b.status === "completed");
+  if (came.length === 0) return null;
+  const most = (key) => {
+    const counts = new Map();
+    came.forEach((b) => counts.set(key(b), (counts.get(key(b)) || 0) + 1));
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  };
+  const days = came.map((b) => new Date(b.starts_at).getTime()).sort((a, b) => a - b);
+  const gaps = days.slice(1).map((at, i) => (at - days[i]) / 86400_000);
+  const every = gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
+  return el("p", { class: "card small habits" },
+    [t("Suele pedir {0}", most((b) => b.service.name)), t("con {0}", most((b) => b.resource.name)), every && t("viene cada {0} días más o menos", every)].filter(Boolean).join(" · "));
+}
+
+function saveCsv(name, rows) {
+  const cell = (value) => {
+    const text = String(value ?? "");
+    // A leading = + - @ would run as a formula in a spreadsheet.
+    const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+    return /[",\n;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  const blob = new Blob(["\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+  const link = el("a", { href: URL.createObjectURL(blob), download: name });
+  document.body.append(link);
+  link.click();
+  setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+}
+
+function downloadReport(report, month) {
+  const rows = [
+    [t("Dato"), t("Valor")],
+    [t("Turnos"), report.bookings],
+    [t("Atendidos"), report.completed],
+    [t("Faltas"), report.no_shows],
+    [t("Cancelados"), report.cancelled],
+    [t("Ingresos"), (report.revenue_minor / 100).toFixed(2)],
+    [t("Señas"), (report.deposits_minor / 100).toFixed(2)],
+    [t("Clientes nuevos"), report.new_customers],
+    [t("Online"), report.online_bookings ?? ""],
+    [t("Desde el panel"), report.panel_bookings ?? ""],
+    [t("Ticket promedio"), report.average_ticket_minor === null || report.average_ticket_minor === undefined ? "" : (report.average_ticket_minor / 100).toFixed(2)],
+    [],
+    [t("Servicio"), t("Turnos"), t("Atendidos"), t("Ingresos")],
+    ...report.services.map((s) => [s.name, s.bookings, s.completed, (s.revenue_minor / 100).toFixed(2)]),
+  ];
+  saveCsv(`reporte-${month}.csv`, rows);
+}
+
+function downloadCustomers(customers, business) {
+  saveCsv("clientes.csv", [
+    [t("Nombre"), t("Teléfono"), t("Email"), t("Turnos"), t("Vino"), t("Faltó"), t("Gastó"), t("Última visita"), t("Etiquetas")],
+    ...customers.map((c) => [c.full_name, c.phone, c.email || "", c.bookings, c.completed, c.no_shows, (c.spent_minor / 100).toFixed(2),
+      c.last_visit ? localDay(new Date(c.last_visit), business.timezone) : "", c.tags.join(" ")]),
+  ]);
 }
 
 // Pages
@@ -5537,6 +5680,7 @@ async function bookPage(slug, serviceId) {
     el("a", { class: "back", href: base(slug) }, `← ${business.name}`),
     el("h1", {}, service.name),
     el("p", { class: "meta" }, `${service.duration_minutes} min · ${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`),
+    !EMBED && el("button", { class: "btn secondary small-btn share-service no-print", type: "button", onclick: () => share(`${service.name} · ${business.name}`, `${location.origin}/${slug}/reservar/${service.id}`) }, t("Compartir este servicio")),
     service.description && el("p", { class: "small muted" }, service.description),
     service.cancel_until_hours !== null && service.cancel_until_hours !== undefined &&
       el("p", { class: "small muted cancel-rule" }, t("Este servicio se cancela o cambia hasta {0} h antes.", service.cancel_until_hours)),

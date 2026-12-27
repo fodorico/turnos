@@ -788,4 +788,6 @@
     <string name="report_lead_days">Reservam online com %1$d dias de antecedência em média</string>
     <string name="report_cancel_reasons">Motivos de cancelamento</string>
     <string name="report_no_reason">Sem motivo</string>
+    <string name="service_popular">O mais pedido</string>
+    <string name="service_new_badge">Novo</string>
 </resources>

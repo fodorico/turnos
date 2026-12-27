@@ -361,6 +361,8 @@ class Service(Base):
     capacity: Mapped[int] = mapped_column(default=1, server_default="1")
     # What to ask whoever books it: [{"label": "¿Primera vez?", "required": false}].
     questions: Mapped[list[dict[str, object]]] = mapped_column(JSONB, default=list)
+    # Where it shows in lists, lowest first; equal ones go by when they were made.
+    sort_order: Mapped[int] = mapped_column(default=0, server_default="0")
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -964,6 +966,8 @@ class Expense(Base):
     description: Mapped[str] = mapped_column(String(200), default="")
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     method: Mapped[CounterMethod] = mapped_column(_enum(CounterMethod, 10))
+    # Comes back every month (rent, a subscription), so it can be copied to the next one.
+    fixed: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
