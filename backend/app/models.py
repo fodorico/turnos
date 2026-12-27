@@ -148,6 +148,12 @@ class Business(Base):
     last_minute_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # The most online bookings one customer can have in a calendar month; 0 is no limit.
     monthly_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Customers book with whoever is free: the booking page doesn't offer to pick someone.
+    hide_resource_choice: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Customers who cancel must say why.
+    cancel_reason_required: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # A cancellation by the customer less than 24 hours before counts like a no-show.
+    late_cancels_count: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Pictures of the place for its page, https links, at most 6.
     gallery: Mapped[list[str]] = mapped_column(
         ARRAY(String(300)), default=list, server_default="{}"
@@ -425,6 +431,8 @@ class Service(Base):
     returning_only: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Given online (a video call): the link the customer gets once booked; empty is in person.
     meeting_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Customers are asked to arrive this many minutes before; 0 says nothing.
+    arrive_early_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
     # The same customer books it again only this many days after their last one; 0 is any time.
     min_days_between: Mapped[int] = mapped_column(default=0, server_default="0")
     # A message this many days after the visit (care advice, a check-up); 0 sends none.
@@ -639,6 +647,8 @@ class Booking(Base):
     move_count: Mapped[int] = mapped_column(default=0, server_default="0")
     # The link's origin it was booked from (?origen=instagram), for the reports.
     ref: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # The team's own labels on the booking (first session, check-up, bring the X-ray).
+    labels: Mapped[list[str]] = mapped_column(ARRAY(String(30)), default=list, server_default="{}")
     # A short code to tell the business over the phone or at the door; not secret.
     code: Mapped[str] = mapped_column(String(8), default=lambda: booking_code(), server_default="")
     # The customer said they're running this many minutes late, and when they said it.

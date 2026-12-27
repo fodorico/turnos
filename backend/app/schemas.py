@@ -221,6 +221,9 @@ class BusinessRead(BaseModel):
     gallery: list[str] = []
     no_slots_message: str = ""
     google_review_url: str = ""
+    hide_resource_choice: bool = False
+    cancel_reason_required: bool = False
+    late_cancels_count: bool = False
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
 
@@ -352,6 +355,9 @@ class BusinessUpdate(BaseModel):
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
     ) = None
     google_review_url: HttpsUrl | None = None
+    hide_resource_choice: bool | None = None
+    cancel_reason_required: bool | None = None
+    late_cancels_count: bool | None = None
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     expense_budget_minor: int | None = Field(default=None, ge=0)
     tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
@@ -577,6 +583,7 @@ class ServiceCreate(_DepositRules):
     photo_url: HttpsUrl = ""
     max_seats: int = Field(default=0, ge=0, le=500)
     min_days_between: int = Field(default=0, ge=0, le=365)
+    arrive_early_minutes: int = Field(default=0, ge=0, le=120)
     followup_days: int = Field(default=0, ge=0, le=365)
     followup_message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
     starts_from: time | None = None
@@ -634,6 +641,7 @@ class ServiceUpdate(_DepositRules):
     photo_url: HttpsUrl | None = None
     max_seats: int | None = Field(default=None, ge=0, le=500)
     min_days_between: int | None = Field(default=None, ge=0, le=365)
+    arrive_early_minutes: int | None = Field(default=None, ge=0, le=120)
     followup_days: int | None = Field(default=None, ge=0, le=365)
     followup_message: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
@@ -687,6 +695,7 @@ class ServiceRead(BaseModel):
     photo_url: str = ""
     max_seats: int = 0
     min_days_between: int = 0
+    arrive_early_minutes: int = 0
     followup_days: int = 0
     followup_message: str = ""
     starts_from: time | None = None
@@ -810,6 +819,8 @@ class PublicServiceRead(BaseModel):
     # Online it starts only between these local times; null is any time.
     starts_from: time | None = None
     starts_until: time | None = None
+    # Customers are asked to come this many minutes before.
+    arrive_early_minutes: int = 0
     # The most booked online in the last 60 days (3 bookings at least).
     popular: bool = False
     # The price before, to show crossed out as an offer; 0 is none.
@@ -898,6 +909,9 @@ class PublicBusinessRead(BaseModel):
     ask_document: bool = False
     gallery: list[str] = []
     no_slots_message: str = ""
+    # The booking page books whoever is free, without offering to pick.
+    hide_resource_choice: bool = False
+    cancel_reason_required: bool = False
     # Online bookings starting within these hours cost this percent less; 0 hours is none.
     last_minute_hours: int = 0
     last_minute_percent: int = 0
@@ -1122,6 +1136,8 @@ class PublicBookingRead(BaseModel):
     code: str = ""
     # After a good review: where to leave one on Google too.
     google_review_url: str = ""
+    # Come this many minutes before the time.
+    arrive_early_minutes: int = 0
     # The customer asked for no more messages from the business.
     messages_off: bool = False
 
@@ -1212,6 +1228,7 @@ class BookingRead(BaseModel):
     late_at: datetime | None = None
     ref: str = ""
     code: str = ""
+    labels: list[str] = []
     # What's left to pay of the price, in the agenda's list.
     rest_due_minor: int = 0
     # In the agenda: how many times the customer came before this booking.
@@ -1220,6 +1237,10 @@ class BookingRead(BaseModel):
 
 class StaffNoteUpdate(BaseModel):
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
+
+
+class LabelsUpdate(BaseModel):
+    labels: Annotated[list[Tag], Field(max_length=5)]
 
 
 class PanelBookingCreate(BaseModel):
@@ -1329,6 +1350,8 @@ class CustomerRead(BaseModel):
     reward_ready: bool = False
     # "MM-DD", without the year.
     birthday: str | None = None
+    # When they first came (an attended booking); null until they do.
+    first_visit: datetime | None = None
 
 
 class CustomerDetail(CustomerRead):
@@ -1513,6 +1536,8 @@ class ServiceReport(BaseModel):
     completed: int
     revenue_minor: int
     cancelled: int = 0
+    # The stars of reviews left in the period for its bookings; null with none.
+    rating_average: float | None = None
 
 
 class CategoryReport(BaseModel):
@@ -1537,6 +1562,7 @@ class ResourceReport(BaseModel):
     commission_minor: int = 0
     # The stars of reviews left in the period for its bookings; null with none.
     rating_average: float | None = None
+    no_shows: int = 0
     reviews: int = 0
 
 
@@ -1687,6 +1713,8 @@ class ReportRead(BaseModel):
     products: list[ProductReport] = []
     # The period's expenses by category, most first.
     expense_categories: list[ExpenseCategoryReport] = []
+    # Each day of the period: bookings (not cancelled or expired) and what the attended earned.
+    days: list[DayTotal] = []
     # The health insurance of the customers who came, each customer once.
     insurances: list[ReasonCount] = []
     # What came in by payment method: at the counter (with products) and "online".
@@ -2196,6 +2224,12 @@ class DuplicatePair(BaseModel):
     other_name: str
     # "phone" or "name": what they share.
     reason: str
+
+
+class DayTotal(BaseModel):
+    day: date
+    bookings: int
+    revenue_minor: int
 
 
 class MonthTotals(BaseModel):
