@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Row
 import com.fodorico.turnos.domain.Money
+import com.fodorico.turnos.domain.Categories
 import com.fodorico.turnos.domain.MyBooking
 import com.fodorico.turnos.domain.Profile
 import com.fodorico.turnos.domain.PublicService
@@ -111,8 +112,13 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 )
             }
             Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleMedium)
-            business.services.forEach { service ->
-                ServiceCard(service, business.currency) { go(Route.Book(slug, service.id)) }
+            Categories.group(business.services) { it.category }.forEach { (category, services) ->
+                if (category.isNotEmpty()) {
+                    Text(category, style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("category_$category"))
+                }
+                services.forEach { service ->
+                    ServiceCard(service, business.currency) { go(Route.Book(slug, service.id)) }
+                }
             }
             Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall)
             business.ratingAverage?.let { average ->

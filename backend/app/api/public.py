@@ -188,6 +188,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 extras=[ExtraRead.model_validate(item) for item in extras.get(service.id, [])],
                 has_price_rules=None in rule_services or service.id in rule_services,
                 new_customers_only=service.new_customers_only,
+                category=service.category,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(

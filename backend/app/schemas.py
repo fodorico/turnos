@@ -341,6 +341,9 @@ class _DepositRules(BaseModel):
         return self
 
 
+# A group for the service on the booking page; empty for none.
+Category = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
+
 # A color for the agenda: #RRGGBB, or empty for none.
 ServiceColor = Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")]
 
@@ -354,6 +357,7 @@ class ServiceCreate(_DepositRules):
     rebook_days: int = Field(default=0, ge=0, le=365)
     new_customers_only: bool = False
     color: ServiceColor = ""
+    category: Category = ""
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -374,6 +378,7 @@ class ServiceUpdate(_DepositRules):
     rebook_days: int | None = Field(default=None, ge=0, le=365)
     new_customers_only: bool | None = None
     color: ServiceColor | None = None
+    category: Category | None = None
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -392,6 +397,7 @@ class ServiceRead(BaseModel):
     rebook_days: int = 0
     new_customers_only: bool = False
     color: str = ""
+    category: str = ""
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int
@@ -463,6 +469,8 @@ class PublicServiceRead(BaseModel):
     has_price_rules: bool = False
     # Only for someone's first visit.
     new_customers_only: bool = False
+    # The group it shows under; empty shows it first.
+    category: str = ""
 
 
 class PublicBusinessRead(BaseModel):

@@ -1365,3 +1365,27 @@ class DemoCancelReasonTest {
         assertEquals("", demo.setStatus(done.id, BookingStatus.COMPLETED, cancelReason = "no aplica").cancelReason)
     }
 }
+
+
+/** Services grouped by category on the booking page. */
+class CategoriesTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun groupsKeepTheirFirstOrderAndUncategorizedComeFirst() {
+        val groups = com.fodorico.turnos.domain.Categories.group(listOf("Color" to 1, "" to 2, "Cortes" to 3, "Color" to 4)) { it.first }
+        assertEquals(listOf("", "Color", "Cortes"), groups.map { it.first })
+        assertEquals(listOf(1, 4), groups[1].second.map { it.second })
+        assertEquals(emptyList<Pair<String, List<Int>>>(), com.fodorico.turnos.domain.Categories.group(emptyList<Int>()) { "" })
+    }
+
+    @Test
+    fun theDemoKeepsAServicesCategory() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val input = com.fodorico.turnos.domain.ServiceInput(corte.name, corte.description, corte.durationMinutes, corte.priceMinor, corte.depositKind, corte.depositValue, corte.resourceIds, category = " Cortes ")
+        assertEquals("Cortes", demo.updateService(corte.id, input).category)
+        assertEquals("Cortes", demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }.category)
+        assertEquals("Cortes", demo.duplicateService(corte.id).category)
+    }
+}

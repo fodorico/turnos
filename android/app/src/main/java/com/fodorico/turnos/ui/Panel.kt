@@ -840,6 +840,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var rebook by remember { mutableStateOf(service?.rebookDays?.toString() ?: "0") }
     var firstVisit by remember { mutableStateOf(service?.newCustomersOnly ?: false) }
     var color by remember { mutableStateOf(service?.color.orEmpty()) }
+    var category by remember { mutableStateOf(service?.category.orEmpty()) }
     var price by remember { mutableStateOf(service?.let { Money.format(it.priceMinor, currency).replace("$", "").trim() }.orEmpty()) }
     var kind by remember { mutableStateOf(service?.depositKind ?: DepositKind.NONE) }
     var depositText by remember {
@@ -876,6 +877,14 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.service_name)) }, singleLine = true)
                 OutlinedTextField(description, { description = it }, label = { Text(stringResource(R.string.service_description)) })
+                OutlinedTextField(
+                    category,
+                    { category = it.take(60) },
+                    label = { Text(stringResource(R.string.service_category)) },
+                    supportingText = { Text(stringResource(R.string.service_category_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.testTag("service_category"),
+                )
                 OutlinedTextField(
                     duration,
                     { duration = it.filter(Char::isDigit) },
@@ -1002,6 +1011,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         rebookDays = rebookDays ?: return@TextButton,
                         newCustomersOnly = firstVisit,
                         color = color,
+                        category = category.trim(),
                     )
                     scope.launch {
                         try {

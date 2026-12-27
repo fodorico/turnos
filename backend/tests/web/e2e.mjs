@@ -371,6 +371,13 @@ court2Chip.click();
 await waitFor(w, () => [...w.document.querySelectorAll("button")].some((b) => /^\d\d:\d\d · \$\s30\.000/.test(b.textContent)), "the times with them say their price");
 check(true, "the times with the professional say their price");
 
+// Services grouped by category on the business page
+await api(`/api/services/${lesson.data.id}`, { __method: "PATCH", category: "Clases" }, cookie);
+w = await open(`/${slug}`);
+await waitFor(w, () => [...w.document.querySelectorAll("h3.category")].some((h) => h.textContent === "Clases"), "category heading");
+const heading = [...w.document.querySelectorAll("h3.category")].find((h) => h.textContent === "Clases");
+check(heading.nextElementSibling && heading.nextElementSibling.textContent.includes("Clase de pádel"), "the service shows under its category");
+
 // Other languages: the header picks it, and the pages and receipt follow
 storage = { ...storage, "turnos.lang": "en" };
 w = await open(`/${slug}`);

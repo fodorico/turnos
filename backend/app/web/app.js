@@ -725,13 +725,16 @@ async function businessPage(slug) {
       (business.loyalty_reward ? t("Tarjeta de fidelidad: cada {0} visitas, {1}.", business.loyalty_visits, business.loyalty_reward) : t("Tarjeta de fidelidad: cada {0} visitas tenés un premio.", business.loyalty_visits))),
     el("h2", {}, t("Servicios")),
     business.services.length === 0 && el("p", { class: "muted" }, t("Este negocio todavía no tiene servicios para reservar.")),
-    business.services.map((service) => el("button", { class: "card", onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
+    groupByCategory(business.services).map(([category, services]) => [
+      category && el("h3", { class: "category" }, category),
+      ...services.map((service) => el("button", { class: "card", onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
       el("strong", {}, service.name),
       service.description && el("div", { class: "small muted" }, service.description),
       service.capacity > 1 && el("div", { class: "small" }, t("Clase grupal, hasta {0} personas", service.capacity)),
       service.new_customers_only && el("div", { class: "small" }, t("Solo para la primera visita")),
       el("div", { class: "small" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${service.capacity > 1 ? t(" por persona") : ""}`
         + (service.deposit_minor > 0 ? t(" · seña {0}", money(service.deposit_minor, business.currency)) : t(" · sin seña"))))),
+    ]).flat(),
     el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
     business.reviews.length > 0 && el("h2", {}, t("Reseñas")),
     business.reviews.map((review) => el("div", { class: "card" },
@@ -744,6 +747,18 @@ async function businessPage(slug) {
 /** Free times for a service: day chips, then the slots of the chosen day. */
 // For a group class, `seats` says for how many people to look (a number or a function).
 // `extraIds` (a function) gives the extras chosen: those with minutes need a longer time.
+// Services in their categories, in the order each category first appears; those without one
+// come first.
+function groupByCategory(services) {
+  const groups = new Map([["", []]]);
+  services.forEach((service) => {
+    const key = service.category || "";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(service);
+  });
+  return [...groups].filter(([, items]) => items.length);
+}
+
 // Some professionals charge their own price for the service.
 function ownPrices(service) {
   return service.resources.some((r) => r.price_minor !== null && r.price_minor !== undefined);
