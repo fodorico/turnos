@@ -607,4 +607,6 @@
     <string name="cancel_reason_field">Reason, if you want to leave one</string>
     <string name="cancel_reason_line">Reason: %1$s</string>
     <string name="cancel_reason_customer">If you want, tell the business why</string>
+    <string name="service_category">Category</string>
+    <string name="service_category_hint">To group it on the booking page, for example Cuts or Color.</string>
 </resources>

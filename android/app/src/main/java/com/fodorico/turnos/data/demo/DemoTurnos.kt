@@ -1522,14 +1522,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun createService(input: ServiceInput): Service = mutex.withLock {
         input.resourceIds.forEach { resource(it) }
-        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty())
+        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60))
             .also { services += it }
     }
 
     override suspend fun updateService(id: Int, input: ServiceInput): Service = mutex.withLock {
         val index = services.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "service_not_found")
         input.resourceIds.forEach { resource(it) }
-        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty())
+        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60))
             .also { services[index] = it }
     }
 
@@ -1599,6 +1599,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     extras = extras.filter { it.serviceId == service.id && it.active },
                     hasPriceRules = priceRules.any { it.active && (it.serviceId == null || it.serviceId == service.id) },
                     newCustomersOnly = service.newCustomersOnly,
+                    category = service.category,
                 )
             },
             ratingAverage = reviews.filter { !it.hidden }.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),

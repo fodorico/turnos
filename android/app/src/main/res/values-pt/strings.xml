@@ -607,4 +607,6 @@
     <string name="cancel_reason_field">Motivo, se quiser deixar</string>
     <string name="cancel_reason_line">Motivo: %1$s</string>
     <string name="cancel_reason_customer">Se quiser, conte ao estabelecimento por quê</string>
+    <string name="service_category">Categoria</string>
+    <string name="service_category_hint">Para agrupar na página de reservas, por exemplo Cortes ou Cor.</string>
 </resources>

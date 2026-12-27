@@ -106,3 +106,4 @@ Cuarta ronda:
 - [x] Tanda 41 (v0.43.0): arriba de la agenda, los turnos por revisar: esperan aprobación, tienen una seña para devolver o terminaron sin marcar asistencia.
 - [x] Tanda 42 (v0.44.0): compartir la agenda del día como texto, con horario, servicio, cliente y profesional de cada turno.
 - [x] Tanda 43 (v0.45.0): motivo de cancelación, del cliente en la web o la app y del negocio desde el panel; queda guardado en el turno.
+- [x] Tanda 44 (v0.46.0): categorías de servicios; la web y la app agrupan los servicios por categoría.

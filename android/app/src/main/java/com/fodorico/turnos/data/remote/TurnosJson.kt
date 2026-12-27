@@ -215,6 +215,7 @@ object TurnosJson {
         rebookDays = json.optInt("rebook_days"),
         newCustomersOnly = json.optBoolean("new_customers_only"),
         color = json.optString("color"),
+        category = json.optString("category"),
     )
 
     fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
@@ -231,6 +232,7 @@ object TurnosJson {
         .put("rebook_days", input.rebookDays)
         .put("new_customers_only", input.newCustomersOnly)
         .put("color", input.color)
+        .put("category", input.category.trim())
 
     fun customerJson(customer: CustomerInput): JSONObject = JSONObject()
         .put("full_name", customer.fullName)
@@ -491,6 +493,7 @@ object TurnosJson {
                 extras = service.optJSONArray("extras")?.map(::extra).orEmpty(),
                 hasPriceRules = service.optBoolean("has_price_rules"),
                 newCustomersOnly = service.optBoolean("new_customers_only"),
+                category = service.optString("category"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),

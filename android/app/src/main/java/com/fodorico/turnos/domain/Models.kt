@@ -185,6 +185,8 @@ data class Service(
     val newCustomersOnly: Boolean = false,
     /** Its color in the agenda, #RRGGBB, or empty. */
     val color: String = "",
+    /** The group it shows under on the booking page; empty shows it first. */
+    val category: String = "",
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -359,7 +361,18 @@ data class PublicService(
     val hasPriceRules: Boolean = false,
     /** Only for someone's first visit. */
     val newCustomersOnly: Boolean = false,
+    /** The group it shows under; empty shows it first. */
+    val category: String = "",
 )
+
+/** Services in their categories, in the order each first appears; those without one first. */
+object Categories {
+    fun <T> group(items: List<T>, category: (T) -> String): List<Pair<String, List<T>>> {
+        val groups = linkedMapOf<String, MutableList<T>>("" to mutableListOf())
+        items.forEach { groups.getOrPut(category(it).trim()) { mutableListOf() } += it }
+        return groups.filterValues { it.isNotEmpty() }.map { (key, list) -> key to list.toList() }
+    }
+}
 
 /** A business's booking page. */
 data class PublicBusiness(
@@ -470,6 +483,7 @@ data class ServiceInput(
     val rebookDays: Int = 0,
     val newCustomersOnly: Boolean = false,
     val color: String = "",
+    val category: String = "",
 )
 
 /** A panel account. */
