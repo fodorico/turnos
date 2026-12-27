@@ -675,6 +675,8 @@ object TurnosJson {
         referralPercent = json.optInt("referral_percent"),
         transferInfo = json.optString("transfer_info"),
         creditMinor = json.optLong("credit_minor"),
+        suggestedServiceId = if (json.isNull("suggested_service_id") || !json.has("suggested_service_id")) null else json.getInt("suggested_service_id"),
+        suggestedServiceName = json.optString("suggested_service_name"),
         proposedStartsAt = json.instantOrNull("proposed_starts_at"),
         extras = bookedExtras(json.optJSONArray("extras")),
         adjustmentMinor = json.optLong("adjustment_minor"),

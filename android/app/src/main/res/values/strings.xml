@@ -886,4 +886,5 @@
     <string name="error_needs_previous">Para este servicio primero tenés que haber hecho el anterior que pide el negocio.</string>
     <string name="error_no_proposal">Ya no hay un horario propuesto para este turno.</string>
     <string name="birthday_promo">En tu mes de cumpleaños tenés %1$d%% de descuento en tu primer turno.</string>
+    <string name="booking_suggestion">¿Querés sumar %1$s? Reservalo</string>
 </resources>

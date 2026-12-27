@@ -199,6 +199,7 @@ async def get_report(
                     b.price_minor for b in items if b.status == BookingStatus.COMPLETED
                 ),
                 cancelled=sum(1 for b in items if b.status == BookingStatus.CANCELLED),
+                no_shows=sum(1 for b in items if b.status == BookingStatus.NO_SHOW),
             )
             for service_id, items in by_service.items()
         ),

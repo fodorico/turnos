@@ -238,6 +238,7 @@ class BusinessRead(BaseModel):
     trusted_skip_approval: bool = False
     success_message: str = ""
     show_reviews: bool = True
+    show_team: bool = True
     approval_expiry_hours: int = 0
     birthday_percent: int = 0
     tip_percents: list[int] = []
@@ -394,6 +395,7 @@ class BusinessUpdate(BaseModel):
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
     ) = None
     show_reviews: bool | None = None
+    show_team: bool | None = None
     approval_expiry_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     birthday_percent: int | None = Field(default=None, ge=0, le=100)
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
@@ -642,6 +644,7 @@ class ServiceCreate(_DepositRules):
     min_seats: int = Field(default=0, ge=0, le=500)
     only_tag: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
     requires_service_id: int | None = None
+    suggest_service_id: int | None = None
     commission_percent: int = Field(default=0, ge=0, le=100)
     price_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     arrive_early_minutes: int = Field(default=0, ge=0, le=120)
@@ -708,6 +711,7 @@ class ServiceUpdate(_DepositRules):
     only_tag: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
     # 0 takes it off.
     requires_service_id: int | None = Field(default=None, ge=0)
+    suggest_service_id: int | None = Field(default=None, ge=0)
     commission_percent: int | None = Field(default=None, ge=0, le=100)
     price_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = (
         None
@@ -771,6 +775,7 @@ class ServiceRead(BaseModel):
     min_seats: int = 0
     only_tag: str = ""
     requires_service_id: int | None = None
+    suggest_service_id: int | None = None
     commission_percent: int = 0
     price_note: str = ""
     arrive_early_minutes: int = 0
@@ -1013,6 +1018,8 @@ class PublicBusinessRead(BaseModel):
     transfer_info: str = ""
     # The business's words right after someone books.
     success_message: str = ""
+    # The team section shows on the page.
+    show_team: bool = True
     # A customer's first booking in their birthday month takes this percent off.
     birthday_percent: int = 0
     # Online bookings starting within these hours cost this percent less; 0 hours is none.
@@ -1202,6 +1209,9 @@ class PublicBookingRead(BaseModel):
     # How to pay by transfer, while something is left to pay.
     transfer_info: str = ""
     credit_minor: int = 0
+    # Something to add, offered right after booking.
+    suggested_service_id: int | None = None
+    suggested_service_name: str = ""
     # A new time the business proposed, waiting for the customer's answer.
     proposed_starts_at: datetime | None = None
     deposit_paid: bool
@@ -1535,6 +1545,7 @@ class CustomerRead(BaseModel):
     blocked: bool
     blocked_reason: str = ""
     contact_preference: str = ""
+    preferred_name: str = ""
     # Their next booking that's still on, if any.
     next_booking_at: datetime | None = None
     trusted: bool
@@ -1581,6 +1592,9 @@ class CustomerUpdate(BaseModel):
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
     ) = None
     contact_preference: Literal["", "whatsapp", "llamada", "email", "sms"] | None = None
+    preferred_name: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None
+    ) = None
     trusted: bool | None = None
     # The customer told the business they want (or don't want) promotions.
     accepts_marketing: bool | None = None
@@ -1756,6 +1770,7 @@ class ServiceReport(BaseModel):
     completed: int
     revenue_minor: int
     cancelled: int = 0
+    no_shows: int = 0
     # The stars of reviews left in the period for its bookings; null with none.
     rating_average: float | None = None
 
@@ -2525,6 +2540,29 @@ class TagRename(BaseModel):
 
 class TagRenamed(BaseModel):
     customers: int
+
+
+class BulkTag(BaseModel):
+    """A tag for many customers at once (those a search showed)."""
+
+    customer_ids: Annotated[list[int], Field(min_length=1, max_length=500)]
+    tag: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+
+
+class CouponBatch(BaseModel):
+    """Many one-use codes at once, PREFIX-XXXX, to hand out (a flyer, a raffle)."""
+
+    prefix: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9]{2,12}$")]
+    count: int = Field(ge=1, le=100)
+    kind: CouponKind
+    value: int = Field(gt=0)
+    valid_until: date | None = None
+
+    @model_validator(mode="after")
+    def _percent_up_to_100(self) -> CouponBatch:
+        if self.kind == CouponKind.PERCENT and self.value > 100:
+            raise ValueError("a percentage is at most 100")
+        return self
 
 
 class GiftCardCheck(BaseModel):

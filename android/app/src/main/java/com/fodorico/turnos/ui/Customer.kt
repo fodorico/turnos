@@ -1043,6 +1043,13 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             if (booking.transferInfo.isNotBlank()) {
                 Text(stringResource(R.string.booking_transfer, booking.transferInfo), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("booking_transfer"))
             }
+            val suggested = booking.suggestedServiceId
+            if (suggested != null && booking.status.active) {
+                OutlinedButton(
+                    onClick = { go(Route.Book(booking.businessSlug, suggested)) },
+                    modifier = Modifier.fillMaxWidth().testTag("booking_suggestion"),
+                ) { Text(stringResource(R.string.booking_suggestion, booking.suggestedServiceName)) }
+            }
             booking.proposedStartsAt?.let { proposed ->
                 Card(modifier = Modifier.fillMaxWidth().testTag("booking_proposal")) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -305,6 +305,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         referral_percent=business.referral_percent,
         transfer_info=business.transfer_info,
         success_message=business.success_message,
+        show_team=business.show_team,
         birthday_percent=business.birthday_percent,
         promos=[
             PublicPromo(

@@ -862,4 +862,5 @@
     <string name="error_needs_previous">Para este serviço você precisa ter feito antes o que o negócio pede.</string>
     <string name="error_no_proposal">Não há mais um horário proposto para este horário.</string>
     <string name="birthday_promo">No mês do seu aniversário você tem %1$d%% de desconto no primeiro horário.</string>
+    <string name="booking_suggestion">Quer somar %1$s? Reserve</string>
 </resources>
