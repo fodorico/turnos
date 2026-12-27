@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
@@ -26,15 +27,22 @@ import com.fodorico.turnos.data.remote.Accounts
 import com.fodorico.turnos.data.remote.ApiClient
 import com.fodorico.turnos.data.remote.RemoteBooker
 import com.fodorico.turnos.data.remote.RemotePanel
+import com.fodorico.turnos.domain.ReminderTime
 import com.fodorico.turnos.ui.AppDeps
+import com.fodorico.turnos.ui.Route
 import com.fodorico.turnos.ui.TurnosApp
 import com.fodorico.turnos.ui.TurnosTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    // Asked once, the first time a booking could use a reminder.
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
     override fun attachBaseContext(newBase: Context) {
         // A language picked on the start screen wins over the phone's.
         val code = Settings(newBase).language
@@ -91,6 +99,26 @@ class MainActivity : ComponentActivity() {
             account = account,
             savedCustomer = { settings.customer },
             onSaveCustomer = { settings.customer = it },
+            onBookingSeen = { token, booking ->
+                val at = ReminderTime.of(booking.startsAt, java.time.Instant.now())
+                if (booking.status.active && at != null) {
+                    val zone = booking.timezone ?: ZoneId.systemDefault()
+                    val time = DateTimeFormatter.ofPattern("HH:mm").format(booking.startsAt.atZone(zone))
+                    Reminders.schedule(
+                        this,
+                        token,
+                        at,
+                        getString(R.string.reminder_title, booking.serviceName, time),
+                        getString(R.string.reminder_text, booking.businessName),
+                    )
+                    if (!Reminders.canNotify(this) && !settings.notificationsAsked && android.os.Build.VERSION.SDK_INT >= 33) {
+                        settings.notificationsAsked = true
+                        askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                } else {
+                    Reminders.cancel(this, token)
+                }
+            },
             theme = { theme.value },
             onThemeChange = { value ->
                 settings.theme = value
@@ -112,9 +140,19 @@ class MainActivity : ComponentActivity() {
             TurnosTheme(dark = dark) {
                 // Lets UI checks find tagged controls by id.
                 Box(Modifier.semantics { testTagsAsResourceId = true }) {
-                    TurnosApp(deps)
+                    // A tapped reminder opens its booking.
+                    val reminded = intent.getStringExtra(Reminders.EXTRA_TOKEN)
+                    TurnosApp(deps, start = if (reminded != null) listOf(Route.Start, Route.MyBooking(reminded)) else listOf(Route.Start))
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getStringExtra(Reminders.EXTRA_TOKEN) != null) {
+            setIntent(intent)
+            recreate()
         }
     }
 

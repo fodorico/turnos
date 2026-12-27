@@ -102,5 +102,7 @@ await shot("09-negocios", "/negocios", { size: "desktop" });
 await shot("08-panel", `/panel?dia=${panelDay}`, { session: true });
 await shot("08-panel", `/panel?dia=${panelDay}`, { size: "desktop", session: true });
 await shot("08-panel", `/panel?dia=${panelDay}`, { theme: "dark", session: true });
+await shot("08b-panel-clientes", "/panel/clientes", { size: "desktop", session: true });
+await shot("08c-panel-reportes", "/panel/reportes", { size: "desktop", session: true });
 await browser.close();
 console.log(`screenshots in ${OUT}`);

@@ -722,4 +722,8 @@
     <string name="walk_in_now">Agora, sem horário (%1$s)</string>
     <string name="closed_on">Fechado em %1$s%2$s.</string>
     <string name="closed_from_to">Fechado de %1$s a %2$s%3$s.</string>
+    <string name="reminder_channel">Lembretes de horários</string>
+    <string name="reminder_title">%1$s às %2$s</string>
+    <string name="reminder_text">Seu horário em %1$s é em 2 horas.</string>
+    <string name="reminder_on_phone">Este celular te avisa 2 horas antes.</string>
 </resources>

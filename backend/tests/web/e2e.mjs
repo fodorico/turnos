@@ -522,6 +522,12 @@ check([...w.document.querySelectorAll(".week-day")].some((d) => d.classList.cont
   await waitFor(w, () => [...w.document.querySelectorAll(".agenda-card")].some((c) => c.textContent.includes("Carla Ruiz") && c.querySelector(".agenda-time strong").textContent === "20:30"), "the moved booking");
   check(true, "the panel moves a booking to another time");
 }
+w = await open("/panel/clientes", cookie);
+await waitFor(w, () => w.document.querySelector(".customer-row"), "the panel's customers");
+check(text(w).includes("Carla Ruiz") && w.document.querySelector(".panel-tabs .tab.on").textContent === "Clientes", "the panel lists the customers");
+w = await open("/panel/reportes", cookie);
+await waitFor(w, () => w.document.querySelector(".agenda-summary.report"), "the panel's reports");
+check(w.document.querySelectorAll(".agenda-summary.report .stat").length === 6, "the owner sees the month's numbers");
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

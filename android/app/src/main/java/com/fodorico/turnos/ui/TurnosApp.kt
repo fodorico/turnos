@@ -104,6 +104,8 @@ class AppDeps(
     /** The customer's details kept on the phone, when they asked for it. */
     val savedCustomer: () -> CustomerInput? = { null },
     val onSaveCustomer: (CustomerInput?) -> Unit = {},
+    /** A booking of the customer's was just read: the phone reminds them before it. */
+    val onBookingSeen: (token: String, booking: com.fodorico.turnos.domain.MyBooking) -> Unit = { _, _ -> },
 )
 
 @Composable
