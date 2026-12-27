@@ -1700,3 +1700,25 @@ class MonthGoalTest {
         assertEquals(50, com.fodorico.turnos.domain.MonthGoal(goal.month, 200, 100).percent)
     }
 }
+
+
+/** Customers who came back, in the reports. */
+class ReturningCustomersTest {
+    @Test
+    fun theReportCountsWhoCameBack() = runTest {
+        val demo = DemoTurnos(Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC))
+        val barba = demo.services().first { it.name == "Barba" }
+        val first = LocalDate.of(2027, 3, 3)
+        val second = LocalDate.of(2027, 3, 10)
+        val noa = CustomerInput("Noa Ríos", "1155550012")
+        demo.book(DemoTurnos.SLUG, barba.id, null, demo.availability(DemoTurnos.SLUG, barba.id, first, null).first().startsAt, noa, "")
+        demo.book(DemoTurnos.SLUG, barba.id, null, demo.availability(DemoTurnos.SLUG, barba.id, second, null).first().startsAt, noa, "")
+        listOf(first, second).forEach { day ->
+            demo.bookings(day).filter { it.customer.fullName == "Noa Ríos" }.forEach { demo.setStatus(it.id, BookingStatus.COMPLETED) }
+        }
+        val report = demo.report(second, second)
+        assertTrue(report.customersCame >= 1)
+        assertTrue(report.returningCustomers >= 1)
+        assertEquals(0, demo.report(first, first).returningCustomers)
+    }
+}

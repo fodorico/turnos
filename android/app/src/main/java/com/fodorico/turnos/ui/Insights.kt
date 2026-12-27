@@ -110,6 +110,12 @@ private fun ReportBody(report: Report) {
         Text(stringResource(R.string.report_no_shows, percent(report.noShowRate)))
         Text(stringResource(R.string.report_occupancy, percent(report.occupancy)))
         Text(stringResource(R.string.report_new_customers, report.newCustomers))
+        if (report.customersCame > 0) {
+            Text(
+                stringResource(R.string.report_returning, report.returningCustomers, report.customersCame, percent(report.returnRate)),
+                modifier = Modifier.testTag("report_returning"),
+            )
+        }
         report.ratingAverage?.let { Text(stringResource(R.string.report_rating, Stars.text(it), report.reviews)) }
         if (report.services.isNotEmpty()) {
             Text(stringResource(R.string.report_by_service), style = MaterialTheme.typography.titleSmall)

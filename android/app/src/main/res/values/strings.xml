@@ -673,4 +673,5 @@
     <string name="report_month_goal">Meta del mes: %1$s de %2$s (%3$d %%)</string>
     <string name="report_by_category">Por categoría</string>
     <string name="report_no_category">Sin categoría</string>
+    <string name="report_returning">Volvieron: %1$d de %2$d clientes atendidos (%3$s)</string>
 </resources>

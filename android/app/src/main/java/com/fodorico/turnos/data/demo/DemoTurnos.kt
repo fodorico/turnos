@@ -1443,6 +1443,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 )
             }
         }
+        val cameIds = inRange.filter { it.status == BookingStatus.COMPLETED }.map { it.customer.id }.toSet()
         val serviceRows = inRange.groupBy { it.serviceId }.map { (serviceId, items) ->
             val done = items.filter { it.status == BookingStatus.COMPLETED }
             ServiceReport(serviceId, service(serviceId).name, items.size, done.size, done.sumOf { it.priceMinor })
@@ -1468,6 +1469,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             reviews = periodReviews.size,
             services = serviceRows,
             categories = com.fodorico.turnos.domain.CategoryReport.of(serviceRows) { id -> service(id).category },
+            customersCame = cameIds.size,
+            returningCustomers = cameIds.count { id ->
+                bookings.map { current(it.booking) }.any { it.customer.id == id && it.status == BookingStatus.COMPLETED && it.startsAt.isBefore(start) }
+            },
             resources = resourceRows,
             busyHours = BusyHours.of(inRange, zone),
             topCustomers = com.fodorico.turnos.domain.TopCustomers.of(inRange),

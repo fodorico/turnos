@@ -69,6 +69,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Mensaje después del turno:** el negocio puede escribir su propio mensaje para cuando el turno queda atendido, en lugar del agradecimiento de siempre; sigue el pedido de reseña, simulado.
 - **Meta del mes:** el dueño pone cuánto quiere cobrar en el mes por turnos atendidos, y los reportes muestran cuánto lleva y qué porcentaje.
 - **Reporte por categoría:** los reportes suman turnos e ingresos de los servicios de cada categoría.
+- **Clientes que volvieron:** los reportes cuentan cuántos de los clientes atendidos en el período ya habían venido antes, con el porcentaje.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

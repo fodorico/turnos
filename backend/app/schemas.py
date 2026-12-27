@@ -1202,6 +1202,9 @@ class ReportRead(BaseModel):
     month_goal: MonthGoal | None = None
     # The services by their category, most revenue first; empty when no service has one.
     categories: list[CategoryReport] = []
+    # Customers with an attended booking in the period, and how many of them had come before.
+    customers_came: int = 0
+    returning_customers: int = 0
 
 
 # Team and calendar

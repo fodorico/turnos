@@ -760,6 +760,8 @@ object TurnosJson {
         busyHours = (json.optJSONArray("busy_hours") ?: org.json.JSONArray()).map {
             BusyHour(it.getInt("weekday"), it.getInt("hour"), it.getInt("bookings"))
         },
+        customersCame = json.optInt("customers_came"),
+        returningCustomers = json.optInt("returning_customers"),
         categories = (json.optJSONArray("categories") ?: org.json.JSONArray()).map {
             com.fodorico.turnos.domain.CategoryReport(it.optString("category"), it.getInt("bookings"), it.getInt("completed"), it.getLong("revenue_minor"))
         },

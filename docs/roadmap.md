@@ -124,3 +124,4 @@ Cuarta ronda:
 - [x] Tanda 59 (v0.61.0): mensaje propio después del turno: el negocio escribe sus palabras en lugar del agradecimiento de siempre, antes del pedido de reseña (simulado).
 - [x] Tanda 60 (v0.62.0): meta de ingresos del mes: el dueño la pone y los reportes muestran cuánto lleva el mes, con una barra.
 - [x] Tanda 61 (v0.63.0): ingresos por categoría en los reportes, sumando los servicios de cada una.
+- [x] Tanda 62 (v0.64.0): clientes que volvieron en los reportes: de los atendidos en el período, cuántos ya habían venido antes.
