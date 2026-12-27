@@ -393,6 +393,19 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         val chosen = remember(service.id) { mutableStateListOf<Int>() }
         val extraIds = chosen.toList()
         val slots = rememberLoad(resourceId, date, seats, extraIds) { deps.booker.availability(slug, serviceId, date, resourceId, seats, extraIds) }
+        // How many times each day has, to mark the full ones; when the first day is full, it opens
+        // on the first one with room, unless the customer already picked a day.
+        val dayCount = minOf((service.maxDaysAhead ?: business.maxDaysAhead) + 1, 30)
+        var dayChosen by remember { mutableStateOf(false) }
+        val freeLoad = rememberLoad(resourceId, seats, extraIds) {
+            runCatching { deps.booker.freeDays(slug, serviceId, today, dayCount, resourceId, seats, extraIds) }.getOrDefault(emptyMap())
+        }
+        val freeDays = (freeLoad.state as? Load.Ready)?.value.orEmpty()
+        LaunchedEffect(freeDays) {
+            if (!dayChosen && freeDays[date] == 0) {
+                freeDays.entries.filter { it.value > 0 }.minByOrNull { it.key }?.let { date = it.key; slot = null }
+            }
+        }
         // With several people, extras or a price for the time, the total comes from the server.
         // Some professionals charge their own price.
         val ownPrices = service.resources.any { it.priceMinor != null }
@@ -491,8 +504,17 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_resource_bio"))
                 }
             }
-            Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium)
-            DayChips(today, minOf((service.maxDaysAhead ?: business.maxDaysAhead) + 1, 30), date) { date = it; slot = null }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                // The first day with a free time, from the one shown.
+                val firstFree = freeDays.entries.filter { it.key >= date && it.value > 0 }.minByOrNull { it.key }?.key
+                if (firstFree != null && firstFree != date) {
+                    TextButton(onClick = { date = firstFree; slot = null; dayChosen = true }, modifier = Modifier.testTag("book_first_free")) {
+                        Text(stringResource(R.string.first_free))
+                    }
+                }
+            }
+            DayChips(today, dayCount, date, full = freeDays.filterValues { it == 0 }.keys) { date = it; slot = null; dayChosen = true }
             Loading(slots) { SlotChips(it, zone, slot?.startsAt, business.currency.takeIf { service.hasPriceRules || ownPrices }) { picked -> slot = picked } }
             val noSlots = (slots.state as? Load.Ready)?.value?.isEmpty() == true
             if (noSlots) Text(stringResource(R.string.waitlist_join_hint), style = MaterialTheme.typography.bodySmall)

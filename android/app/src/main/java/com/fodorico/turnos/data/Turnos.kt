@@ -315,6 +315,19 @@ interface Booker {
         extraIds: List<Int> = emptyList(),
     ): List<Slot>
 
+    /** How many free times each of [count] days from [from] has, so the calendar can mark the
+     *  full ones. The server answers in one request; here it asks day by day. */
+    suspend fun freeDays(
+        slug: String,
+        serviceId: Int,
+        from: LocalDate,
+        count: Int,
+        resourceId: Int?,
+        seats: Int = 1,
+        extraIds: List<Int> = emptyList(),
+    ): Map<LocalDate, Int> = (0 until count).map { from.plusDays(it.toLong()) }
+        .associateWith { availability(slug, serviceId, it, resourceId, seats, extraIds).size }
+
     /** [answers] go one per question of the service, in order. */
     suspend fun book(
         slug: String,

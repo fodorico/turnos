@@ -689,4 +689,5 @@
     <string name="group_customers">Customers and sales</string>
     <string name="group_numbers">Numbers and cash</string>
     <string name="group_account">Account</string>
+    <string name="day_full">full</string>
 </resources>

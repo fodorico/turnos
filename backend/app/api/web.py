@@ -4,13 +4,18 @@ It is served here, by the same server, so the links sent to customers (their boo
 deposit's checkout, the waitlist) work wherever the server runs."""
 
 import hashlib
+import html
 from pathlib import Path
 
 from fastapi import APIRouter
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import select
 from starlette.responses import Response
 from starlette.types import Scope
+
+from app.auth import DbSession
+from app.models import Business, Service
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
@@ -63,10 +68,39 @@ EMBED_HEADERS = {
 }
 
 
-def _page(embed: bool = False) -> HTMLResponse:
+def _page(embed: bool = False, title: str | None = None, about: str = "") -> HTMLResponse:
     # The page itself is checked each time, so it always points at the latest script.
     headers = {**(EMBED_HEADERS if embed else HEADERS), "Cache-Control": "no-cache"}
-    return HTMLResponse(INDEX, headers=headers)
+    page = INDEX
+    if title:
+        # What a link shows when it's shared (WhatsApp, Telegram, social): the business's name
+        # and what it says about itself.
+        shown, said = html.escape(title), html.escape(about[:200])
+        page = page.replace(
+            "<title>Turnos</title>",
+            f"<title>{shown}</title>"
+            f'<meta property="og:title" content="{shown}">'
+            f'<meta property="og:description" content="{said}">'
+            f'<meta name="description" content="{said}">'
+            '<meta property="og:type" content="website">',
+        )
+    return HTMLResponse(page, headers=headers)
+
+
+async def _business_meta(
+    db: DbSession, slug: str, service_id: int | None = None
+) -> tuple[str | None, str]:
+    """The title and description for a business's page, or a service's on it."""
+    business = await db.scalar(select(Business).where(Business.slug == slug))
+    if business is None:
+        return None, ""
+    if service_id is not None:
+        service = await db.scalar(
+            select(Service).where(Service.id == service_id, Service.business_id == business.id)
+        )
+        if service is not None and service.is_active and service.online:
+            return f"{service.name} · {business.name}", service.description or business.description
+    return f"{business.name} · Turnos", business.description or "Reservá tu turno online."
 
 
 @router.get("/sw.js")
@@ -126,10 +160,12 @@ async def pay(reference: str) -> HTMLResponse:
 
 
 @router.get("/{slug}/reservar/{service_id}")
-async def book(slug: str, service_id: int) -> HTMLResponse:
-    return _page()
+async def book(slug: str, service_id: int, db: DbSession) -> HTMLResponse:
+    title, about = await _business_meta(db, slug, service_id)
+    return _page(title=title, about=about)
 
 
 @router.get("/{slug}")
-async def business(slug: str) -> HTMLResponse:
-    return _page()
+async def business(slug: str, db: DbSession) -> HTMLResponse:
+    title, about = await _business_meta(db, slug)
+    return _page(title=title, about=about)

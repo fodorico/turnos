@@ -287,6 +287,9 @@ const TRANSLATIONS = {
     "Instalar": "Install",
     "Sin conexión: te mostramos lo último que guardaste.": "Offline: showing what you last saw.",
     "Volvió la conexión.": "Back online.",
+    "completo": "full",
+    "Los horarios son los de {0}, donde está el negocio.": "Times are in {0}, where the business is.",
+    "Reservar de nuevo": "Book again",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -524,6 +527,9 @@ const TRANSLATIONS = {
     "Instalar": "Instalar",
     "Sin conexión: te mostramos lo último que guardaste.": "Sem conexão: mostramos o que você viu por último.",
     "Volvió la conexión.": "A conexão voltou.",
+    "completo": "lotado",
+    "Los horarios son los de {0}, donde está el negocio.": "Os horários são de {0}, onde fica o estabelecimento.",
+    "Reservar de nuevo": "Agendar de novo",
   },
 };
 
@@ -891,6 +897,16 @@ function partOfDay(iso, timeZone) {
   return hour < 12 ? 0 : hour < 19 ? 1 : 2;
 }
 
+/** When the phone is in another time zone, a line that says the times are the business's. */
+function zoneNote(timeZone) {
+  let own = "";
+  try { own = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* unknown */ }
+  if (!own || !timeZone || own === timeZone) return null;
+  const city = timeZone.split("/").pop().replace(/_/g, " ");
+  return el("p", { class: "notice small zone-note" }, t("Los horarios son los de {0}, donde está el negocio.", city));
+}
+
+/** The customer's details kept in this browser, when they asked for it. */
 function savedMe() {
   try {
     const value = JSON.parse(localStorage.getItem(ME_KEY) || "null");
@@ -1144,6 +1160,35 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   const days = nextDays(zone, Math.min(ahead + 1, 30));
   const today = localDay(new Date(), zone);
   const state = { day: initialDay || days[0], resource: null };
+  // Once the customer picks a day, the picker never moves it by itself.
+  let userPicked = !!initialDay;
+  // How many times each day has: full days read faded, nearly full ones get a dot, and when the
+  // first day is full the picker opens on the first one with room.
+  const daysUrl = () => {
+    const params = new URLSearchParams(query(days[0]).split("?")[1]);
+    params.delete("day");
+    params.set("from_day", days[0]);
+    params.set("days", String(days.length));
+    return `${businessUrl(business.slug)}/days?${params}`;
+  };
+  const markDays = (row) => keptApi(daysUrl()).then(({ days: counts }) => {
+    const free = new Map(counts.map((d) => [d.date, d.free]));
+    row.querySelectorAll(".chip").forEach((chip) => {
+      const n = free.get(chip.dataset.day);
+      chip.classList.toggle("full", n === 0);
+      chip.classList.toggle("few", n > 0 && n <= 3);
+      if (n === 0) chip.setAttribute("aria-label", `${longDay(chip.dataset.day)}, ${t("completo")}`);
+    });
+    if (!userPicked && free.get(state.day) === 0) {
+      const first = days.find((d) => free.get(d) > 0);
+      if (first) {
+        userPicked = true;
+        state.day = first;
+        onPick(null);
+        render();
+      }
+    }
+  }).catch(() => {});
   const box = el("div");
   const resources = service.resources.length > 1 ? el("div", {}) : null;
   const query = (day) => {
@@ -1170,6 +1215,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       params.set("from_day", from);
       const found = await api(`${businessUrl(business.slug)}/next-free?${params}`);
       if (found.date && days.includes(found.date)) {
+        userPicked = true;
         kept.set(query(found.date), { at: Date.now(), value: Promise.resolve({ date: found.date, slots: found.slots }) });
         state.day = found.date;
         onPick(null);
@@ -1194,7 +1240,8 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
         chosen && chosen.bio ? el("p", { class: "small muted bio" }, chosen.bio) : null].filter(Boolean));
     }
     const dayChips = chips(days.map((day, i) => [day, dayChipLabel(day, i, today), { "aria-label": longDay(day), "data-day": day }]), state.day,
-      (value) => { state.day = value; onPick(null); render(); }, "days");
+      (value) => { userPicked = true; state.day = value; onPick(null); render(); }, "days");
+    markDays(dayChips);
     const next = el("button", { type: "button", class: "linkbtn" }, icon("bolt"), el("span", {}, t("Primer horario libre")));
     next.addEventListener("click", () => firstFree(next, state.day));
     const head = el("div", { class: "daybar" }, el("span", { class: "month" }, longDay(state.day)), next);
@@ -1512,6 +1559,7 @@ async function bookPage(slug, serviceId) {
     service.cancel_until_hours !== null && service.cancel_until_hours !== undefined &&
       el("p", { class: "small muted cancel-rule" }, t("Este servicio se cancela o cambia hasta {0} h antes.", service.cancel_until_hours)),
     steps,
+    zoneNote(business.timezone),
     service.customer_note && el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", service.customer_note)),
     (isClass || addOns.length > 0) && el("section", { class: "section" },
       isClass && el("h2", {}, t("¿Cuántas personas?")),
@@ -1619,6 +1667,10 @@ async function bookingPage(token) {
       : el("button", { class: "btn", onclick: act("attend", {}) }, t("Confirmar que voy")));
   }
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload));
+  // A finished or cancelled booking can be booked again: the same service, a new time.
+  if (!active && business.services.some((item) => item.id === booking.service_id)) {
+    parts.push(el("a", { class: "btn", href: `/${booking.business_slug}/reservar/${booking.service_id}` }, t("Reservar de nuevo")));
+  }
   if (active) {
     parts.push(calendarLinks(token, booking, business));
     if (business.address) {

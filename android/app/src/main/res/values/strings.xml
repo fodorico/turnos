@@ -713,4 +713,5 @@
     <string name="group_customers">Clientes y ventas</string>
     <string name="group_numbers">Números y caja</string>
     <string name="group_account">Cuenta</string>
+    <string name="day_full">completo</string>
 </resources>

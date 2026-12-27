@@ -72,6 +72,8 @@ from app.schemas import (
     CancelBody,
     ErrorRead,
     ExtraRead,
+    FreeDayRead,
+    FreeDaysRead,
     HoursRange,
     NextFreeRead,
     PublicBookingCreate,
@@ -289,6 +291,33 @@ async def get_next_free(
             return NextFreeRead(date=day, slots=found.slots)
         day += timedelta(days=1)
     return NextFreeRead(date=None, slots=[])
+
+
+@router.get("/businesses/{slug}/days", responses=NOT_FOUND)
+async def get_free_days(
+    slug: str,
+    service_id: int,
+    db: DbSession,
+    from_day: date | None = None,
+    days: Annotated[int, Query(ge=1, le=31)] = 14,
+    resource_id: int | None = None,
+    seats: Annotated[int, Query(ge=1, le=50)] = 1,
+    extra_ids: Annotated[list[int], Query(max_length=10)] = [],  # noqa: B006
+) -> FreeDaysRead:
+    """How many free times each day has, from `from_day` (today when left out) for `days` days
+    up to the last one customers can book, so the calendar can mark the full ones."""
+    business = await _business(db, slug)
+    service = await bookable_service(db, business, service_id, online_only=False)
+    at = now()
+    today = at.astimezone(ZoneInfo(business.timezone)).date()
+    last = window(business, at, service).last_day
+    day = max(from_day or today, today)
+    counts: list[FreeDayRead] = []
+    while day <= last and len(counts) < days:
+        found = await _free_times(db, business, service, day, resource_id, seats, extra_ids)
+        counts.append(FreeDayRead(date=day, free=len(found.slots)))
+        day += timedelta(days=1)
+    return FreeDaysRead(days=counts)
 
 
 async def _free_times(
