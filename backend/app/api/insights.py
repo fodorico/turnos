@@ -563,6 +563,7 @@ async def get_report(
             DayTotal(day=day, bookings=count, revenue_minor=earned)
             for day, (count, earned) in sorted(per_day.items())
         ],
+        discounts_minor=sum(b.discount_minor for b in lasting),
         gift_cards_sold_minor=int(gift_sold or 0),
         gift_cards_used_minor=sum(b.gift_card_minor for b in lasting),
         packages_sold=int(packages[0] or 0),

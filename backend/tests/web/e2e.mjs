@@ -1482,6 +1482,27 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(Array.isArray(report.data.coupons) && typeof report.data.gift_cards_sold_minor === "number", "the report has coupons, gift cards and packages sold");
   await api("/api/business", { __method: "PATCH", allow_full_payment: false, full_payment_discount_percent: 0, late_tolerance_minutes: 0, ask_invoice: false }, cookie);
 }
+// Round 33: emergency contact, public promos, featured services, online places, price change,
+// signature, quiet hours, WhatsApp with the code, cancel a customer's coming bookings.
+{
+  await api("/api/business", { __method: "PATCH", ask_emergency: true, message_signature: "Club Norte", quiet_from: 22, quiet_until: 9 }, cookie);
+  const promo = await api("/api/coupons", { code: "VERANO", kind: "percent", value: 10, public: true }, cookie);
+  check(promo.status === 201, "the business adds a public coupon");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", featured: true }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".promo"), "the promo");
+  check(text(home).includes("VERANO") && text(home).includes("Recomendado"), "the page shows the promo and the featured service");
+  home.document.querySelector(".promo button").click();
+  check(home.sessionStorage.getItem(`turnos.coupon.${slug}`) === "VERANO", "using the promo keeps its code for the booking");
+  const form = await open(`/${slug}/reservar/${service.data.id}`);
+  await waitFor(form, () => form.document.querySelector("form textarea"), "the booking form");
+  check(text(form).includes("Contacto de emergencia"), "the form asks for an emergency contact");
+  const page = await api(`/api/public/businesses/${slug}`);
+  check(page.data.promos.some((p) => p.code === "VERANO") && page.data.services[0].featured === true, "the page lists promos and featured first");
+  await api("/api/coupons/" + promo.data.id, { __method: "PATCH", is_active: false }, cookie);
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", featured: false }, cookie);
+  await api("/api/business", { __method: "PATCH", ask_emergency: false, message_signature: "", quiet_from: 0, quiet_until: 0 }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

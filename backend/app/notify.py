@@ -42,6 +42,45 @@ def page_url(settings: Settings, business: Business) -> str:
     return f"{settings.public_web_url.rstrip('/')}/{business.slug}"
 
 
+# Messages that can wait for the morning; confirmations and changes go out at once.
+QUIET_KINDS = frozenset(
+    {
+        NotificationKind.REMINDER,
+        NotificationKind.REVIEW_REQUEST,
+        NotificationKind.REBOOK,
+        NotificationKind.BIRTHDAY,
+        NotificationKind.CAMPAIGN,
+        NotificationKind.FOLLOWUP,
+    }
+)
+
+
+def outside_quiet_hours(
+    business: Business, send_at: datetime, deadline: datetime | None = None
+) -> datetime:
+    """When a message due at `send_at` goes out: at the end of the business's quiet hours if it
+    falls in them, or, when that would be at or after `deadline` (a reminder's booking), just
+    before the quiet hours start the evening before."""
+    start, end = business.quiet_from, business.quiet_until
+    if start == end:
+        return send_at
+    tz = ZoneInfo(business.timezone)
+    local = send_at.astimezone(tz)
+    hour = local.hour
+    quiet = (hour >= start or hour < end) if start > end else (start <= hour < end)
+    if not quiet:
+        return send_at
+    after = local.replace(hour=end, minute=0, second=0, microsecond=0)
+    if after <= local:
+        after += timedelta(days=1)
+    if deadline is None or after < deadline:
+        return after
+    before = local.replace(hour=start, minute=0, second=0, microsecond=0)
+    if before > local:
+        before -= timedelta(days=1)
+    return before - timedelta(minutes=30)
+
+
 async def queue(
     db: AsyncSession,
     business: Business,
@@ -51,6 +90,14 @@ async def queue(
     send_at: datetime,
     booking: Booking | None = None,
 ) -> Notification:
+    if business.message_signature:
+        body = f"{body}\n{business.message_signature}"[:1000]
+    if kind in QUIET_KINDS:
+        send_at = outside_quiet_hours(
+            business,
+            send_at,
+            booking.starts_at if booking and kind == NotificationKind.REMINDER else None,
+        )
     notification = Notification(
         business_id=business.id,
         customer_id=customer.id,

@@ -846,4 +846,7 @@
     <string name="wants_invoice">Preciso de nota fiscal</string>
     <string name="invoice_tax_id">CNPJ/CPF para a nota fiscal</string>
     <string name="late_tolerance">Tolerância: esperamos até %1$d minutos depois do seu horário.</string>
+    <string name="emergency_field">Contato de emergência (nome e telefone, opcional)</string>
+    <string name="service_featured">Recomendado</string>
+    <string name="promo_line">Promoção: use o código %1$s e ganhe %2$s de desconto</string>
 </resources>

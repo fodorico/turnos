@@ -227,6 +227,10 @@ class BusinessRead(BaseModel):
     full_payment_discount_percent: int = 0
     late_tolerance_minutes: int = 0
     ask_invoice: bool = False
+    ask_emergency: bool = False
+    message_signature: str = ""
+    quiet_from: int = 0
+    quiet_until: int = 0
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
 
@@ -364,6 +368,12 @@ class BusinessUpdate(BaseModel):
     full_payment_discount_percent: int | None = Field(default=None, ge=0, le=50)
     late_tolerance_minutes: int | None = Field(default=None, ge=0, le=120)
     ask_invoice: bool | None = None
+    ask_emergency: bool | None = None
+    message_signature: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None
+    ) = None
+    quiet_from: int | None = Field(default=None, ge=0, le=23)
+    quiet_until: int | None = Field(default=None, ge=0, le=23)
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     expense_budget_minor: int | None = Field(default=None, ge=0)
     tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
@@ -589,6 +599,8 @@ class ServiceCreate(_DepositRules):
     photo_url: HttpsUrl = ""
     max_seats: int = Field(default=0, ge=0, le=500)
     min_days_between: int = Field(default=0, ge=0, le=365)
+    featured: bool = False
+    online_capacity: int = Field(default=0, ge=0, le=500)
     arrive_early_minutes: int = Field(default=0, ge=0, le=120)
     followup_days: int = Field(default=0, ge=0, le=365)
     followup_message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
@@ -647,6 +659,8 @@ class ServiceUpdate(_DepositRules):
     photo_url: HttpsUrl | None = None
     max_seats: int | None = Field(default=None, ge=0, le=500)
     min_days_between: int | None = Field(default=None, ge=0, le=365)
+    featured: bool | None = None
+    online_capacity: int | None = Field(default=None, ge=0, le=500)
     arrive_early_minutes: int | None = Field(default=None, ge=0, le=120)
     followup_days: int | None = Field(default=None, ge=0, le=365)
     followup_message: (
@@ -701,6 +715,8 @@ class ServiceRead(BaseModel):
     photo_url: str = ""
     max_seats: int = 0
     min_days_between: int = 0
+    featured: bool = False
+    online_capacity: int = 0
     arrive_early_minutes: int = 0
     followup_days: int = 0
     followup_message: str = ""
@@ -827,6 +843,8 @@ class PublicServiceRead(BaseModel):
     starts_until: time | None = None
     # Customers are asked to come this many minutes before.
     arrive_early_minutes: int = 0
+    # Recommended by the business; it shows first.
+    featured: bool = False
     # The most booked online in the last 60 days (3 bookings at least).
     popular: bool = False
     # The price before, to show crossed out as an offer; 0 is none.
@@ -922,6 +940,9 @@ class PublicBusinessRead(BaseModel):
     full_payment_discount_percent: int = 0
     late_tolerance_minutes: int = 0
     ask_invoice: bool = False
+    ask_emergency: bool = False
+    # Coupons the business shows to everyone.
+    promos: list[PublicPromo] = []
     # Online bookings starting within these hours cost this percent less; 0 hours is none.
     last_minute_hours: int = 0
     last_minute_percent: int = 0
@@ -1025,6 +1046,8 @@ class PublicBookingCreate(BaseModel):
     ref: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{0,40}$")] = ""
     # Their health insurance and member number, when the business asks.
     insurance: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    # Who to call in an emergency, where the business asks.
+    emergency_contact: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
     # The tax ID (CUIT) for an invoice, where the business offers it.
     invoice_tax_id: Annotated[
         str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9-]{0,20}$")
@@ -1177,6 +1200,7 @@ class BookingCustomerRead(BaseModel):
     alert: str = ""
     insurance: str = ""
     document: str = ""
+    emergency_contact: str = ""
     birth_month: int | None = None
     birth_day: int | None = None
 
@@ -1279,6 +1303,29 @@ class TodoRead(BaseModel):
     due_on: date | None
     done_at: datetime | None
     created_at: datetime
+
+
+class PublicPromo(BaseModel):
+    code: str
+    kind: CouponKind
+    value: int
+    valid_until: date | None = None
+    min_price_minor: int = 0
+
+
+class PriceChange(BaseModel):
+    """A new price for one booking (a courtesy, a surcharge), and why."""
+
+    price_minor: int = Field(ge=0)
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+
+
+class CancelUpcoming(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+
+
+class CancelledCount(BaseModel):
+    cancelled: int
 
 
 class LabelsUpdate(BaseModel):
@@ -1387,6 +1434,7 @@ class CustomerRead(BaseModel):
     no_messages: bool = False
     insurance: str = ""
     document: str = ""
+    emergency_contact: str = ""
     # Stamps on their loyalty card, and whether a reward waits to be given.
     loyalty_stamps: int = 0
     reward_ready: bool = False
@@ -1418,6 +1466,9 @@ class CustomerUpdate(BaseModel):
     document: (
         Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9. -]{0,20}$")]
         | None
+    ) = None
+    emergency_contact: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] | None
     ) = None
     # "MM-DD" sets it; an empty string takes it off.
     birthday: Annotated[str, StringConstraints(pattern=r"^(\d{2}-\d{2})?$")] | None = None
@@ -1757,6 +1808,9 @@ class ReportRead(BaseModel):
     expense_categories: list[ExpenseCategoryReport] = []
     # Gift cards sold in the period and what bookings paid with them; packages sold and their
     # price; how many bookings used each coupon.
+    # What coupons, the full-payment discount and changed prices took off bookings that weren't
+    # cancelled or expired.
+    discounts_minor: int = 0
     gift_cards_sold_minor: int = 0
     gift_cards_used_minor: int = 0
     packages_sold: int = 0
@@ -1817,6 +1871,7 @@ class CouponCreate(BaseModel):
     once_per_customer: bool = False
     first_visit_only: bool = False
     min_price_minor: int = Field(default=0, ge=0)
+    public: bool = False
     weekdays: Annotated[list[Annotated[int, Field(ge=0, le=6)]], Field(max_length=7)] = []
 
     @model_validator(mode="after")
@@ -1842,6 +1897,7 @@ class CouponRead(BaseModel):
     first_visit_only: bool = False
     min_price_minor: int = 0
     weekdays: list[int] = []
+    public: bool = False
 
 
 class ActiveUpdate(BaseModel):

@@ -11,7 +11,7 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import Select, and_, case, func, or_, select, update
 from sqlalchemy.orm import selectinload
 
-from app.auth import CurrentUser, DbSession, OwnerUser
+from app.auth import AppSettings, CurrentUser, DbSession, OwnerUser
 from app.bookings import now
 from app.csvfile import csv_response, read_rows
 from app.loyalty import card
@@ -20,16 +20,19 @@ from app.models import (
     Booking,
     BookingStatus,
     Business,
+    CancelledBy,
     Customer,
     CustomerPackage,
     Notification,
     Review,
     WaitlistEntry,
 )
-from app.notify import next_birthday, schedule_birthday
+from app.notify import booking_changed, next_birthday, schedule_birthday
 from app.schemas import (
     BirthdayRead,
     BookingRead,
+    CancelledCount,
+    CancelUpcoming,
     CustomerDetail,
     CustomerImport,
     CustomerImportRead,
@@ -87,6 +90,7 @@ def _read(row: Any, business: Business) -> CustomerRead:
         first_visit=first_visit,
         insurance=customer.insurance,
         document=customer.document,
+        emergency_contact=customer.emergency_contact,
         loyalty_stamps=stamps,
         reward_ready=ready,
         id=customer.id,
@@ -245,6 +249,42 @@ _name = TypeAdapter(Name)
 _phone = TypeAdapter(Phone)
 _email = TypeAdapter(Email)
 _tag = TypeAdapter(Tag)
+
+
+@router.post(
+    "/{customer_id}/cancel-upcoming",
+    responses={403: {"model": ErrorRead}, 404: {"model": ErrorRead}},
+)
+async def cancel_upcoming(
+    customer_id: int, body: CancelUpcoming, user: OwnerUser, db: DbSession, settings: AppSettings
+) -> CancelledCount:
+    """Cancel all of a customer's coming bookings at once (they moved, they stopped coming),
+    each with its message (simulated) and a paid deposit marked to give back."""
+    customer = await db.scalar(
+        select(Customer).where(Customer.id == customer_id, Customer.business_id == user.business_id)
+    )
+    if customer is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "customer_not_found")
+    at = now()
+    upcoming = list(
+        await db.scalars(
+            select(Booking).where(
+                Booking.customer_id == customer.id,
+                Booking.status.in_(ACTIVE_STATUSES),
+                Booking.starts_at > at,
+            )
+        )
+    )
+    for booking in upcoming:
+        before = booking.status
+        booking.status = BookingStatus.CANCELLED
+        booking.cancelled_by = CancelledBy.BUSINESS
+        booking.cancel_reason = body.reason
+        booking.hold_expires_at = None
+        booking.refund_due = booking.deposit_paid
+        await booking_changed(db, settings, booking, before, at)
+    await db.commit()
+    return CancelledCount(cancelled=len(upcoming))
 
 
 @router.post("/import", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})

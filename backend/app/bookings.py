@@ -314,7 +314,12 @@ async def class_slots(
             window(business, at, service),
             timedelta(minutes=service.buffer_minutes),
         ):
-            left = service.capacity
+            # Online, a group class may keep some of its places for the business to give.
+            left = (
+                min(service.capacity, service.online_capacity)
+                if service.online_capacity
+                else service.capacity
+            )
             clash = False
             for (group_resource, group_start), (group_until, taken) in groups.items():
                 if group_resource != resource_id:

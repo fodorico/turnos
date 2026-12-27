@@ -435,6 +435,8 @@ data class PublicService(
     val isNew: Boolean = false,
     /** The most booked online in the last 60 days. */
     val popular: Boolean = false,
+    /** The business recommends it: it comes first on the page. */
+    val featured: Boolean = false,
     /** The price before, crossed out as an offer; 0 is none. */
     val wasPriceMinor: Long = 0,
     /** Given by video call: the link comes with the booking. */
@@ -530,6 +532,19 @@ data class PublicBusiness(
     val faq: List<FaqItem> = emptyList(),
     /** When it will be closed soon (the next 60 days). */
     val closures: List<Block> = emptyList(),
+    /** The form asks for an emergency contact (optional for the customer). */
+    val askEmergency: Boolean = false,
+    /** Coupons the business shows on its page for anyone to use. */
+    val promos: List<Promo> = emptyList(),
+)
+
+/** A coupon shown on the business's page: [percent] says whether [value] is a percent or money. */
+data class Promo(
+    val code: String,
+    val percent: Boolean,
+    val value: Long,
+    val validUntil: LocalDate? = null,
+    val minPriceMinor: Long? = null,
 )
 
 /** When a business attends, from several people's weekly hours. */

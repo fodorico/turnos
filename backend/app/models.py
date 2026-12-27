@@ -148,6 +148,14 @@ class Business(Base):
     last_minute_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # The most online bookings one customer can have in a calendar month; 0 is no limit.
     monthly_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The booking form asks for someone to call in an emergency (gyms, clinics, kids' classes).
+    ask_emergency: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # A line added at the end of every message, like "Estudio Sol, Palermo".
+    message_signature: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    # Reminders, review requests and promotions wait for the morning between these local hours
+    # (from quiet_from to quiet_until); equal hours is never quiet.
+    quiet_from: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    quiet_until: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     # Paying the whole price online takes this percent off; 0 gives nothing.
     full_payment_discount_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # How late a customer can arrive and still be seen, said on the page; 0 says nothing.
@@ -454,6 +462,10 @@ class Service(Base):
     returning_only: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Given online (a video call): the link the customer gets once booked; empty is in person.
     meeting_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Shown first on the booking page, marked as recommended.
+    featured: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Of a group class's places, how many can be booked online; 0 is all of them.
+    online_capacity: Mapped[int] = mapped_column(default=0, server_default="0")
     # Customers are asked to arrive this many minutes before; 0 says nothing.
     arrive_early_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
     # The same customer books it again only this many days after their last one; 0 is any time.
@@ -566,6 +578,8 @@ class Customer(Base):
     no_messages: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Their health insurance (obra social, prepaga) and member number, when the business asks.
     insurance: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    # Who to call in an emergency, with their phone, as they wrote it.
+    emergency_contact: Mapped[str] = mapped_column(String(160), default="", server_default="")
     # Their ID number (DNI), when the business asks for it.
     document: Mapped[str] = mapped_column(String(20), default="", server_default="")
     marketing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -899,6 +913,8 @@ class Coupon(Base):
     once_per_customer: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Only for a customer's first booking.
     first_visit_only: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Shown on the booking page as a promotion anyone can use.
+    public: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The booking's price must reach this to use it; 0 is any price.
     min_price_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # The weekdays of the booking it's good for, Monday 0; empty is every day.
