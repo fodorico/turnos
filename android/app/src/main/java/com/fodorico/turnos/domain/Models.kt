@@ -204,6 +204,8 @@ data class Service(
     val minNoticeMinutes: Int? = null,
     /** How many days ahead it can be booked online; null uses the business's. */
     val maxDaysAhead: Int? = null,
+    /** Its price is where it starts; the booking page shows it as "desde". */
+    val priceFrom: Boolean = false,
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -386,6 +388,8 @@ data class PublicService(
     val customerNote: String = "",
     /** How many days ahead it can be booked, when it isn't the business's. */
     val maxDaysAhead: Int? = null,
+    /** The price is where it starts: the final one depends on the work. */
+    val priceFrom: Boolean = false,
 )
 
 /** Services in their categories, in the order each first appears; those without one first. */
@@ -536,6 +540,7 @@ data class ServiceInput(
     val customerNote: String = "",
     val minNoticeMinutes: Int? = null,
     val maxDaysAhead: Int? = null,
+    val priceFrom: Boolean = false,
 )
 
 /** A panel account. */

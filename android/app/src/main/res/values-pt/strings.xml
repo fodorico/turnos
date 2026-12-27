@@ -637,4 +637,6 @@
     <string name="opening_hours">Horário de atendimento</string>
     <string name="opening_closed">Fechado</string>
     <string name="directions">Como chegar</string>
+    <string name="price_from">A partir de %1$s</string>
+    <string name="service_price_from">O preço é a partir de (depende do trabalho)</string>
 </resources>

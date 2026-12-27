@@ -1610,3 +1610,17 @@ class OpeningHoursTest {
         }
     }
 }
+
+
+/** A price that's where it starts. */
+class PriceFromTest {
+    @Test
+    fun theBookingPageSaysThePriceStartsThere() = runTest {
+        val demo = DemoTurnos(Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC))
+        val corte = demo.services().first { it.name == "Corte" }
+        assertFalse(demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }.priceFrom)
+        val input = com.fodorico.turnos.domain.ServiceInput(corte.name, corte.description, corte.durationMinutes, corte.priceMinor, corte.depositKind, corte.depositValue, corte.resourceIds, priceFrom = true)
+        assertTrue(demo.updateService(corte.id, input).priceFrom)
+        assertTrue(demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }.priceFrom)
+    }
+}

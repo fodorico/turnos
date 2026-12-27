@@ -101,6 +101,7 @@ const TRANSLATIONS = {
     "Llamar": "Call",
     "Ver en el mapa": "See on the map",
     "Cómo llegar": "Directions",
+    "desde {0}": "from {0}",
     "Horario de atención": "Opening hours",
     "{0} a {1}": "{0} to {1}",
     "Cerrado": "Closed",
@@ -298,6 +299,7 @@ const TRANSLATIONS = {
     "Llamar": "Ligar",
     "Ver en el mapa": "Ver no mapa",
     "Cómo llegar": "Como chegar",
+    "desde {0}": "a partir de {0}",
     "Horario de atención": "Horário de atendimento",
     "{0} a {1}": "{0} às {1}",
     "Cerrado": "Fechado",
@@ -752,7 +754,7 @@ async function businessPage(slug) {
       service.description && el("div", { class: "small muted" }, service.description),
       service.capacity > 1 && el("div", { class: "small" }, t("Clase grupal, hasta {0} personas", service.capacity)),
       service.new_customers_only && el("div", { class: "small" }, t("Solo para la primera visita")),
-      el("div", { class: "small" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${service.capacity > 1 ? t(" por persona") : ""}`
+      el("div", { class: "small" }, `${service.duration_minutes} min · ${priceLabel(service, business.currency)}${service.capacity > 1 ? t(" por persona") : ""}`
         + (service.deposit_minor > 0 ? t(" · seña {0}", money(service.deposit_minor, business.currency)) : t(" · sin seña"))))),
     ]).flat(),
     el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
@@ -762,6 +764,12 @@ async function businessPage(slug) {
       review.comment && el("div", { class: "small" }, review.comment),
       review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply))),
   );
+}
+
+// The service's price; "desde" when it's where the price starts.
+function priceLabel(service, currency) {
+  const amount = money(service.price_minor, currency);
+  return service.price_from ? t("desde {0}", amount) : amount;
 }
 
 // A map search for the business's address, to open in the maps app or the browser.
@@ -1039,7 +1047,7 @@ async function bookPage(slug, serviceId) {
   show(
     el("p", {}, el("a", { href: base(slug) }, `← ${business.name}`)),
     el("h1", {}, service.name),
-    el("p", { class: "muted" }, `${service.duration_minutes} min · ${money(service.price_minor, business.currency)}${isClass ? t(" por persona") : ""}`),
+    el("p", { class: "muted" }, `${service.duration_minutes} min · ${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`),
     isClass && el("h2", {}, t("¿Cuántas personas?")),
     isClass && seatsBox,
     addOns.length > 0 && el("h2", {}, t("¿Querés agregar algo?")),

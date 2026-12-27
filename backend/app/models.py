@@ -309,6 +309,8 @@ class Service(Base):
     min_notice_minutes: Mapped[int | None] = mapped_column()
     # How many days ahead it can be booked online; null uses the business's.
     max_days_ahead: Mapped[int | None] = mapped_column()
+    # Its price is where it starts ("desde $10.000"): the final one depends on the work.
+    price_from: Mapped[bool] = mapped_column(default=False, server_default="false")
     price_minor: Mapped[int] = mapped_column(BigInteger)
     deposit_kind: Mapped[DepositKind] = mapped_column(
         _enum(DepositKind, 10), default=DepositKind.NONE

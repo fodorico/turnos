@@ -844,6 +844,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var daysAheadText by remember { mutableStateOf(service?.maxDaysAhead?.toString().orEmpty()) }
     var dailyLimitText by remember { mutableStateOf(service?.dailyLimit?.takeIf { it > 0 }?.toString().orEmpty()) }
     var firstVisit by remember { mutableStateOf(service?.newCustomersOnly ?: false) }
+    var priceFrom by remember { mutableStateOf(service?.priceFrom ?: false) }
     var online by remember { mutableStateOf(service?.online ?: true) }
     var color by remember { mutableStateOf(service?.color.orEmpty()) }
     var category by remember { mutableStateOf(service?.category.orEmpty()) }
@@ -1043,6 +1044,10 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(priceFrom, { priceFrom = it }, modifier = Modifier.testTag("service_price_from"))
+                    Text(stringResource(R.string.service_price_from), modifier = Modifier.padding(start = 8.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(firstVisit, { firstVisit = it }, modifier = Modifier.testTag("service_first_visit"))
                     Text(stringResource(R.string.service_first_visit), modifier = Modifier.padding(start = 8.dp))
                 }
@@ -1075,6 +1080,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         capacity = people ?: return@TextButton,
                         rebookDays = rebookDays ?: return@TextButton,
                         newCustomersOnly = firstVisit,
+                        priceFrom = priceFrom,
                         color = color,
                         category = category.trim(),
                         online = online,
