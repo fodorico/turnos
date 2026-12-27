@@ -592,6 +592,10 @@ async def get_report(
         services=service_rows,
         resources=resource_rows,
         busy_hours=busy_hours,
+        hour_grid=[
+            BusyHour(weekday=weekday, hour=hour, bookings=count)
+            for (weekday, hour), count in sorted(busy.items())
+        ],
         top_customers=top_customers,
         previous=previous,
         month_goal=month_goal,

@@ -77,6 +77,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -288,7 +289,7 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                     }
                 }
             }
-            val shown = business.services.filter { (category == null || it.category == category) && ServiceSearch.matches(it, query) }
+            val shown = business.services.filter { !it.unlisted && (category == null || it.category == category) && ServiceSearch.matches(it, query) }
             if (shown.isEmpty() && business.services.isNotEmpty()) {
                 Text(stringResource(R.string.no_services_match), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
             }
@@ -455,6 +456,14 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                         if (!service.hideDuration) Tag(stringResource(R.string.minutes, service.durationMinutes))
+                        if (service.videoUrl.isNotEmpty()) {
+                            val links = LocalUriHandler.current
+                            Tag(
+                                stringResource(R.string.service_video_badge),
+                                Tone.PLAIN,
+                                modifier = Modifier.testTag("service_video_${service.id}").clickable { runCatching { links.openUri(service.videoUrl) } },
+                            )
+                        }
                         if (service.oncePerCustomer) Tag(stringResource(R.string.once_per_customer_badge), Tone.BRAND, modifier = Modifier.testTag("service_once_${service.id}"))
                         if (service.capacity > 1) Tag(stringResource(R.string.class_badge, service.capacity), Tone.BRAND)
                         if (service.newCustomersOnly) Tag(stringResource(R.string.first_visit_badge), Tone.BRAND)

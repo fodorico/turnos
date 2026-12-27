@@ -697,3 +697,10 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .todo-add form { flex-wrap: wrap; gap: 6px; width: 100%; }
 .todo-add input[type="text"], .todo-add input:not([type]) { flex: 1 1 180px; }
 .history-note { display: block; white-space: pre-wrap; }
+
+/* The week by day and hour in the reports. */
+.hour-grid h3 { padding: 12px 14px 0; margin: 0; }
+.hour-grid th, .hour-grid td { padding: 6px 8px; text-align: center; font-size: .82rem; }
+.hour-grid tbody th { text-align: left; text-transform: capitalize; white-space: nowrap; }
+.hour-grid td.heat { background: color-mix(in srgb, var(--accent) calc(var(--heat) * 100%), transparent); font-weight: 600; }
+.product-search, .service-search { margin: 8px 0 12px; }

@@ -872,4 +872,5 @@
     <string name="public_packages_title">Session packages</string>
     <string name="public_package_line">%1$s · %2$d sessions · %3$s</string>
     <string name="public_packages_note">They\'re bought at the place. Write to us to get yours.</string>
+    <string name="service_video_badge">Watch video</string>
 </resources>

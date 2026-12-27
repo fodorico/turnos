@@ -1629,6 +1629,20 @@ const TRANSLATIONS = {
     " · {0} cancelados": " · {0} cancelled",
     "vale {0} días": "valid {0} days",
     "Se compran en el local. Escribinos para pedir el tuyo.": "They're bought at the place. Write to us to get yours.",
+    "Pasárselo a {0}": "Send it to {0}",
+    "Nota: {0}": "Note: {0}",
+    "Para pasarle turnos por WhatsApp. No se ve en tu página.": "To send them bookings by WhatsApp. It isn't shown on your page.",
+    "Video (link)": "Video (link)",
+    "Un link https a un video sobre el servicio; se ve al reservarlo.": "An https link to a video about the service; it's shown when booking it.",
+    " Solo con link: no aparece en la lista de tu página, se reserva con su propio link": " Link only: it's not in your page's list, it's booked with its own link",
+    "Ver el video": "Watch the video",
+    "Empresa": "Company",
+    "Solo con link": "Link only",
+    "Link del servicio": "Service link",
+    "Por día y hora": "By day and hour",
+    "Suele venir por {0}": "Usually comes for {0}",
+    "Gasta en promedio {0}": "Spends {0} on average",
+    "Con comentario": "With a comment",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -3209,6 +3223,20 @@ const TRANSLATIONS = {
     " · {0} cancelados": " · {0} cancelados",
     "vale {0} días": "vale {0} dias",
     "Se compran en el local. Escribinos para pedir el tuyo.": "São comprados no local. Escreva para pedir o seu.",
+    "Pasárselo a {0}": "Passar para {0}",
+    "Nota: {0}": "Nota: {0}",
+    "Para pasarle turnos por WhatsApp. No se ve en tu página.": "Para passar horários por WhatsApp. Não aparece na sua página.",
+    "Video (link)": "Vídeo (link)",
+    "Un link https a un video sobre el servicio; se ve al reservarlo.": "Um link https para um vídeo sobre o serviço; aparece ao reservá-lo.",
+    " Solo con link: no aparece en la lista de tu página, se reserva con su propio link": " Só com link: não aparece na lista da sua página, se reserva com seu próprio link",
+    "Ver el video": "Ver o vídeo",
+    "Empresa": "Empresa",
+    "Solo con link": "Só com link",
+    "Link del servicio": "Link do serviço",
+    "Por día y hora": "Por dia e hora",
+    "Suele venir por {0}": "Costuma vir para {0}",
+    "Gasta en promedio {0}": "Gasta em média {0}",
+    "Con comentario": "Com comentário",
   },
 };
 
@@ -3583,6 +3611,7 @@ function icon(name) {
     chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>',
     phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
     camera: '<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
+    play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
     pin: '<path d="M12 22s-7-6.2-7-12a7 7 0 1 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/>',
     share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
     qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
@@ -3789,6 +3818,8 @@ let panelKeys = null;
 let PANEL_OWNER = false;
 let PANEL_ZONE = "America/Argentina/Buenos_Aires";
 let PANEL_QUICK_NOTES = [];
+// Each professional's phone, by id, for the team to send them a booking.
+let PANEL_PRO_PHONES = {};
 document.addEventListener("keydown", (event) => { if (panelKeys) panelKeys(event); });
 
 async function panelPage() {
@@ -3818,6 +3849,7 @@ async function panelPage() {
   PANEL_ZONE = zone;
   PANEL_QUICK_NOTES = business.quick_notes || [];
   const [resources, services] = await Promise.all([api("/api/resources"), api("/api/services")]);
+  PANEL_PRO_PHONES = Object.fromEntries(resources.filter((r) => (r.phone || "").replace(/\D/g, "").length >= 8).map((r) => [r.id, r.phone.replace(/\D/g, "")]));
   const tools = el("div", { class: "no-print" });
   const banner = el("div");
   const several = resources.filter((r) => r.is_active).length > 1;
@@ -4112,7 +4144,10 @@ function panelCard(booking, zone, badge, redraw, businessName = "", quick = []) 
         moves.map((status) =>
           el("button", { class: `btn small-btn ${status === "cancelled" ? "danger-btn" : status === "completed" || status === "confirmed" ? "" : "secondary"}`, onclick: change(status) }, t(MOVE_LABELS[status]))),
         ACTIVE.includes(booking.status) && el("button", { class: "btn secondary small-btn move-time", onclick: moveTime }, t("Cambiar hora")),
-        whatsappMenu(booking, zone, quick, hello))));
+        whatsappMenu(booking, zone, quick, hello),
+        PANEL_PRO_PHONES[booking.resource.id] && el("a", { class: "btn secondary small-btn pro-whatsapp", target: "_blank", rel: "noopener",
+          href: `https://wa.me/${PANEL_PRO_PHONES[booking.resource.id]}?text=${encodeURIComponent([longWhen(booking.starts_at, zone), `${booking.service.name} · ${booking.customer.full_name}`, booking.note && t("Nota: {0}", booking.note)].filter(Boolean).join("\n"))}` },
+          t("Pasárselo a {0}", booking.resource.name.split(" ")[0])))));
 }
 
 function panelLogin() {
@@ -4501,6 +4536,7 @@ async function panelReportsPage() {
     reportTable(t("Por obra social"), (report.insurances || []).map((r) => [r.reason, t("{0} clientes", r.count)])),
     reportTable(t("Gastos por categoría"), (report.expense_categories || []).map((c) => [c.category, money(c.amount_minor, report.currency)])),
     reportTable(t("Cobros por medio de pago"), (report.methods || []).map((m) => [capital(t(METHODS[m.method] || m.method)), t("{0} cobros", m.count), money(m.amount_minor, report.currency) + (m.tip_minor ? t(" + {0} de propina", money(m.tip_minor, report.currency)) : "")])),
+    hourGrid(report.hour_grid || []),
     reportTable(t("Por profesional"), (report.resources || []).map((r) => [r.name, t("{0} turnos", r.bookings) + (r.no_shows ? t(" · {0} no vinieron", r.no_shows) : "") + (r.cancelled ? t(" · {0} cancelados", r.cancelled) : ""), r.occupancy === null ? "–" : `${Math.round(r.occupancy * 100)}%`, money(r.revenue_minor, report.currency) + (r.attended_minutes ? t(" · {0} atendiendo", hoursText(r.attended_minutes)) : "")
         + (r.customers ? t(" · {0} clientes", r.customers) : "") + (r.average_ticket_minor ? t(" · ticket {0}", money(r.average_ticket_minor, report.currency)) : ""),
       r.rating_average === null || r.rating_average === undefined ? "–" : `${r.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ★ (${r.reviews})`])),
@@ -4814,6 +4850,7 @@ function customerEditor(customer, onSaved) {
   const insurance = el("input", { maxlength: 120, value: customer.insurance || "", placeholder: t("Obra social y número") });
   const emergencyBox = el("input", { maxlength: 160, value: customer.emergency_contact || "", placeholder: t("Nombre y teléfono") });
   const nickname = el("input", { maxlength: 60, value: customer.preferred_name || "", placeholder: t("Anita") });
+  const companyBox = el("input", { maxlength: 120, value: customer.company || "", placeholder: t("Opcional"), "aria-label": t("Empresa") });
   const homeAddress = el("input", { maxlength: 300, value: customer.address || "", placeholder: t("Calle, número y piso"), "aria-label": t("Dirección") });
   const blockedWhy = el("input", { maxlength: 120, value: customer.blocked_reason || "", placeholder: t("Por qué (solo el equipo)") });
   const reach = el("select", { "aria-label": t("Prefiere que lo contacten por") },
@@ -4840,6 +4877,7 @@ function customerEditor(customer, onSaved) {
         blocked_reason: blockedWhy.value.trim(),
         preferred_name: nickname.value.trim(),
         address: homeAddress.value.trim(),
+        company: companyBox.value.trim(),
         contact_preference: reach.value,
       }, "PATCH");
       toast(t("Cliente guardado"));
@@ -4861,6 +4899,7 @@ function customerEditor(customer, onSaved) {
     el("label", {}, t("DNI o documento"), documentNo),
     el("label", {}, t("Contacto de emergencia"), emergencyBox),
     el("label", {}, t("Cómo le gusta que lo llamen"), nickname),
+    el("label", {}, t("Empresa"), companyBox),
     el("label", {}, t("Dirección"), homeAddress, el("small", { class: "field-hint block" }, t("Se guarda sola cuando reserva un servicio a domicilio."))),
     el("label", {}, t("Profesional de siempre"), usual, el("small", { class: "field-hint block" }, t("Si reserva online sin elegir, le toca a quien elijas cuando está libre."))),
     el("div", { class: "agenda-actions" }, save,
@@ -5063,10 +5102,10 @@ async function panelReviewsPage() {
   const shown = reviews.filter((r) => !r.hidden);
   const average = shown.length ? shown.reduce((sum, r) => sum + r.rating, 0) / shown.length : null;
   // By stars, or only those waiting for an answer.
-  const filter = { stars: null, unanswered: false };
+  const filter = { stars: null, unanswered: false, commented: false };
   const list = el("div", { class: "review-list" });
   const drawReviews = () => {
-    const picked = reviews.filter((r) => (filter.stars === null || r.rating === filter.stars) && (!filter.unanswered || !r.reply));
+    const picked = reviews.filter((r) => (filter.stars === null || r.rating === filter.stars) && (!filter.unanswered || !r.reply) && (!filter.commented || r.comment));
     list.replaceChildren(...(picked.length ? picked.map(card) : [el("p", { class: "small muted" }, t("No hay reseñas con ese filtro."))]));
   };
   const starChip = (value, label) => el("button", { type: "button", class: `chip${value === null ? " on" : ""}`, "data-stars": value === null ? "" : String(value), onclick: (event) => {
@@ -5079,8 +5118,13 @@ async function panelReviewsPage() {
     event.currentTarget.classList.toggle("on", filter.unanswered);
     drawReviews();
   } }, t("Sin respuesta"));
+  const commented = el("button", { type: "button", class: "chip commented-chip", onclick: (event) => {
+    filter.commented = !filter.commented;
+    event.currentTarget.classList.toggle("on", filter.commented);
+    drawReviews();
+  } }, t("Con comentario"));
   const reviewFilters = el("div", { class: "filters review-filters", role: "group", "aria-label": t("Filtrar reseñas") },
-    starChip(null, t("Todas")), [5, 4, 3, 2, 1].map((n) => starChip(n, "★".repeat(n))), unanswered);
+    starChip(null, t("Todas")), [5, 4, 3, 2, 1].map((n) => starChip(n, "★".repeat(n))), unanswered, commented);
   const card = (review) => {
     const reply = el("textarea", { rows: 2, maxlength: 500, placeholder: t("Tu respuesta, se ve en tu página"), "aria-label": t("Respuesta") });
     reply.value = review.reply || "";
@@ -5167,6 +5211,7 @@ async function panelTeamPage() {
     const weeklyLimit = el("input", { type: "number", min: 0, max: 1000, step: "1", value: String(resource.weekly_limit || 0), "aria-label": t("Turnos por semana") });
     const bookable = el("input", { type: "checkbox" });
     bookable.checked = resource.online !== false;
+    const proPhone = el("input", { type: "tel", maxlength: 40, value: resource.phone || "", placeholder: "+54 9 11 ...", "aria-label": t("Teléfono") });
     const photo = el("input", { type: "url", maxlength: 300, value: resource.photo_url || "", placeholder: "https://", "aria-label": t("Foto (link)") });
     const saveProfile = el("button", { class: "btn small-btn", type: "button", onclick: () => {
       if (!name.value.trim()) return toast(t("Poné un nombre."));
@@ -5174,7 +5219,7 @@ async function panelTeamPage() {
       const perWeek = Number(weeklyLimit.value);
       if (!Number.isInteger(limit) || limit < 0 || limit > 200 || !Number.isInteger(perWeek) || perWeek < 0 || perWeek > 1000) return toast(t("Revisá los números."));
       if (photo.value.trim() && !safePhoto(photo.value.trim())) return toast(t("El link tiene que empezar con https://"));
-      busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), specialties: [...new Set(specialties.value.split(",").map((x) => x.trim().slice(0, 30)).filter(Boolean))].slice(0, 5), is_active: active.checked, color: hasColor.checked ? color.value.toUpperCase() : "", daily_limit: limit, weekly_limit: perWeek, online: bookable.checked, photo_url: photo.value.trim() }, "PATCH"), t("{0} guardado", name.value.trim()));
+      busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), specialties: [...new Set(specialties.value.split(",").map((x) => x.trim().slice(0, 30)).filter(Boolean))].slice(0, 5), is_active: active.checked, color: hasColor.checked ? color.value.toUpperCase() : "", daily_limit: limit, weekly_limit: perWeek, phone: proPhone.value.trim(), online: bookable.checked, photo_url: photo.value.trim() }, "PATCH"), t("{0} guardado", name.value.trim()));
     } }, t("Guardar datos"));
     // The weekly hours.
     const rows = [0, 1, 2, 3, 4, 5, 6].map((d) => hoursRow(d, resource.hours.filter((h) => h.weekday === d)));
@@ -5220,6 +5265,7 @@ async function panelTeamPage() {
         el("label", {}, t("Especialidades, separadas por coma (hasta 5)"), specialties),
         el("div", { class: "row" }, el("label", { class: "check small" }, hasColor, t(" Color en la agenda")), color),
         el("label", {}, t("Turnos online por día"), dailyLimit, el("small", { class: "field-hint block" }, t("0 no pone límite. Desde el panel podés dar más."))),
+        el("label", {}, t("Teléfono"), proPhone, el("small", { class: "field-hint block" }, t("Para pasarle turnos por WhatsApp. No se ve en tu página."))),
         el("label", {}, t("Turnos por semana"), weeklyLimit, el("small", { class: "field-hint block" }, t("De lunes a domingo, contando los del panel. 0 no pone límite."))),
         el("label", { class: "check small" }, bookable, t(" Se reserva online (apagado: solo desde el panel)")),
         el("label", {}, t("Foto (link)"), photo, el("small", { class: "field-hint block" }, t("Una imagen publicada en internet, con https. Se ve al elegir con quién."))),
@@ -5965,6 +6011,9 @@ function serviceForm(service, resources, cur, done, services = []) {
   const ownReminder = el("input", { type: "number", min: 0, max: 168, step: "1", value: String(s.reminder_hours || 0), "aria-label": t("Recordatorio (horas antes)") });
   const priceNote = el("input", { maxlength: 40, value: s.price_note || "", placeholder: t("por sesión"), "aria-label": t("Aclaración del precio") });
   const meeting = el("input", { type: "url", maxlength: 300, value: s.meeting_url || "", placeholder: "https://meet.google.com/...", "aria-label": t("Link de videollamada") });
+  const video = el("input", { type: "url", maxlength: 300, value: s.video_url || "", placeholder: "https://...", "aria-label": t("Video (link)") });
+  const linkOnly = el("input", { type: "checkbox" });
+  linkOnly.checked = Boolean(s.unlisted);
   const photo = el("input", { type: "url", maxlength: 300, value: s.photo_url || "", placeholder: "https://...", "aria-label": t("Foto del servicio") });
   const maxSeats = el("input", { type: "number", min: 0, max: 500, step: "1", value: String(s.max_seats || 0), "aria-label": t("Personas por reserva") });
   const arriveEarly = el("input", { type: "number", min: 0, max: 120, step: "5", value: String(s.arrive_early_minutes || 0), "aria-label": t("Llegar antes (minutos)") });
@@ -6048,7 +6097,7 @@ function serviceForm(service, resources, cur, done, services = []) {
       ...(service ? { suggest_service_id: Number(suggest.value) } : Number(suggest.value) ? { suggest_service_id: Number(suggest.value) } : {}),
       commission_percent: Math.max(0, Math.min(100, Math.round(Number(ownCommission.value) || 0))), price_note: priceNote.value.trim(),
       badge: ownBadge.value.trim(), reminder_hours: Math.max(0, Math.min(168, Math.round(Number(ownReminder.value) || 0))),
-      photo_url: photo.value.trim(), max_seats: Math.max(0, Math.round(Number(maxSeats.value) || 0)),
+      photo_url: photo.value.trim(), video_url: video.value.trim(), unlisted: linkOnly.checked, max_seats: Math.max(0, Math.round(Number(maxSeats.value) || 0)),
       min_days_between: Math.max(0, Math.round(Number(gapDays.value) || 0)),
       arrive_early_minutes: Math.min(120, Math.max(0, Math.round(Number(arriveEarly.value) || 0))),
       followup_days: Math.max(0, Math.round(Number(followDays.value) || 0)), followup_message: followText.value.trim(),
@@ -6087,6 +6136,8 @@ function serviceForm(service, resources, cur, done, services = []) {
       el("label", {}, t("Mensaje de seguimiento (días después)"), followDays),
       el("label", {}, t("Texto del seguimiento"), followText)),
     el("label", {}, t("Foto del servicio"), photo, el("small", { class: "field-hint block" }, t("Un link https a una imagen; se ve en la página de reservas."))),
+    el("label", {}, t("Video (link)"), video, el("small", { class: "field-hint block" }, t("Un link https a un video sobre el servicio; se ve al reservarlo."))),
+    el("label", { class: "check small" }, linkOnly, t(" Solo con link: no aparece en la lista de tu página, se reserva con su propio link")),
     el("label", {}, t("Precio anterior (oferta)"), wasPrice, el("small", { class: "field-hint block" }, t("Se ve tachado al lado del precio, como oferta."))),
     el("label", {}, t("Link de videollamada"), meeting, el("small", { class: "field-hint block" }, t("Para un servicio online: el cliente lo recibe al reservar. Vacío es en persona."))),
     el("label", { class: "check small" }, atHome, t(" A domicilio: pedir la dirección del cliente al reservar")),
@@ -6170,6 +6221,7 @@ async function panelServicesPage() {
     el("div", { class: "tags" },
       s.category && el("span", { class: "tag" }, s.category),
       !s.online && el("span", { class: "tag warn" }, t("Solo desde el panel")),
+      s.online && s.unlisted && el("span", { class: "tag accent unlisted-tag" }, t("Solo con link")),
       !s.is_active && el("span", { class: "tag warn" }, t("Apagado")),
       s.capacity > 1 && el("span", { class: "tag accent" }, t("Hasta {0} personas", s.capacity)),
       el("span", { class: "tag" }, s.resource_ids.map((id) => names.get(id)).filter(Boolean).join(", "))),
@@ -6181,6 +6233,7 @@ async function panelServicesPage() {
       el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
         if (await busyDo(event.currentTarget, () => api(`/api/services/${s.id}/duplicate`, {}), t("Servicio duplicado"))) route();
       } }, t("Duplicar")),
+      s.online && s.is_active && el("button", { class: "btn secondary small-btn copy-service-link", type: "button", onclick: () => share(s.name, `${location.origin}/${business.slug}/reservar/${s.id}`) }, t("Link del servicio")),
       el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
         if (await busyDo(event.currentTarget, () => api(`/api/services/${s.id}`, { is_active: !s.is_active }, "PATCH"), s.is_active ? t("{0} apagado", s.name) : t("{0} activo", s.name))) route();
       } }, s.is_active ? t("Apagar") : t("Activar"))));
@@ -6191,6 +6244,14 @@ async function panelServicesPage() {
       el("summary", {}, el("strong", {}, t("Nuevo servicio"))),
       serviceForm(null, resources, cur, () => route(), services)),
     owner && services.length > 0 && bulkPriceBlock(services, cur),
+    services.length > 5 && el("div", { class: "search service-search no-print" }, icon("search"),
+      el("input", { type: "search", placeholder: t("Buscar un servicio"), "aria-label": t("Buscar un servicio"), oninput: (event) => {
+        const q = event.target.value.trim().toLowerCase();
+        document.querySelectorAll(".service-card").forEach((node) => {
+          const found = services.find((x) => String(x.id) === node.dataset.service);
+          node.hidden = Boolean(q) && !(found && `${found.name} ${found.category || ""}`.toLowerCase().includes(q));
+        });
+      } })),
     services.length === 0
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "✂️"), t("Todavía no hay servicios."))
       : services.map(card),
@@ -6555,6 +6616,23 @@ function quickRepliesBlock(business, owner) {
     owner && el("div", { class: "agenda-actions" }, add, save));
 }
 
+// The week by day and hour: how many bookings started then, the busiest cells darker.
+function hourGrid(cells) {
+  if (cells.length < 2) return null;
+  const hours = [...new Set(cells.map((c) => c.hour))].sort((a, b) => a - b);
+  const top = Math.max(...cells.map((c) => c.bookings));
+  const count = (weekday, hour) => (cells.find((c) => c.weekday === weekday && c.hour === hour) || { bookings: 0 }).bookings;
+  return el("section", { class: "card table-card hour-grid" },
+    el("h3", {}, t("Por día y hora")),
+    el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, ""), hours.map((h) => el("th", {}, `${h}`)))),
+      el("tbody", {}, [0, 1, 2, 3, 4, 5, 6].map((d) => el("tr", {}, el("th", {}, weekdayNames([d])),
+        hours.map((h) => {
+          const n = count(d, h);
+          return el("td", { class: n ? "heat" : "", style: n ? `--heat: ${(0.15 + 0.85 * n / top).toFixed(2)}` : null, title: n ? t("{0} turnos", n) : null }, n ? String(n) : "");
+        }))))));
+}
+
 function whatsappMenu(booking, zone, quick, hello) {
   const digits = booking.customer.phone.replace(/\D/g, "");
   if (digits.length < 8) return null;
@@ -6812,6 +6890,9 @@ async function panelCustomerPage(id) {
         c.emergency_contact && el("span", { class: "tag warn" }, t("Emergencia: {0}", c.emergency_contact)),
         c.preferred_name && el("span", { class: "tag" }, t("Le dicen {0}", c.preferred_name)),
         c.address && el("span", { class: "tag address-tag" }, c.address),
+        c.company && el("span", { class: "tag company-tag" }, c.company),
+        c.favorite_service_name && el("span", { class: "tag favorite-tag" }, t("Suele venir por {0}", c.favorite_service_name)),
+        c.completed > 1 && c.spent_minor > 0 && el("span", { class: "tag average-tag" }, t("Gasta en promedio {0}", money(Math.round(c.spent_minor / c.completed), business.currency))),
         c.blocked && c.blocked_reason && el("span", { class: "tag warn" }, t("Bloqueado: {0}", c.blocked_reason)),
         c.contact_preference && el("span", { class: "tag" }, t("Prefiere {0}", c.contact_preference === "llamada" ? t("llamada") : c.contact_preference === "email" ? "email" : c.contact_preference === "sms" ? "SMS" : "WhatsApp")),
         c.next_booking_at && el("span", { class: "tag accent" }, t("Próximo turno: {0}", longWhen(c.next_booking_at, business.timezone))),
@@ -7237,6 +7318,10 @@ function safePhoto(url) {
   return typeof url === "string" && /^https:\/\/\S+$/.test(url);
 }
 
+function safeVideo(url) {
+  return safePhoto(url);
+}
+
 function rememberOrigin(slug) {
   const params = new URLSearchParams(location.search);
   const origin = (params.get("origen") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
@@ -7493,7 +7578,8 @@ async function businessPage(slug) {
   const drawList = () => {
     const query = normalize(state.query.trim());
     const shown = business.services.filter((s) =>
-      (!pro || s.resources.some((r) => r.id === pro.id))
+      !s.unlisted
+      && (!pro || s.resources.some((r) => r.id === pro.id))
       && (state.category === null || s.category === state.category)
       && (!query || normalize(`${s.name} ${s.description} ${s.category}`).includes(query)));
     list.replaceChildren(...(shown.length
@@ -8136,7 +8222,8 @@ async function bookPage(slug, serviceId) {
   show(
     el("a", { class: "back", href: base(slug) }, `← ${business.name}`),
     el("h1", {}, service.name),
-    el("p", { class: "meta" }, `${service.duration_minutes} min · ${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`),
+    el("p", { class: "meta" }, `${service.hide_duration ? "" : `${service.duration_minutes} min · `}${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`),
+    safeVideo(service.video_url) && el("a", { class: "linkbtn video-link", href: service.video_url, target: "_blank", rel: "noopener noreferrer" }, icon("play"), " ", t("Ver el video")),
     !EMBED && el("button", { class: "btn secondary small-btn share-service no-print", type: "button", onclick: () => share(`${service.name} · ${business.name}`, `${location.origin}/${slug}/reservar/${service.id}`) }, t("Compartir este servicio")),
     service.description && el("p", { class: "small muted" }, service.description),
     service.cancel_until_hours !== null && service.cancel_until_hours !== undefined &&
