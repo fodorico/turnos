@@ -1679,6 +1679,27 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api("/api/business", { __method: "PATCH", first_visit_percent: 0 }, cookie);
   await api(`/api/coupons/${capped.data.id}`, { __method: "PATCH", is_active: false }, cookie);
 }
+// Round 45: most bookings at once, a professional's goal, hidden search words, archived
+// customers, reviews in order and per professional.
+{
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", keywords: "tijeraexpress" }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".service-list"), "the service list");
+  const box = home.document.querySelector('input[type="search"]');
+  if (box) {
+    box.value = "tijeraexpress";
+    box.dispatchEvent(new home.Event("input"));
+    check(home.document.querySelector(`[data-service="${service.data.id}"]`) !== null, "the page finds a service by its hidden words");
+  }
+  w = await open("/panel/clientes", cookie);
+  await waitFor(w, () => w.document.querySelector(".archived-chip"), "the archived chip");
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block"), "the rules");
+  check(text(w).includes("Turnos a la vez como máximo"), "the rules have the most bookings at once");
+  const reviews = await api(`/api/public/businesses/${slug}/reviews?sort=best`);
+  check(reviews.status === 200, "the reviews can come best first");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", keywords: "" }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

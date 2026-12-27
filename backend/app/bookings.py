@@ -387,7 +387,35 @@ async def class_slots(
                     clash = True
             if not clash and left >= seats and starts_in_window(service, slot, tz):
                 slots[slot].append((resource_id, left))
+    if business.max_parallel > 0 and slots:
+        slots = await _within_parallel(db, business, slots, length, except_booking)
     return dict(sorted(slots.items()))
+
+
+async def _within_parallel(
+    db: AsyncSession,
+    business: Business,
+    slots: dict[datetime, list[tuple[int, int]]],
+    length: timedelta,
+    except_booking: int | None,
+) -> dict[datetime, list[tuple[int, int]]]:
+    """The times that leave room under the business's most bookings at once (a group class at
+    one time counts once), counting every booking that overlaps the whole time."""
+    first, last = min(slots), max(slots) + length
+    query = select(Booking.resource_id, Booking.starts_at, Booking.ends_at).where(
+        Booking.business_id == business.id,
+        Booking.status.in_(ACTIVE_STATUSES),
+        Booking.starts_at < last,
+        Booking.ends_at > first,
+    )
+    if except_booking is not None:
+        query = query.where(Booking.id != except_booking)
+    taken = {(r, s, e) for r, s, e in (await db.execute(query)).all()}
+    return {
+        slot: free
+        for slot, free in slots.items()
+        if sum(1 for _, s, e in taken if s < slot + length and e > slot) < business.max_parallel
+    }
 
 
 def starts_in_window(service: Service, slot: datetime, tz: ZoneInfo) -> bool:

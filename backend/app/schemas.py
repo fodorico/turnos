@@ -245,6 +245,7 @@ class BusinessRead(BaseModel):
     show_count: bool = False
     show_packages: bool = False
     first_visit_percent: int = 0
+    max_parallel: int = 0
     returning_skip_approval: bool = False
     map_in_reminder: bool = False
     approval_expiry_hours: int = 0
@@ -419,6 +420,7 @@ class BusinessUpdate(BaseModel):
     show_count: bool | None = None
     show_packages: bool | None = None
     first_visit_percent: int | None = Field(default=None, ge=0, le=100)
+    max_parallel: int | None = Field(default=None, ge=0, le=100)
     map_in_reminder: bool | None = None
     approval_expiry_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     birthday_percent: int | None = Field(default=None, ge=0, le=100)
@@ -481,6 +483,7 @@ class ResourceUpdate(BaseModel):
     # Null opens that end again.
     available_from: date | None = None
     available_until: date | None = None
+    monthly_goal_minor: int | None = Field(default=None, ge=0)
     phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     online: bool | None = None
     photo_url: HttpsUrl | None = None
@@ -564,6 +567,7 @@ class ResourceRead(BaseModel):
     weekly_limit: int = 0
     available_from: date | None = None
     available_until: date | None = None
+    monthly_goal_minor: int = 0
     phone: str = ""
     online: bool = True
     photo_url: str = ""
@@ -674,6 +678,8 @@ class ServiceCreate(_DepositRules):
     deposit_non_refundable: bool = False
     # What it includes, a line each, for the page.
     includes: list[ShortText] = Field(default=[], max_length=10)
+    # Other words people search it by.
+    keywords: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
     unlisted: bool = False
     max_seats: int = Field(default=0, ge=0, le=500)
     min_days_between: int = Field(default=0, ge=0, le=365)
@@ -750,6 +756,7 @@ class ServiceUpdate(_DepositRules):
     video_url: HttpsUrl | None = None
     deposit_non_refundable: bool | None = None
     includes: list[ShortText] | None = Field(default=None, max_length=10)
+    keywords: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
     unlisted: bool | None = None
     max_seats: int | None = Field(default=None, ge=0, le=500)
     min_days_between: int | None = Field(default=None, ge=0, le=365)
@@ -825,6 +832,7 @@ class ServiceRead(BaseModel):
     video_url: str = ""
     deposit_non_refundable: bool = False
     includes: list[str] = []
+    keywords: str = ""
     unlisted: bool = False
     max_seats: int = 0
     min_days_between: int = 0
@@ -891,6 +899,9 @@ class PublicResourceRead(BaseModel):
     photo_url: str = ""
     # Away (time off of a day or more) until this day, included; null when they're working.
     away_until: date | None = None
+    # The stars of their visible reviews, when the page shows reviews; null with none.
+    rating_average: float | None = None
+    rating_count: int = 0
 
 
 class ResourcePriceItem(BaseModel):
@@ -965,6 +976,7 @@ class PublicServiceRead(BaseModel):
     video_url: str = ""
     deposit_non_refundable: bool = False
     includes: list[str] = []
+    keywords: str = ""
     unlisted: bool = False
     # The most people one booking can be for; 0 is up to the capacity.
     max_seats: int = 0
@@ -1657,6 +1669,7 @@ class CustomerRead(BaseModel):
     emergency_contact: str = ""
     address: str = ""
     company: str = ""
+    archived: bool = False
     # The service they came for most among their last bookings; empty with none.
     favorite_service_name: str = ""
     referral_code: str = ""
@@ -1709,6 +1722,7 @@ class CustomerUpdate(BaseModel):
     ) = None
     address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
     company: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+    archived: bool | None = None
     # Who usually attends them; 0 takes it off.
     preferred_resource_id: int | None = Field(default=None, ge=0)
     # "MM-DD" sets it; an empty string takes it off.
@@ -1913,6 +1927,10 @@ class ResourceReport(BaseModel):
     average_ticket_minor: int | None = None
     # Different customers it attended in the period.
     customers: int = 0
+    # What it earned per hour attended; null with no time attended.
+    revenue_per_hour_minor: int | None = None
+    # Its own goal for the month, when it has one; 0 is none.
+    goal_minor: int = 0
 
 
 class PeriodTotals(BaseModel):
@@ -2048,6 +2066,8 @@ class ReportRead(BaseModel):
     # Customers with an attended booking in the period, and how many of them had come before.
     customers_came: int = 0
     returning_customers: int = 0
+    # Customers who came twice or more in the period.
+    repeat_customers: int = 0
     # Where the bookings that weren't left to expire came from: the booking page or the app,
     # or the panel.
     online_bookings: int = 0

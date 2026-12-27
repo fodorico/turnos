@@ -54,6 +54,8 @@ async def test_the_page_lists_services_with_price_and_deposit(
             "specialties": [],
             "photo_url": "",
             "away_until": None,
+            "rating_average": None,
+            "rating_count": 0,
         }
     ]
 

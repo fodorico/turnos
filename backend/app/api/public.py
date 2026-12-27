@@ -3,7 +3,7 @@ book, pay the deposit and manage their booking with the private link they get.""
 
 import time
 from datetime import UTC, date, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
 import segno
@@ -267,6 +267,16 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
     ):
         last = (off_ends - timedelta(seconds=1)).astimezone(tz).date()
         away[resource_id] = max(away.get(resource_id, last), last)
+    # Each professional's visible reviews, when the page shows reviews.
+    pro_stars: dict[int, tuple[float | None, int]] = {}
+    if business.show_reviews:
+        for resource_id, average, count in await db.execute(
+            select(Booking.resource_id, func.avg(Review.rating), func.count(Review.id))
+            .join(Booking, Booking.id == Review.booking_id)
+            .where(Review.business_id == business.id, Review.hidden.is_(False))
+            .group_by(Booking.resource_id)
+        ):
+            pro_stars[resource_id] = (round(float(average), 2), count)
     giving = {
         resource.id for service in services for resource in service.resources if resource.is_active
     }
@@ -422,6 +432,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 video_url=service.video_url,
                 deposit_non_refundable=service.deposit_non_refundable,
                 includes=service.includes,
+                keywords=service.keywords,
                 unlisted=service.unlisted,
                 max_seats=service.max_seats,
                 starts_from=service.starts_from,
@@ -455,6 +466,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                         specialties=resource.specialties,
                         photo_url=resource.photo_url,
                         away_until=away.get(resource.id),
+                        rating_average=pro_stars.get(resource.id, (None, 0))[0],
+                        rating_count=pro_stars.get(resource.id, (None, 0))[1],
                     )
                     for resource in sorted(service.resources, key=lambda item: item.id)
                     if resource.is_active and resource.online
@@ -1529,9 +1542,15 @@ async def check_gift_card(
 
 @router.get("/businesses/{slug}/reviews", responses=NOT_FOUND)
 async def public_reviews(
-    slug: str, db: DbSession, offset: Annotated[int, Query(ge=0, le=100_000)] = 0
+    slug: str,
+    db: DbSession,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+    sort: Literal["newest", "best", "worst"] = "newest",
+    stars: Annotated[int | None, Query(ge=1, le=5)] = None,
 ) -> PublicReviewsPage:
-    """Every visible review of the business, newest first, 20 at a time."""
+    """Every visible review of the business, 20 at a time: newest first (the pinned ones on top),
+    or the best or the worst first; `stars` keeps those with that many. The average and the
+    count are of all of them."""
     business = await _business(db, slug)
     visible = (
         (Review.business_id == business.id)
@@ -1541,12 +1560,18 @@ async def public_reviews(
     average, count = (
         await db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(visible))
     ).one()
+    orders: dict[str, tuple[Any, ...]] = {
+        "newest": (Review.pinned.desc(), Review.created_at.desc(), Review.id.desc()),
+        "best": (Review.rating.desc(), Review.created_at.desc(), Review.id.desc()),
+        "worst": (Review.rating.asc(), Review.created_at.desc(), Review.id.desc()),
+    }
+    shown = visible & (Review.rating == stars) if stars is not None else visible
     rows = (
         await db.execute(
             select(Review, Customer.full_name)
             .join(Customer, Customer.id == Review.customer_id)
-            .where(visible)
-            .order_by(Review.pinned.desc(), Review.created_at.desc(), Review.id.desc())
+            .where(shown)
+            .order_by(*orders[sort])
             .offset(offset)
             .limit(21)
         )
