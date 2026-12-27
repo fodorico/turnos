@@ -864,4 +864,7 @@
     <string name="birthday_promo">No mês do seu aniversário você tem %1$d%% de desconto no primeiro horário.</string>
     <string name="booking_suggestion">Quer somar %1$s? Reserve</string>
     <string name="error_coupon_tag">Este cupom é só para alguns clientes do negócio.</string>
+    <string name="once_per_customer_badge">Uma só vez por cliente</string>
+    <string name="error_service_once">Este serviço se reserva uma só vez por cliente, e você já tem um.</string>
+    <string name="error_service_upcoming">Você já tem o máximo de horários próximos deste serviço.</string>
 </resources>

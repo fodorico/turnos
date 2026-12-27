@@ -1585,6 +1585,19 @@ const TRANSLATIONS = {
     " · {0} clientes": " · {0} customers",
     " · ticket {0}": " · ticket {0}",
     "Este cupón es solo para algunos clientes del negocio.": "This coupon is only for some of the business's customers.",
+    "Una sola vez por cliente": "Once per customer",
+    "Ya atendimos 1 turno.": "We've attended 1 booking.",
+    "Ya atendimos {0} turnos.": "We've attended {0} bookings.",
+    "Precios con IVA incluido.": "Prices include VAT.",
+    "Más faltas": "Most no-shows",
+    "Con saldo a favor": "With credit",
+    "Turnos próximos por cliente": "Coming bookings per customer",
+    " Una sola vez por cliente (una clase de prueba, una primera consulta)": " Once per customer (a trial class, a first consultation)",
+    " No mostrar cuánto dura": " Don't show how long it takes",
+    "Cuántos de este servicio puede tener reservados a la vez online. 0 es sin límite.": "How many of this service they can have booked at once online. 0 is no limit.",
+    " Mostrar en mi página cuántos turnos atendimos": " Show on my page how many bookings we've attended",
+    "Este servicio se reserva una sola vez por cliente, y ya tenés uno.": "This service can be booked once per customer, and you already have one.",
+    "Ya tenés el máximo de turnos próximos de este servicio.": "You already have the most coming bookings of this service.",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -3121,6 +3134,19 @@ const TRANSLATIONS = {
     " · {0} clientes": " · {0} clientes",
     " · ticket {0}": " · tíquete {0}",
     "Este cupón es solo para algunos clientes del negocio.": "Este cupom é só para alguns clientes do negócio.",
+    "Una sola vez por cliente": "Uma só vez por cliente",
+    "Ya atendimos 1 turno.": "Já atendemos 1 horário.",
+    "Ya atendimos {0} turnos.": "Já atendemos {0} horários.",
+    "Precios con IVA incluido.": "Preços com imposto incluído.",
+    "Más faltas": "Mais faltas",
+    "Con saldo a favor": "Com saldo a favor",
+    "Turnos próximos por cliente": "Horários próximos por cliente",
+    " Una sola vez por cliente (una clase de prueba, una primera consulta)": " Uma só vez por cliente (uma aula experimental, uma primeira consulta)",
+    " No mostrar cuánto dura": " Não mostrar quanto dura",
+    "Cuántos de este servicio puede tener reservados a la vez online. 0 es sin límite.": "Quantos deste serviço pode ter reservados ao mesmo tempo online. 0 é sem limite.",
+    " Mostrar en mi página cuántos turnos atendimos": " Mostrar na minha página quantos horários atendemos",
+    "Este servicio se reserva una sola vez por cliente, y ya tenés uno.": "Este serviço se reserva uma só vez por cliente, e você já tem um.",
+    "Ya tenés el máximo de turnos próximos de este servicio.": "Você já tem o máximo de horários próximos deste serviço.",
   },
 };
 
@@ -3161,6 +3187,8 @@ const ERRORS = {
   week_limit: "Ya tenés los turnos de este servicio que se pueden reservar esa semana.",
   reason_required: "El negocio pide el motivo para cancelar.",
   below_paid: "No puede quedar por debajo de lo que ya se pagó online.",
+  service_once: "Este servicio se reserva una sola vez por cliente, y ya tenés uno.",
+  service_upcoming: "Ya tenés el máximo de turnos próximos de este servicio.",
   coupon_tag: "Este cupón es solo para algunos clientes del negocio.",
   needs_previous: "Para este servicio primero tenés que haber hecho el anterior que pide el negocio.",
   no_proposal: "Ya no hay un horario propuesto para este turno.",
@@ -3586,7 +3614,8 @@ function serviceCard(slug, business, service, suffix = "") {
       el("span", { class: "svc-name" }, service.name),
       service.description && el("span", { class: "svc-desc" }, service.description),
       el("span", { class: "tags" },
-        el("span", { class: "tag" }, `${service.duration_minutes} min`),
+        !service.hide_duration && el("span", { class: "tag" }, `${service.duration_minutes} min`),
+        service.once_per_customer && el("span", { class: "tag accent once-tag" }, t("Una sola vez por cliente")),
         service.capacity > 1 && el("span", { class: "tag accent" }, t("Clase grupal, hasta {0} personas", service.capacity)),
         service.capacity > 1 && service.max_seats > 0 && el("span", { class: "tag" }, t("Hasta {0} por reserva", service.max_seats)),
         (service.starts_from || service.starts_until) && el("span", { class: "tag" }, service.starts_from && service.starts_until
@@ -3743,6 +3772,7 @@ async function panelPage() {
   let shownStatus = null;
   let shownLabel = null;
   let onlyFlagged = false;
+  let shownService = null;
   // The week around the day: how many bookings each day has, one tap to open it.
   const drawWeek = async () => {
     const start = shiftDay(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
@@ -3804,12 +3834,16 @@ async function panelPage() {
     // The team's labels on the day's bookings, each a filter of its own.
     const dayLabels = [...new Set(bookings.flatMap((b) => b.labels || []))].sort();
     if (shownLabel && !dayLabels.includes(shownLabel)) shownLabel = null;
+    const daySvcs = [...new Set(bookings.map((b) => b.service.name))].sort();
+    if (shownService && !daySvcs.includes(shownService)) shownService = null;
     statusChips.replaceChildren(...statusFilter(bookings, shownStatus, (next) => { shownStatus = next; draw().catch(failed); }),
       ...dayLabels.map((label) => el("button", { type: "button", class: `chip label-chip${shownLabel === label ? " on" : ""}`, "aria-pressed": String(shownLabel === label),
         onclick: () => { shownLabel = shownLabel === label ? null : label; draw().catch(failed); } }, `# ${label}`)),
       bookings.some((b) => b.flagged) && el("button", { type: "button", class: `chip flag-chip${onlyFlagged ? " on" : ""}`, "aria-pressed": String(onlyFlagged),
-        onclick: () => { onlyFlagged = !onlyFlagged; draw().catch(failed); } }, `★ ${t("Marcados")}`));
-    const shown = bookings.filter((b) => (shownStatus === null || STATUS_GROUPS[shownStatus].includes(b.status)) && (shownLabel === null || (b.labels || []).includes(shownLabel)) && (!onlyFlagged || b.flagged));
+        onclick: () => { onlyFlagged = !onlyFlagged; draw().catch(failed); } }, `★ ${t("Marcados")}`),
+      ...(daySvcs.length > 1 ? daySvcs.map((name) => el("button", { type: "button", class: `chip service-chip${shownService === name ? " on" : ""}`, "aria-pressed": String(shownService === name),
+        onclick: () => { shownService = shownService === name ? null : name; draw().catch(failed); } }, name)) : []));
+    const shown = bookings.filter((b) => (shownStatus === null || STATUS_GROUPS[shownStatus].includes(b.status)) && (shownLabel === null || (b.labels || []).includes(shownLabel)) && (!onlyFlagged || b.flagged) && (shownService === null || b.service.name === shownService));
     list.replaceChildren(...(shown.length
       ? (columns ? [agendaColumns(shown, resources, card)] : shown.map(card))
       : [el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("No hay turnos este día."))]));
@@ -4180,14 +4214,14 @@ async function panelCustomersPage() {
   const business = await api("/api/business");
   const owner = me.role === "owner";
   const list = el("div", { class: "customer-list" });
-  const state = { search: "", tag: null, inactive: false, upcoming: false, sort: "name" };
+  const state = { search: "", tag: null, inactive: false, upcoming: false, credit: false, sort: "name" };
   const draw = async () => {
     const params = new URLSearchParams();
     if (state.sort !== "name") params.set("sort", state.sort);
     if (state.search.trim().length >= 2) params.set("search", state.search.trim());
     if (state.tag) params.set("tag", state.tag);
     if (state.inactive) params.set("inactive_days", "60");
-    const customers = (await api(`/api/customers?${params}`)).filter((c) => !state.upcoming || c.next_booking_at);
+    const customers = (await api(`/api/customers?${params}`)).filter((c) => (!state.upcoming || c.next_booking_at) && (!state.credit || c.credit_minor > 0));
     list.replaceChildren(
       el("div", { class: "row between" },
         el("p", { class: "small muted" }, customers.length === 1 ? t("1 cliente") : t("{0} clientes", customers.length)),
@@ -4231,6 +4265,12 @@ async function panelCustomersPage() {
               href: `https://wa.me/${c.phone.replace(/\D/g, "")}?text=${encodeURIComponent(t("Hola {0}, hace mucho que no te vemos en {1}. Reservá tu próximo turno en {2}", c.full_name.split(" ")[0], business.name, `${location.origin}/${business.slug}`))}`,
             }, t("Invitar a volver")))))));
   };
+  const owed = el("button", { type: "button", class: "chip credit-chip", "aria-pressed": "false", onclick: () => {
+    state.credit = !state.credit;
+    owed.classList.toggle("on", state.credit);
+    owed.setAttribute("aria-pressed", String(state.credit));
+    draw().catch(failed);
+  } }, t("Con saldo a favor"));
   const away = el("button", { type: "button", class: "chip away-chip", "aria-pressed": "false", onclick: () => {
     state.inactive = !state.inactive;
     away.classList.toggle("on", state.inactive);
@@ -4244,7 +4284,7 @@ async function panelCustomersPage() {
     draw().catch(failed);
   } }, t("Con turno próximo"));
   const sortSelect = el("select", { class: "sort-select", "aria-label": t("Ordenar"), onchange: (event) => { state.sort = event.target.value; draw().catch(failed); } },
-    [["name", t("Por nombre")], ["last_visit", t("Última visita")], ["visits", t("Más visitas")], ["spent", t("Más gastaron")], ["newest", t("Los más nuevos")]].map(([value, label]) => el("option", { value }, label)));
+    [["name", t("Por nombre")], ["last_visit", t("Última visita")], ["visits", t("Más visitas")], ["spent", t("Más gastaron")], ["newest", t("Los más nuevos")], ["no_shows", t("Más faltas")]].map(([value, label]) => el("option", { value }, label)));
   const tagTools = el("div", { class: "tag-tools no-print" });
   const tagEditor = (tag) => {
     const name = el("input", { maxlength: 30, value: tag, "aria-label": t("Nuevo nombre de la etiqueta") });
@@ -4283,7 +4323,7 @@ async function panelCustomersPage() {
         clearTimeout(timer);
         timer = setTimeout(() => draw().catch(failed), 250);
       } })),
-    el("div", { class: "filters" }, away, booked, sortSelect),
+    el("div", { class: "filters" }, away, booked, owed, sortSelect),
     filters,
     tagTools,
     birthdaysBlock(birthdays, all, business),
@@ -5301,6 +5341,8 @@ function businessRulesBlock(business, saved) {
   askInvoice.checked = Boolean(business.ask_invoice);
   const askEmergency = el("input", { type: "checkbox" });
   askEmergency.checked = Boolean(business.ask_emergency);
+  const showCount = el("input", { type: "checkbox" });
+  showCount.checked = Boolean(business.show_count);
   const skipReturning = el("input", { type: "checkbox" });
   skipReturning.checked = Boolean(business.returning_skip_approval);
   const mapReminder = el("input", { type: "checkbox" });
@@ -5377,7 +5419,7 @@ function businessRulesBlock(business, saved) {
         booking_code: code.value.trim(), ask_insurance: askInsurance.checked,
         ask_document: askDocument.checked, last_minute_hours: Math.round(lh), last_minute_percent: Math.round(lp),
         monthly_limit: Math.round(mc), no_show_limit: Math.round(ns), no_show_rule: noShowRule.value,
-        late_cancels_count: lateCount.checked, full_payment_discount_percent: Math.round(fo), late_tolerance_minutes: Math.round(tl), ask_invoice: askInvoice.checked, ask_emergency: askEmergency.checked, auto_complete: autoDone.checked, show_reviews: showReviews.checked, show_team: showTeam.checked, returning_skip_approval: skipReturning.checked, map_in_reminder: mapReminder.checked,
+        late_cancels_count: lateCount.checked, full_payment_discount_percent: Math.round(fo), late_tolerance_minutes: Math.round(tl), ask_invoice: askInvoice.checked, ask_emergency: askEmergency.checked, auto_complete: autoDone.checked, show_reviews: showReviews.checked, show_team: showTeam.checked, returning_skip_approval: skipReturning.checked, show_count: showCount.checked, map_in_reminder: mapReminder.checked,
         quick_notes: [...new Set(quickNotes.value.split(",").map((x) => x.trim().slice(0, 60)).filter(Boolean))].slice(0, 10), success_message: successText.value.trim(), approval_expiry_hours: Math.max(0, Math.min(336, Math.round(Number(expiry.value) || 0))), birthday_percent: Math.max(0, Math.min(100, Math.round(Number(birthdayOff.value) || 0))), trusted_skip_approval: skipTrusted.checked, transfer_info: transferInfo.value.trim(), referral_percent: Math.max(0, Math.min(100, Math.round(Number(referral.value) || 0))), tax_percent: Math.max(0, Math.min(50, Number(tax.value) || 0)), message_signature: signature.value.trim(), quiet_from: Number(quietFrom.value), quiet_until: Number(quietUntil.value), hide_resource_choice: hidePick.checked, cancel_reason_required: needReason.checked,
       }, "PATCH"));
     }, t("Reglas guardadas"));
@@ -5423,6 +5465,7 @@ function businessRulesBlock(business, saved) {
     el("label", { class: "check small" }, showTeam, t(" Mostrar el equipo en mi página")),
     el("label", { class: "check small" }, skipReturning, t(" Con aprobación, los clientes que ya vinieron reservan sin esperar")),
     el("label", { class: "check small" }, mapReminder, t(" Sumar el mapa al recordatorio")),
+    el("label", { class: "check small" }, showCount, t(" Mostrar en mi página cuántos turnos atendimos")),
     row(t("Notas rápidas, separadas por coma"), quickNotes, t("Botones para sumar a la nota de un turno con un toque.")),
     row(t("Horas para aprobar un pedido"), expiry, t("Si no lo aprobás en ese tiempo, el pedido se vence y libera el horario. 0 espera siempre.")),
     row(t("Descuento de cumpleaños (%)"), birthdayOff, t("El primer turno online en el mes del cumpleaños del cliente. Conviene pedir el cumpleaños al reservar.")),
@@ -5794,6 +5837,11 @@ function serviceForm(service, resources, cur, done, services = []) {
   const capacity = el("input", { type: "number", min: 1, max: 200, step: "1", value: String(s.capacity || 1), "aria-label": t("Personas a la vez") });
   const online = el("input", { type: "checkbox" });
   online.checked = s.online !== false;
+  const oncePer = el("input", { type: "checkbox" });
+  oncePer.checked = Boolean(s.once_per_customer);
+  const hideLength = el("input", { type: "checkbox" });
+  hideLength.checked = Boolean(s.hide_duration);
+  const maxComing = el("input", { type: "number", min: 0, max: 50, step: "1", value: String(s.max_upcoming || 0), "aria-label": t("Turnos próximos por cliente") });
   const featured = el("input", { type: "checkbox" });
   featured.checked = Boolean(s.featured);
   const onlineSeats = el("input", { type: "number", min: 0, max: 500, step: "1", value: String(s.online_capacity || 0), "aria-label": t("Lugares online") });
@@ -5883,6 +5931,7 @@ function serviceForm(service, resources, cur, done, services = []) {
       deposit_value: depositValue, online: online.checked, capacity: Math.max(1, Math.round(Number(capacity.value) || 1)),
       resource_ids: ids, questions: asked, customer_note: note.value.trim(),
       meeting_url: meeting.value.trim(), at_home: atHome.checked, returning_only: returning.checked,
+      once_per_customer: oncePer.checked, hide_duration: hideLength.checked, max_upcoming: Math.max(0, Math.min(50, Math.round(Number(maxComing.value) || 0))),
       featured: featured.checked, online_capacity: Math.max(0, Math.round(Number(onlineSeats.value) || 0)),
       min_seats: Math.max(0, Math.round(Number(minSeats.value) || 0)), only_tag: onlyTag.value.trim(),
       ...(service ? { requires_service_id: Number(needs.value) } : Number(needs.value) ? { requires_service_id: Number(needs.value) } : {}),
@@ -5947,6 +5996,9 @@ function serviceForm(service, resources, cur, done, services = []) {
     el("fieldset", { class: "questions" }, el("legend", { class: "small" }, t("Preguntas al reservar")), questions, addQuestion),
     el("label", { class: "check small" }, online, t(" Se reserva online")),
     el("label", { class: "check small" }, featured, t(" Recomendado: sale primero en la página")),
+    el("label", { class: "check small" }, oncePer, t(" Una sola vez por cliente (una clase de prueba, una primera consulta)")),
+    el("label", { class: "check small" }, hideLength, t(" No mostrar cuánto dura")),
+    el("label", {}, t("Turnos próximos por cliente"), maxComing, el("small", { class: "field-hint block" }, t("Cuántos de este servicio puede tener reservados a la vez online. 0 es sin límite."))),
     el("div", { class: "agenda-actions" }, save));
 }
 
@@ -7387,6 +7439,8 @@ async function businessPage(slug) {
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("Este negocio todavía no tiene servicios para reservar."))
       : list,
     el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
+    business.attended_count > 0 && el("p", { class: "small muted attended-count" }, business.attended_count === 1 ? t("Ya atendimos 1 turno.") : t("Ya atendimos {0} turnos.", business.attended_count.toLocaleString(LOCALE))),
+    business.tax_percent > 0 && el("p", { class: "small muted tax-note" }, t("Precios con IVA incluido.")),
     business.birthday_percent > 0 && el("p", { class: "small notice ok birthday-promo" }, t("En tu mes de cumpleaños tenés {0}% de descuento en tu primer turno.", business.birthday_percent)),
     business.late_tolerance_minutes > 0 && el("p", { class: "small muted tolerance" }, t("Tolerancia: te esperamos hasta {0} minutos después de tu horario.", business.late_tolerance_minutes)),
     business.show_team !== false && team.length > 1 && el("h2", {}, t("Nuestro equipo")),

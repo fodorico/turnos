@@ -173,7 +173,7 @@ async def list_customers(
     search: str | None = None,
     tag: str | None = None,
     inactive_days: Annotated[int | None, Query(ge=1, le=3650)] = None,
-    sort: Literal["name", "last_visit", "spent", "visits", "newest"] = "name",
+    sort: Literal["name", "last_visit", "spent", "visits", "newest", "no_shows"] = "name",
 ) -> list[CustomerRead]:
     """The business's customers, by name or `sort` (last visit, what they spent or visits, most
     first, or the newest record); `search` matches name, phone or email, `tag` one tag, and
@@ -193,6 +193,10 @@ async def list_customers(
         ],
         "visits": [func.count(case((completed, 1))).desc(), Customer.full_name],
         "newest": [Customer.created_at.desc(), Customer.id.desc()],
+        "no_shows": [
+            func.count(case((Booking.status == BookingStatus.NO_SHOW, 1))).desc(),
+            Customer.full_name,
+        ],
     }
     order = orders[sort]
     query = _stats().where(Customer.business_id == user.business_id).order_by(*order)
@@ -206,6 +210,7 @@ async def list_customers(
                 Customer.phone.ilike(pattern),
                 Customer.email.ilike(pattern),
                 Customer.document.ilike(pattern),
+                Customer.notes.ilike(pattern),
             )
         )
     if tag:
