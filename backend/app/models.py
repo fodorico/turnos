@@ -311,6 +311,9 @@ class Service(Base):
     max_days_ahead: Mapped[int | None] = mapped_column()
     # Its price is where it starts ("desde $10.000"): the final one depends on the work.
     price_from: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Up to how many hours before its start the customer can cancel or move it; null uses the
+    # business's.
+    cancel_until_hours: Mapped[int | None] = mapped_column()
     price_minor: Mapped[int] = mapped_column(BigInteger)
     deposit_kind: Mapped[DepositKind] = mapped_column(
         _enum(DepositKind, 10), default=DepositKind.NONE

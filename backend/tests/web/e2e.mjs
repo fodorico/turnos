@@ -400,6 +400,13 @@ await waitFor(w, () => /60 min · desde \$\s20\.000/.test(text(w)), "the price s
 check(true, "the booking page says the price is where it starts");
 await api(`/api/services/${lesson.data.id}`, { __method: "PATCH", price_from: false }, cookie);
 
+// A service with its own limit to cancel says so on its page
+await api(`/api/services/${lesson.data.id}`, { __method: "PATCH", cancel_until_hours: 48 }, cookie);
+w = await open(`/${slug}/reservar/${lesson.data.id}`);
+await waitFor(w, () => !!w.document.querySelector(".cancel-rule"), "the service's limit to cancel shows");
+check(w.document.querySelector(".cancel-rule").textContent === "Este servicio se cancela o cambia hasta 48 h antes.", "the booking page shows the service's own limit");
+await api(`/api/services/${lesson.data.id}`, { __method: "PATCH", cancel_until_hours: null }, cookie);
+
 // Services grouped by category on the business page
 await api(`/api/services/${lesson.data.id}`, { __method: "PATCH", category: "Clases" }, cookie);
 w = await open(`/${slug}`);

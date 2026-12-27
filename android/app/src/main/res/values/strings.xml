@@ -663,4 +663,7 @@
     <string name="directions">Cómo llegar</string>
     <string name="price_from">Desde %1$s</string>
     <string name="service_price_from">El precio es desde (depende del trabajo)</string>
+    <string name="service_cancel_rule">Este servicio se cancela o cambia hasta %1$d h antes.</string>
+    <string name="service_cancel_until">Cancelar hasta, en horas antes</string>
+    <string name="service_cancel_until_hint">Hasta cuántas horas antes el cliente cancela o cambia este servicio. Vacío usa lo del negocio.</string>
 </resources>

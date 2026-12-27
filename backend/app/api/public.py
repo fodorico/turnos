@@ -221,6 +221,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 customer_note=service.customer_note,
                 max_days_ahead=service.max_days_ahead,
                 price_from=service.price_from,
+                cancel_until_hours=service.cancel_until_hours,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(
@@ -445,10 +446,13 @@ async def get_my_booking(token: str, db: DbSession) -> PublicBookingRead:
     return await public_view(db, await _booking(db, token), at)
 
 
-def _check_can_change(business: Business, booking: Booking, at: datetime) -> None:
+async def _check_can_change(
+    db: DbSession, business: Business, booking: Booking, at: datetime
+) -> None:
     if booking.status not in ACTIVE_STATUSES:
         raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
-    if not can_change(business, booking, at):
+    service = await db.get_one(Service, booking.service_id)
+    if not can_change(business, booking, service, at):
         raise HTTPException(status.HTTP_409_CONFLICT, "too_late")
 
 
@@ -466,13 +470,13 @@ CHANGE_ERRORS: dict[int | str, dict[str, object]] = {
 async def cancel_my_booking(
     token: str, db: DbSession, settings: AppSettings, body: CancelBody | None = None
 ) -> PublicBookingRead:
-    """Cancel up to the business's limit before the start, with a reason if the customer wants
-    to give one. A paid deposit is marked to give back."""
+    """Cancel up to the limit before the start (the service's own, or the business's), with a
+    reason if the customer wants to give one. A paid deposit is marked to give back."""
     at = now()
     await expire_holds(db, at)
     booking = await _booking(db, token)
     business = await db.get_one(Business, booking.business_id)
-    _check_can_change(business, booking, at)
+    await _check_can_change(db, business, booking, at)
     before = booking.status
     booking.status = BookingStatus.CANCELLED
     booking.cancelled_by = CancelledBy.CUSTOMER
@@ -494,7 +498,7 @@ async def move_my_booking(
     await expire_holds(db, at)
     booking = await _booking(db, token)
     business = await db.get_one(Business, booking.business_id)
-    _check_can_change(business, booking, at)
+    await _check_can_change(db, business, booking, at)
     service = await bookable_service(db, business, booking.service_id, online_only=False)
     resource_id = await pick_resource(
         db,

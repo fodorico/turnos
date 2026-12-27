@@ -65,6 +65,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Horario de atención:** la página de reservas, en la web y la app, muestra de lunes a domingo cuándo atiende el negocio, con los horarios de quienes dan sus servicios.
 - **Cómo llegar:** el turno del cliente muestra la dirección y abre el mapa, en la web y la app; la página del negocio en la app también tiene el botón.
 - **Precio desde:** un servicio puede mostrar su precio como "desde", en la web y la app, cuando el final depende del trabajo.
+- **Cancelación por servicio:** cada servicio puede tener su propio límite de horas para que el cliente cancele o cambie; la página del servicio lo dice.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

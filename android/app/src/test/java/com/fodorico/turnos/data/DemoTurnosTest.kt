@@ -1624,3 +1624,23 @@ class PriceFromTest {
         assertTrue(demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }.priceFrom)
     }
 }
+
+
+/** A service's own limit to cancel or move. */
+class ServiceCancelLimitTest {
+    @Test
+    fun itsOwnLimitDecidesWhenTheCustomerCanChange() = runTest {
+        val demo = DemoTurnos(Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC))
+        val corte = demo.services().first { it.name == "Corte" }
+        val day = LocalDate.of(2027, 3, 4)
+        val slot = demo.availability(DemoTurnos.SLUG, corte.id, day, null).first()
+        val made = demo.book(DemoTurnos.SLUG, corte.id, slot.resourceIds.first(), slot.startsAt, CustomerInput("Ana Paz", "+5491155550000", null), "")
+        assertTrue(demo.myBooking(made.token).canChange)
+        val input = com.fodorico.turnos.domain.ServiceInput(corte.name, corte.description, corte.durationMinutes, corte.priceMinor, corte.depositKind, corte.depositValue, corte.resourceIds, cancelUntilHours = 5 * 24)
+        assertEquals(120, demo.updateService(corte.id, input).cancelUntilHours)
+        assertEquals(120, demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }.cancelUntilHours)
+        assertFalse(demo.myBooking(made.token).canChange)
+        demo.updateService(corte.id, input.copy(cancelUntilHours = null))
+        assertTrue(demo.myBooking(made.token).canChange)
+    }
+}

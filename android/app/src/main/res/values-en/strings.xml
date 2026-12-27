@@ -639,4 +639,7 @@
     <string name="directions">Directions</string>
     <string name="price_from">From %1$s</string>
     <string name="service_price_from">The price is a starting price (depends on the work)</string>
+    <string name="service_cancel_rule">This service can be cancelled or changed up to %1$d h before.</string>
+    <string name="service_cancel_until">Cancel up to, in hours before</string>
+    <string name="service_cancel_until_hint">How many hours before the start the customer can cancel or change this service. Empty uses the business setting.</string>
 </resources>
