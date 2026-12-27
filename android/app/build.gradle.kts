@@ -13,8 +13,8 @@ android {
         applicationId = "com.fodorico.turnos"
         minSdk = 29
         targetSdk = 37
-        versionCode = 78
-        versionName = "0.78.0"
+        versionCode = 79
+        versionName = "0.79.0"
     }
 
     // Releases are signed with a stable key kept outside the repo (CI reads it from the Actions

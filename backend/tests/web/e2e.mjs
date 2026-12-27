@@ -548,7 +548,7 @@ w = await open("/panel/negocio", cookie);
 await waitFor(w, () => w.document.querySelector(".settings-block"), "the panel's business settings");
 check(w.document.querySelectorAll(".faq-row").length === 1 && text(w).includes("Vacaciones"), "the business settings show the questions and the closures");
 {
-  const notice = w.document.querySelector(".settings-block textarea");
+  const notice = w.document.querySelector("textarea[aria-label=\"Aviso en tu página\"]");
   notice.value = "Nuevo horario de verano";
   [...w.document.querySelectorAll(".settings-block button")].find((b) => b.textContent === "Guardar aviso").click();
   await waitFor(w, () => w.document.getElementById("toast") && w.document.getElementById("toast").textContent.includes("Aviso guardado"), "notice saved");
@@ -658,6 +658,103 @@ await waitFor(w, () => w.document.querySelector(".pause-block input"), "the paus
   check(!bookPaused.document.querySelector(".slots"), "the booking page offers to write instead of times");
   await api("/api/business", { __method: "PATCH", online_paused: false }, cookie);
 }
+// Round 14: business details and rules, products and sales, promos, special hours, activity.
+w = await open("/panel/negocio", cookie);
+await waitFor(w, () => w.document.querySelector(".profile-block"), "the business details");
+{
+  const profile = w.document.querySelector(".profile-block");
+  const address = [...profile.querySelectorAll("label")].find((l) => l.textContent.startsWith("Dirección")).querySelector("input");
+  address.value = "Av. Siempre Viva 742";
+  [...profile.querySelectorAll("button")].find((b) => b.textContent === "Guardar datos").click();
+  let saved = false;
+  for (let i = 0; i < 40 && !saved; i++) {
+    await sleep(100);
+    saved = (await api(`/api/public/businesses/${slug}`)).data.address === "Av. Siempre Viva 742";
+  }
+  check(saved, "the owner changes the business's details from the web");
+  const rules = w.document.querySelector(".rules-block");
+  const days = [...rules.querySelectorAll("label")].find((l) => l.textContent.startsWith("Días para adelante")).querySelector("input");
+  days.value = "45";
+  [...rules.querySelectorAll("button")].find((b) => b.textContent === "Guardar reglas").click();
+  let ruled = false;
+  for (let i = 0; i < 40 && !ruled; i++) {
+    await sleep(100);
+    ruled = (await api("/api/business", undefined, cookie)).data.max_days_ahead === 45;
+  }
+  check(ruled, "the owner changes the booking rules from the web");
+  const until = new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10);
+  w.document.querySelector(".pause-until input").value = until;
+  const toggle = w.document.querySelector(".pause-block input[type=checkbox]");
+  toggle.checked = false;
+  toggle.dispatchEvent(new w.Event("change"));
+  let pausedUntil = false;
+  for (let i = 0; i < 40 && !pausedUntil; i++) {
+    await sleep(100);
+    pausedUntil = (await api(`/api/public/businesses/${slug}`)).data.online_paused_until === until;
+  }
+  check(pausedUntil, "the owner pauses online bookings until a date");
+  const page = await open(`/${slug}`);
+  await waitFor(page, () => page.document.querySelector(".notice.paused"), "the paused notice with its date");
+  check(page.document.querySelector(".notice.paused").textContent.includes("hasta el"), "the page says until when it's paused");
+  await api("/api/business", { __method: "PATCH", online_paused: false }, cookie);
+}
+w = await open("/panel/productos", cookie);
+await waitFor(w, () => w.document.querySelector(".panel-tabs .tab.on") && w.document.querySelector(".panel-tabs .tab.on").textContent === "Productos", "the products page");
+{
+  const block = [...w.document.querySelectorAll(".settings-block")].find((b) => b.textContent.includes("Agregar un producto"));
+  const [name, price, stock] = block.querySelectorAll("input");
+  name.value = "Grip";
+  price.value = "3000";
+  stock.value = "5";
+  [...block.querySelectorAll("button")].find((b) => b.textContent === "Agregar producto").click();
+  await waitFor(w, () => [...w.document.querySelectorAll(".product-row")].some((r) => r.textContent.includes("Grip")), "the new product");
+  check(true, "the owner adds a product from the web");
+}
+w = await open("/panel/caja", cookie);
+await waitFor(w, () => w.document.querySelector(".sale-block select"), "the sale form");
+{
+  const sale = w.document.querySelector(".sale-block");
+  sale.querySelector("input[type=number]").value = "2";
+  [...sale.querySelectorAll("button")].find((b) => b.textContent === "Cargar venta").click();
+  await waitFor(w, () => [...w.document.querySelectorAll(".cash-item.sale")].some((x) => x.textContent.includes("2 × Grip")), "the sale in the cash");
+  const grip = (await api("/api/products", undefined, cookie)).data.find((p) => p.name === "Grip");
+  check(grip.stock === 3, "a sale from the web cash lowers the stock");
+}
+w = await open("/panel/promos", cookie);
+await waitFor(w, () => w.document.querySelector(".campaign-block"), "the promos page");
+{
+  const coupons = [...w.document.querySelectorAll(".settings-block")].find((b) => b.querySelector("h2").textContent === "Cupones");
+  const inputs = coupons.querySelectorAll("input");
+  inputs[0].value = "PADEL15";
+  inputs[1].value = "15";
+  [...coupons.querySelectorAll("button")].find((b) => b.textContent === "Crear cupón").click();
+  await waitFor(w, () => [...w.document.querySelectorAll(".promo-item")].some((x) => x.textContent.includes("PADEL15")), "the new coupon");
+  check((await api("/api/coupons", undefined, cookie)).data.some((c) => c.code === "PADEL15" && c.value === 15 && c.kind === "percent"), "the owner creates a coupon from the web");
+  const cards = [...w.document.querySelectorAll(".settings-block")].find((b) => b.querySelector("h2").textContent === "Gift cards");
+  const cardsBefore = w.document.querySelectorAll(".promo-item[data-card]").length;
+  cards.querySelector("input[type=number]").value = "10000";
+  [...cards.querySelectorAll("button")].find((b) => b.textContent === "Crear gift card").click();
+  await waitFor(w, () => w.document.querySelectorAll(".promo-item[data-card]").length === cardsBefore + 1, "the new gift card");
+  check((await api("/api/gift-cards", undefined, cookie)).data.some((g) => g.amount_minor === 1000000), "the owner creates a gift card from the web");
+  const campaign = w.document.querySelector(".campaign-block");
+  [...campaign.querySelectorAll("button")].find((b) => b.textContent === "Ver a cuántos llega").click();
+  await waitFor(w, () => campaign.querySelector("p[aria-live]").textContent.startsWith("Le llega a"), "the campaign's audience");
+  check(true, "the owner sees how many a campaign reaches");
+}
+w = await open("/panel/equipo", cookie);
+await waitFor(w, () => w.document.querySelector(`.team-member[data-resource="${resource.data.id}"] .special-days`), "special hours");
+{
+  const block = w.document.querySelector(`.team-member[data-resource="${resource.data.id}"] .special-days`);
+  const future = new Date(Date.now() + 20 * 86400_000).toISOString().slice(0, 10);
+  block.querySelector("input[type=date]").value = future;
+  [...block.querySelectorAll("button")].find((b) => b.textContent === "Guardar horario especial").click();
+  await waitFor(w, () => block.querySelectorAll(".closure-item").length === 1, "the special day");
+  const special = (await api(`/api/resources/${resource.data.id}/special-days`, undefined, cookie)).data;
+  check(special.length === 1 && special[0].day === future && special[0].hours[0].starts.startsWith("10:00"), "the owner gives a date its own hours from the web");
+}
+w = await open("/panel/actividad", cookie);
+await waitFor(w, () => w.document.querySelector(".activity-item"), "the team's activity");
+check(text(w).includes("Cargó un turno"), "the owner sees who did what");
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

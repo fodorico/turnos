@@ -601,6 +601,156 @@ const TRANSLATIONS = {
     "No se mandó": "Not sent",
     "Total": "Total",
     "Total {0}": "Total {0}",
+    " A la venta": " For sale",
+    " Color propio para tu página": " Your own color for your page",
+    " Confirmo cada pedido antes de que quede reservado": " I confirm each request before it's booked",
+    " Cuento stock": " Track stock",
+    "0 no manda recordatorio.": "0 sends no reminder.",
+    "0 no pone límite.": "0 sets no limit.",
+    "A quiénes": "Who to",
+    "Activar": "Turn on",
+    "Actividad": "Activity",
+    "Activo": "On",
+    "Agregar producto": "Add product",
+    "Agregar un producto": "Add a product",
+    "Al día siguiente se abren solas. Vacío: hasta que las abras vos.": "They open by themselves the next day. Empty: until you open them.",
+    "Alguien que ya no está": "Someone no longer on the team",
+    "Anticipación mínima (horas)": "Minimum notice (hours)",
+    "Anticipación mínima en horas": "Minimum notice in hours",
+    "Apagado": "Off",
+    "Apagar": "Turn off",
+    "Campaña enviada (simulada)": "Campaign sent (simulated)",
+    "Campañas": "Campaigns",
+    "Cancelar o cambiar hasta (horas antes)": "Cancel or change up to (hours before)",
+    "Cantidad": "Quantity",
+    "Cargar venta": "Record sale",
+    "Color de tu página": "Your page's color",
+    "Crear cupón": "Create coupon",
+    "Crear gift card": "Create gift card",
+    "Cupones": "Coupons",
+    "Cupón creado": "Coupon created",
+    "Código": "Code",
+    "Datos del negocio": "Business details",
+    "Datos guardados": "Details saved",
+    "Del {0} al {1}": "From {0} to {1}",
+    "Descripción": "Description",
+    "Descuento (% o $)": "Discount (% or $)",
+    "Después el horario se libera.": "After that the time is freed.",
+    "Dirección": "Address",
+    "Día": "Day",
+    "Días para adelante": "Days ahead",
+    "El cliente escribe el código al reservar y el descuento sale del precio.": "The customer types the code when booking and the discount comes off the price.",
+    "El código lleva de 3 a 30 letras, números o guiones.": "The code has 3 to 30 letters, numbers or hyphens.",
+    "Elegí el día.": "Pick the day.",
+    "Enviadas": "Sent",
+    "Enviar campaña": "Send campaign",
+    "Escribí el mensaje.": "Write the message.",
+    "Ese día vale este horario en lugar del de siempre.": "That day these hours replace the usual ones.",
+    "Esta semana": "This week",
+    "Etiqueta": "Tag",
+    "Gift card creada": "Gift card created",
+    "Gift card de {0}": "Gift card from {0}",
+    "Gift cards": "Gift cards",
+    "Guardar horario especial": "Save special hours",
+    "Guardar reglas": "Save rules",
+    "Hasta cuándo se puede reservar.": "How far ahead people can book.",
+    "Hola {nombre}, esta semana tenés 10% en todos los servicios.": "Hi {nombre}, this week you get 10% off every service.",
+    "Horario especial guardado": "Special hours saved",
+    "Horarios especiales por fecha": "Special hours by date",
+    "La actividad del equipo la ve el dueño del negocio.": "The business owner sees the team's activity.",
+    "Las promociones las maneja el dueño del negocio.": "The business owner handles promotions.",
+    "Le llega a 1 cliente.": "It reaches 1 customer.",
+    "Le llega a {0} clientes.": "It reaches {0} customers.",
+    "Lo que ven tus clientes en tu página.": "What your customers see on your page.",
+    "Lo que vendés en el local. Las ventas se cargan en la caja y entran en el resultado del día.": "What you sell at the business. Sales go in the cash page and count in the day's result.",
+    "Mensaje": "Message",
+    "Mensaje ({nombre} se cambia por el nombre)": "Message ({nombre} becomes the name)",
+    "Minutos para pagar la seña": "Minutes to pay the deposit",
+    "Monto fijo": "Fixed amount",
+    "Nadie hizo cambios en estos días.": "Nobody made changes these days.",
+    "Nadie reserva con menos tiempo que esto.": "Nobody books with less time than this.",
+    "No hay cupones.": "No coupons.",
+    "No hay gift cards.": "No gift cards.",
+    "No hay productos a la venta. Cargalos en Productos.": "No products for sale. Add them in Products.",
+    "No se vendieron productos este día.": "No products sold this day.",
+    "Nombre del negocio": "Business name",
+    "Nombre del producto": "Product name",
+    "Opcional": "Optional",
+    "Para quién": "For whom",
+    "Para quién (opcional)": "For whom (optional)",
+    "Pausadas hasta el {0}: tu página lo avisa y al día siguiente se abren solas. Vos seguís cargando turnos desde el panel o la app.": "Paused until {0}: your page says so and they open by themselves the next day. You can still add bookings from the panel or the app.",
+    "Pausar hasta (opcional)": "Pause until (optional)",
+    "Porcentaje": "Percentage",
+    "Producto": "Product",
+    "Producto agregado": "Product added",
+    "Productos": "Products",
+    "Productos vendidos": "Products sold",
+    "Promos": "Promos",
+    "Quedan {0}": "{0} left",
+    "Quién": "Who",
+    "Quién del equipo cargó, cambió o cobró cada turno desde el panel.": "Who on the team added, changed or took payment for each booking in the panel.",
+    "Recordatorio (horas antes)": "Reminder (hours before)",
+    "Reglas guardadas": "Rules saved",
+    "Reglas para reservar": "Booking rules",
+    "Revisá el descuento.": "Check the discount.",
+    "Revisá el stock.": "Check the stock.",
+    "Revisá la cantidad.": "Check the quantity.",
+    "Revisá los números.": "Check the numbers.",
+    "Saldo {0} de {1}": "Balance {0} of {1}",
+    "Semana anterior": "Previous week",
+    "Semana siguiente": "Next week",
+    "Shampoo, pelotas, agua...": "Shampoo, balls, water...",
+    "Simuladas: no le llegan a nadie todavía. Solo van a clientes que aceptan promociones.": "Simulated: nobody gets them yet. They only go to customers who accept promotions.",
+    "Sin horarios especiales.": "No special hours.",
+    "Sin límite": "No limit",
+    "Sin stock": "Out of stock",
+    "Sin venir hace (días)": "Not seen for (days)",
+    "Stock": "Stock",
+    "Stock de {0}": "Stock of {0}",
+    "Te regalo {0} en {1}. Código: {2}. Reservá en {3}": "A gift of {0} at {1}. Code: {2}. Book at {3}",
+    "Tipo": "Type",
+    "Todavía no cargaste productos.": "You haven't added products yet.",
+    "Todos los que aceptan promociones": "Everyone who accepts promotions",
+    "Turnos por persona a la vez": "Bookings per person at once",
+    "Un código con saldo para regalar. Se usa al reservar y paga la seña o el turno.": "A code with a balance to give away. It's used when booking and pays the deposit or the booking.",
+    "Usos": "Uses",
+    "Vacío: no cuento stock": "Empty: no stock tracking",
+    "Vale hasta": "Valid until",
+    "Vale hasta (opcional)": "Valid until (optional)",
+    "Vence": "Expires",
+    "Vence (opcional)": "Expires (optional)",
+    "Vender un producto": "Sell a product",
+    "Venta cargada": "Sale recorded",
+    "Ver a cuántos llega": "See how many it reaches",
+    "Vuelve al horario de siempre": "Back to the usual hours",
+    "cerrado": "closed",
+    "hasta el {0}": "until {0}",
+    "pasó al {0} {1}": "moved to {0} {1}",
+    "quedan {0}": "{0} left",
+    "turno del {0} {1}": "booking on {0} {1}",
+    "vence el {0}": "expires {0}",
+    "{0} activo": "{0} on",
+    "{0} apagado": "{0} off",
+    "{0} de descuento": "{0} off",
+    "{0} de {1} usos": "{0} of {1} uses",
+    "{0} no toma reservas online hasta el {1}. Escribile o llamá para pedir un turno.": "{0} isn't taking online bookings until {1}. Message or call them to book.",
+    "{0} usos": "{0} uses",
+    "{0}% de descuento": "{0}% off",
+    "Cargó un turno": "Added a booking",
+    "Cargó un turno fijo": "Added a weekly booking",
+    "Canceló un turno fijo": "Cancelled a weekly booking",
+    "Cambió el estado": "Changed the status",
+    "Cambió el horario": "Changed the time",
+    "Escribió una nota": "Wrote a note",
+    "Cobró": "Took payment",
+    "Deshizo un cobro": "Undid a payment",
+    "por confirmar": "to confirm",
+    "esperando la seña": "waiting for the deposit",
+    "confirmado": "confirmed",
+    "cancelado": "cancelled",
+    "vencido": "expired",
+    "atendido": "attended",
+    "no vino": "no-show",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -1153,6 +1303,156 @@ const TRANSLATIONS = {
     "No se mandó": "Não enviado",
     "Total": "Total",
     "Total {0}": "Total {0}",
+    " A la venta": " À venda",
+    " Color propio para tu página": " Cor própria para sua página",
+    " Confirmo cada pedido antes de que quede reservado": " Confirmo cada pedido antes de ficar agendado",
+    " Cuento stock": " Controlo estoque",
+    "0 no manda recordatorio.": "0 não envia lembrete.",
+    "0 no pone límite.": "0 não põe limite.",
+    "A quiénes": "Para quem",
+    "Activar": "Ativar",
+    "Actividad": "Atividade",
+    "Activo": "Ativo",
+    "Agregar producto": "Adicionar produto",
+    "Agregar un producto": "Adicionar um produto",
+    "Al día siguiente se abren solas. Vacío: hasta que las abras vos.": "No dia seguinte abrem sozinhos. Vazio: até você abrir.",
+    "Alguien que ya no está": "Alguém que não está mais",
+    "Anticipación mínima (horas)": "Antecedência mínima (horas)",
+    "Anticipación mínima en horas": "Antecedência mínima em horas",
+    "Apagado": "Desligado",
+    "Apagar": "Desligar",
+    "Campaña enviada (simulada)": "Campanha enviada (simulada)",
+    "Campañas": "Campanhas",
+    "Cancelar o cambiar hasta (horas antes)": "Cancelar ou mudar até (horas antes)",
+    "Cantidad": "Quantidade",
+    "Cargar venta": "Lançar venda",
+    "Color de tu página": "Cor da sua página",
+    "Crear cupón": "Criar cupom",
+    "Crear gift card": "Criar vale-presente",
+    "Cupones": "Cupons",
+    "Cupón creado": "Cupom criado",
+    "Código": "Código",
+    "Datos del negocio": "Dados do negócio",
+    "Datos guardados": "Dados salvos",
+    "Del {0} al {1}": "De {0} a {1}",
+    "Descripción": "Descrição",
+    "Descuento (% o $)": "Desconto (% ou R$)",
+    "Después el horario se libera.": "Depois o horário é liberado.",
+    "Dirección": "Endereço",
+    "Día": "Dia",
+    "Días para adelante": "Dias à frente",
+    "El cliente escribe el código al reservar y el descuento sale del precio.": "O cliente digita o código ao agendar e o desconto sai do preço.",
+    "El código lleva de 3 a 30 letras, números o guiones.": "O código tem de 3 a 30 letras, números ou hífens.",
+    "Elegí el día.": "Escolha o dia.",
+    "Enviadas": "Enviadas",
+    "Enviar campaña": "Enviar campanha",
+    "Escribí el mensaje.": "Escreva a mensagem.",
+    "Ese día vale este horario en lugar del de siempre.": "Nesse dia vale este horário em vez do de sempre.",
+    "Esta semana": "Esta semana",
+    "Etiqueta": "Etiqueta",
+    "Gift card creada": "Vale-presente criado",
+    "Gift card de {0}": "Vale-presente de {0}",
+    "Gift cards": "Vales-presente",
+    "Guardar horario especial": "Salvar horário especial",
+    "Guardar reglas": "Salvar regras",
+    "Hasta cuándo se puede reservar.": "Até quando se pode agendar.",
+    "Hola {nombre}, esta semana tenés 10% en todos los servicios.": "Oi {nombre}, esta semana você tem 10% em todos os serviços.",
+    "Horario especial guardado": "Horário especial salvo",
+    "Horarios especiales por fecha": "Horários especiais por data",
+    "La actividad del equipo la ve el dueño del negocio.": "A atividade da equipe é vista pelo dono do negócio.",
+    "Las promociones las maneja el dueño del negocio.": "As promoções são do dono do negócio.",
+    "Le llega a 1 cliente.": "Chega a 1 cliente.",
+    "Le llega a {0} clientes.": "Chega a {0} clientes.",
+    "Lo que ven tus clientes en tu página.": "O que seus clientes veem na sua página.",
+    "Lo que vendés en el local. Las ventas se cargan en la caja y entran en el resultado del día.": "O que você vende no local. As vendas entram no caixa e no resultado do dia.",
+    "Mensaje": "Mensagem",
+    "Mensaje ({nombre} se cambia por el nombre)": "Mensagem ({nombre} vira o nome)",
+    "Minutos para pagar la seña": "Minutos para pagar o sinal",
+    "Monto fijo": "Valor fixo",
+    "Nadie hizo cambios en estos días.": "Ninguém fez mudanças nesses dias.",
+    "Nadie reserva con menos tiempo que esto.": "Ninguém agenda com menos tempo que isso.",
+    "No hay cupones.": "Não há cupons.",
+    "No hay gift cards.": "Não há vales-presente.",
+    "No hay productos a la venta. Cargalos en Productos.": "Não há produtos à venda. Cadastre em Produtos.",
+    "No se vendieron productos este día.": "Nenhum produto vendido neste dia.",
+    "Nombre del negocio": "Nome do negócio",
+    "Nombre del producto": "Nome do produto",
+    "Opcional": "Opcional",
+    "Para quién": "Para quem",
+    "Para quién (opcional)": "Para quem (opcional)",
+    "Pausadas hasta el {0}: tu página lo avisa y al día siguiente se abren solas. Vos seguís cargando turnos desde el panel o la app.": "Pausadas até {0}: sua página avisa e no dia seguinte abrem sozinhas. Você continua lançando horários pelo painel ou pelo app.",
+    "Pausar hasta (opcional)": "Pausar até (opcional)",
+    "Porcentaje": "Porcentagem",
+    "Producto": "Produto",
+    "Producto agregado": "Produto adicionado",
+    "Productos": "Produtos",
+    "Productos vendidos": "Produtos vendidos",
+    "Promos": "Promoções",
+    "Quedan {0}": "Restam {0}",
+    "Quién": "Quem",
+    "Quién del equipo cargó, cambió o cobró cada turno desde el panel.": "Quem da equipe lançou, mudou ou cobrou cada horário pelo painel.",
+    "Recordatorio (horas antes)": "Lembrete (horas antes)",
+    "Reglas guardadas": "Regras salvas",
+    "Reglas para reservar": "Regras para agendar",
+    "Revisá el descuento.": "Confira o desconto.",
+    "Revisá el stock.": "Confira o estoque.",
+    "Revisá la cantidad.": "Confira a quantidade.",
+    "Revisá los números.": "Confira os números.",
+    "Saldo {0} de {1}": "Saldo {0} de {1}",
+    "Semana anterior": "Semana anterior",
+    "Semana siguiente": "Próxima semana",
+    "Shampoo, pelotas, agua...": "Xampu, bolas, água...",
+    "Simuladas: no le llegan a nadie todavía. Solo van a clientes que aceptan promociones.": "Simuladas: ainda não chegam a ninguém. Só vão para clientes que aceitam promoções.",
+    "Sin horarios especiales.": "Sem horários especiais.",
+    "Sin límite": "Sem limite",
+    "Sin stock": "Sem estoque",
+    "Sin venir hace (días)": "Sem vir há (dias)",
+    "Stock": "Estoque",
+    "Stock de {0}": "Estoque de {0}",
+    "Te regalo {0} en {1}. Código: {2}. Reservá en {3}": "Te dou {0} em {1}. Código: {2}. Agende em {3}",
+    "Tipo": "Tipo",
+    "Todavía no cargaste productos.": "Você ainda não cadastrou produtos.",
+    "Todos los que aceptan promociones": "Todos que aceitam promoções",
+    "Turnos por persona a la vez": "Horários por pessoa ao mesmo tempo",
+    "Un código con saldo para regalar. Se usa al reservar y paga la seña o el turno.": "Um código com saldo para presentear. Usa-se ao agendar e paga o sinal ou o horário.",
+    "Usos": "Usos",
+    "Vacío: no cuento stock": "Vazio: sem controle de estoque",
+    "Vale hasta": "Vale até",
+    "Vale hasta (opcional)": "Vale até (opcional)",
+    "Vence": "Vence",
+    "Vence (opcional)": "Vence (opcional)",
+    "Vender un producto": "Vender um produto",
+    "Venta cargada": "Venda lançada",
+    "Ver a cuántos llega": "Ver a quantos chega",
+    "Vuelve al horario de siempre": "Volta ao horário de sempre",
+    "cerrado": "fechado",
+    "hasta el {0}": "até {0}",
+    "pasó al {0} {1}": "passou para {0} {1}",
+    "quedan {0}": "restam {0}",
+    "turno del {0} {1}": "horário de {0} {1}",
+    "vence el {0}": "vence em {0}",
+    "{0} activo": "{0} ativo",
+    "{0} apagado": "{0} desligado",
+    "{0} de descuento": "{0} de desconto",
+    "{0} de {1} usos": "{0} de {1} usos",
+    "{0} no toma reservas online hasta el {1}. Escribile o llamá para pedir un turno.": "{0} não aceita agendamentos online até {1}. Escreva ou ligue para marcar.",
+    "{0} usos": "{0} usos",
+    "{0}% de descuento": "{0}% de desconto",
+    "Cargó un turno": "Lançou um horário",
+    "Cargó un turno fijo": "Lançou um horário fixo",
+    "Canceló un turno fijo": "Cancelou um horário fixo",
+    "Cambió el estado": "Mudou o status",
+    "Cambió el horario": "Mudou o horário",
+    "Escribió una nota": "Escreveu uma nota",
+    "Cobró": "Cobrou",
+    "Deshizo un cobro": "Desfez uma cobrança",
+    "por confirmar": "a confirmar",
+    "esperando la seña": "aguardando o sinal",
+    "confirmado": "confirmado",
+    "cancelado": "cancelado",
+    "vencido": "vencido",
+    "atendido": "atendido",
+    "no vino": "não veio",
   },
 };
 
@@ -1217,6 +1517,16 @@ const KINDS = {
   rebook: "Invitación a volver", birthday: "Cumpleaños", deposit_reminder: "Aviso de seña",
 };
 const STATUSES = { scheduled: "Programado", sent: "Enviado", cancelled: "Reemplazado", skipped: "No se mandó" };
+// What the team did, and the booking states, for the activity page.
+const ACTIONS = {
+  booking_created: "Cargó un turno", series_created: "Cargó un turno fijo", series_cancelled: "Canceló un turno fijo",
+  status_changed: "Cambió el estado", booking_moved: "Cambió el horario", staff_note: "Escribió una nota",
+  payment_taken: "Cobró", payment_undone: "Deshizo un cobro",
+};
+const BOOKING_STATES = {
+  pending_approval: "por confirmar", pending_deposit: "esperando la seña", confirmed: "confirmado", cancelled: "cancelado",
+  expired: "vencido", completed: "atendido", no_show: "no vino",
+};
 
 class ApiError extends Error {
   constructor(status, code) {
@@ -2020,8 +2330,9 @@ function businessesPage() {
 function panelTabs(active, owner) {
   const tab = (key, label) => el("a", { class: `tab${key === active ? " on" : ""}`, href: key === "agenda" ? "/panel" : `/panel/${key}`, "aria-current": key === active ? "page" : null }, label);
   return el("nav", { class: "panel-tabs no-print", "aria-label": t("Secciones del panel") },
-    tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), tab("caja", t("Caja")), tab("espera", t("Espera")),
+    tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), tab("caja", t("Caja")), tab("productos", t("Productos")), tab("espera", t("Espera")),
     tab("equipo", t("Equipo")), tab("mensajes", t("Mensajes")), tab("resenas", t("Reseñas")),
+    owner && tab("promos", t("Promos")), owner && tab("actividad", t("Actividad")),
     owner && tab("reportes", t("Reportes")), owner && tab("negocio", t("Negocio")));
 }
 
@@ -2187,16 +2498,23 @@ async function panelBusinessPage() {
   const takes = el("input", { type: "checkbox", role: "switch", "aria-label": t("Tomar reservas online") });
   takes.checked = !business.online_paused;
   const pauseState = el("p", { class: "small muted pause-state" });
+  const pauseUntil = el("input", { type: "date", min: localDay(new Date(), business.timezone), "aria-label": t("Pausar hasta (opcional)") });
+  const untilField = el("label", { class: "pause-until" }, t("Pausar hasta (opcional)"), pauseUntil, el("small", { class: "field-hint block" }, t("Al día siguiente se abren solas. Vacío: hasta que las abras vos.")));
   const drawPause = () => {
     pauseState.textContent = business.online_paused
-      ? t("Pausadas: tu página lo avisa y nadie puede reservar online. Vos seguís cargando turnos desde el panel o la app.")
+      ? (business.online_paused_until
+        ? t("Pausadas hasta el {0}: tu página lo avisa y al día siguiente se abren solas. Vos seguís cargando turnos desde el panel o la app.", longDay(business.online_paused_until))
+        : t("Pausadas: tu página lo avisa y nadie puede reservar online. Vos seguís cargando turnos desde el panel o la app."))
       : t("Abiertas: los clientes reservan solos desde tu página.");
+    untilField.hidden = business.online_paused;
   };
   drawPause();
   takes.addEventListener("change", async () => {
     takes.disabled = true;
     try {
-      business = await api("/api/business", { online_paused: !takes.checked }, "PATCH");
+      const change = { online_paused: !takes.checked };
+      if (!takes.checked && pauseUntil.value) change.online_paused_until = pauseUntil.value;
+      business = await api("/api/business", change, "PATCH");
       toast(business.online_paused ? t("Reservas online pausadas") : t("Reservas online abiertas"));
     } catch (error) {
       takes.checked = !business.online_paused;
@@ -2289,7 +2607,9 @@ async function panelBusinessPage() {
     ...head,
     el("section", { class: "card settings-block pause-block" },
       el("div", { class: "row between" }, el("h2", {}, t("Reservas online")), el("label", { class: "switch" }, takes, el("span", { "aria-hidden": "true" }))),
-      pauseState),
+      pauseState, untilField),
+    businessProfileBlock(business, (saved) => { business = saved; }),
+    businessRulesBlock(business, (saved) => { business = saved; }),
     el("section", { class: "card settings-block" },
       el("h2", {}, t("Aviso en tu página")),
       el("p", { class: "small muted" }, t("Se ve arriba de todo, por ejemplo por feriados o una dirección nueva. Vacío no muestra nada.")),
@@ -2422,8 +2742,9 @@ async function panelCashPage() {
   const today = localDay(new Date(), zone);
   const asked = new URLSearchParams(location.search).get("dia");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(asked || "") ? asked : today;
-  const cash = await api(`/api/cash?day=${day}`);
+  const [cash, products] = await Promise.all([api(`/api/cash?day=${day}`), api("/api/products")]);
   const cur = cash.currency;
+  const productNames = new Map(products.map((p) => [p.id, p.name]));
   const names = new Map(cash.resources.map((r) => [r.resource_id, r.name]));
   const stat = (value, label, tone) => el("div", { class: `stat${tone ? ` ${tone}` : ""}` }, el("strong", {}, value), el("span", {}, label));
   const method = (key) => t(capital(METHODS[key] || key));
@@ -2468,6 +2789,16 @@ async function panelCashPage() {
         el("strong", {}, clock(p.created_at, zone)),
         el("span", {}, [method(p.method), names.get(p.resource_id), p.note].filter(Boolean).join(" · ")),
         el("span", { class: "price" }, money(p.amount_minor, cur), p.tip_minor > 0 && el("small", { class: "per" }, t("+ {0} de propina", money(p.tip_minor, cur))))))),
+    el("h2", {}, t("Productos vendidos")),
+    (cash.sales || []).length === 0
+      ? el("p", { class: "small muted" }, t("No se vendieron productos este día."))
+      : el("ul", { class: "cash-list" }, cash.sales.map((x) => el("li", { class: "card cash-item sale" },
+        el("strong", {}, clock(x.created_at, zone)),
+        el("span", {}, [`${x.quantity} × ${productNames.get(x.product_id) || t("Producto")}`, method(x.method)].join(" · ")),
+        el("span", { class: "price" }, money(x.quantity * x.unit_price_minor, cur))))),
+    day === today && el("section", { class: "card settings-block no-print sale-block" },
+      el("h3", {}, t("Vender un producto")),
+      saleBlock(products, cur, method)),
     el("h2", {}, t("Gastos del día")),
     cash.expenses.length === 0
       ? el("p", { class: "small muted" }, t("No hay gastos cargados este día."))
@@ -2665,7 +2996,8 @@ async function panelTeamPage() {
         el("div", { class: "grid-2" }, el("label", {}, t("Desde"), fromDay, fromTime), el("label", {}, t("Hasta"), toDay, toTime)),
         el("p", { class: "small muted" }, t("Sin hora, toma el día entero.")),
         el("label", {}, t("Motivo"), reason),
-        el("div", { class: "agenda-actions" }, addOff)));
+        el("div", { class: "agenda-actions" }, addOff)),
+      specialDaysBlock(resource, owner));
     if (!owner) rows.forEach((row) => row.querySelectorAll("input").forEach((input) => { input.disabled = true; }));
     drawOff().catch(failed);
     return section;
@@ -2732,11 +3064,359 @@ function pausedPage(slug, business, service) {
     el("a", { class: "back", href: base(slug) }, `← ${business.name}`),
     el("h1", {}, service.name),
     el("p", { class: "meta" }, `${service.duration_minutes} min · ${priceLabel(service, business.currency)}`),
-    el("p", { class: "notice warn paused" }, t("Por ahora {0} no toma reservas online. Escribile o llamá para pedir un turno.", business.name)),
+    el("p", { class: "notice warn paused" }, pausedText(business)),
     el("div", { class: "paused-actions" },
       digits.length >= 8 && el("a", { class: "btn", href: `https://wa.me/${digits}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" }, t("Escribir por WhatsApp")),
       business.phone && el("a", { class: "btn secondary", href: `tel:${business.phone.replace(/[^\d+]/g, "")}` }, t("Llamar"))),
   );
+}
+
+function businessProfileBlock(business, saved) {
+  const input = (value, attrs) => el("input", { value: value || "", ...attrs });
+  const name = input(business.name, { maxlength: 80, "aria-label": t("Nombre del negocio") });
+  const description = el("textarea", { rows: 3, maxlength: 500, "aria-label": t("Descripción") });
+  description.value = business.description || "";
+  const address = input(business.address, { maxlength: 200, autocomplete: "street-address", "aria-label": t("Dirección") });
+  const phone = input(business.phone, { type: "tel", maxlength: 32, "aria-label": t("Teléfono") });
+  const whatsapp = input(business.whatsapp, { type: "tel", maxlength: 32, "aria-label": "WhatsApp" });
+  const instagram = input(business.instagram, { maxlength: 60, placeholder: "@", "aria-label": "Instagram" });
+  const ownColor = el("input", { type: "checkbox" });
+  ownColor.checked = Boolean(business.brand_color);
+  const color = el("input", { type: "color", value: business.brand_color || "#3949ab", "aria-label": t("Color de tu página") });
+  const preview = el("span", { class: "brand-preview", "aria-hidden": "true" });
+  const paint = () => {
+    color.disabled = !ownColor.checked;
+    preview.style.background = ownColor.checked ? color.value : "var(--accent)";
+  };
+  color.addEventListener("input", paint);
+  ownColor.addEventListener("change", paint);
+  paint();
+  const save = el("button", { class: "btn small-btn", type: "button", onclick: () => {
+    if (!name.value.trim()) return toast(t("Poné un nombre."));
+    busyDo(save, async () => {
+      saved(await api("/api/business", {
+        name: name.value.trim(), description: description.value.trim(), address: address.value.trim(),
+        phone: phone.value.trim(), whatsapp: whatsapp.value.trim(), instagram: instagram.value.trim().replace(/^@/, ""),
+        brand_color: ownColor.checked ? color.value.toUpperCase() : "",
+      }, "PATCH"));
+    }, t("Datos guardados"));
+  } }, t("Guardar datos"));
+  return el("section", { class: "card settings-block profile-block" },
+    el("h2", {}, t("Datos del negocio")),
+    el("p", { class: "small muted" }, t("Lo que ven tus clientes en tu página.")),
+    el("label", {}, t("Nombre del negocio"), name),
+    el("label", {}, t("Descripción"), description),
+    el("label", {}, t("Dirección"), address),
+    el("div", { class: "grid-2" }, el("label", {}, t("Teléfono"), phone), el("label", {}, "WhatsApp", whatsapp)),
+    el("label", {}, "Instagram", instagram),
+    el("div", { class: "row" }, el("label", { class: "check small" }, ownColor, t(" Color propio para tu página")), color, preview),
+    el("div", { class: "agenda-actions" }, save));
+}
+
+function businessRulesBlock(business, saved) {
+  const number = (value, min, max, label) => el("input", { type: "number", min, max, step: "1", inputmode: "numeric", value: String(value), "aria-label": label });
+  const notice = number(Math.round(business.min_notice_minutes / 60 * 10) / 10, 0, 720, t("Anticipación mínima en horas"));
+  notice.step = "0.5";
+  const days = number(business.max_days_ahead, 1, 365, t("Días para adelante"));
+  const cancel = number(business.cancel_until_hours, 0, 720, t("Cancelar o cambiar hasta (horas antes)"));
+  const hold = number(business.deposit_hold_minutes, 5, 1440, t("Minutos para pagar la seña"));
+  const reminder = number(business.reminder_hours, 0, 168, t("Recordatorio (horas antes)"));
+  const limit = number(business.max_active_bookings, 0, 50, t("Turnos por persona a la vez"));
+  const approval = el("input", { type: "checkbox" });
+  approval.checked = business.requires_approval;
+  const save = el("button", { class: "btn small-btn", type: "button", onclick: () => {
+    const read = (input, min, max) => {
+      const value = Number(input.value);
+      return Number.isFinite(value) && value >= min && value <= max ? value : null;
+    };
+    const values = [read(notice, 0, 720), read(days, 1, 365), read(cancel, 0, 720), read(hold, 5, 1440), read(reminder, 0, 168), read(limit, 0, 50)];
+    if (values.some((v) => v === null)) return toast(t("Revisá los números."));
+    const [n, d, c, h, r, l] = values;
+    busyDo(save, async () => {
+      saved(await api("/api/business", {
+        min_notice_minutes: Math.round(n * 60), max_days_ahead: Math.round(d), cancel_until_hours: Math.round(c),
+        deposit_hold_minutes: Math.round(h), reminder_hours: Math.round(r), max_active_bookings: Math.round(l),
+        requires_approval: approval.checked,
+      }, "PATCH"));
+    }, t("Reglas guardadas"));
+  } }, t("Guardar reglas"));
+  const row = (label, input, hint) => el("label", {}, label, input, hint && el("small", { class: "field-hint block" }, hint));
+  return el("section", { class: "card settings-block rules-block" },
+    el("h2", {}, t("Reglas para reservar")),
+    el("div", { class: "grid-2" },
+      row(t("Anticipación mínima (horas)"), notice, t("Nadie reserva con menos tiempo que esto.")),
+      row(t("Días para adelante"), days, t("Hasta cuándo se puede reservar.")),
+      row(t("Cancelar o cambiar hasta (horas antes)"), cancel),
+      row(t("Minutos para pagar la seña"), hold, t("Después el horario se libera.")),
+      row(t("Recordatorio (horas antes)"), reminder, t("0 no manda recordatorio.")),
+      row(t("Turnos por persona a la vez"), limit, t("0 no pone límite."))),
+    el("label", { class: "check small" }, approval, t(" Confirmo cada pedido antes de que quede reservado")),
+    el("div", { class: "agenda-actions" }, save));
+}
+
+async function panelProductsPage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { business, owner } = session;
+  const cur = business.currency;
+  const products = await api("/api/products");
+  const row = (p) => {
+    const price = el("input", { type: "number", min: 0, step: "1", value: String(p.price_minor / 100), disabled: !owner, "aria-label": t("Precio de {0}", p.name) });
+    const counts = el("input", { type: "checkbox", disabled: !owner });
+    counts.checked = p.stock !== null;
+    const stock = el("input", { type: "number", min: 0, step: "1", value: p.stock === null ? "" : String(p.stock), disabled: !owner || p.stock === null, "aria-label": t("Stock de {0}", p.name) });
+    counts.addEventListener("change", () => { stock.disabled = !counts.checked; if (counts.checked && stock.value === "") stock.value = "0"; });
+    const active = el("input", { type: "checkbox", disabled: !owner });
+    active.checked = p.is_active;
+    const save = owner && el("button", { class: "btn small-btn", type: "button", onclick: () => {
+      const minor = Math.round(Number(price.value) * 100);
+      if (!Number.isFinite(minor) || minor < 0) return toast(t("Revisá el precio."));
+      const body = { price_minor: minor, is_active: active.checked, track_stock: counts.checked };
+      if (counts.checked) {
+        const units = Number(stock.value);
+        if (!Number.isInteger(units) || units < 0) return toast(t("Revisá el stock."));
+        body.stock = units;
+      }
+      busyDo(save, () => api(`/api/products/${p.id}`, body, "PATCH"), t("{0} guardado", p.name));
+    } }, t("Guardar"));
+    return el("div", { class: "card service-row product-row", "data-product": p.id },
+      el("div", { class: "row between" }, el("strong", {}, p.name),
+        p.stock !== null && p.stock <= 3 ? el("span", { class: "tag warn" }, p.stock === 0 ? t("Sin stock") : t("Quedan {0}", p.stock)) : el("span", { class: "small muted" }, money(p.price_minor, cur))),
+      el("div", { class: "service-fields" },
+        el("label", {}, t("Precio"), price),
+        el("label", { class: "check small" }, counts, t(" Cuento stock")),
+        el("label", {}, t("Stock"), stock),
+        el("label", { class: "check small" }, active, t(" A la venta")),
+        save));
+  };
+  const name = el("input", { maxlength: 80, placeholder: t("Shampoo, pelotas, agua..."), "aria-label": t("Nombre del producto") });
+  const price = el("input", { type: "number", min: 0, step: "1", "aria-label": t("Precio") });
+  const stock = el("input", { type: "number", min: 0, step: "1", placeholder: t("Vacío: no cuento stock"), "aria-label": t("Stock") });
+  const add = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    const minor = Math.round(Number(price.value) * 100);
+    if (!name.value.trim()) return toast(t("Poné un nombre."));
+    if (price.value === "" || !Number.isFinite(minor) || minor < 0) return toast(t("Revisá el precio."));
+    const body = { name: name.value.trim(), price_minor: minor };
+    if (stock.value !== "") body.stock = Number(stock.value);
+    if (await busyDo(add, () => api("/api/products", body), t("Producto agregado"))) route();
+  } }, t("Agregar producto"));
+  show(
+    el("div", { class: "panel-head" }, el("h1", {}, business.name)),
+    panelTabs("productos", owner),
+    el("p", { class: "small muted" }, t("Lo que vendés en el local. Las ventas se cargan en la caja y entran en el resultado del día.")),
+    products.length === 0
+      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🧴"), t("Todavía no cargaste productos."))
+      : el("div", { class: "service-edit" }, products.map(row)),
+    owner && el("section", { class: "card settings-block no-print" },
+      el("h2", {}, t("Agregar un producto")),
+      el("label", {}, t("Nombre"), name),
+      el("div", { class: "grid-2" }, el("label", {}, t("Precio"), price), el("label", {}, t("Stock"), stock)),
+      el("div", { class: "agenda-actions" }, add)),
+  );
+  document.body.classList.add("wide");
+}
+
+function saleBlock(products, cur, method) {
+  const onSale = products.filter((p) => p.is_active && (p.stock === null || p.stock > 0));
+  if (onSale.length === 0) return el("p", { class: "small muted" }, t("No hay productos a la venta. Cargalos en Productos."));
+  const pick = el("select", { "aria-label": t("Producto") }, onSale.map((p) => el("option", { value: String(p.id) }, `${p.name} · ${money(p.price_minor, cur)}${p.stock !== null ? ` · ${t("quedan {0}", p.stock)}` : ""}`)));
+  const quantity = el("input", { type: "number", min: 1, max: 1000, step: "1", value: "1", "aria-label": t("Cantidad") });
+  const how = el("select", { "aria-label": t("Medio de pago") }, ["cash", "transfer", "card", "other"].map((key) => el("option", { value: key }, method(key))));
+  const sell = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    const units = Number(quantity.value);
+    if (!Number.isInteger(units) || units < 1) return toast(t("Revisá la cantidad."));
+    if (await busyDo(sell, () => api("/api/product-sales", { product_id: Number(pick.value), quantity: units, method: how.value }), t("Venta cargada"))) route();
+  } }, t("Cargar venta"));
+  return el("div", { class: "sale-form" },
+    el("label", {}, t("Producto"), pick),
+    el("div", { class: "grid-2" }, el("label", {}, t("Cantidad"), quantity), el("label", {}, t("Medio de pago"), how)),
+    el("div", { class: "agenda-actions" }, sell));
+}
+
+async function panelPromosPage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { business, owner } = session;
+  const cur = business.currency;
+  const head = [el("div", { class: "panel-head" }, el("h1", {}, business.name)), panelTabs("promos", owner)];
+  if (!owner) return show(...head, el("p", { class: "notice" }, t("Las promociones las maneja el dueño del negocio.")));
+  const [coupons, cards, campaigns, customers] = await Promise.all([api("/api/coupons"), api("/api/gift-cards"), api("/api/campaigns"), api("/api/customers")]);
+  const toggle = (path, item, label) => el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+    if (await busyDo(event.currentTarget, () => api(path, { is_active: !item.is_active }, "PATCH"), item.is_active ? t("{0} apagado", label) : t("{0} activo", label))) route();
+  } }, item.is_active ? t("Apagar") : t("Activar"));
+  const today = localDay(new Date(), business.timezone);
+  // Coupons: a code, a percentage or an amount off, with uses and an end date if wanted.
+  const code = el("input", { maxlength: 30, placeholder: "VERANO10", autocapitalize: "characters", "aria-label": t("Código") });
+  const kind = el("select", { "aria-label": t("Tipo") }, el("option", { value: "percent" }, t("Porcentaje")), el("option", { value: "fixed" }, t("Monto fijo")));
+  const value = el("input", { type: "number", min: 1, step: "1", "aria-label": t("Descuento") });
+  const uses = el("input", { type: "number", min: 1, step: "1", placeholder: t("Sin límite"), "aria-label": t("Usos") });
+  const until = el("input", { type: "date", min: today, "aria-label": t("Vale hasta") });
+  const addCoupon = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    if (!/^[A-Za-z0-9-]{3,30}$/.test(code.value.trim())) return toast(t("El código lleva de 3 a 30 letras, números o guiones."));
+    const amount = Number(value.value);
+    if (!Number.isFinite(amount) || amount <= 0 || (kind.value === "percent" && amount > 100)) return toast(t("Revisá el descuento."));
+    const body = { code: code.value.trim(), kind: kind.value, value: kind.value === "percent" ? Math.round(amount) : Math.round(amount * 100) };
+    if (uses.value) body.max_uses = Number(uses.value);
+    if (until.value) body.valid_until = until.value;
+    if (await busyDo(addCoupon, () => api("/api/coupons", body), t("Cupón creado"))) route();
+  } }, t("Crear cupón"));
+  const couponText = (c) => (c.kind === "percent" ? t("{0}% de descuento", c.value) : t("{0} de descuento", money(c.value, cur)));
+  // Gift cards: an amount, who it's for and when it ends.
+  const amount = el("input", { type: "number", min: 1, step: "1", "aria-label": t("Monto") });
+  const recipient = el("input", { maxlength: 120, placeholder: t("Para quién (opcional)"), "aria-label": t("Para quién") });
+  const expires = el("input", { type: "date", min: today, "aria-label": t("Vence") });
+  const addCard = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    const minor = Math.round(Number(amount.value) * 100);
+    if (!Number.isFinite(minor) || minor <= 0) return toast(t("Revisá el monto."));
+    const body = { amount_minor: minor, recipient: recipient.value.trim() };
+    if (expires.value) body.expires_at = expires.value;
+    if (await busyDo(addCard, () => api("/api/gift-cards", body), t("Gift card creada"))) route();
+  } }, t("Crear gift card"));
+  // Campaigns: who it reaches first, then the message (simulated, only to who accepts promotions).
+  const tags = [...new Set(customers.flatMap((c) => c.tags))].sort();
+  const tag = el("select", { "aria-label": t("Etiqueta") }, el("option", { value: "" }, t("Todos los que aceptan promociones")), tags.map((x) => el("option", { value: x }, x)));
+  const inactive = el("input", { type: "number", min: 7, max: 3650, step: "1", placeholder: t("Opcional"), "aria-label": t("Sin venir hace (días)") });
+  const body = el("textarea", { rows: 3, maxlength: 500, placeholder: t("Hola {nombre}, esta semana tenés 10% en todos los servicios."), "aria-label": t("Mensaje") });
+  const reach = el("p", { class: "small muted", "aria-live": "polite" });
+  const audience = () => {
+    const filters = {};
+    if (tag.value) filters.tag = tag.value;
+    if (inactive.value) filters.inactive_days = Number(inactive.value);
+    return filters;
+  };
+  const count = el("button", { class: "btn secondary small-btn", type: "button", onclick: () => busyDo(count, async () => {
+    const result = await api("/api/campaigns/audience", audience());
+    reach.textContent = result.recipients === 1 ? t("Le llega a 1 cliente.") : t("Le llega a {0} clientes.", result.recipients);
+  }) }, t("Ver a cuántos llega"));
+  const send = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    if (body.value.trim().length < 5) return toast(t("Escribí el mensaje."));
+    if (await busyDo(send, () => api("/api/campaigns", { ...audience(), body: body.value.trim() }), t("Campaña enviada (simulada)"))) route();
+  } }, t("Enviar campaña"));
+  show(
+    ...head,
+    el("section", { class: "card settings-block" },
+      el("h2", {}, t("Cupones")),
+      el("p", { class: "small muted" }, t("El cliente escribe el código al reservar y el descuento sale del precio.")),
+      coupons.length === 0 ? el("p", { class: "small muted" }, t("No hay cupones.")) : el("ul", { class: "cash-list" }, coupons.map((c) => el("li", { class: `card cash-item promo-item${c.is_active ? "" : " off"}`, "data-coupon": c.id },
+        el("strong", {}, c.code),
+        el("span", {}, [couponText(c), c.max_uses ? t("{0} de {1} usos", c.uses, c.max_uses) : t("{0} usos", c.uses), c.valid_until && t("hasta el {0}", longDay(c.valid_until))].filter(Boolean).join(" · ")),
+        el("span", { class: "tag" }, c.is_active ? t("Activo") : t("Apagado")),
+        toggle(`/api/coupons/${c.id}`, c, c.code)))),
+      el("div", { class: "grid-2" }, el("label", {}, t("Código"), code), el("label", {}, t("Tipo"), kind)),
+      el("div", { class: "grid-2" }, el("label", {}, t("Descuento (% o $)"), value), el("label", {}, t("Usos"), uses)),
+      el("label", {}, t("Vale hasta (opcional)"), until),
+      el("div", { class: "agenda-actions" }, addCoupon)),
+    el("section", { class: "card settings-block" },
+      el("h2", {}, t("Gift cards")),
+      el("p", { class: "small muted" }, t("Un código con saldo para regalar. Se usa al reservar y paga la seña o el turno.")),
+      cards.length === 0 ? el("p", { class: "small muted" }, t("No hay gift cards.")) : el("ul", { class: "cash-list" }, cards.map((g) => el("li", { class: `card cash-item promo-item${g.is_active ? "" : " off"}`, "data-card": g.id },
+        el("strong", {}, g.code),
+        el("span", {}, [t("Saldo {0} de {1}", money(g.balance_minor, cur), money(g.amount_minor, cur)), g.recipient, g.expires_at && t("vence el {0}", longDay(g.expires_at))].filter(Boolean).join(" · ")),
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: () => share(t("Gift card de {0}", business.name), t("Te regalo {0} en {1}. Código: {2}. Reservá en {3}", money(g.balance_minor, cur), business.name, g.code, `${location.origin}/${business.slug}`)) }, t("Compartir")),
+        toggle(`/api/gift-cards/${g.id}`, g, g.code)))),
+      el("div", { class: "grid-2" }, el("label", {}, t("Monto"), amount), el("label", {}, t("Vence (opcional)"), expires)),
+      el("label", {}, t("Para quién"), recipient),
+      el("div", { class: "agenda-actions" }, addCard)),
+    el("section", { class: "card settings-block campaign-block" },
+      el("h2", {}, t("Campañas")),
+      el("p", { class: "notice small" }, t("Simuladas: no le llegan a nadie todavía. Solo van a clientes que aceptan promociones.")),
+      el("div", { class: "grid-2" }, el("label", {}, t("A quiénes"), tag), el("label", {}, t("Sin venir hace (días)"), inactive)),
+      el("label", {}, t("Mensaje ({nombre} se cambia por el nombre)"), body),
+      reach,
+      el("div", { class: "agenda-actions" }, count, send),
+      campaigns.length > 0 && el("h3", {}, t("Enviadas")),
+      campaigns.length > 0 && el("ul", { class: "cash-list" }, campaigns.slice(0, 10).map((c) => el("li", { class: "card message-item" },
+        el("div", { class: "row between" }, el("strong", {}, capital(dayLabel(localDay(new Date(c.created_at), business.timezone)))), el("span", { class: "tag" }, c.recipients === 1 ? t("1 cliente") : t("{0} clientes", c.recipients))),
+        el("p", { class: "small pre" }, c.body))))),
+  );
+  document.body.classList.add("wide");
+}
+
+function specialDaysBlock(resource, owner) {
+  const list = el("ul", { class: "closure-list" });
+  const hm = (value) => value.slice(0, 5);
+  const draw = async () => {
+    const days = await api(`/api/resources/${resource.id}/special-days`);
+    list.replaceChildren(...(days.length ? days.map((d) => el("li", { class: "card closure-item" },
+      el("span", {}, `${capital(longDay(d.day))}: ${d.hours.length ? d.hours.map((h) => t("{0} a {1}", hm(h.starts), hm(h.ends))).join(", ") : t("cerrado")}`),
+      owner && el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+        if (await busyDo(event.currentTarget, () => api(`/api/resources/${resource.id}/special-days/${d.day}`, { hours: [] }, "PUT"), t("Vuelve al horario de siempre"))) draw().catch(failed);
+      } }, t("Quitar")))) : [el("li", { class: "small muted" }, t("Sin horarios especiales."))]));
+  };
+  const day = el("input", { type: "date", min: new Date().toISOString().slice(0, 10), "aria-label": t("Día") });
+  const from = el("input", { type: "time", value: "10:00", "aria-label": t("Desde") });
+  const to = el("input", { type: "time", value: "14:00", "aria-label": t("Hasta") });
+  const save = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    if (!day.value) return toast(t("Elegí el día."));
+    if (!from.value || !to.value || from.value >= to.value) return toast(t("Cada horario tiene que empezar antes de terminar."));
+    if (await busyDo(save, () => api(`/api/resources/${resource.id}/special-days/${day.value}`, { hours: [{ starts: from.value, ends: to.value }] }, "PUT"), t("Horario especial guardado"))) draw().catch(failed);
+  } }, t("Guardar horario especial"));
+  draw().catch(failed);
+  return el("details", { class: "edit-block special-days" },
+    el("summary", {}, t("Horarios especiales por fecha")),
+    el("p", { class: "small muted" }, t("Ese día vale este horario en lugar del de siempre.")),
+    list,
+    owner && el("div", { class: "special-form" },
+      el("label", {}, t("Día"), day),
+      el("div", { class: "grid-2" }, el("label", {}, t("Desde"), from), el("label", {}, t("Hasta"), to)),
+      el("div", { class: "agenda-actions" }, save)));
+}
+
+async function panelActivityPage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { business, owner } = session;
+  const zone = business.timezone;
+  const head = [el("div", { class: "panel-head" }, el("h1", {}, business.name)), panelTabs("actividad", owner)];
+  if (!owner) return show(...head, el("p", { class: "notice" }, t("La actividad del equipo la ve el dueño del negocio.")));
+  const today = localDay(new Date(), zone);
+  const asked = new URLSearchParams(location.search).get("hasta");
+  const to = /^\d{4}-\d{2}-\d{2}$/.test(asked || "") ? asked : today;
+  const from = shiftDay(to, -6);
+  const entries = await api(`/api/activity?from=${from}&to=${to}`);
+  const people = [...new Set(entries.map((e) => e.user_name).filter(Boolean))].sort();
+  const state = { who: null };
+  const list = el("ul", { class: "cash-list activity-list" });
+  const draw = () => {
+    const shown = entries.filter((e) => state.who === null || e.user_name === state.who);
+    list.replaceChildren(...(shown.length ? shown.map((e) => el("li", { class: "card cash-item activity-item" },
+      el("strong", {}, `${capital(dayLabel(localDay(new Date(e.at), zone)))} ${clock(e.at, zone)}`),
+      el("span", {},
+        el("span", { class: "block" }, [e.user_name || t("Alguien que ya no está"), t(ACTIONS[e.action] || e.action)].join(" · ")),
+        el("span", { class: "small muted" }, [e.customer_name, e.service_name,
+          e.booking_starts_at && t("turno del {0} {1}", dayLabel(localDay(new Date(e.booking_starts_at), zone)), clock(e.booking_starts_at, zone)),
+          e.moved_to && t("pasó al {0} {1}", dayLabel(localDay(new Date(e.moved_to), zone)), clock(e.moved_to, zone)),
+          e.action === "status_changed" && e.status && t(BOOKING_STATES[e.status] || e.status)].filter(Boolean).join(" · "))),
+      e.amount_minor !== null && e.amount_minor !== undefined ? el("span", { class: "price" }, money(e.amount_minor, business.currency)) : el("span"))) : [el("li", { class: "small muted" }, t("Nadie hizo cambios en estos días."))]));
+  };
+  const filters = people.length > 1 && el("div", { class: "filters", role: "group", "aria-label": t("Quién") },
+    [[null, t("Todos")], ...people.map((p) => [p, p])].map(([value, label]) => el("button", {
+      type: "button", class: `chip${value === null ? " on" : ""}`, "aria-pressed": String(value === null),
+      onclick: (event) => {
+        state.who = value;
+        filters.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b === event.currentTarget); b.setAttribute("aria-pressed", String(b === event.currentTarget)); });
+        draw();
+      },
+    }, label)));
+  show(
+    ...head,
+    el("div", { class: "day-nav no-print" },
+      el("a", { class: "btn secondary small-btn", href: `/panel/actividad?hasta=${shiftDay(to, -7)}`, "aria-label": t("Semana anterior") }, "‹"),
+      el("a", { class: "btn secondary small-btn", href: "/panel/actividad" }, t("Esta semana")),
+      el("a", { class: "btn secondary small-btn", href: `/panel/actividad?hasta=${shiftDay(to, 7)}`, "aria-label": t("Semana siguiente") }, "›")),
+    el("h2", { class: "agenda-day" }, t("Del {0} al {1}", longDay(from), longDay(to))),
+    el("p", { class: "small muted" }, t("Quién del equipo cargó, cambió o cobró cada turno desde el panel.")),
+    filters,
+    list,
+  );
+  draw();
+  document.body.classList.add("wide");
+}
+
+function pausedText(business) {
+  return business.online_paused_until
+    ? t("{0} no toma reservas online hasta el {1}. Escribile o llamá para pedir un turno.", business.name, longDay(business.online_paused_until))
+    : t("Por ahora {0} no toma reservas online. Escribile o llamá para pedir un turno.", business.name);
 }
 
 // Pages
@@ -2901,7 +3581,7 @@ async function businessPage(slug) {
   drawList();
 
   show(
-    business.online_paused && el("p", { class: "notice warn paused" }, t("Por ahora {0} no toma reservas online. Escribile o llamá para pedir un turno.", business.name)),
+    business.online_paused && el("p", { class: "notice warn paused" }, pausedText(business)),
     business.announcement && el("p", { class: "notice warn announcement" }, business.announcement),
     ...(business.closures || []).map((closure) => el("p", { class: "notice small closure" }, closureText(closure, business.timezone))),
     hero,
@@ -3786,6 +4466,9 @@ async function routeTo() {
     if (path === "/panel/equipo") return await panelTeamPage();
     if (path === "/panel/mensajes") return await panelMessagesPage();
     if (path === "/panel/resenas") return await panelReviewsPage();
+    if (path === "/panel/productos") return await panelProductsPage();
+    if (path === "/panel/promos") return await panelPromosPage();
+    if (path === "/panel/actividad") return await panelActivityPage();
     if (path === "/negocios") return businessesPage();
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)$/))) return await bookingPage(match[1]);
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)\/comprobante$/))) return await receiptPage(match[1]);

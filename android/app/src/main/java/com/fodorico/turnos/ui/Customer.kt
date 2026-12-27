@@ -151,7 +151,8 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
         val soon = (soonLoad.state as? Load.Ready)?.value.orEmpty()
         val pausedSnackbar = LocalSnackbar.current
         val pausedScope = rememberCoroutineScope()
-        val pausedText = stringResource(R.string.online_paused_page, business.name)
+        val pausedText = business.onlinePausedUntil?.let { stringResource(R.string.online_paused_until_page, business.name, day(it)) }
+            ?: stringResource(R.string.online_paused_page, business.name)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (business.onlinePaused) {
                 Card(

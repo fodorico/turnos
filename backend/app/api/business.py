@@ -5,6 +5,7 @@ from app.auth import CurrentUser, DbSession, OwnerUser
 from app.bookings import now
 from app.models import Business, Closure, Notification, NotificationKind
 from app.notify import refresh_birthdays
+from app.pause import refresh_pause
 from app.schemas import BusinessRead, BusinessUpdate, ClosureCreate, ClosureRead, ErrorRead
 from app.slugs import reserved
 
@@ -13,7 +14,10 @@ router = APIRouter(prefix="/api/business", tags=["business"])
 
 @router.get("")
 async def get_business(user: CurrentUser, db: DbSession) -> BusinessRead:
-    return BusinessRead.model_validate(await db.get_one(Business, user.business_id))
+    business = await db.get_one(Business, user.business_id)
+    if refresh_pause(business, now()):
+        await db.commit()
+    return BusinessRead.model_validate(business)
 
 
 @router.patch("", responses={403: {"model": ErrorRead}, 409: {"model": ErrorRead}})
@@ -27,6 +31,9 @@ async def update_business(body: BusinessUpdate, user: OwnerUser, db: DbSession) 
             raise HTTPException(status.HTTP_409_CONFLICT, "slug_taken")
     for field, value in changes.items():
         setattr(business, field, value)
+    if "online_paused" in changes:
+        # A pause takes the end date sent with it, or none; opening again clears it.
+        business.online_paused_until = body.online_paused_until if body.online_paused else None
     if {"birthday_greeting", "birthday_message", "timezone", "name"} & changes.keys():
         # The greetings waiting to go out follow the new settings.
         await db.execute(

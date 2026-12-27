@@ -988,7 +988,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     }
 
     override suspend fun setOnlinePaused(paused: Boolean): Business = mutex.withLock {
-        business = business.copy(onlinePaused = paused)
+        business = business.copy(onlinePaused = paused, onlinePausedUntil = null)
         business
     }
 
@@ -1012,6 +1012,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             bookingPolicy = settings.bookingPolicy.trim().take(1000),
             announcement = settings.announcement.trim().take(300),
             onlinePaused = settings.onlinePaused,
+            onlinePausedUntil = settings.onlinePausedUntil.takeIf { settings.onlinePaused },
             thanksMessage = settings.thanksMessage.trim().take(300),
             monthlyGoalMinor = settings.monthlyGoalMinor.coerceAtLeast(0),
             birthdayGreeting = settings.birthdayGreeting,
@@ -1666,6 +1667,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             bookingPolicy = business.bookingPolicy,
             announcement = business.announcement,
             onlinePaused = business.onlinePaused,
+            onlinePausedUntil = business.onlinePausedUntil,
             brandColor = business.brandColor,
             faq = business.faq,
             closures = now().let { at ->

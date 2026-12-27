@@ -59,6 +59,7 @@ from app.models import (
     WorkingHours,
 )
 from app.notify import booking_changed, manage_url, page_url
+from app.pause import refresh_pause
 from app.pricing import (
     adjustment,
     base_price,
@@ -152,6 +153,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
     """The business and what it offers: active services customers book online, with the
     resources that give them."""
     business = await _business(db, slug)
+    if refresh_pause(business, now()):
+        await db.commit()
     services = list(
         await db.scalars(
             select(Service)
@@ -204,6 +207,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         booking_policy=business.booking_policy,
         announcement=business.announcement,
         online_paused=business.online_paused,
+        online_paused_until=business.online_paused_until,
         brand_color=business.brand_color,
         faq=[FaqItem.model_validate(item) for item in business.faq],
         closures=[
@@ -454,6 +458,7 @@ async def create_booking(
     _guard(request, settings, body.website)
     at = now()
     business = await _business(db, slug)
+    refresh_pause(business, at)
     if business.online_paused:
         raise HTTPException(status.HTTP_409_CONFLICT, "online_paused")
     service = await bookable_service(db, business, body.service_id)
