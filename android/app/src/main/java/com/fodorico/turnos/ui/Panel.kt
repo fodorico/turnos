@@ -564,6 +564,7 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     val scope = rememberCoroutineScope()
     var card by remember { mutableStateOf(false) }
     var receipt by remember { mutableStateOf(false) }
+    var quick by remember { mutableStateOf(false) }
     var charging by remember { mutableStateOf(false) }
     var staffNote by remember(booking.id) { mutableStateOf(booking.staffNote) }
     var askReason by remember { mutableStateOf(false) }
@@ -736,6 +737,11 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                         TextButton(onClick = { deps.onOpenUrl(url) }, modifier = Modifier.testTag("booking_whatsapp")) {
                             Text(stringResource(R.string.action_whatsapp))
                         }
+                        if (business.quickReplies.isNotEmpty()) {
+                            TextButton(onClick = { quick = true }, modifier = Modifier.testTag("booking_quick_replies")) {
+                                Text(stringResource(R.string.quick_replies))
+                            }
+                        }
                     }
                     TextButton(onClick = { card = true }, modifier = Modifier.testTag("action_customer_card")) {
                         Text(stringResource(R.string.action_customer_card))
@@ -750,6 +756,27 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     )
     if (card) CustomerDialog(deps, panel, business, booking.customer.id, onDismiss = { card = false }, onChanged = onChanged)
     if (receipt) ReceiptDialog({ panel.receipt(booking.id) }, deps.onShare) { receipt = false }
+    if (quick) {
+        val zone = business.timezone
+        AlertDialog(
+            onDismissRequest = { quick = false },
+            title = { Text(stringResource(R.string.quick_replies)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    business.quickReplies.forEachIndexed { index, reply ->
+                        val text = Contact.fillQuickReply(reply, booking.customer.fullName, day(booking.startsAt.atZone(zone).toLocalDate()), time(booking.startsAt, zone))
+                        Contact.whatsappUrl(booking.customer.phone, text)?.let { url ->
+                            TextButton(
+                                onClick = { quick = false; deps.onOpenUrl(url) },
+                                modifier = Modifier.fillMaxWidth().testTag("quick_reply_$index"),
+                            ) { Text(text, modifier = Modifier.fillMaxWidth()) }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { quick = false }) { Text(stringResource(R.string.close)) } },
+        )
+    }
     if (askReason) {
         var reason by remember { mutableStateOf("") }
         AlertDialog(

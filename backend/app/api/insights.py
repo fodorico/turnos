@@ -12,6 +12,7 @@ from app.auth import CurrentUser, DbSession, OwnerUser
 from app.availability import day_bounds
 from app.models import (
     Booking,
+    BookingSource,
     BookingStatus,
     Business,
     Closure,
@@ -335,6 +336,16 @@ async def get_report(
         categories=categories,
         customers_came=len(came_ids),
         returning_customers=returning,
+        online_bookings=sum(
+            1
+            for b in bookings
+            if b.source == BookingSource.ONLINE and b.status != BookingStatus.EXPIRED
+        ),
+        panel_bookings=sum(
+            1
+            for b in bookings
+            if b.source == BookingSource.PANEL and b.status != BookingStatus.EXPIRED
+        ),
     )
 
 

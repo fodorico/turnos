@@ -9,6 +9,7 @@ import com.fodorico.turnos.domain.ResourcePrice
 import com.fodorico.turnos.domain.ReviewItem
 import com.fodorico.turnos.domain.ReviewReason
 import com.fodorico.turnos.domain.CounterMethod
+import com.fodorico.turnos.domain.CashCount
 import com.fodorico.turnos.domain.CashDay
 import com.fodorico.turnos.domain.Receipt
 import com.fodorico.turnos.domain.PriceRuleInput
@@ -380,6 +381,14 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun cash(day: LocalDate): CashDay =
         TurnosJson.cashDay(api.get("/api/cash?day=$day", token) as JSONObject)
+
+    override suspend fun cashCount(day: LocalDate): CashCount =
+        TurnosJson.cashCount(api.get("/api/cash/count?day=$day", token) as JSONObject)
+
+    override suspend fun saveCashCount(day: LocalDate, openingMinor: Long, countedMinor: Long, note: String): CashCount {
+        val body = JSONObject().put("opening_minor", openingMinor).put("counted_minor", countedMinor).put("note", note.trim())
+        return TurnosJson.cashCount(api.put("/api/cash/count?day=$day", body, token) as JSONObject)
+    }
 
     override suspend fun products(): List<Product> =
         TurnosJson.products(api.get("/api/products", token) as JSONArray)

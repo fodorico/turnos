@@ -15,6 +15,8 @@ from app.models import (
     Booking,
     BookingStatus,
     Business,
+    CashCount,
+    CounterMethod,
     CounterPayment,
     Expense,
     Payment,
@@ -23,6 +25,8 @@ from app.models import (
     Resource,
 )
 from app.schemas import (
+    CashCountRead,
+    CashCountUpdate,
     CashDayRead,
     CashMethodTotal,
     CashResourceTotal,
@@ -220,3 +224,87 @@ async def cash_day(user: CurrentUser, db: DbSession, day: date | None = None) ->
         net_minor=counter_minor + online_minor + products_minor - expenses_minor,
         expenses=[ExpenseRead.model_validate(item) for item in spent],
     )
+
+
+async def _count_read(db: DbSession, business: Business, day: date) -> CashCountRead:
+    tz = ZoneInfo(business.timezone)
+    start = datetime.combine(day, time(), tzinfo=tz)
+    end = start + timedelta(days=1)
+    taken = await db.execute(
+        select(CounterPayment.amount_minor, CounterPayment.tip_minor).where(
+            CounterPayment.business_id == business.id,
+            CounterPayment.method == CounterMethod.CASH,
+            CounterPayment.created_at >= start,
+            CounterPayment.created_at < end,
+        )
+    )
+    cash_in = sum(amount + tip for amount, tip in taken)
+    sold = await db.execute(
+        select(ProductSale.quantity, ProductSale.unit_price_minor).where(
+            ProductSale.business_id == business.id,
+            ProductSale.method == CounterMethod.CASH,
+            ProductSale.created_at >= start,
+            ProductSale.created_at < end,
+        )
+    )
+    cash_in += sum(quantity * price for quantity, price in sold)
+    cash_out = sum(
+        await db.scalars(
+            select(Expense.amount_minor).where(
+                Expense.business_id == business.id,
+                Expense.day == day,
+                Expense.method == CounterMethod.CASH,
+            )
+        )
+    )
+    count = await db.scalar(
+        select(CashCount).where(CashCount.business_id == business.id, CashCount.day == day)
+    )
+    opening = count.opening_minor if count else 0
+    expected = opening + cash_in - cash_out
+    return CashCountRead(
+        day=day,
+        currency=business.currency,
+        opening_minor=opening,
+        cash_in_minor=cash_in,
+        cash_out_minor=cash_out,
+        expected_minor=expected,
+        counted_minor=count.counted_minor if count else None,
+        difference_minor=count.counted_minor - expected if count else None,
+        note=count.note if count else "",
+        counted_at=count.updated_at if count else None,
+    )
+
+
+@router.get("/api/cash/count")
+async def cash_count(user: CurrentUser, db: DbSession, day: date | None = None) -> CashCountRead:
+    """The day's cash: what should be in the drawer and, once counted, what was there."""
+    business = await db.get_one(Business, user.business_id)
+    day = day or now().astimezone(ZoneInfo(business.timezone)).date()
+    return await _count_read(db, business, day)
+
+
+@router.put("/api/cash/count")
+async def save_cash_count(
+    body: CashCountUpdate, user: CurrentUser, db: DbSession, day: date | None = None
+) -> CashCountRead:
+    """Close the day's cash: the change it started with and what was counted. Counting again
+    replaces it."""
+    business = await db.get_one(Business, user.business_id)
+    day = day or now().astimezone(ZoneInfo(business.timezone)).date()
+    count = await db.scalar(
+        select(CashCount)
+        .where(CashCount.business_id == business.id, CashCount.day == day)
+        .with_for_update()
+    )
+    if count is None:
+        count = CashCount(business_id=business.id, day=day, counted_minor=body.counted_minor)
+        db.add(count)
+    count.opening_minor = body.opening_minor
+    count.counted_minor = body.counted_minor
+    count.note = body.note
+    count.counted_by = user.id
+    await db.flush()
+    await db.refresh(count)
+    await db.commit()
+    return await _count_read(db, business, day)

@@ -4,6 +4,7 @@ import com.fodorico.turnos.domain.FaqItem
 import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.CounterMethod
+import com.fodorico.turnos.domain.CashCount
 import com.fodorico.turnos.domain.CashDay
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
@@ -284,6 +285,12 @@ interface Panel {
 
     /** What came in on [day], the business's local date. */
     suspend fun cash(day: LocalDate): CashDay
+
+    /** The day's cash count: what should be in the drawer and, once counted, what was there. */
+    suspend fun cashCount(day: LocalDate): CashCount
+
+    /** Closes the day's cash; counting again replaces it. */
+    suspend fun saveCashCount(day: LocalDate, openingMinor: Long, countedMinor: Long, note: String): CashCount
 
     /** Products sold at the counter, active ones first. */
     suspend fun products(): List<Product>

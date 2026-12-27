@@ -6,6 +6,7 @@ import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.CounterMethod
 import com.fodorico.turnos.domain.CashResourceTotal
 import com.fodorico.turnos.domain.CashMethodTotal
+import com.fodorico.turnos.domain.CashCount
 import com.fodorico.turnos.domain.CashDay
 import com.fodorico.turnos.domain.ReceiptPayment
 import com.fodorico.turnos.domain.ReceiptLine
@@ -187,6 +188,7 @@ object TurnosJson {
         birthdayMessage = json.optString("birthday_message"),
         brandColor = json.optString("brand_color"),
         faq = faq(json),
+        quickReplies = json.optJSONArray("quick_replies")?.let { array -> (0 until array.length()).map { array.getString(it) } }.orEmpty(),
     )
 
     fun faq(json: JSONObject): List<FaqItem> =
@@ -337,6 +339,16 @@ object TurnosJson {
     )
 
     fun counterPayments(json: JSONArray) = json.map(::counterPayment)
+
+    fun cashCount(json: JSONObject) = CashCount(
+        day = LocalDate.parse(json.getString("day")),
+        currency = json.getString("currency"),
+        openingMinor = json.getLong("opening_minor"),
+        cashInMinor = json.getLong("cash_in_minor"),
+        cashOutMinor = json.getLong("cash_out_minor"),
+        countedMinor = if (json.isNull("counted_minor")) null else json.getLong("counted_minor"),
+        note = json.optString("note"),
+    )
 
     fun cashDay(json: JSONObject) = CashDay(
         day = LocalDate.parse(json.getString("day")),
@@ -798,6 +810,8 @@ object TurnosJson {
         },
         customersCame = json.optInt("customers_came"),
         returningCustomers = json.optInt("returning_customers"),
+        onlineBookings = json.optInt("online_bookings"),
+        panelBookings = json.optInt("panel_bookings"),
         categories = (json.optJSONArray("categories") ?: org.json.JSONArray()).map {
             com.fodorico.turnos.domain.CategoryReport(it.optString("category"), it.getInt("bookings"), it.getInt("completed"), it.getLong("revenue_minor"))
         },

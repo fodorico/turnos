@@ -92,6 +92,8 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Clientes en la web:** cumpleaños, los que no vienen, importar y bajar en CSV.
 - **Herramientas del día:** nota para el equipo, aviso a todos, bloquear un rato, cancelar el día y horarios libres para compartir.
 - **Link de cada profesional:** su página muestra lo que da y la reserva arranca con él.
+- **Arqueo de caja:** cuánto debería haber en efectivo y cuánto sobra o falta al contar.
+- **Respuestas rápidas:** mensajes de WhatsApp listos en cada turno, con el nombre, el día y la hora.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

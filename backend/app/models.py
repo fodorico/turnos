@@ -126,6 +126,9 @@ class Business(Base):
     brand_color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     # Questions customers ask, with the business's answers, for its page: [{question, answer}].
     faq: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list, server_default="[]")
+    # Messages the team sends often, ready to pick when writing to a customer on WhatsApp;
+    # {nombre}, {dia} and {hora} are filled in with the booking's.
+    quick_replies: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     no_show_rule: Mapped[NoShowRule] = mapped_column(
         _enum(NoShowRule, 10), default=NoShowRule.DEPOSIT, server_default="deposit"
     )
@@ -955,6 +958,30 @@ class Expense(Base):
     method: Mapped[CounterMethod] = mapped_column(_enum(CounterMethod, 10))
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CashCount(Base):
+    """The cash counted in the drawer at the end of a local day, with the change it started with,
+    so the difference with what should be there shows."""
+
+    __tablename__ = "cash_counts"
+    __table_args__ = (
+        UniqueConstraint("business_id", "day"),
+        CheckConstraint("opening_minor >= 0 AND counted_minor >= 0", name="cash_count_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    day: Mapped[date] = mapped_column(Date)
+    opening_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    counted_minor: Mapped[int] = mapped_column(BigInteger)
+    note: Mapped[str] = mapped_column(String(200), default="")
+    counted_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
 
 class ActivityAction(StrEnum):

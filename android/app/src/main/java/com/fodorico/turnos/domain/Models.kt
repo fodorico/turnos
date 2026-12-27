@@ -99,6 +99,8 @@ data class Business(
     val brandColor: String = "",
     /** Questions customers ask, with the business's answers, for its page. */
     val faq: List<FaqItem> = emptyList(),
+    /** Messages the team sends often on WhatsApp; {nombre}, {dia} and {hora} are filled in. */
+    val quickReplies: List<String> = emptyList(),
 )
 
 /** A question customers ask, with the business's answer. */
@@ -726,7 +728,13 @@ data class Report(
     /** Customers with an attended booking in the period, and how many of them had come before. */
     val customersCame: Int = 0,
     val returningCustomers: Int = 0,
+    /** Where the bookings that weren't left to expire came from. */
+    val onlineBookings: Int = 0,
+    val panelBookings: Int = 0,
 ) {
+    /** The share of those bookings made online; null when there were none. */
+    val onlineShare: Double? get() = (onlineBookings + panelBookings).let { if (it == 0) null else onlineBookings.toDouble() / it }
+
     /** The share of the customers who came that had come before; null when nobody came. */
     val returnRate: Double? get() = if (customersCame == 0) null else returningCustomers.toDouble() / customersCame
 }

@@ -899,6 +899,86 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(bookPro, () => [...bookPro.document.querySelectorAll(".chip[aria-pressed='true']")].some((c) => c.textContent.startsWith(court2.name)), "the professional chosen");
   check(true, "booking from a professional's link starts with them chosen");
 }
+// Round 17: cash count, quick replies, moving a day to another professional, repeated
+// customers, where bookings come from, the month and the price list.
+{
+  w = await open("/panel/caja", cookie);
+  await waitFor(w, () => w.document.querySelector(".cash-count [aria-label='Efectivo contado']"), "the cash count");
+  w.document.querySelector(".cash-count [aria-label='Efectivo contado']").value = "1500";
+  [...w.document.querySelectorAll(".cash-count button")].find((b) => b.textContent === "Cerrar la caja").click();
+  let counted = null;
+  for (let i = 0; i < 40 && counted === null; i++) {
+    await sleep(100);
+    counted = (await api("/api/cash/count", undefined, cookie)).data.counted_minor;
+  }
+  check(counted === 150000, "the team closes the day's cash");
+  await waitFor(w, () => w.document.querySelector(".count-result"), "the cash difference");
+
+  w = await open("/panel/mensajes", cookie);
+  await waitFor(w, () => w.document.querySelector(".quick-block"), "the quick replies");
+  [...w.document.querySelectorAll(".quick-block button")].find((b) => b.textContent === "Agregar respuesta").click();
+  const area = w.document.querySelector(".quick-reply-row textarea");
+  area.value = "Hola {nombre}, te espero a las {hora}.";
+  area.dispatchEvent(new w.Event("input"));
+  [...w.document.querySelectorAll(".quick-block button")].find((b) => b.textContent === "Guardar respuestas").click();
+  let replies = [];
+  for (let i = 0; i < 40 && replies.length === 0; i++) {
+    await sleep(100);
+    replies = (await api("/api/business", undefined, cookie)).data.quick_replies;
+  }
+  check(replies[0] === "Hola {nombre}, te espero a las {hora}.", "the owner saves a quick reply");
+
+  const later = new Date(Date.now() + 12 * 86400_000).toISOString().slice(0, 10);
+  w = await open(`/panel?dia=${later}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".quick-menu"), "the WhatsApp menu");
+  check([...w.document.querySelectorAll(".quick-menu a")].some((a) => decodeURIComponent(a.href).includes("Hola Iris, te espero a las")), "a quick reply comes filled in on the booking");
+
+  const court2 = (await api("/api/resources", undefined, cookie)).data.find((r) => r.id !== resource.data.id && r.is_active);
+  const svc = (await api("/api/services", undefined, cookie)).data.find((s) => s.id === service.data.id);
+  const patched = await fetch(`${BASE}/api/services/${service.data.id}`, { method: "PATCH", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ resource_ids: [...new Set([...svc.resource_ids, court2.id])] }) });
+  check(patched.status === 200, "the service is given by the other professional too");
+  const tools = w.document.querySelector(".day-tools");
+  tools.querySelector(".reassign-open").click();
+  const [fromSel, toSel] = tools.querySelectorAll(".reassign-tool select");
+  fromSel.value = String(resource.data.id);
+  toSel.value = String(court2.id);
+  [...tools.querySelectorAll(".reassign-tool button")].find((b) => b.textContent === "Pasar los turnos").click();
+  let moved = false;
+  for (let i = 0; i < 40 && !moved; i++) {
+    await sleep(100);
+    moved = (await api(`/api/bookings/search?q=Iris`, undefined, cookie)).data.some((b) => b.resource.id === court2.id);
+  }
+  check(moved, "the day's bookings go to another professional");
+
+  const free = (await api(`/api/public/businesses/${slug}/availability?service_id=${service.data.id}&day=${later}`)).data.slots;
+  await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[free.length - 1].starts_at, customer: { full_name: "iris sol", phone: "+54 11 5555-0777" }, answers: ["Alto"] });
+  w = await open("/panel/clientes", cookie);
+  await waitFor(w, () => w.document.querySelector(".duplicate-item"), "the repeated customers");
+  w.confirm = () => true;
+  w.document.querySelector(".merge-btn").click();
+  let joined = false;
+  for (let i = 0; i < 40 && !joined; i++) {
+    await sleep(100);
+    joined = (await api("/api/customers?search=iris", undefined, cookie)).data.length === 1;
+  }
+  check(joined, "the owner joins two records of the same customer");
+
+  w = await open("/panel/reportes", cookie);
+  await waitFor(w, () => w.document.querySelector(".source-block") || w.document.querySelector(".agenda-summary"), "the reports");
+  const month = later.slice(0, 7);
+  w = await open(`/panel/reportes?mes=${month}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".source-block"), "where bookings come from");
+  check(w.document.querySelector(".source-block").textContent.includes("online"), "the reports say where bookings come from");
+
+  w = await open(`/panel/mes?mes=${month}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".month-cell"), "the month");
+  const cell = [...w.document.querySelectorAll(".month-cell")].find((c) => c.getAttribute("href") === `/panel?dia=${later}`);
+  check(cell && Number(cell.querySelector(".count").textContent) >= 2, "the month shows how many bookings each day has");
+
+  const prices = await open(`/${slug}/precios`);
+  await waitFor(prices, () => prices.document.querySelector(".price-row"), "the price list");
+  check(text(prices).includes("Hora de pádel"), "the business's price list");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

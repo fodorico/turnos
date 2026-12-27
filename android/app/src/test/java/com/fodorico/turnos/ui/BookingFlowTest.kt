@@ -862,6 +862,37 @@ class BookingFlowTest {
         compose.onNodeWithTag("day_notice_send").performClick()
         compose.waitUntil(5_000) { runBlocking { demo.messages() }.any { it.kind == "notice" } }
     }
+
+    @Test
+    fun aQuickReplyOpensWhatsappFilledIn() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)).first { it.customer.fullName == "Ana Gómez" } }
+        val opened = mutableListOf<String>()
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf(), opened = opened)) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_${ana.id}") > 0 }
+        compose.onNodeWithTag("booking_${ana.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("booking_quick_replies").performScrollTo().performClick()
+        compose.onNodeWithTag("quick_reply_1").performClick()
+        compose.waitUntil(5_000) { opened.isNotEmpty() }
+        assertTrue(opened.single(), opened.single().startsWith("https://wa.me/5491155550001?text=Hola%20Ana%2C%20%C2%BFpod%C3%A9s"))
+    }
+
+    @Test
+    fun theTeamClosesTheDaysCash() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_cash").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("cash_count_counted") > 0 }
+        compose.onNodeWithTag("cash_count_counted").performScrollTo().performTextInput("1000")
+        compose.onNodeWithTag("cash_count_save").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.cashCount(java.time.LocalDate.of(2027, 3, 1)) }.countedMinor == 100_000L }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("cash_count_result") > 0 }
+    }
 }
 
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagCount(tag: String): Int =

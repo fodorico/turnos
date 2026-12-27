@@ -52,6 +52,23 @@ data class CashDay(
     val expenses: List<Expense> = emptyList(),
 )
 
+/** The day's cash: what should be in the drawer (the opening change, plus cash taken with tips
+ * and products paid in cash, minus expenses paid in cash) and, once counted, what was there. */
+data class CashCount(
+    val day: LocalDate,
+    val currency: String,
+    val openingMinor: Long,
+    val cashInMinor: Long,
+    val cashOutMinor: Long,
+    val countedMinor: Long?,
+    val note: String = "",
+) {
+    val expectedMinor: Long get() = openingMinor + cashInMinor - cashOutMinor
+
+    /** Counted minus expected: above 0 is over, below 0 is short; null until counted. */
+    val differenceMinor: Long? get() = countedMinor?.let { it - expectedMinor }
+}
+
 /** Money the business spent on a local date. */
 /** Something someone in the team did in the panel. [action] is the server's name for it. */
 data class ActivityEntry(

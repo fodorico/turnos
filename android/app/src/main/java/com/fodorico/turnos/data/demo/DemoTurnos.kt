@@ -10,6 +10,7 @@ import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.CounterMethod
 import com.fodorico.turnos.domain.CashResourceTotal
 import com.fodorico.turnos.domain.CashMethodTotal
+import com.fodorico.turnos.domain.CashCount
 import com.fodorico.turnos.domain.CashDay
 import com.fodorico.turnos.domain.ReceiptPayment
 import com.fodorico.turnos.domain.ReceiptLine
@@ -121,6 +122,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         faq = listOf(
             FaqItem("¿Puedo ir sin turno?", "Sí, si hay un lugar libre. Con turno no esperás."),
             FaqItem("¿Cómo pago?", "Efectivo, débito, crédito o transferencia. La seña se paga online."),
+        ),
+        quickReplies = listOf(
+            "Hola {nombre}, te esperamos el {dia} a las {hora}.",
+            "Hola {nombre}, ¿podés venir 10 minutos antes?",
         ),
     )
     private val resources = mutableListOf<Resource>()
@@ -680,6 +685,27 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             netMinor = counterMinor + online + productsMinor - spending.filter { it.day == day }.sumOf { it.amountMinor },
             expenses = spending.filter { it.day == day },
         )
+    }
+
+    private val counts = mutableMapOf<LocalDate, Triple<Long, Long, String>>()
+
+    private fun countFor(day: LocalDate): CashCount {
+        val start = day.atStartOfDay(zone).toInstant()
+        val end = day.plusDays(1).atStartOfDay(zone).toInstant()
+        fun inDay(at: Instant) = !at.isBefore(start) && at.isBefore(end)
+        val cashIn = counter.filter { it.method == CounterMethod.CASH && inDay(it.createdAt) }.sumOf { it.amountMinor + it.tipMinor } +
+            sales.filter { it.method == CounterMethod.CASH && inDay(it.createdAt) }.sumOf { it.totalMinor }
+        val cashOut = spending.filter { it.day == day && it.method == CounterMethod.CASH }.sumOf { it.amountMinor }
+        val saved = counts[day]
+        return CashCount(day, business.currency, saved?.first ?: 0, cashIn, cashOut, saved?.second, saved?.third.orEmpty())
+    }
+
+    override suspend fun cashCount(day: LocalDate): CashCount = mutex.withLock { countFor(day) }
+
+    override suspend fun saveCashCount(day: LocalDate, openingMinor: Long, countedMinor: Long, note: String): CashCount = mutex.withLock {
+        if (openingMinor < 0 || countedMinor < 0 || note.trim().length > 200) fail(422, "invalid")
+        counts[day] = Triple(openingMinor, countedMinor, note.trim())
+        countFor(day)
     }
 
     override suspend fun expenses(from: LocalDate, to: LocalDate): List<Expense> = mutex.withLock {
@@ -1523,6 +1549,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 bookings.map { current(it.booking) }.any { it.customer.id == id && it.status == BookingStatus.COMPLETED && it.startsAt.isBefore(start) }
             },
             resources = resourceRows,
+            onlineBookings = inRange.count { it.online && it.status != BookingStatus.EXPIRED },
+            panelBookings = inRange.count { !it.online && it.status != BookingStatus.EXPIRED },
             busyHours = BusyHours.of(inRange, zone),
             topCustomers = com.fodorico.turnos.domain.TopCustomers.of(inRange),
             monthGoal = business.monthlyGoalMinor.takeIf { it > 0 }?.let { goal ->

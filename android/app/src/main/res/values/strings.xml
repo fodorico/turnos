@@ -792,4 +792,17 @@
         <item quantity="many">Aviso enviado a %d clientes (simulado)</item>
         <item quantity="other">Aviso enviado a %d clientes (simulado)</item>
     </plurals>
+    <string name="cash_count_title">Arqueo de caja</string>
+    <string name="cash_count_moves">Entró en efectivo %1$s con propinas y salió %2$s en gastos.</string>
+    <string name="cash_count_opening">Cambio al abrir</string>
+    <string name="cash_count_expected">Debería haber %1$s</string>
+    <string name="cash_count_counted">Efectivo contado</string>
+    <string name="cash_count_even">La caja cierra justa.</string>
+    <string name="cash_count_over">Sobran %1$s.</string>
+    <string name="cash_count_short">Faltan %1$s.</string>
+    <string name="cash_count_saved">Caja cerrada</string>
+    <string name="cash_count_close">Cerrar la caja</string>
+    <string name="cash_count_again">Contar de nuevo</string>
+    <string name="quick_replies">Respuestas rápidas</string>
+    <string name="report_source">De dónde vienen: %1$d online y %2$d desde el panel (%3$s online)</string>
 </resources>

@@ -116,6 +116,12 @@ private fun ReportBody(report: Report) {
                 modifier = Modifier.testTag("report_returning"),
             )
         }
+        report.onlineShare?.let { share ->
+            Text(
+                stringResource(R.string.report_source, report.onlineBookings, report.panelBookings, percent(share)),
+                modifier = Modifier.testTag("report_source"),
+            )
+        }
         report.ratingAverage?.let { Text(stringResource(R.string.report_rating, Stars.text(it), report.reviews)) }
         if (report.services.isNotEmpty()) {
             Text(stringResource(R.string.report_by_service), style = MaterialTheme.typography.titleSmall)
