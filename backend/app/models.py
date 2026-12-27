@@ -425,6 +425,14 @@ class Service(Base):
     returning_only: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Given online (a video call): the link the customer gets once booked; empty is in person.
     meeting_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # The same customer books it again only this many days after their last one; 0 is any time.
+    min_days_between: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A message this many days after the visit (care advice, a check-up); 0 sends none.
+    followup_days: Mapped[int] = mapped_column(default=0, server_default="0")
+    followup_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Online it starts only between these local times, both included; null is any time.
+    starts_from: Mapped[time | None] = mapped_column(Time)
+    starts_until: Mapped[time | None] = mapped_column(Time)
     # A picture of the service for the booking page (https only).
     photo_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # The most people one booking of a group class can be for; 0 is up to the capacity.
@@ -747,6 +755,8 @@ class NotificationKind(StrEnum):
     DEPOSIT_REMINDER = "deposit_reminder"
     # A message from the business to everyone booked on one day (a delay, a change).
     NOTICE = "notice"
+    # The service's message some days after the visit.
+    FOLLOWUP = "followup"
 
 
 class Notification(Base):
@@ -1074,6 +1084,8 @@ class Product(Base):
     price_minor: Mapped[int] = mapped_column(BigInteger)
     # None: the business doesn't keep count.
     stock: Mapped[int | None] = mapped_column()
+    # What one costs the business, for the margin in reports; 0 is unknown.
+    cost_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # With stock counted: at that many or fewer the panel warns it's running out; 0 never.
     low_stock_at: Mapped[int] = mapped_column(default=3, server_default="3")
     is_active: Mapped[bool] = mapped_column(default=True)

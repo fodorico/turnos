@@ -860,4 +860,8 @@
     <string name="error_coupon_min_price">Este cupón pide un monto mínimo que este turno no llega.</string>
     <string name="error_coupon_weekday">Este cupón no vale para ese día de la semana.</string>
     <string name="google_review">Dejala también en Google</string>
+    <string name="error_too_soon">Todavía no pasaron los días que este servicio necesita desde tu último turno.</string>
+    <string name="service_starts_between">De %1$s a %2$s</string>
+    <string name="service_starts_from">Desde las %1$s</string>
+    <string name="service_starts_until">Hasta las %1$s</string>
 </resources>

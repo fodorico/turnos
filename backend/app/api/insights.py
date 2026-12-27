@@ -2,6 +2,7 @@
 
 from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, time, timedelta
+from itertools import takewhile
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
@@ -192,6 +193,7 @@ async def get_report(
                 revenue_minor=sum(
                     b.price_minor for b in items if b.status == BookingStatus.COMPLETED
                 ),
+                cancelled=sum(1 for b in items if b.status == BookingStatus.CANCELLED),
             )
             for service_id, items in by_service.items()
         ),
@@ -394,13 +396,26 @@ async def get_report(
     ):
         sold[product_id][0] += quantity
         sold[product_id][1] += quantity * price
-    product_names = dict(
-        (
-            await db.execute(
-                select(Product.id, Product.name).where(Product.business_id == business.id)
+    product_rows = (
+        await db.execute(
+            select(Product.id, Product.name, Product.cost_minor).where(
+                Product.business_id == business.id
             )
-        ).all()
-    )
+        )
+    ).all()
+    product_names = {pid: name for pid, name, _ in product_rows}
+    product_costs = {pid: cost for pid, _, cost in product_rows}
+    insured: dict[int, str] = {}
+    came_customers = {b.customer_id for b in came}
+    if came_customers:
+        for customer_id, insurance in await db.execute(
+            select(Customer.id, Customer.insurance).where(
+                Customer.id.in_(came_customers), Customer.insurance != ""
+            )
+        ):
+            # The plan's name, without the member number after it.
+            words = list(takewhile(lambda w: not any(c.isdigit() for c in w), insurance.split()))
+            insured[customer_id] = " ".join(words).upper() or insurance.strip().upper()
     methods: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
     for method, amount, tip in await db.execute(
         select(CounterPayment.method, CounterPayment.amount_minor, CounterPayment.tip_minor).where(
@@ -490,6 +505,10 @@ async def get_report(
             and b.starts_at - b.cancelled_at < timedelta(hours=24)
         ),
         top_no_shows=top_no_shows,
+        insurances=[
+            ReasonCount(reason=reason, count=count)
+            for reason, count in Counter(insured.values()).most_common()
+        ],
         methods=[
             CashMethodTotal(method=method, amount_minor=a, tip_minor=t, count=c)
             for method, (a, t, c) in sorted(methods.items(), key=lambda item: -item[1][0])
@@ -519,6 +538,9 @@ async def get_report(
                     name=product_names.get(pid, ""),
                     quantity=quantity,
                     revenue_minor=revenue,
+                    margin_minor=revenue - quantity * product_costs[pid]
+                    if product_costs.get(pid)
+                    else None,
                 )
                 for pid, (quantity, revenue) in sold.items()
             ),

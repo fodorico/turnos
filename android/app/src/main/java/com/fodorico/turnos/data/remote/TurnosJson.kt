@@ -545,6 +545,8 @@ object TurnosJson {
                 questions = questions(service.optJSONArray("questions")),
                 capacity = service.optInt("capacity", 1),
                 maxSeats = service.optInt("max_seats"),
+                startsFrom = service.stringOrNull("starts_from")?.let { runCatching { LocalTime.parse(it) }.getOrNull() },
+                startsUntil = service.stringOrNull("starts_until")?.let { runCatching { LocalTime.parse(it) }.getOrNull() },
                 extras = service.optJSONArray("extras")?.map(::extra).orEmpty(),
                 hasPriceRules = service.optBoolean("has_price_rules"),
                 newCustomersOnly = service.optBoolean("new_customers_only"),

@@ -336,8 +336,28 @@ async def booking_changed(
 
     if now_status == BookingStatus.COMPLETED and before != now_status:
         await schedule_rebook(db, settings, business, customer, service, booking, at)
+        if service.followup_days > 0 and service.followup_message:
+            await queue(
+                db,
+                business,
+                customer,
+                NotificationKind.FOLLOWUP,
+                f"{hello}. {service.followup_message}",
+                max(at, booking.ends_at) + timedelta(days=service.followup_days),
+                booking,
+            )
     elif before == BookingStatus.COMPLETED and now_status != before:
         await cancel_rebook(db, booking=booking, at=at)
+        await db.execute(
+            update(Notification)
+            .where(
+                Notification.booking_id == booking.id,
+                Notification.kind == NotificationKind.FOLLOWUP,
+                Notification.send_at > at,
+                Notification.cancelled.is_(False),
+            )
+            .values(cancelled=True)
+        )
     if before is None and now_status in ACTIVE_STATUSES:
         # They booked again: no need to invite them back.
         await cancel_rebook(db, customer=customer, at=at)

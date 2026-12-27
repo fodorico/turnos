@@ -69,7 +69,13 @@ async def test_the_report_adds_tickets_weekdays_lead_times_reasons_products_and_
     assert report["average_lead_hours"] > 24 * 6
     assert report["cancel_reasons"] == [{"reason": "Se enfermó", "count": 1}]
     assert report["products"] == [
-        {"product_id": product["id"], "name": "Shampoo", "quantity": 2, "revenue_minor": 1_000_000}
+        {
+            "product_id": product["id"],
+            "name": "Shampoo",
+            "quantity": 2,
+            "revenue_minor": 1_000_000,
+            "margin_minor": None,
+        }
     ]
     assert report["expense_categories"] == [
         {"category": "Alquiler", "amount_minor": 900_000},

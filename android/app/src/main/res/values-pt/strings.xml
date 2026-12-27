@@ -836,4 +836,8 @@
     <string name="error_coupon_min_price">Este cupom pede um valor mínimo que esta reserva não alcança.</string>
     <string name="error_coupon_weekday">Este cupom não vale para esse dia da semana.</string>
     <string name="google_review">Deixe também no Google</string>
+    <string name="error_too_soon">Ainda não passaram os dias que este serviço precisa desde sua última reserva.</string>
+    <string name="service_starts_between">Das %1$s às %2$s</string>
+    <string name="service_starts_from">A partir das %1$s</string>
+    <string name="service_starts_until">Até as %1$s</string>
 </resources>

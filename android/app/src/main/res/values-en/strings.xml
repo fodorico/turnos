@@ -836,4 +836,8 @@
     <string name="error_coupon_min_price">This coupon needs a minimum amount this booking doesn\'t reach.</string>
     <string name="error_coupon_weekday">This coupon isn\'t good for that weekday.</string>
     <string name="google_review">Leave it on Google too</string>
+    <string name="error_too_soon">The days this service needs since your last booking haven\'t passed yet.</string>
+    <string name="service_starts_between">From %1$s to %2$s</string>
+    <string name="service_starts_from">From %1$s</string>
+    <string name="service_starts_until">Until %1$s</string>
 </resources>
