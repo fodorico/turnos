@@ -634,4 +634,6 @@
     <string name="resource_bio_title">Apresentação de %1$s</string>
     <string name="resource_bio_field">Algumas palavras para a página</string>
     <string name="resource_bio_hint">Aparece na página de reservas ao escolher este profissional.</string>
+    <string name="opening_hours">Horário de atendimento</string>
+    <string name="opening_closed">Fechado</string>
 </resources>

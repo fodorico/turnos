@@ -60,6 +60,7 @@ import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
+import com.fodorico.turnos.domain.OpeningHours
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
 import com.fodorico.turnos.domain.Results
@@ -1618,6 +1619,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             allowFullPayment = business.allowFullPayment,
             bookingPolicy = business.bookingPolicy,
             announcement = business.announcement,
+            openingHours = OpeningHours.join(
+                services.filter { it.active && it.online }.flatMap { it.resourceIds }.distinct()
+                    .map(::resource).filter { it.active }.flatMap { it.hours },
+            ),
             services = services.filter { it.active && it.online }.map { service ->
                 PublicService(
                     id = service.id,

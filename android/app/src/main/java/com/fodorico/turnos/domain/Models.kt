@@ -419,7 +419,26 @@ data class PublicBusiness(
     val bookingPolicy: String = "",
     /** A notice from the business at the top of its page; empty shows none. */
     val announcement: String = "",
+    /** When it attends: the weekly hours of whoever gives its services, joined. */
+    val openingHours: List<HoursRange> = emptyList(),
 )
+
+/** When a business attends, from several people's weekly hours. */
+object OpeningHours {
+    /** The ranges joined where they overlap or touch, by weekday and start. */
+    fun join(hours: List<HoursRange>): List<HoursRange> {
+        val joined = mutableListOf<HoursRange>()
+        hours.sortedWith(compareBy({ it.weekday }, { it.starts })).forEach { item ->
+            val last = joined.lastOrNull()
+            if (last != null && last.weekday == item.weekday && item.starts <= last.ends) {
+                joined[joined.lastIndex] = last.copy(ends = maxOf(last.ends, item.ends))
+            } else {
+                joined += item
+            }
+        }
+        return joined
+    }
+}
 
 /** A review on the booking page; only the first name shows who wrote it. */
 data class PublicReview(

@@ -1595,3 +1595,18 @@ class ResourceBioTest {
         assertEquals("", demo.setResourceBio(julian.id, "").bio)
     }
 }
+
+
+/** When the business attends, on its booking page. */
+class OpeningHoursTest {
+    @Test
+    fun thePageSaysWhenItAttends() = runTest {
+        val demo = DemoTurnos(Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC))
+        val page = demo.business(DemoTurnos.SLUG)
+        assertTrue(page.openingHours.isNotEmpty())
+        // Joined: no two ranges of one day overlap.
+        page.openingHours.groupBy { it.weekday }.values.forEach { day ->
+            day.zipWithNext().forEach { (a, b) -> assertTrue(a.ends < b.starts) }
+        }
+    }
+}

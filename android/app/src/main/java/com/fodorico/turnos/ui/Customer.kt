@@ -43,6 +43,7 @@ import com.fodorico.turnos.R
 import com.fodorico.turnos.data.TurnosException
 import com.fodorico.turnos.data.demo.DemoTurnos
 import com.fodorico.turnos.domain.BookingStatus
+import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.CustomerInput
 import com.fodorico.turnos.domain.Links
 import com.fodorico.turnos.domain.Quote
@@ -109,6 +110,7 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 ) { Text(business.announcement, modifier = Modifier.padding(12.dp)) }
             }
             ProfileBlock(deps, business.profile)
+            if (business.openingHours.isNotEmpty()) OpeningHoursBlock(business.openingHours)
             if (business.requiresApproval) Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
             if (business.loyaltyVisits > 0) {
                 Text(
@@ -166,6 +168,23 @@ private fun ProfileBlock(deps: AppDeps, profile: Profile) {
         }
         Contact.instagramUrl(profile.instagram)?.let { url ->
             OutlinedButton(onClick = { deps.onOpenUrl(url) }) { Text(stringResource(R.string.contact_instagram)) }
+        }
+    }
+}
+
+/** When the business attends, Monday to Sunday; a day with no hours reads closed. */
+@Composable
+private fun OpeningHoursBlock(hours: List<HoursRange>) {
+    Card(modifier = Modifier.fillMaxWidth().testTag("opening_hours")) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.opening_hours), style = MaterialTheme.typography.titleSmall)
+            (0..6).forEach { day ->
+                val own = hours.filter { it.weekday == day }
+                Text(
+                    "${weekdayName(day)}: " + if (own.isEmpty()) stringResource(R.string.opening_closed) else own.joinToString(", ") { "${it.starts}–${it.ends}" },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
     }
 }
