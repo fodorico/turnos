@@ -1543,3 +1543,25 @@ class DemoServiceNoticeTest {
         assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null).isNotEmpty())
     }
 }
+
+
+/** The report compared with the days right before. */
+class PeriodTotalsTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theChangeIsInWholePercent() {
+        assertEquals(50, com.fodorico.turnos.domain.PeriodTotals.change(150, 100))
+        assertEquals(-25, com.fodorico.turnos.domain.PeriodTotals.change(75, 100))
+        assertEquals(null, com.fodorico.turnos.domain.PeriodTotals.change(10, 0))
+    }
+
+    @Test
+    fun theDemoReportCarriesThePeriodBefore() = runTest {
+        val demo = DemoTurnos(clock)
+        val day = LocalDate.of(2027, 3, 10)
+        val previous = demo.report(day, day.plusDays(6)).previous!!
+        assertEquals(LocalDate.of(2027, 3, 3), previous.from)
+        assertEquals(LocalDate.of(2027, 3, 9), previous.to)
+    }
+}

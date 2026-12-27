@@ -609,7 +609,36 @@ data class Report(
     val busyHours: List<BusyHour> = emptyList(),
     /** The customers whose attended bookings came to the most, most first. */
     val topCustomers: List<TopCustomer> = emptyList(),
+    /** The same number of days right before, to compare with. */
+    val previous: PeriodTotals? = null,
 )
+
+/** The main counts of a period, to compare with. */
+data class PeriodTotals(
+    val from: java.time.LocalDate,
+    val to: java.time.LocalDate,
+    val bookings: Int,
+    val completed: Int,
+    val noShows: Int,
+    val cancelled: Int,
+    val revenueMinor: Long,
+) {
+    companion object {
+        /** How [now] compares with [before], in whole percent; null when there was nothing before. */
+        fun change(now: Long, before: Long): Int? =
+            if (before == 0L) null else Math.round((now - before) * 100.0 / before).toInt()
+
+        fun of(from: java.time.LocalDate, to: java.time.LocalDate, bookings: List<Booking>): PeriodTotals = PeriodTotals(
+            from,
+            to,
+            bookings.size,
+            bookings.count { it.status == BookingStatus.COMPLETED },
+            bookings.count { it.status == BookingStatus.NO_SHOW },
+            bookings.count { it.status == BookingStatus.CANCELLED },
+            bookings.filter { it.status == BookingStatus.COMPLETED }.sumOf { it.priceMinor },
+        )
+    }
+}
 
 /** A customer by what their attended bookings in the period came to. */
 data class TopCustomer(val customerId: Int, val name: String, val visits: Int, val spentMinor: Long)

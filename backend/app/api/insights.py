@@ -25,6 +25,7 @@ from app.models import (
 from app.schemas import (
     BusyHour,
     ErrorRead,
+    PeriodTotals,
     ReportRead,
     ResourceReport,
     ReviewRead,
@@ -218,6 +219,29 @@ async def get_report(
         .select_from(first_visits)
         .where(first_visits.c.first >= start, first_visits.c.first < end)
     )
+    length = (to_day - from_day).days + 1
+    before_to = from_day - timedelta(days=1)
+    before_from = before_to - timedelta(days=length - 1)
+    before_start, _ = day_bounds(before_from, tz)
+    _, before_end = day_bounds(before_to, tz)
+    before = list(
+        await db.scalars(
+            select(Booking).where(
+                Booking.business_id == business.id,
+                Booking.starts_at >= before_start,
+                Booking.starts_at < before_end,
+            )
+        )
+    )
+    previous = PeriodTotals(
+        from_day=before_from,
+        to_day=before_to,
+        bookings=len(before),
+        completed=sum(1 for b in before if b.status == BookingStatus.COMPLETED),
+        no_shows=sum(1 for b in before if b.status == BookingStatus.NO_SHOW),
+        cancelled=sum(1 for b in before if b.status == BookingStatus.CANCELLED),
+        revenue_minor=sum(b.price_minor for b in before if b.status == BookingStatus.COMPLETED),
+    )
     average, review_count = (
         await db.execute(
             select(func.avg(Review.rating), func.count(Review.id)).where(
@@ -248,6 +272,7 @@ async def get_report(
         resources=resource_rows,
         busy_hours=busy_hours,
         top_customers=top_customers,
+        previous=previous,
     )
 
 

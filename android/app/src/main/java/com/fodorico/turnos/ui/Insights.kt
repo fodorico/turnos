@@ -82,6 +82,21 @@ fun ReportDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: () 
 private fun ReportBody(report: Report) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("report")) {
         Text(stringResource(R.string.report_revenue, Money.format(report.revenueMinor, report.currency)), style = MaterialTheme.typography.titleMedium)
+        report.previous?.let { before ->
+            val revenue = com.fodorico.turnos.domain.PeriodTotals.change(report.revenueMinor, before.revenueMinor)
+            val count = com.fodorico.turnos.domain.PeriodTotals.change(report.bookings.toLong(), before.bookings.toLong())
+            Text(
+                stringResource(
+                    R.string.report_previous,
+                    Money.format(before.revenueMinor, report.currency),
+                    before.bookings,
+                    revenue?.let { signed(it) } ?: "–",
+                    count?.let { signed(it) } ?: "–",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("report_previous"),
+            )
+        }
         Text(stringResource(R.string.report_deposits, Money.format(report.depositsMinor, report.currency)))
         Text(stringResource(R.string.report_bookings, report.bookings, report.completed, report.noShows, report.cancelled))
         Text(stringResource(R.string.report_no_shows, percent(report.noShowRate)))
@@ -354,3 +369,7 @@ fun CalendarDialog(deps: AppDeps, panel: Panel, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }
+
+
+/** A change in percent with its sign, like +12 % or −5 %. */
+private fun signed(value: Int): String = if (value > 0) "+$value %" else if (value < 0) "−${-value} %" else "0 %"
