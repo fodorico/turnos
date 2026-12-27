@@ -157,7 +157,9 @@ class BookingFlowTest {
         compose.onNodeWithTag("book_apply").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("book_quote") > 0 }
         compose.onNodeWithText("descuento $ 1.200", substring = true).assertExists()
-        compose.onNodeWithText("pagás ahora $ 3.240", substring = true).assertExists()
+        compose.onNodeWithTag("book_quote").assertTextContains("pagás ahora $ 3.240", substring = true)
+        // The recap before confirming says it too.
+        compose.onNodeWithTag("book_recap", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("book_submit").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_approve") > 0 }
         assertEquals(1, runBlocking { demo.coupons().first { it.code == "BIENVENIDA10" }.uses })
@@ -267,7 +269,7 @@ class BookingFlowTest {
         compose.onNodeWithText("09:00").performScrollTo().performClick()
         compose.onNodeWithTag("book_pay_in_full").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("book_total") > 0 }
-        compose.onNodeWithText("pagás ahora $ 12.000", substring = true).assertExists()
+        compose.onNodeWithTag("book_total").assertTextContains("pagás ahora $ 12.000", substring = true)
         compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
         compose.onNodeWithTag("book_phone").performScrollTo().performTextInput("1155550000")
         compose.onNodeWithTag("book_submit").performScrollTo().performClick()
