@@ -751,4 +751,21 @@
     </plurals>
     <string name="online_paused_until_hint">Pausadas até %1$s: depois abrem sozinhas. Você continua lançando horários pelo app.</string>
     <string name="online_paused_until_page">%1$s não aceita agendamentos online até %2$s. Escreva ou ligue para marcar.</string>
+    <string name="day_note_empty">Sem nota do dia para a equipe.</string>
+    <string name="day_note_edit">Nota do dia</string>
+    <string name="day_note_title">Nota do dia para a equipe</string>
+    <string name="day_note_field">Quem cobre, uma entrega, um lembrete</string>
+    <string name="day_note_saved">Nota salva</string>
+    <string name="day_note_removed">Nota removida</string>
+    <string name="day_notice_open">Avisar todos</string>
+    <string name="day_notice_title">Aviso para todos do dia</string>
+    <string name="day_notice_hint">Chega a cada cliente com horário neste dia. Simulado.</string>
+    <string name="day_notice_field">Mensagem, por exemplo: Estamos 20 minutos atrasados</string>
+    <string name="day_notice_send">Enviar</string>
+    <string name="day_notice_nobody">Ninguém tem horário neste dia.</string>
+    <plurals name="day_notice_sent">
+        <item quantity="one">Aviso enviado a %d cliente (simulado)</item>
+        <item quantity="many">Aviso enviado a %d clientes (simulado)</item>
+        <item quantity="other">Aviso enviado a %d clientes (simulado)</item>
+    </plurals>
 </resources>

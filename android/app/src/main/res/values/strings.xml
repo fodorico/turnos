@@ -775,4 +775,21 @@
     </plurals>
     <string name="online_paused_until_hint">Pausadas hasta el %1$s: después se abren solas. Vos seguís cargando turnos desde la app.</string>
     <string name="online_paused_until_page">%1$s no toma reservas online hasta el %2$s. Escribile o llamá para pedir un turno.</string>
+    <string name="day_note_empty">Sin nota del día para el equipo.</string>
+    <string name="day_note_edit">Nota del día</string>
+    <string name="day_note_title">Nota del día para el equipo</string>
+    <string name="day_note_field">Quién cubre, una entrega, un recordatorio</string>
+    <string name="day_note_saved">Nota guardada</string>
+    <string name="day_note_removed">Nota quitada</string>
+    <string name="day_notice_open">Avisar a todos</string>
+    <string name="day_notice_title">Aviso a todos los del día</string>
+    <string name="day_notice_hint">Le llega a cada cliente con turno este día. Simulado.</string>
+    <string name="day_notice_field">Mensaje, por ejemplo: Vamos 20 minutos atrasados</string>
+    <string name="day_notice_send">Enviar</string>
+    <string name="day_notice_nobody">Nadie tiene turno este día.</string>
+    <plurals name="day_notice_sent">
+        <item quantity="one">Aviso enviado a %d cliente (simulado)</item>
+        <item quantity="many">Aviso enviado a %d clientes (simulado)</item>
+        <item quantity="other">Aviso enviado a %d clientes (simulado)</item>
+    </plurals>
 </resources>

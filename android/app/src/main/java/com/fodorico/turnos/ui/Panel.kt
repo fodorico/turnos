@@ -97,6 +97,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.fodorico.turnos.R
 import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.data.TurnosException
 import com.fodorico.turnos.domain.Block
 import com.fodorico.turnos.domain.Booking
 import com.fodorico.turnos.domain.BookingStatus
@@ -308,6 +309,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().testTag("agenda_search"),
             )
+            if (!searching) DayTools(panel, date)
             if (searching) {
                 Loading(results) { found ->
                     if (found.isEmpty()) Text(stringResource(R.string.agenda_search_empty))
@@ -2285,4 +2287,82 @@ private fun FaqDialog(panel: Panel, business: Business, onDismiss: () -> Unit, o
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** The day's note for the team, and a message to everyone booked that day. */
+@Composable
+private fun DayTools(panel: Panel, date: LocalDate) {
+    val note = rememberLoad(date, "note") { runCatching { panel.dayNote(date) }.getOrDefault("") }
+    var editing by remember { mutableStateOf(false) }
+    var noticing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val text = (note.state as? Load.Ready)?.value.orEmpty()
+    BorderCard(modifier = Modifier.fillMaxWidth().testTag("day_tools")) {
+        Text(
+            if (text.isBlank()) stringResource(R.string.day_note_empty) else text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (text.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("day_note_text"),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { editing = true }, modifier = Modifier.testTag("day_note_edit")) { Text(stringResource(R.string.day_note_edit)) }
+            TextButton(onClick = { noticing = true }, modifier = Modifier.testTag("day_notice_open")) { Text(stringResource(R.string.day_notice_open)) }
+        }
+    }
+    if (editing) {
+        var draft by remember { mutableStateOf(text) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(stringResource(R.string.day_note_title)) },
+            text = {
+                OutlinedTextField(draft, { draft = it.take(500) }, label = { Text(stringResource(R.string.day_note_field)) }, modifier = Modifier.fillMaxWidth().testTag("day_note_field"))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        try {
+                            panel.saveDayNote(date, draft)
+                            editing = false
+                            note.reload()
+                            snackbar.showSnackbar(context.getString(if (draft.isBlank()) R.string.day_note_removed else R.string.day_note_saved))
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        }
+                    }
+                }, modifier = Modifier.testTag("day_note_save")) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (noticing) {
+        var draft by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { noticing = false },
+            title = { Text(stringResource(R.string.day_notice_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.day_notice_hint), style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(draft, { draft = it.take(500) }, label = { Text(stringResource(R.string.day_notice_field)) }, modifier = Modifier.fillMaxWidth().testTag("day_notice_field"))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        try {
+                            val reached = panel.sendDayNotice(date, draft)
+                            noticing = false
+                            snackbar.showSnackbar(context.resources.getQuantityString(R.plurals.day_notice_sent, reached, reached))
+                        } catch (e: TurnosException) {
+                            snackbar.showSnackbar(if (e.code == "no_recipients") context.getString(R.string.day_notice_nobody) else errorMessage(context, e))
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        }
+                    }
+                }, enabled = draft.trim().length >= 5, modifier = Modifier.testTag("day_notice_send")) { Text(stringResource(R.string.day_notice_send)) }
+            },
+            dismissButton = { TextButton(onClick = { noticing = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }

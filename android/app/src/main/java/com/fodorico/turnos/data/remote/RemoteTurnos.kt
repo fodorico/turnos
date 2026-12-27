@@ -238,6 +238,15 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
         return (0 until json.length()).map { TurnosJson.booking(json.getJSONObject(it)) }
     }
 
+    override suspend fun dayNote(day: LocalDate): String =
+        (api.get("/api/days/notes?from=$day&to=$day", token) as JSONArray).let { if (it.length() > 0) it.getJSONObject(0).optString("body") else "" }
+
+    override suspend fun saveDayNote(day: LocalDate, body: String): String =
+        (api.put("/api/days/$day/note", JSONObject().put("body", body.trim()), token) as JSONObject).optString("body")
+
+    override suspend fun sendDayNotice(day: LocalDate, body: String): Int =
+        (api.post("/api/days/$day/notice", JSONObject().put("body", body.trim()), token) as JSONObject).getInt("recipients")
+
     override suspend fun bookings(day: LocalDate): List<Booking> {
         val zone = (cached ?: business()).timezone
         val from = day.atStartOfDay(zone).toInstant()
