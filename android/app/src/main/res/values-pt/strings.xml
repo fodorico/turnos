@@ -609,4 +609,6 @@
     <string name="cancel_reason_customer">Se quiser, conte ao estabelecimento por quê</string>
     <string name="service_category">Categoria</string>
     <string name="service_category_hint">Para agrupar na página de reservas, por exemplo Cortes ou Cor.</string>
+    <string name="service_online">Reservado online</string>
+    <string name="service_panel_only">Só pelo painel</string>
 </resources>

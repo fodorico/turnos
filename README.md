@@ -52,6 +52,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Compartir el día:** la agenda del día como texto para mandarle al equipo.
 - **Motivo de cancelación:** quien cancela puede decir por qué, y queda en el turno.
 - **Categorías de servicios:** la página de reservas agrupa los servicios, por ejemplo Cortes y Color.
+- **Servicios solo desde el panel:** no aparecen en la página de reservas; los carga el equipo.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

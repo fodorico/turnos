@@ -279,13 +279,17 @@ async def class_slots(
     return dict(sorted(slots.items()))
 
 
-async def bookable_service(db: AsyncSession, business: Business, service_id: int) -> Service:
+async def bookable_service(
+    db: AsyncSession, business: Business, service_id: int, online_only: bool = True
+) -> Service:
+    """An active service of the business; with `online_only`, one customers can book
+    themselves (not one the team only books from the panel). 404 service_not_found."""
     service = await db.scalar(
         select(Service)
         .where(Service.id == service_id, Service.business_id == business.id, Service.is_active)
         .options(selectinload(Service.resources))
     )
-    if service is None:
+    if service is None or (online_only and not service.online):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "service_not_found")
     return service
 

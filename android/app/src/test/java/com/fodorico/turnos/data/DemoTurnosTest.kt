@@ -1389,3 +1389,24 @@ class CategoriesTest {
         assertEquals("Cortes", demo.duplicateService(corte.id).category)
     }
 }
+
+
+/** A service only the team books, from the panel. */
+class DemoPanelOnlyServiceTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    @Test
+    fun itLeavesTheBookingPageButThePanelBooksIt() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val input = com.fodorico.turnos.domain.ServiceInput(corte.name, corte.description, corte.durationMinutes, corte.priceMinor, corte.depositKind, corte.depositValue, corte.resourceIds, online = false)
+        assertEquals(false, demo.updateService(corte.id, input).online)
+        assertEquals(false, demo.business(DemoTurnos.SLUG).services.any { it.id == corte.id })
+        val at = LocalDate.of(2027, 3, 2).atTime(10, 0).atZone(zone).toInstant()
+        val refused = runCatching { demo.book(DemoTurnos.SLUG, corte.id, null, at, ana, "") }.exceptionOrNull()
+        assertEquals(404, (refused as TurnosException).status)
+        assertEquals(corte.id, demo.book(corte.id, corte.resourceIds.first(), at, ana, "").serviceId)
+    }
+}

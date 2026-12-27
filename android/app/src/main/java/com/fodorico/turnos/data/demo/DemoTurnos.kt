@@ -1522,14 +1522,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun createService(input: ServiceInput): Service = mutex.withLock {
         input.resourceIds.forEach { resource(it) }
-        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60))
+        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60), input.online)
             .also { services += it }
     }
 
     override suspend fun updateService(id: Int, input: ServiceInput): Service = mutex.withLock {
         val index = services.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "service_not_found")
         input.resourceIds.forEach { resource(it) }
-        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60))
+        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60), input.online)
             .also { services[index] = it }
     }
 
@@ -1584,7 +1584,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             requiresApproval = business.requiresApproval,
             allowFullPayment = business.allowFullPayment,
             bookingPolicy = business.bookingPolicy,
-            services = services.filter { it.active }.map { service ->
+            services = services.filter { it.active && it.online }.map { service ->
                 PublicService(
                     id = service.id,
                     name = service.name,
@@ -1632,7 +1632,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     ): NewBooking = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()
-        val service = service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
+        val service = service(serviceId).takeIf { it.active && it.online } ?: fail(404, "service_not_found")
         val day = startsAt.atZone(zone).toLocalDate()
         if (seats > 1 && !service.isClass) fail(422, "one_seat")
         if (codes.usePackage && seats > 1) fail(422, "package_one_seat")
@@ -1767,7 +1767,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         resourceId: Int?,
     ): Quote = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
-        val service = service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
+        val service = service(serviceId).takeIf { it.active && it.online } ?: fail(404, "service_not_found")
         if (resourceId != null && resourceId !in service.resourceIds) fail(404, "resource_not_found")
         val added = chosenExtras(service, extraIds)
         val rule = ruleFor(service, startsAt)
@@ -1929,7 +1929,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput) = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
-        service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
+        service(serviceId).takeIf { it.active && it.online } ?: fail(404, "service_not_found")
         val who = customerFor(customer)
         if (who.id in blockedCustomers) fail(403, "customer_blocked")
         val existing = waiting.firstOrNull { it.serviceId == serviceId && it.customerId == who.id && it.day == day }

@@ -107,3 +107,4 @@ Cuarta ronda:
 - [x] Tanda 42 (v0.44.0): compartir la agenda del día como texto, con horario, servicio, cliente y profesional de cada turno.
 - [x] Tanda 43 (v0.45.0): motivo de cancelación, del cliente en la web o la app y del negocio desde el panel; queda guardado en el turno.
 - [x] Tanda 44 (v0.46.0): categorías de servicios; la web y la app agrupan los servicios por categoría.
+- [x] Tanda 45 (v0.47.0): servicios solo desde el panel; no aparecen en la página de reservas y los carga el equipo.

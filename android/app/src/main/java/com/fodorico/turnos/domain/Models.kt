@@ -187,6 +187,8 @@ data class Service(
     val color: String = "",
     /** The group it shows under on the booking page; empty shows it first. */
     val category: String = "",
+    /** Off: it isn't on the booking page and only the team books it. */
+    val online: Boolean = true,
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -484,6 +486,7 @@ data class ServiceInput(
     val newCustomersOnly: Boolean = false,
     val color: String = "",
     val category: String = "",
+    val online: Boolean = true,
 )
 
 /** A panel account. */

@@ -609,4 +609,6 @@
     <string name="cancel_reason_customer">If you want, tell the business why</string>
     <string name="service_category">Category</string>
     <string name="service_category_hint">To group it on the booking page, for example Cuts or Color.</string>
+    <string name="service_online">Booked online</string>
+    <string name="service_panel_only">Panel only</string>
 </resources>

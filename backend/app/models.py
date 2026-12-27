@@ -292,6 +292,8 @@ class Service(Base):
     color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     # A group to show it under on the booking page ("Cortes", "Color"); empty shows it first.
     category: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    # Off: it isn't on the booking page and only the team books it, from the panel.
+    online: Mapped[bool] = mapped_column(default=True, server_default="true")
     price_minor: Mapped[int] = mapped_column(BigInteger)
     deposit_kind: Mapped[DepositKind] = mapped_column(
         _enum(DepositKind, 10), default=DepositKind.NONE
