@@ -241,6 +241,17 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
     val zone = business.timezone
     var date by remember { mutableStateOf(LocalDate.now(deps.clock.withZone(zone))) }
     val day = rememberLoad(date) { panel.bookings(date) }
+    // Someone who said they arrived since the last look: the team hears it with a snackbar.
+    val arrivalSnackbar = LocalSnackbar.current
+    val arrivedText = stringResource(R.string.agenda_arrived_now)
+    var seenArrivals by remember(date) { mutableStateOf<Set<Int>?>(null) }
+    LaunchedEffect(day.state) {
+        val bookings = (day.state as? Load.Ready)?.value ?: return@LaunchedEffect
+        val arrived = bookings.filter { it.arrivedAt != null && it.status == BookingStatus.CONFIRMED }
+        val before = seenArrivals
+        seenArrivals = arrived.map { it.id }.toSet()
+        if (before != null) arrived.filter { it.id !in before }.forEach { arrivalSnackbar.showSnackbar(arrivedText.format(it.customer.fullName)) }
+    }
     var open by remember { mutableStateOf<Booking?>(null) }
     var adding by remember { mutableStateOf(false) }
     // A professional's agenda opens on their own resource; they can still see everyone's.

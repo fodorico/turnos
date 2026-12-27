@@ -409,6 +409,67 @@ const TRANSLATIONS = {
     "Ingresos": "Revenue",
     "Mejores clientes": "Best customers",
     "{0} visitas": "{0} visits",
+    "Nota interna": "Internal note",
+    "Nota guardada": "Note saved",
+    "Guardar nota": "Save note",
+    "Precio: {0}": "Price: {0}",
+    "Seña pagada: {0}": "Deposit paid: {0}",
+    "Seña: {0}": "Deposit: {0}",
+    "Cobrado en el local: {0}": "Paid at the counter: {0}",
+    "Cupón: {0}": "Coupon: {0}",
+    "Extra: {0} (+{1})": "Extra: {0} (+{1})",
+    "Detalles y nota interna": "Details and internal note",
+    "Nota interna (no la ve el cliente)": "Internal note (the customer doesn't see it)",
+    "frecuente, vip": "regular, vip",
+    "Guardar": "Save",
+    "Cliente guardado": "Customer saved",
+    "Notas (solo el equipo)": "Notes (team only)",
+    "Alerta en sus turnos": "Alert on their bookings",
+    "Etiquetas, separadas por comas": "Tags, separated by commas",
+    " Reserva sin seña": " Books without a deposit",
+    " No puede reservar online": " Can't book online",
+    "Editar": "Edit",
+    "Estos datos los cambia el dueño del negocio.": "The business's owner changes these.",
+    "Aviso en tu página": "Notice on your page",
+    "Guardar aviso": "Save notice",
+    "Aviso guardado": "Notice saved",
+    "Pregunta": "Question",
+    "Respuesta": "Answer",
+    "Quitar": "Remove",
+    "Hasta 15 preguntas.": "Up to 15 questions.",
+    "Agregar pregunta": "Add question",
+    "Cada pregunta necesita su respuesta.": "Each question needs its answer.",
+    "Preguntas guardadas": "Questions saved",
+    "Guardar preguntas": "Save questions",
+    "Cierre quitado": "Closure removed",
+    "No hay cierres cargados.": "No closures yet.",
+    "Desde": "From",
+    "Hasta": "To",
+    "Motivo (opcional)": "Reason (optional)",
+    "Motivo": "Reason",
+    "Revisá las fechas.": "Check the dates.",
+    "Cierre guardado": "Closure saved",
+    "Agregar cierre": "Add closure",
+    "Se ve arriba de todo, por ejemplo por feriados o una dirección nueva. Vacío no muestra nada.": "It shows at the very top, for holidays or a new address, say. Empty shows nothing.",
+    "Lo que los clientes suelen preguntar, con tu respuesta.": "What customers often ask, with your answer.",
+    "Días cerrado": "Days closed",
+    "Nadie puede reservar esos días, y tu página lo avisa.": "Nobody can book those days, and your page says so.",
+    "Negocio": "Business",
+    "Bajar los turnos del mes (CSV)": "Download the month's bookings (CSV)",
+    "Atajos: ← y → cambian el día, T vuelve a hoy, N carga un turno.": "Shortcuts: ← and → change the day, T goes to today, N adds a booking.",
+    "{0} no tiene lugar. Ver 1 horario con otro profesional": "{0} has no room. See 1 time with someone else",
+    "{0} no tiene lugar. Ver {1} horarios con otros profesionales": "{0} has no room. See {1} times with others",
+    "{0} en {1}, {2}": "{0} at {1}, {2}",
+    "Compartir día y lugar": "Share day and place",
+    "Cambiá el precio o apagá un servicio sin abrir la app. El resto se edita en la app.": "Change a price or turn a service off without the app. The rest is edited in the app.",
+    "Precio de {0}": "Price of {0}",
+    "Revisá el precio.": "Check the price.",
+    "{0} guardado": "{0} saved",
+    "{0} min": "{0} min",
+    "Precio": "Price",
+    " Se reserva online": " Booked online",
+    " Activo": " Active",
+    "{0} llegó": "{0} is here",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -769,6 +830,67 @@ const TRANSLATIONS = {
     "Ingresos": "Receita",
     "Mejores clientes": "Melhores clientes",
     "{0} visitas": "{0} visitas",
+    "Nota interna": "Nota interna",
+    "Nota guardada": "Nota salva",
+    "Guardar nota": "Salvar nota",
+    "Precio: {0}": "Preço: {0}",
+    "Seña pagada: {0}": "Sinal pago: {0}",
+    "Seña: {0}": "Sinal: {0}",
+    "Cobrado en el local: {0}": "Pago no local: {0}",
+    "Cupón: {0}": "Cupom: {0}",
+    "Extra: {0} (+{1})": "Extra: {0} (+{1})",
+    "Detalles y nota interna": "Detalhes e nota interna",
+    "Nota interna (no la ve el cliente)": "Nota interna (o cliente não vê)",
+    "frecuente, vip": "frequente, vip",
+    "Guardar": "Salvar",
+    "Cliente guardado": "Cliente salvo",
+    "Notas (solo el equipo)": "Notas (só a equipe)",
+    "Alerta en sus turnos": "Alerta nos horários",
+    "Etiquetas, separadas por comas": "Etiquetas, separadas por vírgulas",
+    " Reserva sin seña": " Reserva sem sinal",
+    " No puede reservar online": " Não pode reservar online",
+    "Editar": "Editar",
+    "Estos datos los cambia el dueño del negocio.": "O dono do negócio muda estes dados.",
+    "Aviso en tu página": "Aviso na sua página",
+    "Guardar aviso": "Salvar aviso",
+    "Aviso guardado": "Aviso salvo",
+    "Pregunta": "Pergunta",
+    "Respuesta": "Resposta",
+    "Quitar": "Remover",
+    "Hasta 15 preguntas.": "Até 15 perguntas.",
+    "Agregar pregunta": "Adicionar pergunta",
+    "Cada pregunta necesita su respuesta.": "Cada pergunta precisa da resposta.",
+    "Preguntas guardadas": "Perguntas salvas",
+    "Guardar preguntas": "Salvar perguntas",
+    "Cierre quitado": "Fechamento removido",
+    "No hay cierres cargados.": "Nenhum fechamento.",
+    "Desde": "De",
+    "Hasta": "Até",
+    "Motivo (opcional)": "Motivo (opcional)",
+    "Motivo": "Motivo",
+    "Revisá las fechas.": "Confira as datas.",
+    "Cierre guardado": "Fechamento salvo",
+    "Agregar cierre": "Adicionar fechamento",
+    "Se ve arriba de todo, por ejemplo por feriados o una dirección nueva. Vacío no muestra nada.": "Aparece no topo, por exemplo por feriados ou um endereço novo. Vazio não mostra nada.",
+    "Lo que los clientes suelen preguntar, con tu respuesta.": "O que os clientes costumam perguntar, com a sua resposta.",
+    "Días cerrado": "Dias fechado",
+    "Nadie puede reservar esos días, y tu página lo avisa.": "Ninguém pode reservar nesses dias, e sua página avisa.",
+    "Negocio": "Negócio",
+    "Bajar los turnos del mes (CSV)": "Baixar os horários do mês (CSV)",
+    "Atajos: ← y → cambian el día, T vuelve a hoy, N carga un turno.": "Atalhos: ← e → mudam o dia, T volta para hoje, N cria um horário.",
+    "{0} no tiene lugar. Ver 1 horario con otro profesional": "{0} não tem horário. Ver 1 horário com outro profissional",
+    "{0} no tiene lugar. Ver {1} horarios con otros profesionales": "{0} não tem horário. Ver {1} horários com outros profissionais",
+    "{0} en {1}, {2}": "{0} em {1}, {2}",
+    "Compartir día y lugar": "Compartilhar dia e lugar",
+    "Cambiá el precio o apagá un servicio sin abrir la app. El resto se edita en la app.": "Mude o preço ou desligue um serviço sem abrir o app. O resto se edita no app.",
+    "Precio de {0}": "Preço de {0}",
+    "Revisá el precio.": "Confira o preço.",
+    "{0} guardado": "{0} salvo",
+    "{0} min": "{0} min",
+    "Precio": "Preço",
+    " Se reserva online": " Reservado online",
+    " Activo": " Ativo",
+    "{0} llegó": "{0} chegou",
   },
 };
 
@@ -833,10 +955,10 @@ class ApiError extends Error {
   }
 }
 
-async function api(path, body) {
+async function api(path, body, method = "POST") {
   const options = body === undefined
-    ? {}
-    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+    ? (method === "DELETE" ? { method } : {})
+    : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
   let response;
   try {
     response = await fetch(path, options);
@@ -1260,6 +1382,9 @@ function shiftDay(isoDay, days) {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
+let panelKeys = null;
+document.addEventListener("keydown", (event) => { if (panelKeys) panelKeys(event); });
+
 async function panelPage() {
   let me;
   try {
@@ -1276,6 +1401,8 @@ async function panelPage() {
   const title = el("h2", { class: "agenda-day" });
   const summary = el("div", { class: "agenda-summary" });
   const week = el("div", { class: "week-strip no-print", role: "group", "aria-label": t("La semana") });
+  let seenArrivals = null;
+  let seenDay = null;
   const found = el("div", { class: "agenda-list found", hidden: true });
   const adding = el("div", { class: "no-print" });
   // The week around the day: how many bookings each day has, one tap to open it.
@@ -1307,6 +1434,14 @@ async function panelPage() {
     const to = new Date(`${shiftDay(day, 2)}T00:00:00Z`).toISOString();
     const all = await api(`/api/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
     const bookings = all.filter((b) => localDay(new Date(b.starts_at), zone) === day).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    // Someone who said they arrived since the last look: the team hears it here.
+    const arrivedNow = bookings.filter((b) => b.arrived_at && b.status === "confirmed").map((b) => b.id);
+    if (seenArrivals !== null && seenDay === day) {
+      bookings.filter((b) => arrivedNow.includes(b.id) && !seenArrivals.includes(b.id))
+        .forEach((b) => toast(t("{0} llegó", b.customer.full_name)));
+    }
+    seenArrivals = arrivedNow;
+    seenDay = day;
     const now = Date.now();
     const live = bookings.filter((b) => ACTIVE.includes(b.status));
     const current = live.find((b) => new Date(b.starts_at) <= now && now < new Date(b.ends_at));
@@ -1378,8 +1513,20 @@ async function panelPage() {
     summary,
     list,
     el("p", { class: "small muted" }, t("Los horarios son los de {0}.", zone.split("/").pop().replace(/_/g, " "))),
+    el("p", { class: "small muted keys no-print" }, t("Atajos: ← y → cambian el día, T vuelve a hoy, N carga un turno.")),
   );
   document.body.classList.add("wide");
+  // On a computer: ← and → change the day, T goes to today and N opens a new booking.
+  panelKeys = (event) => {
+    if (!document.body.contains(list)) return;
+    if (event.target.closest("input, textarea, select") || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === "ArrowLeft") goDay(shiftDay(day, -1));
+    else if (event.key === "ArrowRight") goDay(shiftDay(day, 1));
+    else if (event.key.toLowerCase() === "t") goDay(localDay(new Date(), zone));
+    else if (event.key.toLowerCase() === "n") app.querySelector(".new-booking-open")?.click();
+    else return;
+    event.preventDefault();
+  };
   await draw();
   // New online bookings and arrivals show up by themselves while the page is open.
   const timer = setInterval(() => {
@@ -1451,6 +1598,7 @@ function panelCard(booking, zone, badge, redraw, businessName = "") {
       el("a", { class: "small", href: `tel:${booking.customer.phone.replace(/[^\d+]/g, "")}` }, booking.customer.phone),
       booking.note && el("p", { class: "small pre" }, booking.note),
       tags.length > 0 && el("div", { class: "tags" }, tags),
+      bookingDetails(booking),
       el("div", { class: "agenda-actions no-print" },
         moves.map((status) =>
           el("button", { class: `btn small-btn ${status === "cancelled" ? "danger-btn" : status === "completed" || status === "confirmed" ? "" : "secondary"}`, onclick: change(status) }, t(MOVE_LABELS[status]))),
@@ -1601,7 +1749,7 @@ function businessesPage() {
 function panelTabs(active, owner) {
   const tab = (key, label) => el("a", { class: `tab${key === active ? " on" : ""}`, href: key === "agenda" ? "/panel" : `/panel/${key}`, "aria-current": key === active ? "page" : null }, label);
   return el("nav", { class: "panel-tabs no-print", "aria-label": t("Secciones del panel") },
-    tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), owner && tab("reportes", t("Reportes")));
+    tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), owner && tab("reportes", t("Reportes")), owner && tab("negocio", t("Negocio")));
 }
 
 async function panelCustomersPage() {
@@ -1639,6 +1787,11 @@ async function panelCustomersPage() {
             c.reward_ready && el("span", { class: "tag accent" }, t("Tiene premio")),
             ...c.tags.map((tag) => el("span", { class: "tag" }, tag))),
           el("div", { class: "agenda-actions" },
+            el("button", { class: "btn secondary small-btn edit-customer", onclick: (event) => {
+              const body = event.currentTarget.closest(".customer-body");
+              if (body.querySelector(".customer-edit")) return;
+              body.append(customerEditor(c, () => draw().catch(failed)));
+            } }, t("Editar")),
             el("a", { class: "btn secondary small-btn", href: `tel:${c.phone.replace(/[^\d+]/g, "")}` }, t("Llamar")),
             c.phone.replace(/\D/g, "").length >= 8 && el("a", { class: "btn secondary small-btn", href: `https://wa.me/${c.phone.replace(/\D/g, "")}`, target: "_blank", rel: "noopener" }, "WhatsApp"))))));
   };
@@ -1719,6 +1872,10 @@ async function panelReportsPage() {
       el("div", { class: "row between" }, el("strong", {}, t("Meta del mes")), el("span", {}, `${money(goal.revenue_minor, report.currency)} / ${money(goal.goal_minor, report.currency)}`)),
       el("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.min(100, Math.round((goal.revenue_minor / goal.goal_minor) * 100))) },
         el("span", { style: `width: ${Math.min(100, Math.round((goal.revenue_minor / goal.goal_minor) * 100))}%` }))),
+    el("p", { class: "no-print" }, el("a", {
+      class: "btn secondary small-btn", target: "_blank", rel: "noopener",
+      href: `/api/bookings/export.csv?from=${encodeURIComponent(zonedInstant(first, "00:00", business.timezone))}&to=${encodeURIComponent(zonedInstant(shiftDay(last, 1), "00:00", business.timezone))}`,
+    }, t("Bajar los turnos del mes (CSV)"))),
     report.services.length > 0 && el("h2", {}, t("Servicios")),
     report.services.length > 0 && el("div", { class: "card table-card" }, el("table", {},
       el("thead", {}, el("tr", {}, el("th", {}, t("Servicio")), el("th", {}, t("Turnos")), el("th", {}, t("Atendidos")), el("th", {}, t("Ingresos")))),
@@ -1728,6 +1885,203 @@ async function panelReportsPage() {
       el("tbody", {}, report.top_customers.map((c) => el("tr", {}, el("td", {}, c.name), el("td", {}, t("{0} visitas", c.visits)), el("td", {}, money(c.spent_minor, report.currency))))))),
   );
   document.body.classList.add("wide");
+}
+
+async function panelBusinessPage() {
+  let me;
+  try {
+    me = await api("/api/auth/me");
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return panelLogin();
+    throw error;
+  }
+  let business = await api("/api/business");
+  const zone = business.timezone;
+  const head = [el("div", { class: "panel-head" }, el("h1", {}, business.name)), panelTabs("negocio", me.role === "owner")];
+  if (me.role !== "owner") return show(...head, el("p", { class: "notice" }, t("Estos datos los cambia el dueño del negocio.")));
+  const saving = async (button, work, done) => {
+    button.classList.add("busy");
+    try {
+      await work();
+      toast(done);
+    } catch (error) {
+      toast(message(error));
+    } finally {
+      button.classList.remove("busy");
+    }
+  };
+  // The notice at the top of the page.
+  const notice = el("textarea", { rows: 2, maxlength: 300, "aria-label": t("Aviso en tu página") });
+  notice.value = business.announcement || "";
+  const saveNotice = el("button", { class: "btn small-btn", type: "button", onclick: () => saving(saveNotice, async () => {
+    business = await api("/api/business", { announcement: notice.value.trim() }, "PATCH");
+  }, t("Aviso guardado")) }, t("Guardar aviso"));
+  // Questions and answers.
+  const faqList = el("div", { class: "faq-edit" });
+  const faqRow = (item = { question: "", answer: "" }) => {
+    const question = el("input", { maxlength: 200, value: item.question, placeholder: t("Pregunta"), "aria-label": t("Pregunta") });
+    const answer = el("textarea", { rows: 2, maxlength: 1000, placeholder: t("Respuesta"), "aria-label": t("Respuesta") });
+    answer.value = item.answer;
+    const row = el("div", { class: "card faq-row" }, question, answer,
+      el("button", { class: "btn secondary small-btn", type: "button", onclick: () => row.remove() }, t("Quitar")));
+    return row;
+  };
+  (business.faq || []).forEach((item) => faqList.append(faqRow(item)));
+  const addFaq = el("button", { class: "btn secondary small-btn", type: "button", onclick: () => {
+    if (faqList.children.length >= 15) return toast(t("Hasta 15 preguntas."));
+    faqList.append(faqRow());
+  } }, t("Agregar pregunta"));
+  const saveFaq = el("button", { class: "btn small-btn", type: "button", onclick: () => {
+    const items = [...faqList.querySelectorAll(".faq-row")].map((row) => ({
+      question: row.querySelector("input").value.trim(),
+      answer: row.querySelector("textarea").value.trim(),
+    })).filter((item) => item.question || item.answer);
+    if (items.some((item) => !item.question || !item.answer)) return toast(t("Cada pregunta necesita su respuesta."));
+    saving(saveFaq, async () => { business = await api("/api/business", { faq: items }, "PATCH"); }, t("Preguntas guardadas"));
+  } }, t("Guardar preguntas"));
+  // Days closed.
+  const closures = el("ul", { class: "closure-list" });
+  const drawClosures = async () => {
+    const list = await api("/api/business/closures");
+    const upcoming = list.filter((c) => new Date(c.ends_at) > new Date());
+    closures.replaceChildren(...(upcoming.length ? upcoming.map((c) => el("li", { class: "card closure-item" },
+      el("span", {}, closureText(c, zone)),
+      el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+        await saving(event.currentTarget, () => api(`/api/business/closures/${c.id}`, undefined, "DELETE"), t("Cierre quitado"));
+        drawClosures().catch(failed);
+      } }, t("Quitar")))) : [el("li", { class: "small muted" }, t("No hay cierres cargados."))]));
+  };
+  const today = localDay(new Date(), zone);
+  const from = el("input", { type: "date", value: today, min: today, "aria-label": t("Desde") });
+  const to = el("input", { type: "date", value: today, min: today, "aria-label": t("Hasta") });
+  const reason = el("input", { maxlength: 120, placeholder: t("Motivo (opcional)"), "aria-label": t("Motivo") });
+  const addClosure = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    if (!from.value || !to.value || to.value < from.value) return toast(t("Revisá las fechas."));
+    await saving(addClosure, () => api("/api/business/closures", {
+      starts_at: zonedInstant(from.value, "00:00", zone),
+      ends_at: zonedInstant(shiftDay(to.value, 1), "00:00", zone),
+      reason: reason.value.trim(),
+    }), t("Cierre guardado"));
+    reason.value = "";
+    drawClosures().catch(failed);
+  } }, t("Agregar cierre"));
+  // Services: price, online and on or off.
+  const services = el("div", { class: "service-edit" });
+  const drawServices = async () => {
+    const list = await api("/api/services");
+    services.replaceChildren(...list.map((service) => {
+      const price = el("input", { type: "number", min: 0, step: "1", value: String(service.price_minor / 100), "aria-label": t("Precio de {0}", service.name) });
+      const online = el("input", { type: "checkbox" });
+      online.checked = service.online;
+      const active = el("input", { type: "checkbox" });
+      active.checked = service.is_active;
+      const save = el("button", { class: "btn small-btn", type: "button", onclick: () => {
+        const minor = Math.round(Number(price.value) * 100);
+        if (!Number.isFinite(minor) || minor < 0) return toast(t("Revisá el precio."));
+        saving(save, () => api(`/api/services/${service.id}`, { price_minor: minor, online: online.checked, is_active: active.checked }, "PATCH"), t("{0} guardado", service.name));
+      } }, t("Guardar"));
+      return el("div", { class: "card service-row", "data-service": service.id },
+        el("div", { class: "row between" }, el("strong", {}, service.name), el("span", { class: "small muted" }, t("{0} min", service.duration_minutes))),
+        el("div", { class: "service-fields" },
+          el("label", {}, t("Precio"), price),
+          el("label", { class: "check small" }, online, t(" Se reserva online")),
+          el("label", { class: "check small" }, active, t(" Activo")),
+          save));
+    }));
+  };
+  show(
+    ...head,
+    el("section", { class: "card settings-block" },
+      el("h2", {}, t("Aviso en tu página")),
+      el("p", { class: "small muted" }, t("Se ve arriba de todo, por ejemplo por feriados o una dirección nueva. Vacío no muestra nada.")),
+      notice, el("div", { class: "agenda-actions" }, saveNotice)),
+    el("section", { class: "card settings-block" },
+      el("h2", {}, t("Preguntas frecuentes")),
+      el("p", { class: "small muted" }, t("Lo que los clientes suelen preguntar, con tu respuesta.")),
+      faqList, el("div", { class: "agenda-actions" }, addFaq, saveFaq)),
+    el("section", { class: "card settings-block" },
+      el("h2", {}, t("Servicios")),
+      el("p", { class: "small muted" }, t("Cambiá el precio o apagá un servicio sin abrir la app. El resto se edita en la app.")),
+      services),
+    el("section", { class: "card settings-block" },
+      el("h2", {}, t("Días cerrado")),
+      el("p", { class: "small muted" }, t("Nadie puede reservar esos días, y tu página lo avisa.")),
+      closures,
+      el("div", { class: "grid-2" }, el("label", {}, t("Desde"), from), el("label", {}, t("Hasta"), to)),
+      el("label", {}, t("Motivo"), reason),
+      el("div", { class: "agenda-actions" }, addClosure)),
+  );
+  document.body.classList.add("wide");
+  await Promise.all([drawClosures(), drawServices()]);
+}
+
+function bookingDetails(booking) {
+  const currency = booking.currency;
+  const note = el("textarea", { rows: 2, maxlength: 1000, "aria-label": t("Nota interna") });
+  note.value = booking.staff_note || "";
+  const save = el("button", { class: "btn secondary small-btn", type: "button", onclick: async () => {
+    save.classList.add("busy");
+    try {
+      await api(`/api/bookings/${booking.id}/staff-note`, { note: note.value.trim() }, "PUT");
+      toast(t("Nota guardada"));
+    } catch (error) {
+      toast(message(error));
+    } finally {
+      save.classList.remove("busy");
+    }
+  } }, t("Guardar nota"));
+  const lines = [
+    el("li", {}, t("Precio: {0}", money(booking.price_minor + (booking.adjustment_minor || 0), currency))),
+    booking.deposit_minor > 0 && el("li", {}, booking.deposit_paid ? t("Seña pagada: {0}", money(booking.deposit_minor, currency)) : t("Seña: {0}", money(booking.deposit_minor, currency))),
+    booking.counter_paid_minor > 0 && el("li", {}, t("Cobrado en el local: {0}", money(booking.counter_paid_minor, currency))),
+    booking.coupon_code && el("li", {}, t("Cupón: {0}", booking.coupon_code)),
+    booking.seats > 1 && el("li", {}, t("{0} personas", booking.seats)),
+    ...(booking.extras || []).map((extra) => el("li", {}, t("Extra: {0} (+{1})", extra.name, money(extra.price_minor, currency)))),
+    ...(booking.answers || []).map((answer) => el("li", {}, `${answer.question} ${answer.answer || "–"}`)),
+    booking.cancel_reason && el("li", {}, t("Motivo: {0}", booking.cancel_reason)),
+  ].filter(Boolean);
+  return el("details", { class: "booking-details no-print" },
+    el("summary", {}, t("Detalles y nota interna")),
+    el("ul", { class: "small plain" }, lines),
+    el("label", {}, t("Nota interna (no la ve el cliente)"), note),
+    save);
+}
+
+function customerEditor(customer, onSaved) {
+  const notes = el("textarea", { rows: 3, maxlength: 1000 });
+  notes.value = customer.notes || "";
+  const alert = el("input", { maxlength: 200, value: customer.alert || "" });
+  const tags = el("input", { maxlength: 300, value: customer.tags.join(", "), placeholder: t("frecuente, vip") });
+  const trusted = el("input", { type: "checkbox" });
+  trusted.checked = customer.trusted;
+  const blocked = el("input", { type: "checkbox" });
+  blocked.checked = customer.blocked;
+  const save = el("button", { class: "btn small-btn", type: "submit" }, t("Guardar"));
+  return el("form", { class: "customer-edit", onsubmit: async (event) => {
+    event.preventDefault();
+    save.classList.add("busy");
+    try {
+      await api(`/api/customers/${customer.id}`, {
+        notes: notes.value.trim(),
+        alert: alert.value.trim(),
+        tags: [...new Set(tags.value.split(",").map((tag) => tag.trim()).filter(Boolean))].slice(0, 10),
+        trusted: trusted.checked,
+        blocked: blocked.checked,
+      }, "PATCH");
+      toast(t("Cliente guardado"));
+      onSaved();
+    } catch (error) {
+      save.classList.remove("busy");
+      toast(message(error));
+    }
+  } },
+    el("label", {}, t("Notas (solo el equipo)"), notes),
+    el("label", {}, t("Alerta en sus turnos"), alert),
+    el("label", {}, t("Etiquetas, separadas por comas"), tags),
+    el("label", { class: "check small" }, trusted, t(" Reserva sin seña")),
+    el("label", { class: "check small" }, blocked, t(" No puede reservar online")),
+    el("div", { class: "agenda-actions" }, save,
+      el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => event.currentTarget.closest(".customer-edit").remove() }, t("Cancelar"))));
 }
 
 // Pages
@@ -2019,9 +2373,9 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   }).catch(() => {});
   const box = el("div");
   const resources = service.resources.length > 1 ? el("div", {}) : null;
-  const query = (day) => {
+  const query = (day, resource = state.resource) => {
     const params = new URLSearchParams({ service_id: service.id, day });
-    if (state.resource !== null) params.set("resource_id", state.resource);
+    if (resource !== null) params.set("resource_id", resource);
     if (howMany() > 1) params.set("seats", howMany());
     extraIds().forEach((id) => params.append("extra_ids", id));
     return `/api/public/businesses/${encodeURIComponent(business.slug)}/availability?${params}`;
@@ -2084,9 +2438,22 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       if (!slots.length) {
         const later = el("button", { type: "button", class: "linkbtn" }, icon("bolt"), el("span", {}, t("Ver el próximo día con lugar")));
         later.addEventListener("click", () => firstFree(later, days[days.indexOf(state.day) + 1] || state.day));
+        // The chosen professional has no room that day: say how many times anyone else has.
+        let others = null;
+        if (state.resource !== null) {
+          const free = await keptApi(query(state.day, null)).then((found) => found.slots).catch(() => []);
+          if (search !== searches) return;
+          const chosen = service.resources.find((r) => r.id === state.resource);
+          if (free.length > 0 && chosen) {
+            others = el("button", { type: "button", class: "btn secondary any-free" },
+              free.length === 1 ? t("{0} no tiene lugar. Ver 1 horario con otro profesional", chosen.name) : t("{0} no tiene lugar. Ver {1} horarios con otros profesionales", chosen.name, free.length));
+            others.addEventListener("click", () => { state.resource = null; onPick(null); render(); });
+          }
+        }
         box.replaceChildren(head, dayChips, el("div", { class: "empty" },
           el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"),
           el("p", { class: "muted" }, t("No hay horarios libres ese día.")),
+          others,
           days.indexOf(state.day) < days.length - 1 && later));
         onPick(null, { empty: true, day: state.day });
         return;
@@ -2518,6 +2885,11 @@ async function bookingPage(token) {
   }
   if (active) {
     parts.push(calendarLinks(token, booking, business));
+    // To send to whoever comes along or picks them up: the business's page, not the private link.
+    parts.push(el("button", { class: "linkbtn share-booking", type: "button", onclick: () => share(
+      t("{0} en {1}, {2}", booking.service_name, booking.business_name, longWhen(booking.starts_at, zone)),
+      `${location.origin}/${booking.business_slug}`,
+    ) }, icon("share"), el("span", {}, t("Compartir día y lugar"))));
     if (business.address) {
       parts.push(el("p", { class: "small where" }, business.address, " · ",
         el("a", { class: "directions", href: mapsUrl(business.address), target: "_blank", rel: "noopener" }, t("Cómo llegar"))));
@@ -2751,6 +3123,7 @@ async function routeTo() {
     if (path === "/panel") return await panelPage();
     if (path === "/panel/clientes") return await panelCustomersPage();
     if (path === "/panel/reportes") return await panelReportsPage();
+    if (path === "/panel/negocio") return await panelBusinessPage();
     if (path === "/negocios") return businessesPage();
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)$/))) return await bookingPage(match[1]);
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)\/comprobante$/))) return await receiptPage(match[1]);

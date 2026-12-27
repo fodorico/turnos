@@ -750,4 +750,9 @@
     <string name="reminder_title">%1$s a las %2$s</string>
     <string name="reminder_text">Tu turno en %1$s es en 2 horas.</string>
     <string name="reminder_on_phone">Este teléfono te avisa 2 horas antes.</string>
+    <string name="shortcut_agenda">Agenda</string>
+    <string name="shortcut_agenda_long">Agenda de hoy</string>
+    <string name="shortcut_my_bookings">Mis turnos</string>
+    <string name="shortcut_my_bookings_long">Mis turnos</string>
+    <string name="agenda_arrived_now">%1$s llegó</string>
 </resources>

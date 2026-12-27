@@ -726,4 +726,9 @@
     <string name="reminder_title">%1$s às %2$s</string>
     <string name="reminder_text">Seu horário em %1$s é em 2 horas.</string>
     <string name="reminder_on_phone">Este celular te avisa 2 horas antes.</string>
+    <string name="shortcut_agenda">Agenda</string>
+    <string name="shortcut_agenda_long">Agenda de hoje</string>
+    <string name="shortcut_my_bookings">Meus horários</string>
+    <string name="shortcut_my_bookings_long">Meus horários</string>
+    <string name="agenda_arrived_now">%1$s chegou</string>
 </resources>

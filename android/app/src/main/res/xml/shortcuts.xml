@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long press on the app's icon: today's agenda, or the customer's own bookings. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="agenda"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_agenda"
+        android:shortcutShortLabel="@string/shortcut_agenda"
+        android:shortcutLongLabel="@string/shortcut_agenda_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.fodorico.turnos"
+            android:targetClass="com.fodorico.turnos.MainActivity">
+            <extra android:name="open" android:value="panel" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="my_bookings"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_bookings"
+        android:shortcutShortLabel="@string/shortcut_my_bookings"
+        android:shortcutLongLabel="@string/shortcut_my_bookings_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.fodorico.turnos"
+            android:targetClass="com.fodorico.turnos.MainActivity">
+            <extra android:name="open" android:value="my_bookings" />
+        </intent>
+    </shortcut>
+</shortcuts>
