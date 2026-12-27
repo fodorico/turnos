@@ -157,6 +157,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "needs_previous" -> R.string.error_needs_previous
         "coupon_tag" -> R.string.error_coupon_tag
         "service_once" -> R.string.error_service_once
+        "coupon_not_started" -> R.string.error_coupon_not_started
         "service_upcoming" -> R.string.error_service_upcoming
         "no_proposal" -> R.string.error_no_proposal
         "reason_required" -> R.string.error_reason_required

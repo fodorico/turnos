@@ -321,6 +321,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 kind=coupon.kind,
                 value=coupon.value,
                 valid_until=coupon.valid_until,
+                valid_from=coupon.valid_from,
                 min_price_minor=coupon.min_price_minor,
             )
             for coupon in await db.scalars(
@@ -772,6 +773,8 @@ async def create_booking(
     booking.invoice_tax_id = body.invoice_tax_id if business.ask_invoice else ""
     if business.ask_insurance and body.insurance:
         customer.insurance = body.insurance
+    if service.at_home and body.address:
+        customer.address = body.address
     if business.ask_document:
         customer.document = body.document
     if business.ask_emergency and body.emergency_contact:

@@ -130,6 +130,7 @@ def _read(row: Any, business: Business) -> CustomerRead:
         insurance=customer.insurance,
         document=customer.document,
         emergency_contact=customer.emergency_contact,
+        address=customer.address,
         referral_code=customer.referral_code,
         referrals=referrals or 0,
         referred_by_name=referred_by or "",
@@ -173,7 +174,9 @@ async def list_customers(
     search: str | None = None,
     tag: str | None = None,
     inactive_days: Annotated[int | None, Query(ge=1, le=3650)] = None,
-    sort: Literal["name", "last_visit", "spent", "visits", "newest", "no_shows"] = "name",
+    sort: Literal[
+        "name", "last_visit", "spent", "visits", "newest", "no_shows", "cancellations"
+    ] = "name",
 ) -> list[CustomerRead]:
     """The business's customers, by name or `sort` (last visit, what they spent or visits, most
     first, or the newest record); `search` matches name, phone or email, `tag` one tag, and
@@ -193,6 +196,10 @@ async def list_customers(
         ],
         "visits": [func.count(case((completed, 1))).desc(), Customer.full_name],
         "newest": [Customer.created_at.desc(), Customer.id.desc()],
+        "cancellations": [
+            func.count(case((Booking.status == BookingStatus.CANCELLED, 1))).desc(),
+            Customer.full_name,
+        ],
         "no_shows": [
             func.count(case((Booking.status == BookingStatus.NO_SHOW, 1))).desc(),
             Customer.full_name,

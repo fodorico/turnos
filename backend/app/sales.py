@@ -55,6 +55,8 @@ async def find_coupon(
         or (coupon.service_ids and service.id not in coupon.service_ids)
     ):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_coupon")
+    if coupon.valid_from is not None and coupon.valid_from > today:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "coupon_not_started")
     return coupon
 
 

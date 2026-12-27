@@ -391,6 +391,8 @@ class Resource(Base):
     color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     # The most bookings it takes online in one day; 0 is no limit. The team can book more.
     daily_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The most bookings it takes online in a week, Monday to Sunday; 0 is no limit.
+    weekly_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     # Off: only the team books with it, from the panel; the booking page doesn't show it.
     online: Mapped[bool] = mapped_column(default=True, server_default="true")
     # A picture of the professional, as an https address; empty is none.
@@ -648,6 +650,8 @@ class Customer(Base):
     no_messages: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Their health insurance (obra social, prepaga) and member number, when the business asks.
     insurance: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    # Where they live, kept from their last booking at their place or typed by the team.
+    address: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # Who to call in an emergency, with their phone, as they wrote it.
     emergency_contact: Mapped[str] = mapped_column(String(160), default="", server_default="")
     # Their code to bring friends: a friend's first booking with it gets the business's percent.
@@ -1007,6 +1011,8 @@ class Coupon(Base):
     public: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The booking's price must reach this to use it; 0 is any price.
     min_price_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # The first local day it can be used; null is from now.
+    valid_from: Mapped[date | None] = mapped_column(Date)
     # The weekdays of the booking it's good for, Monday 0; empty is every day.
     weekdays: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list, server_default="{}")
     # Only customers with this tag can use it (members, a campaign's list); empty is anyone.

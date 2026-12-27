@@ -1604,6 +1604,20 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api(`/api/services/${service.data.id}`, { __method: "PATCH", once_per_customer: false, hide_duration: false }, cookie);
   await api("/api/business", { __method: "PATCH", show_count: false, tax_percent: 0 }, cookie);
 }
+// Round 41: a coupon's start, a customer's address, customers without email or with a birthday
+// this month, a weekly limit per professional, cancellations and the ticket per service.
+{
+  w = await open("/panel/clientes", cookie);
+  await waitFor(w, () => w.document.querySelector(".no-email-chip"), "the no-email chip");
+  check(w.document.querySelector(".birthday-chip") !== null, "customers can be filtered by birthday this month");
+  check([...w.document.querySelectorAll("option")].some((o) => o.value === "cancellations"), "customers sort by cancellations");
+  const later = await api("/api/coupons", { code: "DESPUES", kind: "percent", value: 5, valid_from: "2099-01-01" }, cookie);
+  check(later.status === 201 && later.data.valid_from === "2099-01-01", "a coupon can start later");
+  w = await open("/panel/promos", cookie);
+  await waitFor(w, () => text(w).includes("DESPUES"), "the coupon");
+  check(text(w).includes("desde el"), "the coupon says when it starts");
+  await api(`/api/coupons/${later.data.id}`, { __method: "PATCH", is_active: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

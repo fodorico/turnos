@@ -471,6 +471,7 @@ class ResourceUpdate(BaseModel):
     color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
     # The most bookings online in one day; 0 is no limit.
     daily_limit: int | None = Field(default=None, ge=0, le=200)
+    weekly_limit: int | None = Field(default=None, ge=0, le=1000)
     online: bool | None = None
     photo_url: HttpsUrl | None = None
 
@@ -550,6 +551,7 @@ class ResourceRead(BaseModel):
     specialties: list[str] = []
     color: str = ""
     daily_limit: int = 0
+    weekly_limit: int = 0
     online: bool = True
     photo_url: str = ""
 
@@ -1477,6 +1479,7 @@ class PublicPromo(BaseModel):
     kind: CouponKind
     value: int
     valid_until: date | None = None
+    valid_from: date | None = None
     min_price_minor: int = 0
 
 
@@ -1607,6 +1610,7 @@ class CustomerRead(BaseModel):
     insurance: str = ""
     document: str = ""
     emergency_contact: str = ""
+    address: str = ""
     referral_code: str = ""
     referred_by_name: str = ""
     # How many new customers came with their code.
@@ -1655,6 +1659,7 @@ class CustomerUpdate(BaseModel):
     emergency_contact: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] | None
     ) = None
+    address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
     # Who usually attends them; 0 takes it off.
     preferred_resource_id: int | None = Field(default=None, ge=0)
     # "MM-DD" sets it; an empty string takes it off.
@@ -1817,6 +1822,8 @@ class ServiceReport(BaseModel):
     revenue_minor: int
     cancelled: int = 0
     no_shows: int = 0
+    # What the attended ones earned on average; 0 with none.
+    average_ticket_minor: int = 0
     # The stars of reviews left in the period for its bookings; null with none.
     rating_average: float | None = None
 
@@ -2070,6 +2077,7 @@ class CouponCreate(BaseModel):
     service_ids: Annotated[list[int], Field(max_length=200)] = []
     max_uses: int | None = Field(default=None, gt=0)
     valid_until: date | None = None
+    valid_from: date | None = None
     once_per_customer: bool = False
     first_visit_only: bool = False
     min_price_minor: int = Field(default=0, ge=0)
@@ -2095,6 +2103,7 @@ class CouponRead(BaseModel):
     max_uses: int | None
     uses: int
     valid_until: date | None
+    valid_from: date | None = None
     is_active: bool
     once_per_customer: bool = False
     first_visit_only: bool = False
