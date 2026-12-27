@@ -360,6 +360,8 @@ class ServiceCreate(_DepositRules):
     category: Category = ""
     # Off: only the team books it, from the panel.
     online: bool = True
+    # The most online bookings on one day; 0 means no limit.
+    daily_limit: int = Field(default=0, ge=0, le=500)
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -382,6 +384,7 @@ class ServiceUpdate(_DepositRules):
     color: ServiceColor | None = None
     category: Category | None = None
     online: bool | None = None
+    daily_limit: int | None = Field(default=None, ge=0, le=500)
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -402,6 +405,7 @@ class ServiceRead(BaseModel):
     color: str = ""
     category: str = ""
     online: bool = True
+    daily_limit: int = 0
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int

@@ -1410,3 +1410,29 @@ class DemoPanelOnlyServiceTest {
         assertEquals(corte.id, demo.book(corte.id, corte.resourceIds.first(), at, ana, "").serviceId)
     }
 }
+
+
+/** A service that takes only so many online bookings a day. */
+class DemoDailyLimitTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    @Test
+    fun theDayFillsUpOnlineButNotFromThePanel() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val input = com.fodorico.turnos.domain.ServiceInput(corte.name, corte.description, corte.durationMinutes, corte.priceMinor, corte.depositKind, corte.depositValue, corte.resourceIds, dailyLimit = 1)
+        assertEquals(1, demo.updateService(corte.id, input).dailyLimit)
+        val day = LocalDate.of(2027, 3, 8)
+        fun at(hour: Int) = day.atTime(hour, 0).atZone(zone).toInstant()
+        val first = demo.book(DemoTurnos.SLUG, corte.id, null, at(10), ana, "")
+        assertEquals(emptyList<com.fodorico.turnos.domain.Slot>(), demo.availability(DemoTurnos.SLUG, corte.id, day, null))
+        val refused = runCatching { demo.book(DemoTurnos.SLUG, corte.id, null, at(11), ana, "") }.exceptionOrNull()
+        assertEquals(409, (refused as TurnosException).status)
+        assertEquals("day_full", refused.code)
+        demo.book(corte.id, corte.resourceIds.first(), at(12), ana, "")
+        demo.cancel(first.token)
+        assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, day.plusDays(1), null).isNotEmpty())
+    }
+}

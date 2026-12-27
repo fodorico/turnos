@@ -635,4 +635,7 @@
     <string name="service_category_hint">Para agruparlo en la página de reservas, por ejemplo Cortes o Color.</string>
     <string name="service_online">Se reserva online</string>
     <string name="service_panel_only">Solo desde el panel</string>
+    <string name="service_daily_limit">Turnos online por día</string>
+    <string name="service_daily_limit_hint">Vacío no tiene límite. Desde el panel podés cargar más.</string>
+    <string name="error_day_full">Ese día ya no quedan lugares para este servicio. Probá otro día.</string>
 </resources>

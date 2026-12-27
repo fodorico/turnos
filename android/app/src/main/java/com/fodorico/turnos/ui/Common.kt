@@ -120,6 +120,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "nothing_due" -> R.string.error_nothing_due
         "too_many_no_shows" -> R.string.error_too_many_no_shows
         "too_many_bookings" -> R.string.error_too_many_bookings
+        "day_full" -> R.string.error_day_full
         "new_customers_only" -> R.string.error_new_customers_only
         "policy_not_accepted" -> R.string.error_policy_not_accepted
         "out_of_stock" -> R.string.error_out_of_stock

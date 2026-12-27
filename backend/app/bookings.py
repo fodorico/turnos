@@ -831,3 +831,40 @@ async def check_first_visit(db: AsyncSession, service: Service, customer: Custom
     )
     if earlier is not None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "new_customers_only")
+
+
+async def day_is_full(
+    db: AsyncSession,
+    business: Business,
+    service: Service,
+    day: date,
+    except_booking: int | None = None,
+) -> bool:
+    """Whether the service already took its daily limit of bookings on that local day: those
+    not cancelled or expired, from the panel too."""
+    if service.daily_limit <= 0:
+        return False
+    start, end = day_bounds(day, ZoneInfo(business.timezone))
+    query = select(func.count(Booking.id)).where(
+        Booking.service_id == service.id,
+        Booking.starts_at >= start,
+        Booking.starts_at < end,
+        Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+    )
+    if except_booking is not None:
+        query = query.where(Booking.id != except_booking)
+    taken = await db.scalar(query) or 0
+    return taken >= service.daily_limit
+
+
+async def check_daily_limit(
+    db: AsyncSession,
+    business: Business,
+    service: Service,
+    starts_at: datetime,
+    except_booking: int | None = None,
+) -> None:
+    """409 day_full when the service has no room left that day online."""
+    day = starts_at.astimezone(ZoneInfo(business.timezone)).date()
+    if await day_is_full(db, business, service, day, except_booking):
+        raise HTTPException(status.HTTP_409_CONFLICT, "day_full")

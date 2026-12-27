@@ -611,4 +611,7 @@
     <string name="service_category_hint">Para agrupar na página de reservas, por exemplo Cortes ou Cor.</string>
     <string name="service_online">Reservado online</string>
     <string name="service_panel_only">Só pelo painel</string>
+    <string name="service_daily_limit">Reservas online por dia</string>
+    <string name="service_daily_limit_hint">Vazio não tem limite. Pelo painel você pode marcar mais.</string>
+    <string name="error_day_full">Esse dia não tem mais vagas para este serviço. Tente outro dia.</string>
 </resources>

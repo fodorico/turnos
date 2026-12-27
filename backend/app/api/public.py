@@ -19,10 +19,12 @@ from app.bookings import (
     can_change,
     can_pay_rest,
     check_booking_limit,
+    check_daily_limit,
     check_first_visit,
     class_slots,
     create_online_booking,
     customer_for,
+    day_is_full,
     expire_holds,
     no_show_rule_for,
     now,
@@ -227,6 +229,8 @@ async def get_availability(
     ids = active_resource_ids(service, resource_id)
     chosen = await chosen_extras(db, service, extra_ids)
     added = sum(extra.minutes for extra in chosen)
+    if await day_is_full(db, business, service, day):
+        return AvailabilityRead(date=day, slots=[])
     slots = await class_slots(
         db, business, service, day, ids, now(), seats=seats, extra_minutes=added
     )
@@ -261,8 +265,9 @@ async def get_availability(
         },
         409: {
             "model": ErrorRead,
-            "description": "slot_taken: someone booked it just before; too_many_bookings: the "
-            "customer already has the most upcoming bookings the business allows",
+            "description": "slot_taken: someone booked it just before; day_full: the service "
+            "takes no more bookings that day; too_many_bookings: the customer already has the "
+            "most upcoming bookings the business allows",
         },
         404: {"model": ErrorRead},
         422: {"model": ErrorRead, "description": "slot_unavailable: not a free time"},
@@ -306,6 +311,7 @@ async def create_booking(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "too_many_no_shows")
     await check_booking_limit(db, business, customer, at)
     await check_first_visit(db, service, customer)
+    await check_daily_limit(db, business, service, body.starts_at)
     answers = answers_for(service, body.answers)
     credits = Credits(
         coupon=await find_coupon(db, business, body.coupon_code, service, at)
@@ -472,6 +478,7 @@ async def move_my_booking(
     )
     starts_at = body.starts_at.astimezone(UTC)
     moved_from = booking.starts_at
+    await check_daily_limit(db, business, service, starts_at, except_booking=booking.id)
     booking.class_key = await take_seats(
         db, service, resource_id, starts_at, booking.seats, at, except_booking=booking.id
     )

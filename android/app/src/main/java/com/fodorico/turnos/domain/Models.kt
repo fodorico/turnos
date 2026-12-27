@@ -189,6 +189,8 @@ data class Service(
     val category: String = "",
     /** Off: it isn't on the booking page and only the team books it. */
     val online: Boolean = true,
+    /** The most online bookings on one day; 0 means no limit. */
+    val dailyLimit: Int = 0,
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -487,6 +489,7 @@ data class ServiceInput(
     val color: String = "",
     val category: String = "",
     val online: Boolean = true,
+    val dailyLimit: Int = 0,
 )
 
 /** A panel account. */
