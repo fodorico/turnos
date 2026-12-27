@@ -51,10 +51,11 @@ class WebFiles(StaticFiles):
 
 static_files = WebFiles(directory=WEB_DIR)
 
-# The page can't be framed by another site, and runs only its own script.
+# The page can't be framed by another site, and runs only its own script. Pictures can come
+# from any https address: a business's cover is one it put online.
 HEADERS = {
     "Content-Security-Policy": (
-        "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+        "default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self'; "
         "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     ),
     "X-Content-Type-Options": "nosniff",

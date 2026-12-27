@@ -798,4 +798,12 @@
         <item quantity="other">Marquei %d horários como atendidos</item>
     </plurals>
     <string name="service_offer">Oferta</string>
+    <string name="missing_email">Falta seu email</string>
+    <string name="missing_address">Falta o endereço</string>
+    <string name="email_required">Email</string>
+    <string name="home_address">Endereço onde atendemos você</string>
+    <string name="service_video_note">É por videochamada: o link chega com a reserva.</string>
+    <string name="service_video">Por videochamada</string>
+    <string name="service_at_home">A domicílio</string>
+    <string name="service_returning">Para quem já veio</string>
 </resources>

@@ -397,6 +397,9 @@ async def customer_for(db: AsyncSession, business: Business, data: CustomerIn) -
     customer.full_name = data.full_name
     if data.email:
         customer.email = data.email
+    if data.birth_month and data.birth_day and customer.birth_month is None:
+        customer.birth_month = data.birth_month
+        customer.birth_day = data.birth_day
     if data.accepts_marketing is not None and data.accepts_marketing != customer.accepts_marketing:
         customer.accepts_marketing = data.accepts_marketing
         customer.marketing_consent_at = now() if data.accepts_marketing else None
@@ -755,6 +758,9 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         attendance_confirmed_at=booking.attendance_confirmed_at,
         arrived_at=booking.arrived_at,
         cancel_reason=booking.cancel_reason,
+        meeting_url=service.meeting_url if booking.status in ACTIVE_STATUSES else "",
+        customer_address=booking.customer_address,
+        moves_left=max(0, business.max_moves - booking.move_count) if business.max_moves else None,
         customer_note=service.customer_note,
         discount_minor=booking.discount_minor,
         gift_card_minor=booking.gift_card_minor,
@@ -875,7 +881,19 @@ async def check_booking_limit(
 
 async def check_first_visit(db: AsyncSession, service: Service, customer: Customer) -> None:
     """403 new_customers_only when the service is for a first visit and the customer already
-    has a booking at the business that wasn't cancelled or expired."""
+    has a booking at the business that wasn't cancelled or expired; 403 returning_only when it's
+    for customers who came before and they never came (no attended booking)."""
+    if service.returning_only:
+        came = await db.scalar(
+            select(Booking.id)
+            .where(
+                Booking.customer_id == customer.id,
+                Booking.status == BookingStatus.COMPLETED,
+            )
+            .limit(1)
+        )
+        if came is None:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "returning_only")
     if not service.new_customers_only or customer.id is None:
         return
     earlier = await db.scalar(

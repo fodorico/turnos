@@ -59,7 +59,7 @@ from app.models import (
     WaitlistEntry,
     WorkingHours,
 )
-from app.notify import booking_changed, manage_url, page_url
+from app.notify import booking_changed, manage_url, page_url, schedule_birthday
 from app.pause import refresh_pause
 from app.pricing import (
     adjustment,
@@ -234,6 +234,10 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         tiktok=business.tiktok,
         accepted_methods=list(business.accepted_methods),
         privacy_policy=business.privacy_policy,
+        cover_url=business.cover_url,
+        require_email=business.require_email,
+        ask_birthday=business.ask_birthday,
+        ask_heard_from=business.ask_heard_from,
         closures=[
             PublicClosureRead.model_validate(closure)
             for closure in await db.scalars(
@@ -297,6 +301,9 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 was_price_minor=(
                     service.was_price_minor if service.was_price_minor > service.price_minor else 0
                 ),
+                returning_only=service.returning_only,
+                online_meeting=bool(service.meeting_url),
+                at_home=service.at_home,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(
@@ -460,7 +467,8 @@ async def _free_times(
             "model": ErrorRead,
             "description": "customer_blocked: the business blocked them; too_many_no_shows: "
             "the business doesn't take online bookings after that many no-shows; "
-            "new_customers_only: the service is only for a first visit",
+            "new_customers_only: the service is only for a first visit; returning_only: only "
+            "for customers who already came",
         },
         409: {
             "model": ErrorRead,
@@ -470,7 +478,11 @@ async def _free_times(
             "business allows; online_paused: the business stopped online bookings for now",
         },
         404: {"model": ErrorRead},
-        422: {"model": ErrorRead, "description": "slot_unavailable: not a free time"},
+        422: {
+            "model": ErrorRead,
+            "description": "slot_unavailable: not a free time; email_required: the business "
+            "needs an email; address_required: the service is at the customer's place",
+        },
         502: {"model": ErrorRead, "description": "payment_unavailable"},
     },
 )
@@ -500,6 +512,10 @@ async def create_booking(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "full_payment_off")
     if business.booking_policy and not body.accept_policy:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "policy_not_accepted")
+    if business.require_email and not body.customer.email:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "email_required")
+    if service.at_home and not body.address:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "address_required")
     chosen = await chosen_extras(db, service, body.extra_ids)
     pricing = await price_at(db, business, service, body.starts_at, chosen, body.resource_id)
     resource_id = await pick_resource(
@@ -553,6 +569,10 @@ async def create_booking(
     )
     if business.booking_policy:
         booking.policy_accepted_at = at
+    booking.customer_address = body.address if service.at_home else ""
+    booking.heard_from = body.heard_from if business.ask_heard_from else ""
+    if body.customer.birth_month and business.birthday_greeting:
+        await schedule_birthday(db, business, customer, at)
     await booking_changed(db, settings, booking, None, at, token=token)
     await db.commit()
     view = await public_view(db, booking, at)
@@ -637,7 +657,8 @@ CHANGE_ERRORS: dict[int | str, dict[str, object]] = {
     404: {"model": ErrorRead},
     409: {
         "model": ErrorRead,
-        "description": "not_active, too_late (past the business's limit) or slot_taken",
+        "description": "not_active, too_late (past the business's limit), slot_taken or "
+        "too_many_moves (moved as many times as the business allows)",
     },
     422: {"model": ErrorRead, "description": "slot_unavailable"},
 }
@@ -676,6 +697,8 @@ async def move_my_booking(
     booking = await _booking(db, token)
     business = await db.get_one(Business, booking.business_id)
     await _check_can_change(db, business, booking, at)
+    if business.max_moves and booking.move_count >= business.max_moves:
+        raise HTTPException(status.HTTP_409_CONFLICT, "too_many_moves")
     service = await bookable_service(db, business, booking.service_id, online_only=False)
     resource_id = await pick_resource(
         db,
@@ -703,6 +726,7 @@ async def move_my_booking(
     booking.blocked_until = booking.ends_at + timedelta(minutes=service.buffer_minutes)
     await save_booking(db)
     if moved_from != starts_at:
+        booking.move_count += 1
         await booking_changed(
             db, settings, booking, booking.status, at, token=token, moved_from=moved_from
         )
