@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -96,6 +97,13 @@ private fun ReportBody(report: Report) {
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("report_previous"),
             )
+        }
+        report.monthGoal?.let { goal ->
+            Text(
+                stringResource(R.string.report_month_goal, Money.format(goal.revenueMinor, report.currency), Money.format(goal.goalMinor, report.currency), goal.percent),
+                modifier = Modifier.testTag("report_month_goal"),
+            )
+            LinearProgressIndicator(progress = { (goal.percent / 100f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
         }
         Text(stringResource(R.string.report_deposits, Money.format(report.depositsMinor, report.currency)))
         Text(stringResource(R.string.report_bookings, report.bookings, report.completed, report.noShows, report.cancelled))

@@ -994,6 +994,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             bookingPolicy = settings.bookingPolicy.trim().take(1000),
             announcement = settings.announcement.trim().take(300),
             thanksMessage = settings.thanksMessage.trim().take(300),
+            monthlyGoalMinor = settings.monthlyGoalMinor.coerceAtLeast(0),
             birthdayGreeting = settings.birthdayGreeting,
             birthdayMessage = settings.birthdayMessage.trim().take(300),
         )
@@ -1468,6 +1469,15 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             resources = resourceRows,
             busyHours = BusyHours.of(inRange, zone),
             topCustomers = com.fodorico.turnos.domain.TopCustomers.of(inRange),
+            monthGoal = business.monthlyGoalMinor.takeIf { it > 0 }?.let { goal ->
+                val first = to.withDayOfMonth(1)
+                val monthStart = first.atStartOfDay(zone).toInstant()
+                val monthEnd = first.plusMonths(1).atStartOfDay(zone).toInstant()
+                val earned = bookings.map { current(it.booking) }
+                    .filter { it.status == BookingStatus.COMPLETED && !it.startsAt.isBefore(monthStart) && it.startsAt.isBefore(monthEnd) }
+                    .sumOf { it.priceMinor }
+                com.fodorico.turnos.domain.MonthGoal(first, goal, earned)
+            },
             previous = run {
                 val length = Duration.between(from.atStartOfDay(), to.atStartOfDay()).toDays() + 1
                 val beforeTo = from.minusDays(1)

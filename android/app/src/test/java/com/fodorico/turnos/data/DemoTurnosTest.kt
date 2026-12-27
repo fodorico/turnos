@@ -1670,3 +1670,33 @@ class ThanksMessageTest {
         assertTrue(thanks.body.contains("¡Gracias! Te esperamos de nuevo. ¿Cómo te fue?"))
     }
 }
+
+
+/** The month's attended revenue against the business's goal. */
+class MonthGoalTest {
+    @Test
+    fun theReportShowsTheMonthAgainstItsGoal() = runTest {
+        val demo = DemoTurnos(Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC))
+        val day = LocalDate.of(2027, 3, 3)
+        assertEquals(null, demo.report(day, day).monthGoal)
+        val b = demo.business()
+        demo.updateBusiness(
+            com.fodorico.turnos.domain.BusinessSettings(
+                b.name, b.profile, b.requiresApproval, b.slotStepMinutes, b.minNoticeMinutes, b.maxDaysAhead,
+                b.depositHoldMinutes, b.cancelUntilHours, b.reminderHours, b.loyaltyVisits, b.loyaltyReward, b.allowFullPayment,
+                monthlyGoalMinor = 100_000_00,
+            ),
+        )
+        val barba = demo.services().first { it.name == "Barba" }
+        val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+        demo.book(DemoTurnos.SLUG, barba.id, null, start, CustomerInput("Lía Sol", "1155550011"), "")
+        val booking = demo.bookings(day).first { it.customer.fullName == "Lía Sol" }
+        val before = demo.report(day, day).monthGoal!!
+        demo.setStatus(booking.id, BookingStatus.COMPLETED)
+        val goal = demo.report(day, day).monthGoal!!
+        assertEquals(LocalDate.of(2027, 3, 1), goal.month)
+        assertEquals(100_000_00L, goal.goalMinor)
+        assertEquals(before.revenueMinor + booking.priceMinor, goal.revenueMinor)
+        assertEquals(50, com.fodorico.turnos.domain.MonthGoal(goal.month, 200, 100).percent)
+    }
+}

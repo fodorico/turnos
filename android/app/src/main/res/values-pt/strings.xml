@@ -644,4 +644,7 @@
     <string name="service_cancel_until_hint">Até quantas horas antes o cliente cancela ou muda este serviço. Vazio usa o do negócio.</string>
     <string name="thanks_field">Mensagem depois do horário</string>
     <string name="thanks_hint">Vai ao cliente quando o horário fica atendido, antes do pedido de avaliação. Vazio usa o agradecimento de sempre.</string>
+    <string name="month_goal_field">Meta de receita do mês</string>
+    <string name="month_goal_hint">O que você quer receber no mês por horários atendidos. Vazio não define meta.</string>
+    <string name="report_month_goal">Meta do mês: %1$s de %2$s (%3$d %%)</string>
 </resources>

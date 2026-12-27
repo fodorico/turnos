@@ -1598,6 +1598,8 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
     var policy by remember { mutableStateOf(business.bookingPolicy) }
     var announcement by remember { mutableStateOf(business.announcement) }
     var thanks by remember { mutableStateOf(business.thanksMessage) }
+    var goalText by remember { mutableStateOf(business.monthlyGoalMinor.takeIf { it > 0 }?.let { Money.format(it, business.currency).replace("$", "").trim() }.orEmpty()) }
+    val goal = if (goalText.isBlank()) 0L else Money.parse(goalText, business.currency)
     var birthdayGreeting by remember { mutableStateOf(business.birthdayGreeting) }
     var birthdayMessage by remember { mutableStateOf(business.birthdayMessage) }
     val context = LocalContext.current
@@ -1614,7 +1616,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
         noShowLimit.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..20 },
         maxActive.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..50 },
     )
-    val valid = name.isNotBlank() && numbers.none { it == null }
+    val valid = name.isNotBlank() && numbers.none { it == null } && goal != null
     @Composable
     fun field(value: String, onChange: (String) -> Unit, label: Int, digits: Boolean = false) {
         OutlinedTextField(
@@ -1691,6 +1693,16 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                     supportingText = { Text(stringResource(R.string.thanks_hint)) },
                     modifier = Modifier.fillMaxWidth().testTag("business_thanks_field"),
                 )
+                OutlinedTextField(
+                    goalText,
+                    { goalText = it.take(16) },
+                    label = { Text(stringResource(R.string.month_goal_field)) },
+                    supportingText = { Text(stringResource(R.string.month_goal_hint)) },
+                    singleLine = true,
+                    isError = goal == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().testTag("business_month_goal"),
+                )
                 Text(stringResource(R.string.max_active_title), style = MaterialTheme.typography.labelLarge)
                 field(maxActive, { maxActive = it }, R.string.max_active, digits = true)
                 Text(stringResource(R.string.birthday_title), style = MaterialTheme.typography.labelLarge)
@@ -1735,6 +1747,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         bookingPolicy = policy.trim(),
                         announcement = announcement.trim(),
                         thanksMessage = thanks.trim(),
+                        monthlyGoalMinor = goal ?: return@TextButton,
                     )
                     scope.launch {
                         try {
