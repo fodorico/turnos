@@ -1240,6 +1240,34 @@ const TRANSLATIONS = {
     "Ya tenés los turnos de este servicio que se pueden reservar esa semana.": "You already have as many bookings of this service as that week allows.",
     "{0} sin respuesta": "{0} unanswered",
     "¿Llegás tarde? Avisale al negocio:": "Running late? Let the business know:",
+    " No quiere recibir mensajes": " Doesn't want messages",
+    " Preguntar obra social o prepaga (opcional para el cliente)": " Ask for health insurance (optional for the customer)",
+    " Se reserva online (apagado: solo desde el panel)": " Bookable online (off: only from the panel)",
+    "Código para reservar": "Booking code",
+    "El código lleva letras, números o guiones.": "The code takes letters, numbers or dashes.",
+    "Falta el código para reservar": "The booking code is missing",
+    "Foto (link)": "Photo (link)",
+    "Hasta el {0}": "Until {0}",
+    "La fecha de inicio tiene que ser antes del final.": "The start date has to be before the end.",
+    "Link: {0}": "Link: {0}",
+    "Mensaje de la gift card": "Gift card message",
+    "Mensajes (simulados)": "Messages (simulated)",
+    "Obra social o prepaga": "Health insurance",
+    "Obra social o prepaga y número (opcional)": "Health insurance and member number (optional)",
+    "Obra social y número": "Insurance and number",
+    "Para un servicio de temporada o que empieza más adelante. Vacío no limita.": "For a seasonal service or one that starts later. Empty sets no limit.",
+    "Para {0}": "For {0}",
+    "Por link de origen": "By link origin",
+    "Página privada: solo reserva quien tiene el código. Podés compartir el link con ?codigo= al final.": "Private page: only people with the code can book. You can share the link with ?codigo= at the end.",
+    "Se reserva desde": "Bookable from",
+    "Se reserva hasta": "Bookable until",
+    "Sin mensajes": "No messages",
+    "Un mensaje (opcional)": "A message (optional)",
+    "Una imagen publicada en internet, con https. Se ve al elegir con quién.": "A picture online, with https. It shows when choosing who.",
+    "Vacío: página abierta": "Empty: open page",
+    "{0} está de vacaciones hasta el {1}.": "{0} is on vacation until {1}.",
+    "No se manda: pidió no recibir mensajes": "Not sent: asked for no messages",
+    "Este negocio pide un código para reservar. Pedíselo al negocio.": "This business asks for a code to book. Ask the business for it.",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -2431,6 +2459,34 @@ const TRANSLATIONS = {
     "Ya tenés los turnos de este servicio que se pueden reservar esa semana.": "Você já tem os horários deste serviço que podem ser reservados nessa semana.",
     "{0} sin respuesta": "{0} sem resposta",
     "¿Llegás tarde? Avisale al negocio:": "Vai se atrasar? Avise o negócio:",
+    " No quiere recibir mensajes": " Não quer receber mensagens",
+    " Preguntar obra social o prepaga (opcional para el cliente)": " Perguntar plano de saúde (opcional para o cliente)",
+    " Se reserva online (apagado: solo desde el panel)": " Reservável online (desligado: só pelo painel)",
+    "Código para reservar": "Código para reservar",
+    "El código lleva letras, números o guiones.": "O código leva letras, números ou hífens.",
+    "Falta el código para reservar": "Falta o código para reservar",
+    "Foto (link)": "Foto (link)",
+    "Hasta el {0}": "Até {0}",
+    "La fecha de inicio tiene que ser antes del final.": "A data de início tem que ser antes do fim.",
+    "Link: {0}": "Link: {0}",
+    "Mensaje de la gift card": "Mensagem do vale-presente",
+    "Mensajes (simulados)": "Mensagens (simuladas)",
+    "Obra social o prepaga": "Plano de saúde",
+    "Obra social o prepaga y número (opcional)": "Plano de saúde e número (opcional)",
+    "Obra social y número": "Plano e número",
+    "Para un servicio de temporada o que empieza más adelante. Vacío no limita.": "Para um serviço de temporada ou que começa mais adiante. Vazio não limita.",
+    "Para {0}": "Para {0}",
+    "Por link de origen": "Por link de origem",
+    "Página privada: solo reserva quien tiene el código. Podés compartir el link con ?codigo= al final.": "Página privada: só reserva quem tem o código. Você pode compartilhar o link com ?codigo= no final.",
+    "Se reserva desde": "Reservável desde",
+    "Se reserva hasta": "Reservável até",
+    "Sin mensajes": "Sem mensagens",
+    "Un mensaje (opcional)": "Uma mensagem (opcional)",
+    "Una imagen publicada en internet, con https. Se ve al elegir con quién.": "Uma imagem publicada na internet, com https. Aparece ao escolher com quem.",
+    "Vacío: página abierta": "Vazio: página aberta",
+    "{0} está de vacaciones hasta el {1}.": "{0} está de férias até {1}.",
+    "No se manda: pidió no recibir mensajes": "Não é enviada: pediu para não receber mensagens",
+    "Este negocio pide un código para reservar. Pedíselo al negocio.": "Este negócio pede um código para reservar. Peça ao negócio.",
   },
 };
 
@@ -2467,6 +2523,7 @@ const ERRORS = {
   address_required: "Escribí la dirección donde te atendemos.",
   note_required: "Falta la nota",
   business_day_full: "Ese día el negocio ya no toma más turnos online. Probá otro día.",
+  code_required: "Este negocio pide un código para reservar. Pedíselo al negocio.",
   week_limit: "Ya tenés los turnos de este servicio que se pueden reservar esa semana.",
   one_per_day: "Ya tenés un turno ese día: el negocio toma uno por día por cliente.",
   coupon_used: "Ya usaste este cupón.",
@@ -2519,7 +2576,7 @@ const KINDS = {
   waitlist: "Lugar libre", review_request: "Pedido de reseña", loyalty: "Fidelidad", campaign: "Campaña",
   rebook: "Invitación a volver", birthday: "Cumpleaños", deposit_reminder: "Aviso de seña", notice: "Aviso del día",
 };
-const STATUSES = { scheduled: "Programado", sent: "Enviado", cancelled: "Reemplazado", skipped: "No se mandó" };
+const STATUSES = { scheduled: "Programado", sent: "Enviado", cancelled: "Reemplazado", skipped: "No se mandó", muted: "No se manda: pidió no recibir mensajes" };
 // What the team did, and the booking states, for the activity page.
 const ACTIONS = {
   booking_created: "Cargó un turno", series_created: "Cargó un turno fijo", series_cancelled: "Canceló un turno fijo",
@@ -2889,6 +2946,8 @@ function serviceCard(slug, business, service, suffix = "") {
         service.online_meeting && el("span", { class: "tag accent" }, t("Por videollamada")),
         service.at_home && el("span", { class: "tag accent" }, t("A domicilio")),
         service.returning_only && el("span", { class: "tag" }, t("Para quienes ya vinieron")),
+        service.available_from && service.available_from > localDay(new Date(), business.timezone) && el("span", { class: "tag accent" }, t("Desde el {0}", longDay(service.available_from))),
+        service.available_until && el("span", { class: "tag warn" }, t("Hasta el {0}", longDay(service.available_until))),
         service.deposit_first_visit_only && service.deposit_minor > 0 && el("span", { class: "tag ok" }, t("Sin seña si ya viniste")),
         service.deposit_minor > 0
           ? el("span", { class: "tag warn" }, t("seña {0}", money(service.deposit_minor, business.currency)))
@@ -3209,6 +3268,8 @@ function panelCard(booking, zone, badge, redraw, businessName = "", quick = []) 
     visitTag(booking),
     birthdayTag(booking, zone),
     booking.attendee_name && el("span", { class: "tag accent" }, t("Para: {0}", booking.attendee_name)),
+    booking.customer.insurance && el("span", { class: "tag insurance-tag" }, booking.customer.insurance),
+    booking.ref && el("span", { class: "tag" }, t("Link: {0}", booking.ref)),
     booking.late_minutes && booking.status === "confirmed" && !booking.arrived_at && el("span", { class: "tag warn late-tag" }, t("Llega {0} min tarde", booking.late_minutes)),
     FREQUENT.visits > 0 && (booking.visits_before || 0) >= FREQUENT.visits && el("span", { class: "tag ok frequent-tag" }, t("Cliente frecuente")),
     booking.move_count > 0 && el("span", { class: "tag moved-tag" }, booking.move_count === 1 ? t("Lo cambió 1 vez") : t("Lo cambió {0} veces", booking.move_count)),
@@ -3592,6 +3653,7 @@ async function panelReportsPage() {
       el("tbody", {}, report.services.map((s) => el("tr", {}, el("td", {}, s.name), el("td", {}, String(s.bookings)), el("td", {}, String(s.completed)), el("td", {}, money(s.revenue_minor, report.currency))))))),
     yearBlock(Number(month.slice(0, 4)), report.currency),
     reportTable(t("Motivos de cancelación"), (report.cancel_reasons || []).map((r) => [r.reason || t("Sin motivo"), String(r.count)])),
+    reportTable(t("Por link de origen"), (report.refs || []).map((r) => [r.reason, String(r.count)])),
     reportTable(t("Cómo los conocieron"), (report.heard_from || []).map((r) => [t(HEARD_FROM[r.reason] || r.reason), String(r.count)])),
     reportTable(t("Los que más faltaron"), (report.top_no_shows || []).map((r) => [el("a", { href: `/panel/clientes/${r.customer_id}` }, r.name), String(r.no_shows)])),
     reportTable(t("Productos vendidos"), (report.products || []).map((p) => [p.name, t("{0} unidades", p.quantity), money(p.revenue_minor, report.currency)])),
@@ -3849,6 +3911,9 @@ function customerEditor(customer, onSaved) {
   trusted.checked = customer.trusted;
   const blocked = el("input", { type: "checkbox" });
   blocked.checked = customer.blocked;
+  const quiet = el("input", { type: "checkbox" });
+  quiet.checked = Boolean(customer.no_messages);
+  const insurance = el("input", { maxlength: 120, value: customer.insurance || "", placeholder: t("Obra social y número") });
   const save = el("button", { class: "btn small-btn", type: "submit" }, t("Guardar"));
   return el("form", { class: "customer-edit", onsubmit: async (event) => {
     event.preventDefault();
@@ -3860,6 +3925,8 @@ function customerEditor(customer, onSaved) {
         tags: [...new Set(tags.value.split(",").map((tag) => tag.trim()).filter(Boolean))].slice(0, 10),
         trusted: trusted.checked,
         blocked: blocked.checked,
+        no_messages: quiet.checked,
+        insurance: insurance.value.trim(),
       }, "PATCH");
       toast(t("Cliente guardado"));
       onSaved();
@@ -3873,6 +3940,8 @@ function customerEditor(customer, onSaved) {
     el("label", {}, t("Etiquetas, separadas por comas"), tags),
     el("label", { class: "check small" }, trusted, t(" Reserva sin seña")),
     el("label", { class: "check small" }, blocked, t(" No puede reservar online")),
+    el("label", { class: "check small" }, quiet, t(" No quiere recibir mensajes")),
+    el("label", {}, t("Obra social o prepaga"), insurance),
     el("div", { class: "agenda-actions" }, save,
       el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => event.currentTarget.closest(".customer-edit").remove() }, t("Cancelar"))));
 }
@@ -4155,11 +4224,15 @@ async function panelTeamPage() {
     hasColor.checked = Boolean(resource.color);
     const color = el("input", { type: "color", value: resource.color || "#7c4dff", "aria-label": t("Color en la agenda") });
     const dailyLimit = el("input", { type: "number", min: 0, max: 200, step: "1", value: String(resource.daily_limit || 0), "aria-label": t("Turnos online por día") });
+    const bookable = el("input", { type: "checkbox" });
+    bookable.checked = resource.online !== false;
+    const photo = el("input", { type: "url", maxlength: 300, value: resource.photo_url || "", placeholder: "https://", "aria-label": t("Foto (link)") });
     const saveProfile = el("button", { class: "btn small-btn", type: "button", onclick: () => {
       if (!name.value.trim()) return toast(t("Poné un nombre."));
       const limit = Number(dailyLimit.value);
       if (!Number.isInteger(limit) || limit < 0 || limit > 200) return toast(t("Revisá los números."));
-      busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), is_active: active.checked, color: hasColor.checked ? color.value.toUpperCase() : "", daily_limit: limit }, "PATCH"), t("{0} guardado", name.value.trim()));
+      if (photo.value.trim() && !safePhoto(photo.value.trim())) return toast(t("El link tiene que empezar con https://"));
+      busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), is_active: active.checked, color: hasColor.checked ? color.value.toUpperCase() : "", daily_limit: limit, online: bookable.checked, photo_url: photo.value.trim() }, "PATCH"), t("{0} guardado", name.value.trim()));
     } }, t("Guardar datos"));
     // The weekly hours.
     const rows = [0, 1, 2, 3, 4, 5, 6].map((d) => hoursRow(d, resource.hours.filter((h) => h.weekday === d)));
@@ -4204,6 +4277,8 @@ async function panelTeamPage() {
         el("label", {}, t("Presentación"), bio),
         el("div", { class: "row" }, el("label", { class: "check small" }, hasColor, t(" Color en la agenda")), color),
         el("label", {}, t("Turnos online por día"), dailyLimit, el("small", { class: "field-hint block" }, t("0 no pone límite. Desde el panel podés dar más."))),
+        el("label", { class: "check small" }, bookable, t(" Se reserva online (apagado: solo desde el panel)")),
+        el("label", {}, t("Foto (link)"), photo, el("small", { class: "field-hint block" }, t("Una imagen publicada en internet, con https. Se ve al elegir con quién."))),
         el("label", { class: "check small" }, active, t(" Toma turnos")),
         el("div", { class: "agenda-actions" }, saveProfile)),
       el("details", { class: "edit-block", open: owner ? null : true },
@@ -4381,6 +4456,9 @@ function businessRulesBlock(business, saved) {
   const welcome = el("input", { maxlength: 300, value: business.welcome_message || "", placeholder: t("Por ejemplo: ¡Gracias por elegirnos!"), "aria-label": t("Texto para clientes nuevos") });
   const door = el("input", { type: "checkbox" });
   door.checked = Boolean(business.door_check_in);
+  const code = el("input", { maxlength: 30, value: business.booking_code || "", placeholder: t("Vacío: página abierta"), "aria-label": t("Código para reservar") });
+  const askInsurance = el("input", { type: "checkbox" });
+  askInsurance.checked = Boolean(business.ask_insurance);
   const dayCap = number(business.daily_online_limit || 0, 0, 1000, t("Turnos online por día (todo el negocio)"));
   const reviewDelay = number(business.review_delay_hours || 0, 0, 336, t("Pedir reseña (horas después)"));
   const budget = el("input", { type: "number", min: 0, step: "1", value: String((business.expense_budget_minor || 0) / 100), "aria-label": t("Presupuesto de gastos del mes") });
@@ -4403,6 +4481,7 @@ function businessRulesBlock(business, saved) {
     const values = [read(notice, 0, 720), read(days, 1, 365), read(cancel, 0, 720), read(hold, 5, 1440), read(reminder, 0, 168), read(limit, 0, 50), read(second, 0, 168), read(moves, 0, 20), read(refundHours, 0, 720), read(frequent, 0, 500), read(dayCap, 0, 1000), read(reviewDelay, 0, 336)];
     if (values.some((v) => v === null)) return toast(t("Revisá los números."));
     const [n, d, c, h, r, l, s2, mv, rf, fq, dc, rd] = values;
+    if (!/^[A-Za-z0-9-]{0,30}$/.test(code.value.trim())) return toast(t("El código lleva letras, números o guiones."));
     const budgetMinor = Math.round(Number(budget.value || 0) * 100);
     if (!Number.isFinite(budgetMinor) || budgetMinor < 0) return toast(t("Revisá los números."));
     const tipPercents = tipList.value.split(/[,\s]+/).filter(Boolean).map(Number);
@@ -4421,6 +4500,7 @@ function businessRulesBlock(business, saved) {
         refund_until_hours: Math.round(rf), welcome_message: welcome.value.trim(), door_check_in: door.checked,
         one_per_day: onePerDay.checked, frequent_visits: Math.round(fq), tip_percents: tipPercents, cancel_reasons: cancelReasons,
         daily_online_limit: Math.round(dc), review_delay_hours: Math.round(rd), expense_budget_minor: budgetMinor,
+        booking_code: code.value.trim(), ask_insurance: askInsurance.checked,
       }, "PATCH"));
     }, t("Reglas guardadas"));
   } }, t("Guardar reglas"));
@@ -4445,6 +4525,8 @@ function businessRulesBlock(business, saved) {
       row(t("Presupuesto de gastos del mes"), budget, t("Los reportes lo comparan con lo gastado. 0 no compara."))),
     row(t("Motivos para cancelar"), reasonList, t("El cliente elige uno al cancelar. Vacío le pide que lo escriba.")),
     el("label", { class: "check small" }, onePerDay, t(" Un turno por día por cliente")),
+    el("label", { class: "check small" }, askInsurance, t(" Preguntar obra social o prepaga (opcional para el cliente)")),
+    row(t("Código para reservar"), code, t("Página privada: solo reserva quien tiene el código. Podés compartir el link con ?codigo= al final.")),
     row(t("Texto en el recordatorio"), reminderText, t("Se suma al final de cada recordatorio.")),
     row(t("Texto al confirmar"), bookedText, t("Se suma al mensaje que confirma el turno.")),
     row(t("Texto al cancelar"), cancelText, t("Se suma al aviso de que el turno se canceló.")),
@@ -4576,11 +4658,12 @@ async function panelPromosPage() {
   // Gift cards: an amount, who it's for and when it ends.
   const amount = el("input", { type: "number", min: 1, step: "1", "aria-label": t("Monto") });
   const recipient = el("input", { maxlength: 120, placeholder: t("Para quién (opcional)"), "aria-label": t("Para quién") });
+  const giftMessage = el("input", { maxlength: 300, placeholder: t("Un mensaje (opcional)"), "aria-label": t("Mensaje de la gift card") });
   const expires = el("input", { type: "date", min: today, "aria-label": t("Vence") });
   const addCard = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
     const minor = Math.round(Number(amount.value) * 100);
     if (!Number.isFinite(minor) || minor <= 0) return toast(t("Revisá el monto."));
-    const body = { amount_minor: minor, recipient: recipient.value.trim() };
+    const body = { amount_minor: minor, recipient: recipient.value.trim(), message: giftMessage.value.trim() };
     if (expires.value) body.expires_at = expires.value;
     if (await busyDo(addCard, () => api("/api/gift-cards", body), t("Gift card creada"))) route();
   } }, t("Crear gift card"));
@@ -4630,6 +4713,7 @@ async function panelPromosPage() {
         toggle(`/api/gift-cards/${g.id}`, g, g.code)))),
       el("div", { class: "grid-2" }, el("label", {}, t("Monto"), amount), el("label", {}, t("Vence (opcional)"), expires)),
       el("label", {}, t("Para quién"), recipient),
+      el("label", {}, t("Mensaje de la gift card"), giftMessage),
       el("div", { class: "agenda-actions" }, addCard)),
     packagesBlock(packages, services, cur),
     expiringBlock(business),
@@ -4772,6 +4856,8 @@ function serviceForm(service, resources, cur, done) {
   noteNeeded.checked = Boolean(s.note_required);
   const attendee = el("input", { type: "checkbox" });
   attendee.checked = Boolean(s.asks_attendee);
+  const fromDay = el("input", { type: "date", value: s.available_from || "", "aria-label": t("Se reserva desde") });
+  const untilDay = el("input", { type: "date", value: s.available_until || "", "aria-label": t("Se reserva hasta") });
   const perWeek = el("input", { type: "number", min: 0, max: 50, step: "1", value: String(s.max_per_week || 0), "aria-label": t("Turnos por semana por cliente") });
   const approve = el("input", { type: "checkbox" });
   approve.checked = Boolean(s.requires_approval);
@@ -4810,6 +4896,7 @@ function serviceForm(service, resources, cur, done) {
     if (was > 0 && was <= minor) return toast(t("El precio anterior tiene que ser mayor que el precio."));
     if (ids.length === 0) return toast(t("Elegí quién da el servicio."));
     if (meeting.value.trim() && !/^https:\/\/\S+$/.test(meeting.value.trim())) return toast(t("El link tiene que empezar con https://"));
+    if (fromDay.value && untilDay.value && fromDay.value > untilDay.value) return toast(t("La fecha de inicio tiene que ser antes del final."));
     let depositValue = 0;
     if (kind.value === "percent") {
       depositValue = Math.round(Number(deposit.value));
@@ -4829,6 +4916,7 @@ function serviceForm(service, resources, cur, done) {
       requires_approval: approve.checked, deposit_first_visit_only: firstDeposit.checked,
       note_hint: noteHint.value.trim(), note_required: noteNeeded.checked, asks_attendee: attendee.checked,
       max_per_week: Math.max(0, Math.min(50, Math.round(Number(perWeek.value) || 0))),
+      available_from: fromDay.value || null, available_until: untilDay.value || null,
     };
     busyDo(save, async () => {
       done(service ? await api(`/api/services/${service.id}`, body, "PATCH") : await api("/api/services", body));
@@ -4847,6 +4935,8 @@ function serviceForm(service, resources, cur, done) {
     el("label", {}, t("Qué escribir en la nota"), noteHint, el("small", { class: "field-hint block" }, t("Se ve en el formulario de reserva. Vacío deja el texto de siempre."))),
     el("label", { class: "check small" }, noteNeeded, t(" La nota es obligatoria")),
     el("label", { class: "check small" }, attendee, t(" Preguntar para quién es (un hijo, una mascota)")),
+    el("div", { class: "grid-2" }, el("label", {}, t("Se reserva desde"), fromDay), el("label", {}, t("Se reserva hasta"), untilDay)),
+    el("small", { class: "field-hint block" }, t("Para un servicio de temporada o que empieza más adelante. Vacío no limita.")),
     el("label", {}, t("Turnos por semana por cliente"), perWeek, el("small", { class: "field-hint block" }, t("Online, de lunes a domingo. 0 no pone límite."))),
     el("label", { class: "check small" }, firstDeposit, t(" Seña solo la primera vez: quien ya vino reserva sin seña")),
     el("div", { class: "grid-2" }, el("label", {}, t("Seña"), kind), el("label", {}, t("Valor de la seña (% o $)"), deposit)),
@@ -5549,6 +5639,8 @@ async function panelCustomerPage(id) {
         c.blocked && el("span", { class: "tag warn" }, t("Bloqueado")),
         c.trusted && el("span", { class: "tag ok" }, t("Sin seña")),
         c.reward_ready && el("span", { class: "tag accent" }, t("Tiene premio")),
+        c.no_messages && el("span", { class: "tag warn" }, t("Sin mensajes")),
+        c.insurance && el("span", { class: "tag" }, c.insurance),
         ...c.tags.map((tag) => el("span", { class: "tag" }, tag))),
       el("div", { class: "agenda-actions no-print" },
         el("a", { class: "btn secondary small-btn", href: `tel:${c.phone.replace(/[^\d+]/g, "")}` }, t("Llamar")),
@@ -5567,6 +5659,7 @@ async function panelCustomerPage(id) {
     upcoming.length ? el("ul", { class: "cash-list" }, upcoming.map(row)) : el("p", { class: "small muted" }, t("No tiene turnos por venir.")),
     el("h2", {}, t("Historial")),
     past.length ? el("ul", { class: "cash-list" }, past.map(row)) : el("p", { class: "small muted" }, t("Todavía no tiene historial.")),
+    customerMessages(c.id, zone),
   );
   document.body.classList.add("wide");
 }
@@ -5586,6 +5679,8 @@ async function giftCardPage(slug) {
       const card = await api(`${businessUrl(slug)}/gift-cards/check`, { code: code.value.trim() });
       result.replaceChildren(el("div", { class: `notice ${card.usable ? "ok" : "warn"}` },
         el("strong", {}, t("Saldo: {0}", money(card.balance_minor, card.currency))),
+        card.recipient && el("p", { class: "small" }, t("Para {0}", card.recipient)),
+        card.message && el("p", { class: "gift-message" }, `“${card.message}”`),
         el("p", { class: "small" }, card.usable
           ? (card.expires_at ? t("Vale hasta el {0}. Usala al reservar.", longDay(card.expires_at)) : t("Usala al reservar."))
           : t("Esta gift card ya no se puede usar."))));
@@ -5925,6 +6020,37 @@ async function panelScreenPage() {
   document.body.classList.add("wide", "screen-mode");
 }
 
+function safePhoto(url) {
+  return typeof url === "string" && /^https:\/\/\S+$/.test(url);
+}
+
+function rememberOrigin(slug) {
+  const params = new URLSearchParams(location.search);
+  const origin = (params.get("origen") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+  if (origin) sessionStorage.setItem(`turnos.origin.${slug}`, origin);
+  const code = (params.get("codigo") || "").slice(0, 30);
+  if (code) sessionStorage.setItem(`turnos.code.${slug}`, code);
+}
+
+function linkOrigin(slug) {
+  const here = (new URLSearchParams(location.search).get("origen") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+  return here || sessionStorage.getItem(`turnos.origin.${slug}`) || "";
+}
+
+function customerMessages(customerId, zone) {
+  const box = el("section", { class: "customer-messages", hidden: true });
+  api(`/api/notifications?customer_id=${customerId}`).then((list) => {
+    if (!list.length) return;
+    box.hidden = false;
+    box.replaceChildren(el("h2", {}, t("Mensajes (simulados)")),
+      el("ul", { class: "cash-list" }, list.slice(0, 30).map((m) => el("li", { class: "card cash-item message-item" },
+        el("strong", {}, `${capital(dayLabel(localDay(new Date(m.send_at), zone)))} ${clock(m.send_at, zone)}`),
+        el("span", { class: "small" }, m.body),
+        el("span", { class: "tag" }, t(STATUSES[m.status] || m.status))))));
+  }).catch(() => box.remove());
+  return box;
+}
+
 // Pages
 
 function homePage() {
@@ -6029,6 +6155,7 @@ async function myBookingsPage() {
 }
 
 async function businessPage(slug) {
+  rememberOrigin(slug);
   const business = await keptApi(businessUrl(slug), 60_000);
   applyBrand(business.brand_color);
   document.title = `${business.name} · Turnos`;
@@ -6277,7 +6404,9 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       const chosen = service.resources.find((r) => r.id === state.resource);
       resources.replaceChildren(...[el("label", {}, t("¿Con quién?")),
         chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }),
-        chosen && chosen.bio ? el("p", { class: "small muted bio" }, chosen.bio) : null].filter(Boolean));
+        chosen && safePhoto(chosen.photo_url) ? el("img", { class: "pro-photo", src: chosen.photo_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (event) => event.currentTarget.remove() }) : null,
+        chosen && chosen.bio ? el("p", { class: "small muted bio" }, chosen.bio) : null,
+        chosen && chosen.away_until ? el("p", { class: "small notice away" }, t("{0} está de vacaciones hasta el {1}.", chosen.name, longDay(chosen.away_until))) : null].filter(Boolean));
     }
     const dayChips = chips(days.map((day, i) => [day, dayChipLabel(day, i, today), { "aria-label": longDay(day), "data-day": day }]), state.day,
       (value) => { userPicked = true; state.day = value; onPick(null); render(); }, "days");
@@ -6372,6 +6501,10 @@ async function bookPage(slug, serviceId) {
   // A service at the customer's place needs where to go.
   const address = service.at_home ? field(t("Dirección donde te atendemos"), { autocomplete: "street-address", required: true, maxlength: 300, enterkeyhint: "next" }) : null;
   // The business may ask a birthday (for a greeting) and how they heard of it, both optional.
+  // A private page asks its code; a link can bring it as ?codigo=.
+  const accessCode = business.needs_code ? field(t("Código para reservar"), { maxlength: 30, autocapitalize: "characters", autocomplete: "off", required: true }) : null;
+  if (accessCode) accessCode.input.value = new URLSearchParams(location.search).get("codigo") || sessionStorage.getItem(`turnos.code.${slug}`) || "";
+  const insurance = business.ask_insurance ? field(t("Obra social o prepaga y número (opcional)"), { maxlength: 120, autocomplete: "off" }) : null;
   const birthday = business.ask_birthday ? el("input", { type: "date", class: "birthday-input", "aria-label": t("Tu cumpleaños (opcional)") }) : null;
   const heard = business.ask_heard_from ? el("select", { class: "heard-select", "aria-label": t("¿Cómo nos conociste? (opcional)") },
     [["", t("Elegí una opción")], ["instagram", "Instagram"], ["google", "Google"], ["friend", t("Me lo recomendaron")], ["walked_by", t("Pasé por la puerta")], ["other", t("Otro")]].map(([value, label]) => el("option", { value }, label))) : null;
@@ -6512,6 +6645,7 @@ async function bookPage(slug, serviceId) {
           : !answered() ? t("Faltan las preguntas del negocio")
             : business.require_email && !email.input.value.trim() ? t("Falta tu email")
               : address && !address.input.value.trim() ? t("Falta la dirección")
+                : accessCode && !accessCode.input.value.trim() ? t("Falta el código para reservar")
                 : service.note_required && !note.input.value.trim() ? t("Falta la nota")
                 : business.booking_policy && !policy.checked ? t("Falta aceptar la política") : null;
     submit.disabled = missing !== null;
@@ -6579,6 +6713,9 @@ async function bookPage(slug, serviceId) {
           ...(business.booking_policy ? { accept_policy: policy.checked } : {}),
           ...(address ? { address: address.input.value.trim() } : {}),
           ...(attendee && attendee.input.value.trim() ? { attendee_name: attendee.input.value.trim() } : {}),
+          ...(accessCode ? { access_code: accessCode.input.value.trim() } : {}),
+          ...(insurance && insurance.input.value.trim() ? { insurance: insurance.input.value.trim() } : {}),
+          ...(linkOrigin(slug) ? { ref: linkOrigin(slug) } : {}),
           ...(heard && heard.value ? { heard_from: heard.value } : {}),
           ...(honey.value ? { website: honey.value } : {}),
         });
@@ -6602,7 +6739,8 @@ async function bookPage(slug, serviceId) {
     el("section", { class: "section" },
       el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "2"), t("Tus datos")),
       el("div", { class: "grid-2" }, name.node, phone.node),
-      email.node, address && address.node, attendee && attendee.node, note.node,
+      accessCode && accessCode.node,
+      email.node, address && address.node, attendee && attendee.node, insurance && insurance.node, note.node,
       questions.map((q) => q.node),
       birthday && el("label", { class: "birthday-field" }, t("Tu cumpleaños (opcional)"), birthday, el("small", { class: "field-hint block" }, t("Solo el día y el mes, para saludarte."))),
       heard && el("label", {}, t("¿Cómo nos conociste? (opcional)"), heard),

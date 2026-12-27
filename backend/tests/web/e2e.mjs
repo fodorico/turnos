@@ -1294,6 +1294,42 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(late.status === 409, "running late is only near the time");
   await api("/api/business", { __method: "PATCH", expense_budget_minor: 0, review_delay_hours: 0 }, cookie);
 }
+// Round 27: a private page with its code, health insurance, the link's origin, seasonal and
+// panel-only services, professionals away with a photo, no messages, message history and
+// gift card words.
+{
+  await api("/api/business", { __method: "PATCH", booking_code: "SOCIOS", ask_insurance: true }, cookie);
+  const form = await open(`/${slug}/reservar/${service.data.id}?origen=instagram&codigo=SOCIOS`);
+  await waitFor(form, () => form.document.querySelector("form textarea"), "the booking form");
+  check(text(form).includes("Código para reservar") && text(form).includes("Obra social"), "a private page asks its code and the insurance");
+  const codeBox = [...form.document.querySelectorAll("label")].find((l) => l.textContent.startsWith("Código para reservar")).querySelector("input");
+  check(codeBox.value === "SOCIOS", "the link brings the code");
+  const days = (await api(`/api/public/businesses/${slug}/days?service_id=${service.data.id}&days=30`)).data.days.filter((d) => d.free > 0);
+  const free = (await api(`/api/public/businesses/${slug}/availability?service_id=${service.data.id}&day=${days[days.length - 2].date}`)).data.slots;
+  const blocked = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[0].starts_at, customer: { full_name: "Ivo Paz", phone: "1155550987" }, answers: ["Alto"] });
+  check(blocked.status === 403, "without the code nobody books");
+  const made = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[0].starts_at, customer: { full_name: "Ivo Paz", phone: "1155550987" }, answers: ["Alto"], access_code: "socios", ref: "instagram", insurance: "OSDE 310" });
+  check(made.status === 201, "with the code the booking goes through");
+  w = await open(`/panel?dia=${days[days.length - 2].date}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".insurance-tag"), "the insurance in the agenda");
+  check(text(w).includes("Link: instagram"), "the agenda shows the link's origin");
+  await api("/api/business", { __method: "PATCH", booking_code: "", ask_insurance: false }, cookie);
+  const seasonal = await api(`/api/services/${service.data.id}`, { __method: "PATCH", available_until: "2099-12-31" }, cookie);
+  check(seasonal.data.available_until === "2099-12-31", "a service has its dates");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", available_until: null }, cookie);
+  const pro = await api(`/api/resources/${resource.data.id}`, { __method: "PATCH", photo_url: "https://example.com/pro.jpg" }, cookie);
+  check(pro.data.photo_url === "https://example.com/pro.jpg", "a professional has a photo");
+  const person = (await api("/api/customers?search=Ivo", undefined, cookie)).data[0];
+  await api(`/api/customers/${person.id}`, { __method: "PATCH", no_messages: true }, cookie);
+  w = await open(`/panel/clientes/${person.id}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".customer-messages:not([hidden])"), "the customer's messages");
+  check(text(w).includes("Sin mensajes") && text(w).includes("Mensajes (simulados)"), "the customer page shows their messages and that they want none");
+  const card = await api("/api/gift-cards", { amount_minor: 500000, recipient: "Sol", message: "¡Feliz cumple!" }, cookie);
+  const gift = await open(`/${slug}/gift-card`);
+  await waitFor(gift, () => gift.document.querySelector("form input"), "the gift card page");
+  const checked = await api(`/api/public/businesses/${slug}/gift-cards/check`, { code: card.data.code });
+  check(checked.data.message === "¡Feliz cumple!", "a gift card carries its message");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

@@ -454,6 +454,14 @@ async def get_report(
             and b.starts_at - b.cancelled_at < timedelta(hours=24)
         ),
         top_no_shows=top_no_shows,
+        refs=[
+            ReasonCount(reason=reason, count=count)
+            for reason, count in Counter(
+                b.ref
+                for b in bookings
+                if b.ref and b.source == BookingSource.ONLINE and b.status != BookingStatus.EXPIRED
+            ).most_common()
+        ],
         heard_from=[
             ReasonCount(reason=reason, count=count)
             for reason, count in Counter(

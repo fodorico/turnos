@@ -59,6 +59,8 @@ async def queue(
         to=customer.phone,
         body=body,
         send_at=send_at,
+        # A customer who asked not to get messages: it stays in the outbox, not sent.
+        muted=customer.no_messages,
     )
     db.add(notification)
     await db.flush()
@@ -363,8 +365,10 @@ async def booking_changed(
 
 
 def notification_status(notification: Notification, booking: Booking | None, at: datetime) -> str:
-    """scheduled, sent (simulated), cancelled, or skipped: a reminder for a booking that stopped
-    being active."""
+    """scheduled, sent (simulated), muted (the customer asked for no messages), cancelled, or
+    skipped: a reminder for a booking that stopped being active."""
+    if notification.muted:
+        return "muted"
     if notification.cancelled:
         return "cancelled"
     if notification.send_at > at:

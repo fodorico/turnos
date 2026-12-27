@@ -574,6 +574,8 @@ object TurnosJson {
         }.orEmpty(),
         bookingPolicy = json.optString("booking_policy"),
         requireEmail = json.optBoolean("require_email"),
+        needsCode = json.optBoolean("needs_code"),
+        askInsurance = json.optBoolean("ask_insurance"),
         announcement = json.optString("announcement"),
         onlinePaused = json.optBoolean("online_paused"),
         onlinePausedUntil = json.dateOrNull("online_paused_until"),
@@ -769,6 +771,8 @@ object TurnosJson {
         if (codes.acceptPolicy) body.put("accept_policy", true)
         if (codes.address.isNotBlank()) body.put("address", codes.address.trim())
         if (codes.attendeeName.isNotBlank()) body.put("attendee_name", codes.attendeeName.trim())
+        if (codes.accessCode.isNotBlank()) body.put("access_code", codes.accessCode.trim())
+        if (codes.insurance.isNotBlank()) body.put("insurance", codes.insurance.trim())
         return body
     }
 

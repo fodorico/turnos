@@ -344,7 +344,8 @@ async def bookable_service(
 
 
 def active_resource_ids(service: Service, resource_id: int | None) -> list[int]:
-    ids = [resource.id for resource in service.resources if resource.is_active]
+    """The resources that take the service online: active, and not only for the panel."""
+    ids = [resource.id for resource in service.resources if resource.is_active and resource.online]
     if resource_id is not None:
         if resource_id not in ids:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "resource_not_found")
@@ -988,6 +989,13 @@ async def check_first_visit(db: AsyncSession, service: Service, customer: Custom
         raise HTTPException(status.HTTP_403_FORBIDDEN, "new_customers_only")
 
 
+def offered_on(service: Service, day: date) -> bool:
+    """Whether the day is inside the service's dates, when it has them."""
+    if service.available_from is not None and day < service.available_from:
+        return False
+    return not (service.available_until is not None and day > service.available_until)
+
+
 async def day_is_full(
     db: AsyncSession,
     business: Business,
@@ -999,6 +1007,8 @@ async def day_is_full(
     that weekday, or it already took its daily limit (bookings not cancelled or expired, from
     the panel too)."""
     if service.weekdays and day.weekday() not in service.weekdays:
+        return True
+    if not offered_on(service, day):
         return True
     if service.daily_limit <= 0:
         return False
@@ -1025,7 +1035,7 @@ async def check_daily_limit(
     """409 day_not_offered when the service isn't offered that weekday, day_full when it has
     no room left online that day."""
     day = starts_at.astimezone(ZoneInfo(business.timezone)).date()
-    if service.weekdays and day.weekday() not in service.weekdays:
+    if (service.weekdays and day.weekday() not in service.weekdays) or not offered_on(service, day):
         raise HTTPException(status.HTTP_409_CONFLICT, "day_not_offered")
     if await day_is_full(db, business, service, day, except_booking):
         raise HTTPException(status.HTTP_409_CONFLICT, "day_full")

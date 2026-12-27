@@ -821,4 +821,8 @@
     <string name="error_coupon_first_visit">Este cupom é só para a primeira visita.</string>
     <string name="error_business_day_full">Nesse dia o negócio não aceita mais horários online. Tente outro dia.</string>
     <string name="error_week_limit">Você já tem os horários deste serviço que podem ser reservados nessa semana.</string>
+    <string name="missing_code">Falta o código para reservar</string>
+    <string name="booking_code">Código para reservar</string>
+    <string name="insurance_optional">Plano de saúde e número (opcional)</string>
+    <string name="error_code_required">Este negócio pede um código para reservar. Peça ao negócio.</string>
 </resources>

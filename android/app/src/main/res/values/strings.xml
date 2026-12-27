@@ -845,4 +845,8 @@
     <string name="error_coupon_first_visit">Este cupón es solo para la primera visita.</string>
     <string name="error_business_day_full">Ese día el negocio ya no toma más turnos online. Probá otro día.</string>
     <string name="error_week_limit">Ya tenés los turnos de este servicio que se pueden reservar esa semana.</string>
+    <string name="missing_code">Falta el código para reservar</string>
+    <string name="booking_code">Código para reservar</string>
+    <string name="insurance_optional">Obra social o prepaga y número (opcional)</string>
+    <string name="error_code_required">Este negocio pide un código para reservar. Pedíselo al negocio.</string>
 </resources>

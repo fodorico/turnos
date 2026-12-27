@@ -493,6 +493,10 @@ data class PublicBusiness(
     val bookingPolicy: String = "",
     /** Online bookings need an email. */
     val requireEmail: Boolean = false,
+    /** Booking needs the business's code (a private page). */
+    val needsCode: Boolean = false,
+    /** The form asks for the customer's health insurance (optional for them). */
+    val askInsurance: Boolean = false,
     /** A notice from the business at the top of its page; empty shows none. */
     val announcement: String = "",
     /** The business stopped online bookings for now: its page says so and offers to write instead. */

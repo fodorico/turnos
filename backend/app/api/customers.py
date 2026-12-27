@@ -82,6 +82,8 @@ def _read(row: Any, business: Business) -> CustomerRead:
     stamps, ready = card(business, completed, customer.rewards_used)
     return CustomerRead(
         accepts_marketing=customer.accepts_marketing,
+        no_messages=customer.no_messages,
+        insurance=customer.insurance,
         loyalty_stamps=stamps,
         reward_ready=ready,
         id=customer.id,

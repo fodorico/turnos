@@ -129,6 +129,10 @@ class Business(Base):
     # A customer who cancels later than this many hours before loses the deposit; 0 always
     # gets it back.
     refund_until_hours: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A code customers need to book online (a private page); empty is open to everyone.
+    booking_code: Mapped[str] = mapped_column(String(30), default="", server_default="")
+    # The booking form asks for the customer's health insurance (optional for them).
+    ask_insurance: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The most bookings it takes online in one day, all services; 0 is no limit.
     daily_online_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     # The review request goes out this many hours after the visit; 0 at once.
@@ -294,6 +298,10 @@ class Resource(Base):
     color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     # The most bookings it takes online in one day; 0 is no limit. The team can book more.
     daily_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Off: only the team books with it, from the panel; the booking page doesn't show it.
+    online: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # A picture of the professional, as an https address; empty is none.
+    photo_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
     is_active: Mapped[bool] = mapped_column(default=True)
     # The share of what it earns (bookings attended) that goes to the professional, in percent.
     commission_percent: Mapped[int] = mapped_column(default=0, server_default="0")
@@ -401,6 +409,9 @@ class Service(Base):
     # What the booking form says to write in the note, and whether the note is needed.
     note_hint: Mapped[str] = mapped_column(String(120), default="", server_default="")
     note_required: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Bookable only between these days, both included (a seasonal or new service); null is open.
+    available_from: Mapped[date | None] = mapped_column(Date)
+    available_until: Mapped[date | None] = mapped_column(Date)
     # The most online bookings of it a customer can have in one week; 0 is no limit.
     max_per_week: Mapped[int] = mapped_column(default=0, server_default="0")
     # Asks who the booking is for (a child, a pet) when it isn't the one booking.
@@ -485,6 +496,10 @@ class Customer(Base):
     # They said yes to promotions (ticking the box when booking, or telling the business);
     # campaigns only go to them.
     accepts_marketing: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Asked not to get any message: they're kept in the outbox as not sent.
+    no_messages: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Their health insurance (obra social, prepaga) and member number, when the business asks.
+    insurance: Mapped[str] = mapped_column(String(120), default="", server_default="")
     marketing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Loyalty rewards they already got.
     rewards_used: Mapped[int] = mapped_column(default=0, server_default="0")
@@ -585,6 +600,8 @@ class Booking(Base):
     heard_from: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # How many times the customer moved it with their link.
     move_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The link's origin it was booked from (?origen=instagram), for the reports.
+    ref: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # The customer said they're running this many minutes late, and when they said it.
     late_minutes: Mapped[int | None] = mapped_column()
     late_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -721,6 +738,8 @@ class Notification(Base):
     body: Mapped[str] = mapped_column(String(1000))
     send_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # A reminder for a booking that moved or was cancelled before it went out.
+    # Not sent: the customer asked not to get messages.
+    muted: Mapped[bool] = mapped_column(default=False, server_default="false")
     cancelled: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -871,6 +890,8 @@ class GiftCard(Base):
     balance_minor: Mapped[int] = mapped_column(BigInteger)
     # Who it's for, as the business writes it on the card.
     recipient: Mapped[str] = mapped_column(String(120), default="")
+    # A few words for whoever gets it, shown with its balance.
+    message: Mapped[str] = mapped_column(String(300), default="", server_default="")
     expires_at: Mapped[date | None] = mapped_column(Date)
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
