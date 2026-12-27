@@ -1618,6 +1618,28 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(text(w).includes("desde el"), "the coupon says when it starts");
   await api(`/api/coupons/${later.data.id}`, { __method: "PATCH", is_active: false }, cookie);
 }
+// Round 42: a service's own step, quick agenda filters, product codes, packages on the page and
+// the waitlist's part of the day.
+{
+  const own = await api(`/api/services/${service.data.id}`, { __method: "PATCH", slot_step_minutes: 30 }, cookie);
+  check(own.data.slot_step_minutes === 30, "a service can have its own step");
+  const pack = await api("/api/packages", { name: "Pack E2E", sessions: 3, price_minor: 900000 }, cookie);
+  await api("/api/business", { __method: "PATCH", show_packages: true }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".packages-block"), "the packages");
+  check(text(home).includes("Pack E2E"), "the page lists the session packages");
+  const coded = await api("/api/products", { name: "Gel E2E", code: "GEL-1", price_minor: 1000 }, cookie);
+  check(coded.status === 201 && coded.data.code === "GEL-1", "a product can have a code");
+  w = await open("/panel/productos", cookie);
+  await waitFor(w, () => w.document.querySelector(".product-code"), "the product code");
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block"), "the rules");
+  check(text(w).includes("Mostrar mis bonos de sesiones en la página"), "the rules can show the packages");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", slot_step_minutes: 0 }, cookie);
+  await api("/api/business", { __method: "PATCH", show_packages: false }, cookie);
+  await api(`/api/packages/${pack.data.id}`, { __method: "PATCH", is_active: false }, cookie);
+  await api(`/api/products/${coded.data.id}`, { __method: "PATCH", is_active: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

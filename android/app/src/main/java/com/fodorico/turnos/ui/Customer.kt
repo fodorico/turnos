@@ -233,6 +233,21 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                     }
                 }
             }
+            if (business.packages.isNotEmpty()) {
+                Card(modifier = Modifier.fillMaxWidth().testTag("business_packages")) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.public_packages_title), style = MaterialTheme.typography.titleSmall)
+                        business.packages.forEach { pack ->
+                            Text(
+                                stringResource(R.string.public_package_line, pack.name, pack.sessions, Money.format(pack.priceMinor, business.currency)) +
+                                    if (pack.serviceNames.isEmpty()) "" else " · " + pack.serviceNames.joinToString(", "),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        Text(stringResource(R.string.public_packages_note), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
             if (business.requiresApproval) Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
             if (business.loyaltyVisits > 0) {
                 Card(

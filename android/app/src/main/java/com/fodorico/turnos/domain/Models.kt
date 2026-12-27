@@ -558,6 +558,8 @@ data class PublicBusiness(
     val askEmergency: Boolean = false,
     /** Coupons the business shows on its page for anyone to use. */
     val promos: List<Promo> = emptyList(),
+    /** The session packages the business sells, when it shows them on its page. */
+    val packages: List<PublicPackage> = emptyList(),
     /** A customer's first booking in their birthday month takes this percent off; 0 is none. */
     val birthdayPercent: Int = 0,
     /** The business's words right after someone books; empty shows none. */
@@ -565,6 +567,13 @@ data class PublicBusiness(
 )
 
 /** A coupon shown on the business's page: [percent] says whether [value] is a percent or money. */
+data class PublicPackage(
+    val name: String,
+    val sessions: Int,
+    val priceMinor: Long,
+    val serviceNames: List<String> = emptyList(),
+)
+
 data class Promo(
     val code: String,
     val percent: Boolean,

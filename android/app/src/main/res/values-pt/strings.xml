@@ -869,4 +869,7 @@
     <string name="error_service_upcoming">Você já tem o máximo de horários próximos deste serviço.</string>
     <string name="promo_from">Vale a partir de %1$s</string>
     <string name="error_coupon_not_started">Este cupom ainda não começou a valer.</string>
+    <string name="public_packages_title">Pacotes de sessões</string>
+    <string name="public_package_line">%1$s · %2$d sessões · %3$s</string>
+    <string name="public_packages_note">São comprados no local. Escreva para pedir o seu.</string>
 </resources>

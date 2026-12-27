@@ -893,4 +893,7 @@
     <string name="error_service_upcoming">Ya tenés el máximo de turnos próximos de este servicio.</string>
     <string name="promo_from">Vale desde el %1$s</string>
     <string name="error_coupon_not_started">Este cupón todavía no empezó a valer.</string>
+    <string name="public_packages_title">Bonos de sesiones</string>
+    <string name="public_package_line">%1$s · %2$d sesiones · %3$s</string>
+    <string name="public_packages_note">Se compran en el local. Escribinos para pedir el tuyo.</string>
 </resources>

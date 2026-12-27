@@ -1,6 +1,7 @@
 package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.domain.Promo
+import com.fodorico.turnos.domain.PublicPackage
 import com.fodorico.turnos.domain.FaqItem
 import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
@@ -609,6 +610,14 @@ object TurnosJson {
         askEmergency = json.optBoolean("ask_emergency"),
         birthdayPercent = json.optInt("birthday_percent"),
         successMessage = json.optString("success_message"),
+        packages = json.optJSONArray("packages")?.map {
+            PublicPackage(
+                it.getString("name"),
+                it.optInt("sessions"),
+                it.optLong("price_minor"),
+                it.optJSONArray("service_names")?.let { names -> (0 until names.length()).map(names::getString) }.orEmpty(),
+            )
+        }.orEmpty(),
         promos = json.optJSONArray("promos")?.map {
             Promo(
                 it.getString("code"),

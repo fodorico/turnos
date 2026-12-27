@@ -869,4 +869,7 @@
     <string name="error_service_upcoming">You already have the most coming bookings of this service.</string>
     <string name="promo_from">Valid from %1$s</string>
     <string name="error_coupon_not_started">This coupon isn\'t valid yet.</string>
+    <string name="public_packages_title">Session packages</string>
+    <string name="public_package_line">%1$s · %2$d sessions · %3$s</string>
+    <string name="public_packages_note">They\'re bought at the place. Write to us to get yours.</string>
 </resources>

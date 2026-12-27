@@ -118,6 +118,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Marcar turnos y notas rápidas:** etiqueta propia por servicio, recordatorio por servicio, notas rápidas, turnos marcados con filtro, cupones por etiqueta, clientes que vuelven sin aprobación, mapa en el recordatorio y ticket por profesional (v0.104.0).
 - **Una sola vez por cliente:** servicios de una vez, sin duración visible, límite por servicio, turnos atendidos e IVA en la página, clientes por faltas y con saldo, búsqueda por notas y agenda por servicio (v0.105.0).
 - **Cupones con fecha de inicio:** cupones desde una fecha, dirección del cliente, clientes sin email o que cumplen este mes, límite semanal por profesional, orden por cancelaciones, búsqueda por documento y ticket por servicio (v0.106.0).
+- **Filtros rápidos de la agenda:** paso propio por servicio, por cobrar, sin confirmar y primera vez, cancelados por profesional, código y buscador de productos, bonos en la página y mañana o tarde en la lista de espera (v0.107.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.
