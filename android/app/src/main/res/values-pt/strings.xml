@@ -627,4 +627,5 @@
     <string name="report_top_customer_line">%1$s: %2$d visitas · %3$s</string>
     <string name="service_notice">Antecedência mínima, em horas</string>
     <string name="service_notice_hint">Com quanta antecedência reservar online. Vazio usa a do negócio.</string>
+    <string name="report_previous">Período anterior: %1$s e %2$d horários. Receita %3$s, horários %4$s.</string>
 </resources>

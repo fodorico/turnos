@@ -651,4 +651,5 @@
     <string name="report_top_customer_line">%1$s: %2$d visitas · %3$s</string>
     <string name="service_notice">Anticipación mínima, en horas</string>
     <string name="service_notice_hint">Cuánto antes hay que reservarlo online. Vacío usa la del negocio.</string>
+    <string name="report_previous">Período anterior: %1$s y %2$d turnos. Ingresos %3$s, turnos %4$s.</string>
 </resources>

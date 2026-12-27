@@ -1460,6 +1460,18 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             resources = resourceRows,
             busyHours = BusyHours.of(inRange, zone),
             topCustomers = com.fodorico.turnos.domain.TopCustomers.of(inRange),
+            previous = run {
+                val length = Duration.between(from.atStartOfDay(), to.atStartOfDay()).toDays() + 1
+                val beforeTo = from.minusDays(1)
+                val beforeFrom = beforeTo.minusDays(length - 1)
+                val beforeStart = beforeFrom.atStartOfDay(zone).toInstant()
+                val beforeEnd = from.atStartOfDay(zone).toInstant()
+                com.fodorico.turnos.domain.PeriodTotals.of(
+                    beforeFrom,
+                    beforeTo,
+                    bookings.map { current(it.booking) }.filter { !it.startsAt.isBefore(beforeStart) && it.startsAt.isBefore(beforeEnd) },
+                )
+            },
         )
     }
 

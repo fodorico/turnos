@@ -1059,6 +1059,18 @@ class ResourceReport(BaseModel):
     commission_minor: int = 0
 
 
+class PeriodTotals(BaseModel):
+    """The main counts of a period, to compare with."""
+
+    from_day: date
+    to_day: date
+    bookings: int
+    completed: int
+    no_shows: int
+    cancelled: int
+    revenue_minor: int
+
+
 class TopCustomer(BaseModel):
     """A customer by what their attended bookings in the period came to."""
 
@@ -1119,6 +1131,8 @@ class ReportRead(BaseModel):
     busy_hours: list[BusyHour] = []
     # The customers whose attended bookings came to the most, most first, ten at most.
     top_customers: list[TopCustomer] = []
+    # The same number of days right before, to compare with.
+    previous: PeriodTotals | None = None
 
 
 # Team and calendar

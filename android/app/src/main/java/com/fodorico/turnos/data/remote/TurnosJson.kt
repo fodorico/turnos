@@ -744,6 +744,17 @@ object TurnosJson {
         busyHours = (json.optJSONArray("busy_hours") ?: org.json.JSONArray()).map {
             BusyHour(it.getInt("weekday"), it.getInt("hour"), it.getInt("bookings"))
         },
+        previous = json.optJSONObject("previous")?.let {
+            com.fodorico.turnos.domain.PeriodTotals(
+                java.time.LocalDate.parse(it.getString("from_day")),
+                java.time.LocalDate.parse(it.getString("to_day")),
+                it.getInt("bookings"),
+                it.getInt("completed"),
+                it.getInt("no_shows"),
+                it.getInt("cancelled"),
+                it.getLong("revenue_minor"),
+            )
+        },
         topCustomers = (json.optJSONArray("top_customers") ?: org.json.JSONArray()).map {
             com.fodorico.turnos.domain.TopCustomer(it.getInt("customer_id"), it.getString("name"), it.getInt("visits"), it.getLong("spent_minor"))
         },
