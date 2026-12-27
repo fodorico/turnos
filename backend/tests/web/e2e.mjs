@@ -1729,6 +1729,19 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check("online_revenue_minor" in report.data && "year_ago" in report.data, "the report has the revenue by source and a year before");
   await api(`/api/coupons/${twice.data.id}`, { __method: "PATCH", is_active: false }, cookie);
 }
+// Round 48: a professional's Instagram, a product's supplier, who attended a customer last, and the
+// tips and no-shows per professional.
+{
+  const report = await api("/api/reports?from=2026-01-01&to=2026-12-31", undefined, cookie);
+  check(report.data.resources.every((r) => "tips_minor" in r && "no_show_rate" in r), "each professional has tips and no-shows");
+  check("average_days_between_visits" in report.data, "the report has the days between visits");
+  const sup = await api("/api/products", { name: "Laca E2E", price_minor: 1000, supplier: "Sur" }, cookie);
+  check(sup.status === 201 && sup.data.supplier === "Sur", "a product has a supplier");
+  w = await open("/panel/productos", cookie);
+  await waitFor(w, () => text(w).includes("Laca E2E"), "the product");
+  check(text(w).includes("Proveedor"), "the products page has the supplier");
+  await api(`/api/products/${sup.data.id}`, { __method: "PATCH", is_active: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

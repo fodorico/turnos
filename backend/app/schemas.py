@@ -492,6 +492,7 @@ class ResourceUpdate(BaseModel):
     available_from: date | None = None
     available_until: date | None = None
     monthly_goal_minor: int | None = Field(default=None, ge=0)
+    instagram: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None = None
     phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     online: bool | None = None
     photo_url: HttpsUrl | None = None
@@ -576,6 +577,7 @@ class ResourceRead(BaseModel):
     available_from: date | None = None
     available_until: date | None = None
     monthly_goal_minor: int = 0
+    instagram: str = ""
     phone: str = ""
     online: bool = True
     photo_url: str = ""
@@ -910,6 +912,7 @@ class PublicResourceRead(BaseModel):
     # The stars of their visible reviews, when the page shows reviews; null with none.
     rating_average: float | None = None
     rating_count: int = 0
+    instagram: str = ""
 
 
 class ResourcePriceItem(BaseModel):
@@ -1689,6 +1692,9 @@ class CustomerRead(BaseModel):
     public_note: str = ""
     # The service they came for most among their last bookings; empty with none.
     favorite_service_name: str = ""
+    # Who attended them last time, and when they're due back by the service's return days.
+    last_resource_name: str = ""
+    due_back_on: date | None = None
     referral_code: str = ""
     referred_by_name: str = ""
     # How many new customers came with their code.
@@ -1955,6 +1961,10 @@ class ResourceReport(BaseModel):
     goal_minor: int = 0
     # Customers whose first attended visit ever was with them, in the period.
     new_customers: int = 0
+    # Tips paid at the counter for their bookings in the period.
+    tips_minor: int = 0
+    # Their no-shows out of their bookings that weren't cancelled; null with none.
+    no_show_rate: float | None = None
 
 
 class PeriodTotals(BaseModel):
@@ -2092,6 +2102,9 @@ class ReportRead(BaseModel):
     returning_customers: int = 0
     # Customers who came twice or more in the period.
     repeat_customers: int = 0
+    # Days between one attended visit and the next of the same customer, on average; null
+    # without customers who came twice.
+    average_days_between_visits: float | None = None
     # Where the bookings that weren't left to expire came from: the booking page or the app,
     # or the panel.
     online_bookings: int = 0
@@ -2459,6 +2472,8 @@ class ProductCreate(BaseModel):
     name: ShortName
     code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     category: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    # Who the business buys it from; empty is none.
+    supplier: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
     price_minor: int = Field(ge=0)
     cost_minor: int = Field(default=0, ge=0)
     stock: int | None = Field(default=None, ge=0, le=1_000_000)
@@ -2470,6 +2485,7 @@ class ProductUpdate(BaseModel):
     name: ShortName | None = None
     code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     category: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
+    supplier: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
     price_minor: int | None = Field(default=None, ge=0)
     cost_minor: int | None = Field(default=None, ge=0)
     stock: int | None = Field(default=None, ge=0, le=1_000_000)
@@ -2490,6 +2506,7 @@ class ProductRead(BaseModel):
     low_stock_at: int = 3
     code: str = ""
     category: str = ""
+    supplier: str = ""
 
     @computed_field  # type: ignore[prop-decorator]
     @property

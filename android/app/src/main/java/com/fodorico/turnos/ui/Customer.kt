@@ -696,6 +696,9 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 service.resources.firstOrNull { it.id == resourceId }?.specialties?.takeIf { it.isNotEmpty() }?.let {
                     Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_resource_specialties"))
                 }
+                service.resources.firstOrNull { it.id == resourceId }?.instagram?.takeIf { it.matches(Regex("[A-Za-z0-9._]{1,30}")) }?.let {
+                    Text("@$it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("book_resource_instagram"))
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

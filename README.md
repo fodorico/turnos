@@ -124,6 +124,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Turnos a la vez y metas por profesional:** máximo de turnos a la vez, meta e ingresos por hora por profesional, clientes que repiten, hace cuántos días vino, palabras ocultas de búsqueda, clientes archivados, reseñas ordenadas y estrellas por profesional (v0.110.0).
 - **Gift cards por servicio y dirección oculta:** gift cards para algunos servicios, dirección solo para quien reserva, código y plazo de cancelación en el recordatorio, cumpleaños en la agenda, ingresos por día, clientes nuevos por servicio, ventas por código, orden por cumpleaños y consulta por WhatsApp (v0.111.0).
 - **Etiqueta automática y nota para el cliente:** límite semanal por persona, etiqueta automática por visitas, nota para el cliente, usos por cliente en cupones, quién cargó cada turno, comparación con el año anterior, ingresos online y del panel y clientes nuevos por profesional (v0.112.0).
+- **Instagram del equipo y cuándo vuelve cada cliente:** Instagram por profesional, filtro por especialidad, proveedor de productos, último profesional y fecha de regreso del cliente, filtros con nota y seña paga, propinas y faltas por profesional y días entre visitas (v0.113.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

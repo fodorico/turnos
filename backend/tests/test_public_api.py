@@ -56,6 +56,7 @@ async def test_the_page_lists_services_with_price_and_deposit(
             "away_until": None,
             "rating_average": None,
             "rating_count": 0,
+            "instagram": "",
         }
     ]
 

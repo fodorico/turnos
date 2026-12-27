@@ -543,6 +543,7 @@ object TurnosJson {
                         if (it.isNull("price_minor") || !it.has("price_minor")) null else it.getLong("price_minor"),
                         it.optString("bio"),
                         it.optJSONArray("specialties")?.let { list -> (0 until list.length()).map(list::getString) }.orEmpty(),
+                        it.optString("instagram"),
                     )
                 },
                 questions = questions(service.optJSONArray("questions")),

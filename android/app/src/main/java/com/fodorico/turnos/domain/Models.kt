@@ -397,6 +397,8 @@ data class PublicResource(
     val bio: String = "",
     /** What they do best, as the business wrote it. */
     val specialties: List<String> = emptyList(),
+    /** Their Instagram user; empty is none. */
+    val instagram: String = "",
 )
 
 /** What a service costs with one professional. */
