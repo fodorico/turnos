@@ -4,6 +4,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.routing import APIRoute
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -82,6 +83,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
     )
     app.add_middleware(MethodOverride)
+    # Text over about a kilobyte goes compressed: the script is several times smaller.
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
     for module in (
         health,
         auth,

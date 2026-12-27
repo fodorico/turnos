@@ -613,6 +613,13 @@ class AvailabilityRead(BaseModel):
     slots: list[SlotRead]
 
 
+class NextFreeRead(BaseModel):
+    """The first day with a free time and its times; no day when none has one."""
+
+    date: date | None
+    slots: list[SlotRead]
+
+
 class CustomerIn(BaseModel):
     full_name: Name
     phone: Phone

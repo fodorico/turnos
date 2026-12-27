@@ -126,3 +126,4 @@ Cuarta ronda:
 - [x] Tanda 61 (v0.63.0): ingresos por categoría en los reportes, sumando los servicios de cada una.
 - [x] Tanda 62 (v0.64.0): clientes que volvieron en los reportes: de los atendidos en el período, cuántos ya habían venido antes.
 - [x] Tanda 63 (v0.65.0): nuevo diseño de la web: colores, tipografía, tarjetas e íconos; página del negocio con portada, acciones y horario abierto o cerrado; buscador y filtro por categoría; reserva por pasos con barra fija, días en fila y horarios por mañana, tarde y noche; primer horario libre; recordar mis datos; validación en el momento; mis turnos con próximos y pasados; capturas automáticas de la web en cada cambio.
+- [x] Tanda 64 (v0.66.0): más velocidad: la web viaja comprimida, el navegador guarda el script y los estilos por versión, los datos del negocio y los horarios quedan a mano unos segundos, el día siguiente se trae antes y el primer horario libre lo busca el servidor de una vez.
