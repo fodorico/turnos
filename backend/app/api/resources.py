@@ -47,6 +47,7 @@ async def _read(db: DbSession, resource: Resource) -> ResourceRead:
         is_active=resource.is_active,
         commission_percent=resource.commission_percent,
         bio=resource.bio,
+        specialties=resource.specialties,
         color=resource.color,
         daily_limit=resource.daily_limit,
         online=resource.online,
@@ -72,6 +73,7 @@ async def create_resource(body: ResourceCreate, user: OwnerUser, db: DbSession) 
         kind=body.kind,
         commission_percent=body.commission_percent,
         bio=body.bio,
+        specialties=list(dict.fromkeys(body.specialties)),
     )
     db.add(resource)
     await db.commit()

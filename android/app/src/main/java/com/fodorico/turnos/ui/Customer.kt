@@ -202,6 +202,13 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 }
             }
             HeroBlock(deps, business)
+            if (business.birthdayPercent > 0) {
+                Text(
+                    stringResource(R.string.birthday_promo, business.birthdayPercent),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("business_birthday_promo"),
+                )
+            }
             business.promos.forEach { promo ->
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
@@ -633,6 +640,9 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 }
                 service.resources.firstOrNull { it.id == resourceId }?.bio?.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_resource_bio"))
+                }
+                service.resources.firstOrNull { it.id == resourceId }?.specialties?.takeIf { it.isNotEmpty() }?.let {
+                    Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_resource_specialties"))
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {

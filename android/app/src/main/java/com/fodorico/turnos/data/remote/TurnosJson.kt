@@ -541,6 +541,7 @@ object TurnosJson {
                         it.getString("kind"),
                         if (it.isNull("price_minor") || !it.has("price_minor")) null else it.getLong("price_minor"),
                         it.optString("bio"),
+                        it.optJSONArray("specialties")?.let { list -> (0 until list.length()).map(list::getString) }.orEmpty(),
                     )
                 },
                 questions = questions(service.optJSONArray("questions")),
@@ -603,6 +604,8 @@ object TurnosJson {
             Block(0, it.instant("starts_at"), it.instant("ends_at"), it.optString("reason"))
         }.orEmpty(),
         askEmergency = json.optBoolean("ask_emergency"),
+        birthdayPercent = json.optInt("birthday_percent"),
+        successMessage = json.optString("success_message"),
         promos = json.optJSONArray("promos")?.map {
             Promo(
                 it.getString("code"),

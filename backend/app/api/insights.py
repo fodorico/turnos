@@ -17,6 +17,7 @@ from app.models import (
     BookingSource,
     BookingStatus,
     Business,
+    CancelledBy,
     Closure,
     CounterPayment,
     Customer,
@@ -613,6 +614,16 @@ async def get_report(
         ],
         discounts_minor=sum(b.discount_minor for b in lasting),
         referrals=referrals or 0,
+        cancelled_by_customer=sum(
+            1
+            for b in bookings
+            if b.status == BookingStatus.CANCELLED and b.cancelled_by == CancelledBy.CUSTOMER
+        ),
+        cancelled_by_business=sum(
+            1
+            for b in bookings
+            if b.status == BookingStatus.CANCELLED and b.cancelled_by == CancelledBy.BUSINESS
+        ),
         first_visit_revenue_minor=first_visit_revenue,
         returning_revenue_minor=sum(b.price_minor for b in came) - first_visit_revenue,
         gift_cards_sold_minor=int(gift_sold or 0),

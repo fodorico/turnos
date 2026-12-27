@@ -9,7 +9,7 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy import and_, func, literal_column, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -105,6 +105,22 @@ async def expire_holds(db: AsyncSession, at: datetime) -> None:
         .where(Booking.status == BookingStatus.PENDING_DEPOSIT, Booking.hold_expires_at <= at)
         .values(status=BookingStatus.EXPIRED)
     )
+    # Requests the business didn't answer in its hours stop holding the time.
+    unanswered = await db.scalars(
+        select(Booking)
+        .join(Business, Business.id == Booking.business_id)
+        .where(
+            Booking.status == BookingStatus.PENDING_APPROVAL,
+            Business.approval_expiry_hours > 0,
+            Booking.created_at
+            + Business.approval_expiry_hours * literal_column("interval '1 hour'")
+            <= at,
+        )
+    )
+    for booking in unanswered:
+        await release_credits(db, booking)
+        booking.status = BookingStatus.EXPIRED
+        booking.hold_expires_at = None
 
 
 async def busy_times(
