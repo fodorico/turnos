@@ -24,21 +24,30 @@ def get_settings_from_app(request: Request) -> Settings:
 AppSettings = Annotated[Settings, Depends(get_settings_from_app)]
 
 
-async def create_session(db: AsyncSession, settings: Settings, user: User) -> tuple[str, datetime]:
+async def create_session(
+    db: AsyncSession, settings: Settings, user: User, device: str = ""
+) -> tuple[str, datetime]:
     """Store a new session for `user`; returns its token and when it expires. Only the token's
-    SHA-256 is stored."""
+    SHA-256 is stored, with the device it was opened from."""
     token = new_session_token()
     expires_at = datetime.now(UTC) + timedelta(hours=settings.session_ttl_hours)
-    db.add(UserSession(user_id=user.id, token_hash=hash_token(token), expires_at=expires_at))
+    db.add(
+        UserSession(
+            user_id=user.id,
+            token_hash=hash_token(token),
+            expires_at=expires_at,
+            device=device[:200],
+        )
+    )
     await db.commit()
     return token, expires_at
 
 
 async def start_session(
-    db: AsyncSession, response: Response, settings: Settings, user: User
+    db: AsyncSession, response: Response, settings: Settings, user: User, device: str = ""
 ) -> None:
     """Start a browser session: the token goes in an httpOnly cookie."""
-    token, _ = await create_session(db, settings, user)
+    token, _ = await create_session(db, settings, user, device)
     response.set_cookie(
         settings.session_cookie_name,
         token,

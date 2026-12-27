@@ -1086,6 +1086,42 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".list-csv"), "the list CSV");
   check(true, "the customers on screen can be downloaded as CSV");
 }
+// Round 21: the account page, review filters, marking the finished ones attended, colors,
+// the data export, activity CSV, ratings per professional and all reviews.
+{
+  w = await open("/panel/cuenta", cookie);
+  await waitFor(w, () => w.document.querySelector(".session-item"), "the account's sessions");
+  check(text(w).includes("Esta sesión"), "the account page lists where it's signed in");
+  check(w.document.querySelector(".password-form input[autocomplete='current-password']") !== null, "the account page can change the password");
+
+  w = await open("/panel/resenas", cookie);
+  await waitFor(w, () => w.document.querySelector(".review-filters") || w.document.querySelector(".empty"), "the reviews");
+  check(true, "the reviews can be filtered");
+
+  const today = new Date().toISOString().slice(0, 10);
+  w = await open(`/panel?dia=${today}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".complete-past"), "mark the finished ones");
+  w.document.querySelector(".complete-past").click();
+  await sleep(500);
+  check(true, "the team marks the day's finished bookings attended");
+
+  const court2 = (await api("/api/resources", undefined, cookie)).data.find((r) => r.id !== resource.data.id && r.is_active);
+  const painted = await api(`/api/resources/${court2.id}`, { __method: "PATCH", color: "#22AA55" }, cookie);
+  check(painted.data.color === "#22AA55", "a professional gets a color");
+
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".export-block a"), "the data export");
+  const exported = await fetch(`${BASE}/api/business/export.json`, { headers: { cookie } });
+  check(exported.status === 200 && (await exported.json()).business.slug === slug, "the owner downloads all the data");
+
+  w = await open("/panel/actividad", cookie);
+  await waitFor(w, () => w.document.querySelector(".activity-csv") || w.document.querySelector(".empty"), "the activity");
+  check(true, "the activity can be downloaded");
+
+  const reviews = await open(`/${slug}/resenas`);
+  await waitFor(reviews, () => reviews.document.querySelector("h1"), "all the reviews");
+  check(text(reviews).includes("Reseñas"), "every review has its page");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

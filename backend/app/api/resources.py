@@ -47,6 +47,7 @@ async def _read(db: DbSession, resource: Resource) -> ResourceRead:
         is_active=resource.is_active,
         commission_percent=resource.commission_percent,
         bio=resource.bio,
+        color=resource.color,
         hours=[HoursRange.model_validate(item) for item in hours],
     )
 

@@ -790,4 +790,11 @@
     <string name="report_no_reason">Sem motivo</string>
     <string name="service_popular">O mais pedido</string>
     <string name="service_new_badge">Novo</string>
+    <string name="complete_past">Marcar como atendidos os que já passaram</string>
+    <string name="complete_past_none">Não havia horários confirmados que já passaram</string>
+    <plurals name="complete_past_done">
+        <item quantity="one">Marquei %d horário como atendido</item>
+        <item quantity="many">Marquei %d horários como atendidos</item>
+        <item quantity="other">Marquei %d horários como atendidos</item>
+    </plurals>
 </resources>

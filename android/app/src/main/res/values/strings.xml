@@ -814,4 +814,11 @@
     <string name="report_no_reason">Sin motivo</string>
     <string name="service_popular">El más pedido</string>
     <string name="service_new_badge">Nuevo</string>
+    <string name="complete_past">Marcar atendidos los que ya pasaron</string>
+    <string name="complete_past_none">No quedaban turnos confirmados que ya pasaran</string>
+    <plurals name="complete_past_done">
+        <item quantity="one">Marqué %d turno como atendido</item>
+        <item quantity="many">Marqué %d turnos como atendidos</item>
+        <item quantity="other">Marqué %d turnos como atendidos</item>
+    </plurals>
 </resources>

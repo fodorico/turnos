@@ -1,12 +1,35 @@
-from fastapi import APIRouter, HTTPException, status
+import json
+
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import delete, select, update
+from sqlalchemy.orm import selectinload
 
 from app.auth import CurrentUser, DbSession, OwnerUser
 from app.bookings import now
-from app.models import Business, Closure, Notification, NotificationKind
+from app.models import (
+    Booking,
+    Business,
+    Closure,
+    Customer,
+    Expense,
+    Notification,
+    NotificationKind,
+    Product,
+    Resource,
+    Service,
+)
 from app.notify import refresh_birthdays
 from app.pause import refresh_pause
-from app.schemas import BusinessRead, BusinessUpdate, ClosureCreate, ClosureRead, ErrorRead
+from app.schemas import (
+    BookingRead,
+    BusinessRead,
+    BusinessUpdate,
+    ClosureCreate,
+    ClosureRead,
+    ErrorRead,
+    ExpenseRead,
+    ProductRead,
+)
 from app.slugs import reserved
 
 router = APIRouter(prefix="/api/business", tags=["business"])
@@ -86,3 +109,81 @@ async def delete_closure(closure_id: int, user: CurrentUser, db: DbSession) -> N
     if result.rowcount == 0:  # type: ignore[attr-defined]
         raise HTTPException(status.HTTP_404_NOT_FOUND, "closure_not_found")
     await db.commit()
+
+
+@router.get("/export.json", responses={403: {"model": ErrorRead}})
+async def export_business(user: OwnerUser, db: DbSession) -> Response:
+    """Everything the business keeps, as one JSON file to save: its settings, services,
+    professionals, customers, bookings (the last 20.000), expenses and products."""
+    business = await db.get_one(Business, user.business_id)
+    services = await db.scalars(
+        select(Service)
+        .where(Service.business_id == business.id)
+        .options(selectinload(Service.resources))
+        .order_by(Service.sort_order, Service.id)
+    )
+    resources = await db.scalars(
+        select(Resource).where(Resource.business_id == business.id).order_by(Resource.id)
+    )
+    customers = await db.scalars(
+        select(Customer).where(Customer.business_id == business.id).order_by(Customer.id)
+    )
+    bookings = await db.scalars(
+        select(Booking)
+        .where(Booking.business_id == business.id)
+        .options(
+            selectinload(Booking.service),
+            selectinload(Booking.resource),
+            selectinload(Booking.customer),
+        )
+        .order_by(Booking.starts_at.desc())
+        .limit(20_000)
+    )
+    expenses = await db.scalars(
+        select(Expense).where(Expense.business_id == business.id).order_by(Expense.day)
+    )
+    products = await db.scalars(
+        select(Product).where(Product.business_id == business.id).order_by(Product.id)
+    )
+    data = {
+        "exported_at": now().isoformat(),
+        "business": BusinessRead.model_validate(business).model_dump(mode="json"),
+        "services": [
+            {
+                "id": s.id,
+                "name": s.name,
+                "description": s.description,
+                "category": s.category,
+                "duration_minutes": s.duration_minutes,
+                "price_minor": s.price_minor,
+                "is_active": s.is_active,
+                "resource_ids": sorted(r.id for r in s.resources),
+            }
+            for s in services
+        ],
+        "resources": [
+            {"id": r.id, "name": r.name, "kind": r.kind, "is_active": r.is_active}
+            for r in resources
+        ],
+        "customers": [
+            {
+                "id": c.id,
+                "full_name": c.full_name,
+                "phone": c.phone,
+                "email": c.email,
+                "notes": c.notes,
+                "tags": list(c.tags),
+                "accepts_marketing": c.accepts_marketing,
+                "created_at": c.created_at.isoformat(),
+            }
+            for c in customers
+        ],
+        "bookings": [BookingRead.model_validate(b).model_dump(mode="json") for b in bookings],
+        "expenses": [ExpenseRead.model_validate(e).model_dump(mode="json") for e in expenses],
+        "products": [ProductRead.model_validate(p).model_dump(mode="json") for p in products],
+    }
+    return Response(
+        json.dumps(data, ensure_ascii=False),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="turnos-{business.slug}.json"'},
+    )

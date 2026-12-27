@@ -209,6 +209,17 @@ async def get_report(
         )
     )
     days = [from_day + timedelta(days=n) for n in range((to_day - from_day).days + 1)]
+    stars: dict[int, list[int]] = defaultdict(list)
+    for resource_id, rating in await db.execute(
+        select(Booking.resource_id, Review.rating)
+        .join(Booking, Booking.id == Review.booking_id)
+        .where(
+            Review.business_id == business.id,
+            Review.created_at >= start,
+            Review.created_at < end,
+        )
+    ):
+        stars[resource_id].append(rating)
     resource_rows = []
     for resource in resources:
         blocked = off[resource.id] + [(a, b) for a, b in closed]
@@ -235,6 +246,12 @@ async def get_report(
                 occupancy=round(min(1.0, minutes / working), 3) if working else None,
                 revenue_minor=earned,
                 commission_minor=(earned * resource.commission_percent + 50) // 100,
+                rating_average=(
+                    round(sum(stars[resource.id]) / len(stars[resource.id]), 2)
+                    if stars[resource.id]
+                    else None
+                ),
+                reviews=len(stars[resource.id]),
             )
         )
     total_working = sum(row.working_minutes for row in resource_rows)

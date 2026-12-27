@@ -202,6 +202,9 @@ class UserSession(Base):
     # SHA-256 of the token: a leaked table doesn't hand out sessions.
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # The browser or app it was opened from, as it said (its User-Agent, cut short).
+    device: Mapped[str] = mapped_column(String(200), default="", server_default="")
 
 
 class LoginFailure(Base):
@@ -234,6 +237,8 @@ class Resource(Base):
     )
     name: Mapped[str] = mapped_column(String(80))
     kind: Mapped[str] = mapped_column(String(40), default="")
+    # Its color in the agenda, #RRGGBB; empty is none.
+    color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     is_active: Mapped[bool] = mapped_column(default=True)
     # The share of what it earns (bookings attended) that goes to the professional, in percent.
     commission_percent: Mapped[int] = mapped_column(default=0, server_default="0")

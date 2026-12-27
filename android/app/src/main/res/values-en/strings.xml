@@ -790,4 +790,11 @@
     <string name="report_no_reason">No reason</string>
     <string name="service_popular">Most booked</string>
     <string name="service_new_badge">New</string>
+    <string name="complete_past">Mark the finished ones attended</string>
+    <string name="complete_past_none">No confirmed bookings had finished</string>
+    <plurals name="complete_past_done">
+        <item quantity="one">Marked %d booking attended</item>
+        <item quantity="many">Marked %d bookings attended</item>
+        <item quantity="other">Marked %d bookings attended</item>
+    </plurals>
 </resources>

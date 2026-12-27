@@ -30,6 +30,7 @@ from app.notify import booking_changed, queue
 from app.schemas import (
     DayCancel,
     DayCancelled,
+    DayCompleted,
     DayNoteRead,
     DayNoteUpdate,
     DayNotice,
@@ -223,3 +224,25 @@ async def reassign_day(
             await queue(db, business, customer, NotificationKind.NOTICE, text, at, booking)
     await db.commit()
     return DayReassigned(moved=moved, kept=len(bookings) - moved)
+
+
+@router.post("/{day}/complete-past")
+async def complete_past(
+    day: date, user: CurrentUser, db: DbSession, settings: AppSettings
+) -> DayCompleted:
+    """Mark as attended every confirmed booking of that day that already ended, at once, as if
+    each were marked by hand (their thanks and review requests go out, simulated)."""
+    business = await db.get_one(Business, user.business_id)
+    at = now()
+    await expire_holds(db, at)
+    done = 0
+    for booking in await _active(db, business, day):
+        if booking.status != BookingStatus.CONFIRMED or booking.ends_at > at:
+            continue
+        booking.status = BookingStatus.COMPLETED
+        booking.hold_expires_at = None
+        await booking_changed(db, settings, booking, BookingStatus.CONFIRMED, at)
+        await log(db, user, ActivityAction.STATUS_CHANGED, at, booking, booking.status.value)
+        done += 1
+    await db.commit()
+    return DayCompleted(completed=done)

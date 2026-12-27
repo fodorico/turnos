@@ -1029,6 +1029,38 @@ const TRANSLATIONS = {
     "con {0}": "with {0}",
     "fijo": "fixed",
     "viene cada {0} días más o menos": "comes about every {0} days",
+    "App de Turnos": "Turnos app",
+    "Bajar la actividad (CSV)": "Download the activity (CSV)",
+    "Bajar todos los datos (JSON)": "Download all the data (JSON)",
+    "Cambiar la contraseña": "Change the password",
+    "Cerrar las otras sesiones": "Sign out the other sessions",
+    "Cerré 1 sesión": "Signed out 1 session",
+    "Cerré {0} sesiones": "Signed out {0} sessions",
+    "Cliente": "Customer",
+    "Contraseña actual": "Current password",
+    "Contraseña cambiada. Cerramos tus otras sesiones.": "Password changed. Your other sessions were signed out.",
+    "Contraseña nueva": "New password",
+    "Cuándo": "When",
+    "Desde el {0}": "Since {0}",
+    "Dónde está abierta tu cuenta": "Where your account is signed in",
+    "Esta sesión": "This session",
+    "Filtrar reseñas": "Filter reviews",
+    "La contraseña nueva tiene que tener 10 caracteres o más.": "The new password needs 10 characters or more.",
+    "Las contraseñas nuevas no coinciden.": "The new passwords don't match.",
+    "Marcar atendidos los que ya pasaron": "Mark the finished ones attended",
+    "Marqué {0} turnos como atendidos": "Marked {0} bookings attended",
+    "Mi cuenta": "My account",
+    "No hay reseñas con ese filtro.": "No reviews with that filter.",
+    "No quedaban turnos confirmados que ya pasaran": "No confirmed bookings had finished",
+    "Otro dispositivo": "Another device",
+    "Qué": "What",
+    "Repetí la contraseña nueva": "Repeat the new password",
+    "Sin respuesta": "Unanswered",
+    "Todas": "All",
+    "Todavía no hay reseñas.": "No reviews yet.",
+    "Un archivo con todo lo que guarda Turnos de tu negocio: servicios, equipo, clientes, turnos, gastos y productos.": "A file with everything Turnos keeps for your business: services, team, customers, bookings, expenses and products.",
+    "Ver las {0} reseñas": "See all {0} reviews",
+    "Ver más": "See more",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -2009,6 +2041,38 @@ const TRANSLATIONS = {
     "con {0}": "com {0}",
     "fijo": "fixo",
     "viene cada {0} días más o menos": "vem a cada {0} dias mais ou menos",
+    "App de Turnos": "App Turnos",
+    "Bajar la actividad (CSV)": "Baixar a atividade (CSV)",
+    "Bajar todos los datos (JSON)": "Baixar todos os dados (JSON)",
+    "Cambiar la contraseña": "Trocar a senha",
+    "Cerrar las otras sesiones": "Encerrar as outras sessões",
+    "Cerré 1 sesión": "Encerrei 1 sessão",
+    "Cerré {0} sesiones": "Encerrei {0} sessões",
+    "Cliente": "Cliente",
+    "Contraseña actual": "Senha atual",
+    "Contraseña cambiada. Cerramos tus otras sesiones.": "Senha trocada. Encerramos suas outras sessões.",
+    "Contraseña nueva": "Senha nova",
+    "Cuándo": "Quando",
+    "Desde el {0}": "Desde {0}",
+    "Dónde está abierta tu cuenta": "Onde sua conta está aberta",
+    "Esta sesión": "Esta sessão",
+    "Filtrar reseñas": "Filtrar avaliações",
+    "La contraseña nueva tiene que tener 10 caracteres o más.": "A senha nova precisa ter 10 caracteres ou mais.",
+    "Las contraseñas nuevas no coinciden.": "As senhas novas não coincidem.",
+    "Marcar atendidos los que ya pasaron": "Marcar como atendidos os que já passaram",
+    "Marqué {0} turnos como atendidos": "Marquei {0} horários como atendidos",
+    "Mi cuenta": "Minha conta",
+    "No hay reseñas con ese filtro.": "Não há avaliações com esse filtro.",
+    "No quedaban turnos confirmados que ya pasaran": "Não havia horários confirmados que já passaram",
+    "Otro dispositivo": "Outro dispositivo",
+    "Qué": "O quê",
+    "Repetí la contraseña nueva": "Repita a senha nova",
+    "Sin respuesta": "Sem resposta",
+    "Todas": "Todas",
+    "Todavía no hay reseñas.": "Ainda não há avaliações.",
+    "Un archivo con todo lo que guarda Turnos de tu negocio: servicios, equipo, clientes, turnos, gastos y productos.": "Um arquivo com tudo o que o Turnos guarda do seu negócio: serviços, equipe, clientes, horários, despesas e produtos.",
+    "Ver las {0} reseñas": "Ver as {0} avaliações",
+    "Ver más": "Ver mais",
   },
 };
 
@@ -2670,7 +2734,7 @@ async function panelPage() {
     el("div", { class: "panel-head" },
       el("div", {},
         el("h1", {}, business.name),
-        el("p", { class: "muted small" }, t("Hola, {0}", me.full_name))),
+        el("p", { class: "muted small" }, t("Hola, {0}", me.full_name), " · ", el("a", { href: "/panel/cuenta", class: "account-link" }, t("Mi cuenta")))),
       el("button", { class: "btn secondary small-btn no-print", onclick: logout }, t("Salir"))),
     panelTabs("agenda", me.role === "owner"),
     el("div", { class: "search no-print" }, icon("search"),
@@ -3125,6 +3189,8 @@ async function panelReportsPage() {
     reportTable(t("Motivos de cancelación"), (report.cancel_reasons || []).map((r) => [r.reason || t("Sin motivo"), String(r.count)])),
     reportTable(t("Productos vendidos"), (report.products || []).map((p) => [p.name, t("{0} unidades", p.quantity), money(p.revenue_minor, report.currency)])),
     reportTable(t("Gastos por categoría"), (report.expense_categories || []).map((c) => [c.category, money(c.amount_minor, report.currency)])),
+    reportTable(t("Por profesional"), (report.resources || []).map((r) => [r.name, t("{0} turnos", r.bookings), r.occupancy === null ? "–" : `${Math.round(r.occupancy * 100)}%`, money(r.revenue_minor, report.currency),
+      r.rating_average === null || r.rating_average === undefined ? "–" : `${r.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ★ (${r.reviews})`])),
     report.top_customers.length > 0 && el("h2", {}, t("Mejores clientes")),
     report.top_customers.length > 0 && el("div", { class: "card table-card" }, el("table", {},
       el("tbody", {}, report.top_customers.map((c) => el("tr", {}, el("td", {}, c.name), el("td", {}, t("{0} visitas", c.visits)), el("td", {}, money(c.spent_minor, report.currency))))))),
@@ -3271,6 +3337,10 @@ async function panelBusinessPage() {
       pauseState, untilField),
     businessProfileBlock(business, (saved) => { business = saved; }),
     businessRulesBlock(business, (saved) => { business = saved; }),
+    el("section", { class: "card settings-block export-block" },
+      el("h2", {}, t("Tus datos")),
+      el("p", { class: "small muted" }, t("Un archivo con todo lo que guarda Turnos de tu negocio: servicios, equipo, clientes, turnos, gastos y productos.")),
+      el("a", { class: "btn secondary small-btn", href: "/api/business/export.json", download: "" }, t("Bajar todos los datos (JSON)"))),
     el("section", { class: "card settings-block" },
       el("h2", {}, t("Aviso en tu página")),
       el("p", { class: "small muted" }, t("Se ve arriba de todo, por ejemplo por feriados o una dirección nueva. Vacío no muestra nada.")),
@@ -3540,6 +3610,25 @@ async function panelReviewsPage() {
   const reviews = await api("/api/reviews");
   const shown = reviews.filter((r) => !r.hidden);
   const average = shown.length ? shown.reduce((sum, r) => sum + r.rating, 0) / shown.length : null;
+  // By stars, or only those waiting for an answer.
+  const filter = { stars: null, unanswered: false };
+  const list = el("div", { class: "review-list" });
+  const drawReviews = () => {
+    const picked = reviews.filter((r) => (filter.stars === null || r.rating === filter.stars) && (!filter.unanswered || !r.reply));
+    list.replaceChildren(...(picked.length ? picked.map(card) : [el("p", { class: "small muted" }, t("No hay reseñas con ese filtro."))]));
+  };
+  const starChip = (value, label) => el("button", { type: "button", class: `chip${value === null ? " on" : ""}`, "data-stars": value === null ? "" : String(value), onclick: (event) => {
+    filter.stars = value;
+    reviewFilters.querySelectorAll("[data-stars]").forEach((chip) => chip.classList.toggle("on", chip === event.currentTarget));
+    drawReviews();
+  } }, label);
+  const unanswered = el("button", { type: "button", class: "chip unanswered-chip", onclick: (event) => {
+    filter.unanswered = !filter.unanswered;
+    event.currentTarget.classList.toggle("on", filter.unanswered);
+    drawReviews();
+  } }, t("Sin respuesta"));
+  const reviewFilters = el("div", { class: "filters review-filters", role: "group", "aria-label": t("Filtrar reseñas") },
+    starChip(null, t("Todas")), [5, 4, 3, 2, 1].map((n) => starChip(n, "★".repeat(n))), unanswered);
   const card = (review) => {
     const reply = el("textarea", { rows: 2, maxlength: 500, placeholder: t("Tu respuesta, se ve en tu página"), "aria-label": t("Respuesta") });
     reply.value = review.reply || "";
@@ -3564,10 +3653,12 @@ async function panelReviewsPage() {
       el("div", { class: "stat" }, el("strong", {}, average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })), el("span", {}, t("promedio"))),
       el("div", { class: "stat" }, el("strong", {}, String(shown.length)), el("span", {}, t("reseñas visibles"))),
       el("div", { class: "stat" }, el("strong", {}, String(reviews.filter((r) => !r.reply).length)), el("span", {}, t("sin respuesta")))),
+    reviews.length > 0 && reviewFilters,
     reviews.length === 0
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "⭐"), t("Todavía no hay reseñas. Después de cada turno atendido, el cliente recibe el pedido (simulado)."))
-      : el("div", { class: "review-list" }, reviews.map(card)),
+      : list,
   );
+  drawReviews();
   document.body.classList.add("wide");
 }
 
@@ -3611,9 +3702,12 @@ async function panelTeamPage() {
     bio.value = resource.bio || "";
     const active = el("input", { type: "checkbox" });
     active.checked = resource.is_active;
+    const hasColor = el("input", { type: "checkbox" });
+    hasColor.checked = Boolean(resource.color);
+    const color = el("input", { type: "color", value: resource.color || "#7c4dff", "aria-label": t("Color en la agenda") });
     const saveProfile = el("button", { class: "btn small-btn", type: "button", onclick: () => {
       if (!name.value.trim()) return toast(t("Poné un nombre."));
-      busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), is_active: active.checked }, "PATCH"), t("{0} guardado", name.value.trim()));
+      busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), is_active: active.checked, color: hasColor.checked ? color.value.toUpperCase() : "" }, "PATCH"), t("{0} guardado", name.value.trim()));
     } }, t("Guardar datos"));
     // The weekly hours.
     const rows = [0, 1, 2, 3, 4, 5, 6].map((d) => hoursRow(d, resource.hours.filter((h) => h.weekday === d)));
@@ -3656,6 +3750,7 @@ async function panelTeamPage() {
         el("summary", {}, t("Datos y presentación")),
         el("div", { class: "grid-2" }, el("label", {}, t("Nombre"), name), el("label", {}, t("Rol"), kind)),
         el("label", {}, t("Presentación"), bio),
+        el("div", { class: "row" }, el("label", { class: "check small" }, hasColor, t(" Color en la agenda")), color),
         el("label", { class: "check small" }, active, t(" Toma turnos")),
         el("div", { class: "agenda-actions" }, saveProfile)),
       el("details", { class: "edit-block", open: owner ? null : true },
@@ -4106,6 +4201,10 @@ async function panelActivityPage() {
     el("h2", { class: "agenda-day" }, t("Del {0} al {1}", longDay(from), longDay(to))),
     el("p", { class: "small muted" }, t("Quién del equipo cargó, cambió o cobró cada turno desde el panel.")),
     filters,
+    entries.length > 0 && el("p", { class: "no-print" }, el("button", { class: "btn secondary small-btn activity-csv", type: "button", onclick: () => saveCsv(`actividad-${from}-${to}.csv`, [
+      [t("Cuándo"), t("Quién"), t("Qué"), t("Cliente"), t("Servicio")],
+      ...entries.filter((e) => state.who === null || e.user_name === state.who).map((e) => [`${localDay(new Date(e.at), zone)} ${clock(e.at, zone)}`, e.user_name, e.action, e.customer_name, e.service_name]),
+    ]) }, t("Bajar la actividad (CSV)"))),
     list,
   );
   draw();
@@ -4528,6 +4627,13 @@ function dayTools(day, business, owner, resources, services, redraw) {
       tool(t("Bloquear un rato"), () => open(blockForm()), "block-open"),
       tool(t("Horarios libres"), () => open(freeForm()), "free-open"),
       day === today && tool(t("Confirmar los de mañana"), () => confirmList().catch(failed), "confirm-open"),
+      day <= today && tool(t("Marcar atendidos los que ya pasaron"), async (event) => {
+        let done = null;
+        await busyDo(event.currentTarget, async () => { done = await api(`/api/days/${day}/complete-past`, {}); });
+        if (!done) return;
+        toast(done.completed ? t("Marqué {0} turnos como atendidos", done.completed) : t("No quedaban turnos confirmados que ya pasaran"));
+        redraw();
+      }, "complete-past"),
       active.length > 1 && day >= today && tool(t("Pasar a otro profesional"), () => open(reassignForm()), "reassign-open"),
       el("a", { class: "btn secondary small-btn month-open", href: `/panel/mes?mes=${day.slice(0, 7)}` }, t("Ver el mes")),
       owner && day >= today && tool(t("Cancelar el día"), () => open(cancelForm()), "cancel-open")),
@@ -4557,8 +4663,8 @@ function agendaColumns(bookings, resources, card) {
   const used = resources.filter((r) => r.is_active || bookings.some((b) => b.resource.id === r.id));
   return el("div", { class: "agenda-columns", style: `--cols: ${Math.max(1, used.length)}` }, used.map((r) => {
     const own = bookings.filter((b) => b.resource.id === r.id);
-    return el("div", { class: "agenda-column", "data-resource": r.id },
-      el("h3", { class: "category" }, `${r.name} · ${own.filter((b) => !["cancelled", "expired"].includes(b.status)).length}`),
+    return el("div", { class: "agenda-column", "data-resource": r.id, style: safeColor(r.color) ? `--pro: ${r.color}` : null },
+      el("h3", { class: `category${safeColor(r.color) ? " pro-colored" : ""}` }, `${r.name} · ${own.filter((b) => !["cancelled", "expired"].includes(b.status)).length}`),
       ...(own.length ? own.map(card) : [el("p", { class: "small muted" }, t("Sin turnos."))]));
   }));
 }
@@ -4994,6 +5100,93 @@ function downloadCustomers(customers, business) {
   ]);
 }
 
+async function panelAccountPage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { business, owner, me } = session;
+  const current = el("input", { type: "password", autocomplete: "current-password", required: true, "aria-label": t("Contraseña actual") });
+  const fresh = el("input", { type: "password", autocomplete: "new-password", required: true, minlength: 10, "aria-label": t("Contraseña nueva") });
+  const again = el("input", { type: "password", autocomplete: "new-password", required: true, "aria-label": t("Repetí la contraseña nueva") });
+  const change = el("button", { class: "btn small-btn", type: "submit" }, t("Cambiar la contraseña"));
+  const form = el("form", { class: "card settings-block password-form", onsubmit: async (event) => {
+    event.preventDefault();
+    if (fresh.value.length < 10) return toast(t("La contraseña nueva tiene que tener 10 caracteres o más."));
+    if (fresh.value !== again.value) return toast(t("Las contraseñas nuevas no coinciden."));
+    const ok = await busyDo(change, () => api("/api/auth/password", { current_password: current.value, new_password: fresh.value }), t("Contraseña cambiada. Cerramos tus otras sesiones."));
+    if (ok) { form.reset(); drawSessions(); }
+  } },
+    el("h2", {}, t("Contraseña")),
+    el("label", {}, t("Contraseña actual"), current),
+    el("label", {}, t("Contraseña nueva"), fresh),
+    el("label", {}, t("Repetí la contraseña nueva"), again),
+    el("div", { class: "agenda-actions" }, change));
+  const sessions = el("ul", { class: "cash-list sessions" });
+  const closeOthers = el("button", { class: "btn secondary small-btn close-others", type: "button", onclick: async () => {
+    let done = null;
+    await busyDo(closeOthers, async () => { done = await api("/api/auth/sessions/close-others", {}); });
+    if (done) { toast(done.closed === 1 ? t("Cerré 1 sesión") : t("Cerré {0} sesiones", done.closed)); drawSessions(); }
+  } }, t("Cerrar las otras sesiones"));
+  const drawSessions = async () => {
+    const list = await api("/api/auth/sessions");
+    sessions.replaceChildren(...list.map((s) => el("li", { class: "card cash-item session-item" },
+      el("strong", {}, s.current ? t("Esta sesión") : deviceName(s.device)),
+      el("span", { class: "small muted" }, t("Desde el {0}", `${longDay(localDay(new Date(s.created_at), business.timezone))} ${clock(s.created_at, business.timezone)}`)),
+      el("span"), el("span"))));
+    closeOthers.disabled = list.filter((s) => !s.current).length === 0;
+  };
+  show(
+    el("div", { class: "panel-head" }, el("h1", {}, business.name)),
+    panelTabs("", owner),
+    el("h2", {}, t("Mi cuenta")),
+    el("p", { class: "small muted" }, `${me.full_name} · ${me.email}`),
+    form,
+    el("section", { class: "card settings-block" },
+      el("h2", {}, t("Dónde está abierta tu cuenta")),
+      sessions,
+      el("div", { class: "agenda-actions" }, closeOthers)),
+  );
+  await drawSessions();
+}
+
+function deviceName(agent) {
+  if (!agent) return t("Otro dispositivo");
+  const os = /Android/.test(agent) ? "Android" : /iPhone|iPad/.test(agent) ? "iPhone" : /Windows/.test(agent) ? "Windows" : /Mac OS/.test(agent) ? "Mac" : /Linux/.test(agent) ? "Linux" : "";
+  const app = /okhttp|Turnos/i.test(agent) ? t("App de Turnos") : /Edg\//.test(agent) ? "Edge" : /Chrome\//.test(agent) ? "Chrome" : /Firefox\//.test(agent) ? "Firefox" : /Safari\//.test(agent) ? "Safari" : "";
+  return [app, os].filter(Boolean).join(" · ") || agent.slice(0, 40);
+}
+
+async function reviewsPage(slug) {
+  const business = await keptApi(businessUrl(slug), 60_000);
+  applyBrand(business.brand_color);
+  document.title = `${t("Reseñas")} · ${business.name}`;
+  const list = el("div", { class: "review-list" });
+  const more = el("button", { class: "btn secondary", type: "button", hidden: true });
+  let next = 0;
+  const load = async () => {
+    const page = await api(`${businessUrl(slug)}/reviews?offset=${next}`);
+    list.append(...page.reviews.map((review) => el("div", { class: "card review" },
+      el("div", { class: "avatar sm", "aria-hidden": "true" }, initials(review.first_name)),
+      el("div", { class: "body" },
+        el("div", { class: "who" }, el("span", {}, review.first_name), stars(review.rating)),
+        el("div", { class: "small muted" }, capital(longDay(localDay(new Date(review.created_at), business.timezone)))),
+        review.comment && el("div", { class: "small" }, review.comment),
+        review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply)))));
+    next = page.next_offset;
+    more.hidden = next === null;
+    return page;
+  };
+  more.textContent = t("Ver más");
+  more.addEventListener("click", () => load().catch(failed));
+  const first = await load();
+  show(
+    el("a", { class: "back", href: `/${slug}` }, `← ${business.name}`),
+    el("h1", {}, t("Reseñas")),
+    first.rating_average !== null && el("p", { class: "rating" }, stars(first.rating_average), el("strong", {}, first.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })), t("({0} reseñas)", first.rating_count)),
+    first.rating_count === 0 ? el("p", { class: "muted" }, t("Todavía no hay reseñas.")) : list,
+    more,
+  );
+}
+
 // Pages
 
 function homePage() {
@@ -5190,6 +5383,7 @@ async function businessPage(slug) {
         el("div", { class: "who" }, el("span", {}, review.first_name), stars(review.rating)),
         review.comment && el("div", { class: "small" }, review.comment),
         review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply)))),
+    !EMBED && business.rating_count > business.reviews.length && el("p", {}, el("a", { class: "all-reviews", href: `/${slug}/resenas` }, t("Ver las {0} reseñas", business.rating_count))),
   );
   document.body.classList.add("wide");
   rememberBusiness(business);
@@ -6060,6 +6254,7 @@ async function routeTo() {
     if (path === "/panel/promos") return await panelPromosPage();
     if (path === "/panel/actividad") return await panelActivityPage();
     if (path === "/panel/mes") return await panelMonthPage();
+    if (path === "/panel/cuenta") return await panelAccountPage();
     if ((match = path.match(/^\/panel\/clientes\/(\d+)$/))) return await panelCustomerPage(Number(match[1]));
     if (path === "/negocios") return businessesPage();
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)$/))) return await bookingPage(match[1]);
@@ -6069,6 +6264,7 @@ async function routeTo() {
     if ((match = path.match(new RegExp(`^/(${SLUG})/afiche$`)))) return await posterPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/precios$`)))) return await priceListPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/gift-card$`)))) return await giftCardPage(match[1]);
+    if ((match = path.match(new RegExp(`^/(${SLUG})/resenas$`)))) return await reviewsPage(match[1]);
     if ((match = path.match(new RegExp(`^/embed/(${SLUG})$`)))) return await businessPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})$`)))) return await businessPage(match[1]);
     show(el("h1", {}, t("No encontramos esta página")), el("p", {}, el("a", { href: "/" }, t("Ir al inicio"))));

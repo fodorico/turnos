@@ -223,6 +223,11 @@ async def poster(slug: str) -> HTMLResponse:
     return _page()
 
 
+@router.get("/{slug}/resenas")
+async def all_reviews(slug: str) -> HTMLResponse:
+    return _page()
+
+
 @router.get("/{slug}/gift-card")
 async def gift_card_balance(slug: str) -> HTMLResponse:
     """Where whoever has a gift card's code sees what it has left."""
@@ -308,6 +313,11 @@ async def panel_services() -> HTMLResponse:
 
 @router.get("/panel/clientes/{customer_id}")
 async def panel_customer(customer_id: int) -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/cuenta")
+async def panel_account() -> HTMLResponse:
     return _page()
 
 
