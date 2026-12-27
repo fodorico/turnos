@@ -442,6 +442,11 @@ data class PublicService(
     val requiresApproval: Boolean = false,
     /** Customers who already came book it without a deposit. */
     val depositFirstVisitOnly: Boolean = false,
+    /** What the form says to write in the note, and whether the note is needed. */
+    val noteHint: String = "",
+    val noteRequired: Boolean = false,
+    /** Asks who it's for (a child, a pet). */
+    val asksAttendee: Boolean = false,
 )
 
 /** Finding a service by what the customer types: any word of its name, description or

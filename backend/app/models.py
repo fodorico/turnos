@@ -129,6 +129,18 @@ class Business(Base):
     # A customer who cancels later than this many hours before loses the deposit; 0 always
     # gets it back.
     refund_until_hours: Mapped[int] = mapped_column(default=0, server_default="0")
+    # One booking a day per customer online (bookings not cancelled or expired).
+    one_per_day: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # From this many attended visits a customer shows as frequent in the agenda; 0 never.
+    frequent_visits: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Tips the team suggests when charging, as percents of what's charged.
+    tip_percents: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), default=list, server_default="{}"
+    )
+    # Reasons a customer picks from when cancelling; empty asks in their own words.
+    cancel_reasons: Mapped[list[str]] = mapped_column(
+        ARRAY(String(80)), default=list, server_default="{}"
+    )
     # Customers say they arrived from a screen at the door (its page /{slug}/llegue).
     door_check_in: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The business's own words added to the message when a booking is cancelled.
@@ -380,6 +392,11 @@ class Service(Base):
     at_home: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The business accepts each online booking of this service before it's taken.
     requires_approval: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # What the booking form says to write in the note, and whether the note is needed.
+    note_hint: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    note_required: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Asks who the booking is for (a child, a pet) when it isn't the one booking.
+    asks_attendee: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Only a first visit pays the deposit; customers who already came book without one.
     deposit_first_visit_only: Mapped[bool] = mapped_column(default=False, server_default="false")
     # A color for the agenda, as #RRGGBB; empty uses none.
@@ -560,6 +577,8 @@ class Booking(Base):
     heard_from: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # How many times the customer moved it with their link.
     move_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Who it's for, when it isn't the customer who booked (a child, a pet).
+    attendee_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
     # When it was cancelled, by anyone.
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When the customer accepted the business's booking policy, booking online.
@@ -768,6 +787,10 @@ class Coupon(Base):
     max_uses: Mapped[int | None] = mapped_column()
     uses: Mapped[int] = mapped_column(default=0)
     valid_until: Mapped[date | None] = mapped_column(Date)
+    # Each customer (by phone) uses it once.
+    once_per_customer: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Only for a customer's first booking.
+    first_visit_only: Mapped[bool] = mapped_column(default=False, server_default="false")
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

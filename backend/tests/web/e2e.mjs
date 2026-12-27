@@ -1230,6 +1230,42 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(text(w).includes("cancelados a último momento"), "the report counts last-minute cancellations");
   await api("/api/business", { __method: "PATCH", door_check_in: false, welcome_message: "" }, cookie);
 }
+// Round 25: who it's for, the note a service asks, one a day, frequent customers, coupon
+// limits, charging from the agenda with suggested tips and the reasons to cancel.
+{
+  await api("/api/business", { __method: "PATCH", tip_percents: [10, 20], frequent_visits: 1, cancel_reasons: ["Me surgió algo"] }, cookie);
+  const pet = await api("/api/services", { name: "Baño de perro", duration_minutes: 30, price_minor: 800000, deposit_kind: "none", deposit_value: 0, resource_ids: [resource.data.id], asks_attendee: true, note_required: true, note_hint: "¿Qué raza es?" }, cookie);
+  check(pet.status === 201 && pet.data.asks_attendee, "a service asks who it's for");
+  const form = await open(`/${slug}/reservar/${pet.data.id}`);
+  await waitFor(form, () => form.document.querySelector("form textarea"), "the booking form");
+  check(text(form).includes("¿Para quién es?") && text(form).includes("¿Qué raza es?"), "the form asks who it's for and shows the note hint");
+  const days = (await api(`/api/public/businesses/${slug}/days?service_id=${pet.data.id}&days=30`)).data.days.filter((d) => d.free > 0);
+  const free = (await api(`/api/public/businesses/${slug}/availability?service_id=${pet.data.id}&day=${days[days.length - 1].date}`)).data.slots;
+  const made = await api(`/api/public/businesses/${slug}/bookings`, { service_id: pet.data.id, starts_at: free[0].starts_at, customer: { full_name: "Leo Can", phone: "1155550321" }, note: "Caniche", attendee_name: "Toby" });
+  check(made.status === 201 && made.data.attendee_name === "Toby", "the booking keeps who it's for");
+  const mine = await open(`/turno/${made.data.manage_token}`);
+  await waitFor(mine, () => mine.document.querySelector(".cancel-reason"), "the cancel reasons");
+  check([...mine.document.querySelectorAll(".cancel-reason option")].some((o) => o.textContent === "Me surgió algo"), "the customer picks a reason to cancel");
+  const listed = (await api(`/api/bookings?from=${encodeURIComponent(free[0].starts_at)}&to=${encodeURIComponent(new Date(new Date(free[0].starts_at).getTime() + 3600e3).toISOString())}`, undefined, cookie)).data;
+  const booking = listed.find((b) => b.id === made.data.id || b.attendee_name === "Toby");
+  await api(`/api/bookings/${booking.id}/status`, { status: "completed" }, cookie);
+  w = await open(`/panel?dia=${days[days.length - 1].date}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".charge-box"), "the charge box");
+  check(text(w).includes("Para: Toby"), "the agenda says who it's for");
+  const box = w.document.querySelector(".charge-box");
+  box.open = true;
+  check(box.querySelectorAll(".tip-chips .chip").length === 2, "charging suggests the business's tips");
+  box.querySelector(".tip-chips .chip").click();
+  check(box.querySelector("input[aria-label='Propina']").value === "800", "a tip button fills the tip");
+  [...box.querySelectorAll("button")].find((b) => b.textContent === "Cobrar").click();
+  await waitFor(w, () => !w.document.querySelector(`.charge-box`) || text(w).includes("Cobrado"), "the charge");
+  const paid = (await api(`/api/bookings/${booking.id}/counter-payments`, undefined, cookie)).data;
+  check(paid.length === 1 && paid[0].tip_minor === 80000, "the team charges from the web agenda");
+  const coupon = await api("/api/coupons", { code: "UNAVEZ25", kind: "percent", value: 10, once_per_customer: true }, cookie);
+  check(coupon.status === 201 && coupon.data.once_per_customer, "a coupon works once per customer");
+  await api(`/api/services/${pet.data.id}`, { __method: "PATCH", is_active: false }, cookie);
+  await api("/api/business", { __method: "PATCH", tip_percents: [], frequent_visits: 0, cancel_reasons: [] }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

@@ -562,6 +562,9 @@ object TurnosJson {
                 returningOnly = service.optBoolean("returning_only"),
                 requiresApproval = service.optBoolean("requires_approval"),
                 depositFirstVisitOnly = service.optBoolean("deposit_first_visit_only"),
+                noteHint = service.optString("note_hint"),
+                noteRequired = service.optBoolean("note_required"),
+                asksAttendee = service.optBoolean("asks_attendee"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),
@@ -765,6 +768,7 @@ object TurnosJson {
         if (codes.usePackage) body.put("use_package", true)
         if (codes.acceptPolicy) body.put("accept_policy", true)
         if (codes.address.isNotBlank()) body.put("address", codes.address.trim())
+        if (codes.attendeeName.isNotBlank()) body.put("attendee_name", codes.attendeeName.trim())
         return body
     }
 

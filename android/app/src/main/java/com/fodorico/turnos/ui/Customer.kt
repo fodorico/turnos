@@ -465,6 +465,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var promos by remember { mutableStateOf(false) }
         var policyAccepted by remember { mutableStateOf(false) }
         var address by remember { mutableStateOf("") }
+        var attendee by remember { mutableStateOf("") }
         var payAll by remember { mutableStateOf(false) }
         val isClass = service.capacity > 1
         // Extras the customer adds: more price, and with minutes, longer free times.
@@ -510,6 +511,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             !answered -> R.string.missing_answers
             business.requireEmail && email.isBlank() -> R.string.missing_email
             service.atHome && address.isBlank() -> R.string.missing_address
+            service.noteRequired && note.isBlank() -> R.string.missing_note
             business.bookingPolicy.isNotBlank() && !policyAccepted -> R.string.missing_policy
             else -> null
         }
@@ -628,7 +630,29 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             if (service.onlineMeeting) {
                 Text(stringResource(R.string.service_video_note), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_video_note"))
             }
-            OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
+            if (service.asksAttendee) {
+                OutlinedTextField(
+                    attendee,
+                    { attendee = it.take(120) },
+                    label = { Text(stringResource(R.string.attendee_optional)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("book_attendee"),
+                )
+            }
+            OutlinedTextField(
+                note,
+                { note = it },
+                label = {
+                    Text(
+                        when {
+                            service.noteHint.isNotBlank() -> service.noteHint
+                            service.noteRequired -> stringResource(R.string.note_required_label)
+                            else -> stringResource(R.string.note_optional)
+                        },
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().testTag("book_note"),
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val rememberLabel = stringResource(R.string.remember_me)
                 Switch(rememberMe, { rememberMe = it }, modifier = Modifier.testTag("book_remember").semantics { contentDescription = rememberLabel })
@@ -762,7 +786,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }, acceptsMarketing = promos.takeIf { it }),
                                 note.trim(),
                                 answers.map { it.trim() },
-                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address),
+                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee),
                                 seats,
                                 extraIds,
                                 payAll && !usePackage,
@@ -785,7 +809,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 },
                 enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6 && answered && !sending &&
                     (business.bookingPolicy.isBlank() || policyAccepted) &&
-                    (!business.requireEmail || email.isNotBlank()) && (!service.atHome || address.isNotBlank()),
+                    (!business.requireEmail || email.isNotBlank()) && (!service.atHome || address.isNotBlank()) &&
+                    (!service.noteRequired || note.isNotBlank()),
                 modifier = Modifier.fillMaxWidth().testTag("book_submit"),
             ) {
                 Text(

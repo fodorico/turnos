@@ -648,3 +648,10 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .door-bad { color: var(--danger, #c62828); }
 .note-templates { margin: 0.25rem 0 0.5rem; }
 .rebook { margin-top: 0.75rem; }
+
+/* Round 25: charging from the agenda, who it's for, frequent customers. */
+.charge-box { margin-top: 0.5rem; }
+.charge-box summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.tip-chips { margin: 0.25rem 0 0.5rem; }
+.pro-hours { font-weight: 400; opacity: 0.75; }
+.cancel-reason { margin-bottom: 0.5rem; }

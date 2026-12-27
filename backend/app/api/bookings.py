@@ -6,7 +6,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.strategy_options import _AbstractLoad
 
@@ -35,6 +35,8 @@ from app.models import (
     Business,
     CancelledBy,
     Customer,
+    Payment,
+    PaymentStatus,
     Resource,
     Service,
 )
@@ -154,12 +156,32 @@ async def list_bookings(
             )
         ):
             came.setdefault(customer_id, []).append(starts_at)
+    # What's paid online for each, for what's left to pay (as rest_due works it out).
+    online: dict[int, int] = {}
+    if found:
+        for booking_id, paid in await db.execute(
+            select(Payment.booking_id, func.sum(Payment.amount_minor))
+            .where(
+                Payment.booking_id.in_([b.id for b in found]),
+                Payment.status == PaymentStatus.APPROVED,
+            )
+            .group_by(Payment.booking_id)
+        ):
+            online[booking_id] = int(paid or 0)
+
+    def due(booking: Booking) -> int:
+        if booking.customer_package_id is not None:
+            return 0
+        paid = online.get(booking.id, 0) + booking.gift_card_minor + booking.counter_paid_minor
+        return max(0, booking.price_minor - paid)
+
     return [
         BookingRead.model_validate(booking).model_copy(
             update={
                 "visits_before": sum(
                     1 for at in came.get(booking.customer_id, []) if at < booking.starts_at
-                )
+                ),
+                "rest_due_minor": due(booking),
             }
         )
         for booking in found
