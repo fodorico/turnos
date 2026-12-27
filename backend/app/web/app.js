@@ -294,6 +294,42 @@ const TRANSLATIONS = {
     "Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.": "Too many requests in a row. Wait a few minutes and try again.",
     "Hoy {0}": "Today {0}",
     "Mañana {0}": "Tomorrow {0}",
+    "Avisaste que llegaste. Ya te llaman.": "You said you're here. They'll call you shortly.",
+    "Ya llegué": "I'm here",
+    "Todavía no: podés avisar que llegaste desde media hora antes de tu turno.": "Not yet: you can say you're here from half an hour before your booking.",
+    "Negocios recientes": "Recent businesses",
+    "Borrar": "Clear",
+    "Preguntas frecuentes": "Frequently asked questions",
+    "turnos": "bookings",
+    "atendidos": "done",
+    "del día": "today",
+    "Ahora": "Now",
+    "Sigue": "Next",
+    "No hay turnos este día.": "No bookings this day.",
+    "Hola, {0}": "Hi, {0}",
+    "Salir": "Sign out",
+    "Día anterior": "Previous day",
+    "Día siguiente": "Next day",
+    "Elegir día": "Pick a day",
+    "Los horarios son los de {0}.": "Times are in {0}.",
+    "¿Por qué se cancela? (opcional, lo ve el cliente)": "Why is it cancelled? (optional, the customer sees it)",
+    "Listo: {0}": "Done: {0}",
+    "Llegó": "Here",
+    "Confirmó que viene": "Said they're coming",
+    "Seña pagada": "Deposit paid",
+    "No vino": "No-show",
+    "Cancelar": "Cancel",
+    "Email": "Email",
+    "Contraseña": "Password",
+    "Entrar": "Sign in",
+    "Panel del negocio": "Business panel",
+    "Entrá con el email y la contraseña de tu cuenta para ver la agenda.": "Sign in with your account's email and password to see the agenda.",
+    "¿Todavía no tenés cuenta? Creala desde la app de Turnos.": "No account yet? Create it from the Turnos app.",
+    "¿Tenés un negocio? ": "Have a business? ",
+    "Entrá al panel": "Open the panel",
+    "El email o la contraseña no coinciden.": "The email or the password doesn't match.",
+    "Demasiados intentos. Esperá unos minutos y probá de nuevo.": "Too many tries. Wait a few minutes and try again.",
+    "Nuevo": "New",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -538,6 +574,43 @@ const TRANSLATIONS = {
     "Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.": "Muitos pedidos seguidos. Espere alguns minutos e tente de novo.",
     "Hoy {0}": "Hoje {0}",
     "Mañana {0}": "Amanhã {0}",
+    "Avisaste que llegaste. Ya te llaman.": "Você avisou que chegou. Já vão te chamar.",
+    "Ya llegué": "Cheguei",
+    "Todavía no: podés avisar que llegaste desde media hora antes de tu turno.": "Ainda não: você pode avisar que chegou a partir de meia hora antes do seu horário.",
+    "Negocios recientes": "Negócios recentes",
+    "Borrar": "Limpar",
+    "Preguntas frecuentes": "Perguntas frequentes",
+    "turnos": "horários",
+    "atendidos": "atendidos",
+    "del día": "do dia",
+    "Ahora": "Agora",
+    "Sigue": "Próximo",
+    "No hay turnos este día.": "Não há horários neste dia.",
+    "Hola, {0}": "Olá, {0}",
+    "Salir": "Sair",
+    "Día anterior": "Dia anterior",
+    "Día siguiente": "Próximo dia",
+    "Elegir día": "Escolher dia",
+    "Los horarios son los de {0}.": "Os horários são de {0}.",
+    "¿Por qué se cancela? (opcional, lo ve el cliente)": "Por que é cancelado? (opcional, o cliente vê)",
+    "Listo: {0}": "Pronto: {0}",
+    "Llegó": "Chegou",
+    "Confirmó que viene": "Confirmou que vem",
+    "Seña pagada": "Sinal pago",
+    "Atendido": "Atendido",
+    "No vino": "Não veio",
+    "Cancelar": "Cancelar",
+    "Email": "Email",
+    "Contraseña": "Senha",
+    "Entrar": "Entrar",
+    "Panel del negocio": "Painel do negócio",
+    "Entrá con el email y la contraseña de tu cuenta para ver la agenda.": "Entre com o email e a senha da sua conta para ver a agenda.",
+    "¿Todavía no tenés cuenta? Creala desde la app de Turnos.": "Ainda não tem conta? Crie pelo app Turnos.",
+    "¿Tenés un negocio? ": "Tem um negócio? ",
+    "Entrá al panel": "Entre no painel",
+    "El email o la contraseña no coinciden.": "O email ou a senha não conferem.",
+    "Demasiados intentos. Esperá unos minutos y probá de nuevo.": "Muitas tentativas. Espere alguns minutos e tente de novo.",
+    "Nuevo": "Novo",
   },
 };
 
@@ -548,6 +621,9 @@ function t(text, ...args) {
 }
 
 const ERRORS = {
+  invalid_credentials: "El email o la contraseña no coinciden.",
+  too_many_attempts: "Demasiados intentos. Esperá unos minutos y probá de nuevo.",
+  not_now: "Todavía no: podés avisar que llegaste desde media hora antes de tu turno.",
   slot_taken: "Ese horario lo acaban de tomar. Elegí otro.",
   slot_unavailable: "Ese horario ya no está libre. Elegí otro.",
   too_late: "Ya pasó el límite para cambiar o cancelar este turno. Escribile al negocio.",
@@ -773,6 +849,24 @@ function stars(rating) {
   return el("span", { class: "stars", "aria-label": t("{0} de 5", full) }, "★".repeat(full) + "☆".repeat(5 - full));
 }
 
+const RECENT = "turnos.recent";
+
+/** The businesses this browser opened lately, newest first: slug, name and color. */
+function recentBusinesses() {
+  try {
+    const value = JSON.parse(localStorage.getItem(RECENT) || "[]");
+    return Array.isArray(value) ? value.filter((item) => item && typeof item.slug === "string" && typeof item.name === "string").slice(0, 6) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberBusiness(business) {
+  const entry = { slug: business.slug, name: business.name, color: business.brand_color || "" };
+  const list = [entry, ...recentBusinesses().filter((item) => item.slug !== business.slug)].slice(0, 6);
+  try { localStorage.setItem(RECENT, JSON.stringify(list)); } catch { /* private mode: nothing kept */ }
+}
+
 function savedTokens() {
   try {
     const value = JSON.parse(localStorage.getItem(STORE) || "[]");
@@ -981,6 +1075,163 @@ function longWhen(iso, timeZone) {
   return new Intl.DateTimeFormat(LOCALE, { timeZone, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 }
 
+/** Where a booking can go from each status, from the panel; the server enforces the same. */
+const PANEL_MOVES = {
+  pending_approval: ["confirmed", "cancelled"],
+  pending_deposit: ["confirmed", "cancelled"],
+  confirmed: ["completed", "no_show", "cancelled"],
+  completed: ["no_show"],
+  no_show: ["completed"],
+};
+const MOVE_LABELS = { confirmed: "Confirmar", completed: "Atendido", no_show: "No vino", cancelled: "Cancelar" };
+
+function shiftDay(isoDay, days) {
+  const [y, m, d] = isoDay.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+async function panelPage() {
+  let me;
+  try {
+    me = await api("/api/auth/me");
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return panelLogin();
+    throw error;
+  }
+  const business = await api("/api/business");
+  const zone = business.timezone;
+  const asked = new URLSearchParams(location.search).get("dia");
+  let day = /^\d{4}-\d{2}-\d{2}$/.test(asked || "") ? asked : localDay(new Date(), zone);
+  const list = el("div", { class: "agenda-list", "aria-live": "polite" });
+  const title = el("h2", { class: "agenda-day" });
+  const summary = el("div", { class: "agenda-summary" });
+  const draw = async () => {
+    const label = longDay(day);
+    title.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+    // Two days around the asked one, kept to the day in the business's own time zone.
+    const from = new Date(`${shiftDay(day, -1)}T00:00:00Z`).toISOString();
+    const to = new Date(`${shiftDay(day, 2)}T00:00:00Z`).toISOString();
+    const all = await api(`/api/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    const bookings = all.filter((b) => localDay(new Date(b.starts_at), zone) === day).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    const now = Date.now();
+    const live = bookings.filter((b) => ACTIVE.includes(b.status));
+    const current = live.find((b) => new Date(b.starts_at) <= now && now < new Date(b.ends_at));
+    const following = live.filter((b) => new Date(b.starts_at) > now).sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
+    const counted = bookings.filter((b) => !["cancelled", "expired"].includes(b.status));
+    const income = counted.reduce((sum, b) => sum + b.price_minor, 0);
+    summary.replaceChildren(
+      el("div", { class: "stat" }, el("strong", {}, String(counted.length)), el("span", {}, t("turnos"))),
+      el("div", { class: "stat" }, el("strong", {}, String(bookings.filter((b) => b.status === "completed").length)), el("span", {}, t("atendidos"))),
+      el("div", { class: "stat" }, el("strong", {}, money(income, business.currency)), el("span", {}, t("del día"))));
+    list.replaceChildren(...(bookings.length
+      ? bookings.map((b) => panelCard(b, zone, b === current ? t("Ahora") : b === following ? t("Sigue") : null, draw))
+      : [el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("No hay turnos este día."))]));
+  };
+  const goDay = (next) => {
+    day = next;
+    history.replaceState(null, "", `/panel?dia=${day}`);
+    draw().catch(failed);
+  };
+  const logout = async () => {
+    try { await api("/api/auth/logout", {}); } catch { /* already out */ }
+    route();
+  };
+  show(
+    el("div", { class: "panel-head" },
+      el("div", {},
+        el("h1", {}, business.name),
+        el("p", { class: "muted small" }, t("Hola, {0}", me.full_name))),
+      el("button", { class: "btn secondary small-btn", onclick: logout }, t("Salir"))),
+    el("div", { class: "day-nav" },
+      el("button", { class: "btn secondary small-btn", "aria-label": t("Día anterior"), onclick: () => goDay(shiftDay(day, -1)) }, "‹"),
+      el("button", { class: "btn secondary small-btn", onclick: () => goDay(localDay(new Date(), zone)) }, t("Hoy")),
+      el("button", { class: "btn secondary small-btn", "aria-label": t("Día siguiente"), onclick: () => goDay(shiftDay(day, 1)) }, "›"),
+      el("input", { type: "date", class: "day-pick", value: day, "aria-label": t("Elegir día"), onchange: (event) => event.target.value && goDay(event.target.value) })),
+    title,
+    summary,
+    list,
+    el("p", { class: "small muted" }, t("Los horarios son los de {0}.", zone.split("/").pop().replace(/_/g, " "))),
+  );
+  document.body.classList.add("wide");
+  await draw();
+  // New online bookings and arrivals show up by themselves while the page is open.
+  const timer = setInterval(() => {
+    if (!document.body.contains(list)) return clearInterval(timer);
+    if (!document.hidden) draw().catch(() => {});
+  }, 60_000);
+}
+
+function panelCard(booking, zone, badge, redraw) {
+  const change = (status) => async (event) => {
+    let reason = "";
+    if (status === "cancelled") {
+      const answer = window.prompt(t("¿Por qué se cancela? (opcional, lo ve el cliente)"), "");
+      if (answer === null) return;
+      reason = answer.trim().slice(0, 200);
+    }
+    const button = event.currentTarget;
+    button.classList.add("busy");
+    try {
+      await api(`/api/bookings/${booking.id}/status`, { status, ...(reason ? { cancel_reason: reason } : {}) });
+      toast(t("Listo: {0}", t(STATUS[status])));
+      await redraw();
+    } catch (error) {
+      button.classList.remove("busy");
+      toast(message(error));
+    }
+  };
+  const tags = [
+    badge && el("span", { class: "tag accent" }, badge),
+    // Booked online in the last 12 hours: the team may not have seen it yet.
+    booking.source === "online" && ACTIVE.includes(booking.status) && Date.now() - new Date(booking.created_at).getTime() < 12 * 3600_000 &&
+      el("span", { class: "tag warn" }, t("Nuevo")),
+    booking.arrived_at && booking.status === "confirmed" && el("span", { class: "tag ok" }, t("Llegó")),
+    !booking.arrived_at && booking.attendance_confirmed_at && el("span", { class: "tag" }, t("Confirmó que viene")),
+    booking.deposit_paid && el("span", { class: "tag" }, t("Seña pagada")),
+    booking.customer.alert && el("span", { class: "tag warn" }, booking.customer.alert),
+    ...booking.customer.tags.map((tag) => el("span", { class: "tag" }, tag)),
+  ].filter(Boolean);
+  const moves = PANEL_MOVES[booking.status] || [];
+  return el("article", { class: "card agenda-card", "data-booking": booking.id, style: safeColor(booking.service.color) ? `--svc: ${booking.service.color}` : null },
+    el("div", { class: "agenda-time" },
+      el("strong", {}, clock(booking.starts_at, zone)),
+      el("span", { class: "muted small" }, clock(booking.ends_at, zone))),
+    el("div", { class: "agenda-body" },
+      el("div", { class: "row between" },
+        el("strong", { class: "who" }, booking.customer.full_name),
+        el("span", { class: "status", "data-status": booking.status }, t(STATUS[booking.status] || booking.status))),
+      el("div", { class: "small muted" }, `${booking.service.name} · ${booking.resource.name}`),
+      el("a", { class: "small", href: `tel:${booking.customer.phone.replace(/[^\d+]/g, "")}` }, booking.customer.phone),
+      booking.note && el("p", { class: "small pre" }, booking.note),
+      tags.length > 0 && el("div", { class: "tags" }, tags),
+      moves.length > 0 && el("div", { class: "agenda-actions" }, moves.map((status) =>
+        el("button", { class: `btn small-btn ${status === "cancelled" ? "danger-btn" : status === "completed" || status === "confirmed" ? "" : "secondary"}`, onclick: change(status) }, t(MOVE_LABELS[status]))))));
+}
+
+function panelLogin() {
+  const email = field(t("Email"), { type: "email", autocomplete: "username", required: true, autocapitalize: "off", spellcheck: "false" });
+  const password = field(t("Contraseña"), { type: "password", autocomplete: "current-password", required: true });
+  const submit = el("button", { class: "btn", type: "submit" }, t("Entrar"));
+  const form = el("form", { class: "card login", onsubmit: async (event) => {
+    event.preventDefault();
+    submit.classList.add("busy");
+    try {
+      await api("/api/auth/login", { email: email.input.value.trim(), password: password.input.value });
+      await route();
+    } catch (error) {
+      submit.classList.remove("busy");
+      toast(message(error));
+    }
+  } }, email.node, password.node, submit);
+  show(
+    el("div", { class: "home-hero" },
+      el("div", { class: "mark", "aria-hidden": "true" }),
+      el("h1", {}, t("Panel del negocio")),
+      el("p", { class: "muted" }, t("Entrá con el email y la contraseña de tu cuenta para ver la agenda."))),
+    form,
+    el("p", { class: "small muted center" }, t("¿Todavía no tenés cuenta? Creala desde la app de Turnos.")));
+}
+
 // Pages
 
 function homePage() {
@@ -1012,10 +1263,27 @@ function homePage() {
     el("div", { class: "card" },
       token.node,
       el("button", { class: "btn secondary", onclick: openBooking }, t("Ver mi turno"))),
+    recentCard(),
     installCard(),
     saved > 0 && el("p", { class: "small", style: "text-align: center; margin-top: 18px" },
       el("a", { href: "/mis-turnos" }, saved === 1 ? t("Tenés 1 turno guardado en este navegador") : t("Tenés {0} turnos guardados en este navegador", saved))),
+    el("p", { class: "small muted center owner-link" }, t("¿Tenés un negocio? "), el("a", { href: "/panel" }, t("Entrá al panel"))),
   );
+}
+
+/** The businesses opened lately, one tap away; they can be taken off the list. */
+function recentCard() {
+  const list = recentBusinesses();
+  if (list.length === 0) return null;
+  const card = el("section", { class: "card recent", "aria-label": t("Negocios recientes") },
+    el("div", { class: "row between" },
+      el("h2", { class: "section-title" }, t("Negocios recientes")),
+      el("button", { class: "link small", onclick: () => { localStorage.removeItem(RECENT); card.remove(); } }, t("Borrar"))),
+    el("div", { class: "recent-list" }, list.map((item) =>
+      el("a", { class: "recent-item", href: `/${item.slug}` },
+        el("span", { class: "avatar sm", style: safeColor(item.color) ? `background: ${safeColor(item.color)}` : null, "aria-hidden": "true" }, initials(item.name)),
+        el("span", {}, item.name)))));
+  return card;
 }
 
 async function myBookingsPage() {
@@ -1137,6 +1405,9 @@ async function businessPage(slug) {
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("Este negocio todavía no tiene servicios para reservar."))
       : list,
     el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
+    (business.faq || []).length > 0 && el("h2", {}, t("Preguntas frecuentes")),
+    (business.faq || []).length > 0 && el("div", { class: "faq" }, business.faq.map((item) =>
+      el("details", { class: "card faq-item" }, el("summary", {}, item.question), el("p", { class: "pre small" }, item.answer)))),
     business.reviews.length > 0 && el("h2", {}, t("Reseñas")),
     business.reviews.map((review) => el("div", { class: "card review" },
       el("div", { class: "avatar sm", "aria-hidden": "true" }, initials(review.first_name)),
@@ -1146,6 +1417,7 @@ async function businessPage(slug) {
         review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply)))),
   );
   document.body.classList.add("wide");
+  rememberBusiness(business);
   // Each service's first free time, on its card, when the server says it.
   keptApi(`${businessUrl(slug)}/soonest`).then((list) => {
     list.forEach(({ service_id: id, starts_at: at }) => {
@@ -1727,9 +1999,18 @@ async function bookingPage(token) {
   if (booking.customer_note && active) parts.push(el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", booking.customer_note)));
   if (booking.status === "cancelled" && booking.cancel_reason) parts.push(el("p", { class: "small muted" }, t("Motivo: {0}", booking.cancel_reason)));
   if (booking.status === "confirmed") {
-    parts.push(booking.attendance_confirmed_at
-      ? el("p", { class: "notice" }, t("Confirmaste que venís. ¡Te esperamos!"))
-      : el("button", { class: "btn", onclick: act("attend", {}) }, t("Confirmar que voy")));
+    // From half an hour before until it ends, the customer can tell the team they're there.
+    const start = new Date(booking.starts_at).getTime();
+    const canArrive = Date.now() >= start - 30 * 60_000 && Date.now() <= new Date(booking.ends_at).getTime();
+    if (booking.arrived_at) {
+      parts.push(el("p", { class: "notice arrived" }, t("Avisaste que llegaste. Ya te llaman.")));
+    } else if (canArrive) {
+      parts.push(el("button", { class: "btn primary arrive", onclick: act("arrive", {}) }, t("Ya llegué")));
+    } else {
+      parts.push(booking.attendance_confirmed_at
+        ? el("p", { class: "notice" }, t("Confirmaste que venís. ¡Te esperamos!"))
+        : el("button", { class: "btn", onclick: act("attend", {}) }, t("Confirmar que voy")));
+    }
   }
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload));
   // A finished or cancelled booking can be booked again: the same service, a new time.
@@ -1968,6 +2249,7 @@ async function routeTo() {
   try {
     if (path === "/") return homePage();
     if (path === "/mis-turnos") return await myBookingsPage();
+    if (path === "/panel") return await panelPage();
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)$/))) return await bookingPage(match[1]);
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)\/comprobante$/))) return await receiptPage(match[1]);
     if ((match = path.match(/^\/pagar\/([A-Za-z0-9_-]+)$/))) return await payPage(match[1]);

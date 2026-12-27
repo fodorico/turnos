@@ -93,7 +93,12 @@ data class Business(
     val birthdayMessage: String = "",
     /** The business's own color for its page, #RRGGBB; empty uses Turnos's. */
     val brandColor: String = "",
+    /** Questions customers ask, with the business's answers, for its page. */
+    val faq: List<FaqItem> = emptyList(),
 )
+
+/** A question customers ask, with the business's answer. */
+data class FaqItem(val question: String, val answer: String)
 
 /** What happens online to a customer with too many no-shows. */
 enum class NoShowRule(val wire: String) {
@@ -331,6 +336,10 @@ data class Booking(
     val answers: List<Answer> = emptyList(),
     /** When the customer said, with their link, that they're coming. */
     val attendanceConfirmedAt: Instant? = null,
+    /** When the customer said, with their link, that they're already there. */
+    val arrivedAt: Instant? = null,
+    /** When it was booked. */
+    val createdAt: Instant? = null,
     /** Bookings of one weekly series ("turno fijo") share it. */
     val seriesId: String? = null,
     val discountMinor: Long = 0,
@@ -457,6 +466,8 @@ data class PublicBusiness(
     val openingHours: List<HoursRange> = emptyList(),
     /** The business's own color for its page, #RRGGBB; empty uses Turnos's. */
     val brandColor: String = "",
+    /** Questions customers ask, with the business's answers. */
+    val faq: List<FaqItem> = emptyList(),
 )
 
 /** When a business attends, from several people's weekly hours. */
@@ -512,6 +523,10 @@ data class MyBooking(
     val canChange: Boolean,
     val changeUntil: Instant,
     val attendanceConfirmedAt: Instant? = null,
+    /** When the customer said they're already there. */
+    val arrivedAt: Instant? = null,
+    /** The business's time zone, which its times are shown in; null reads the phone's. */
+    val timezone: java.time.ZoneId? = null,
     /** Why it was cancelled, when someone said. */
     val cancelReason: String = "",
     /** The service's notes for the customer: what to know before coming. */

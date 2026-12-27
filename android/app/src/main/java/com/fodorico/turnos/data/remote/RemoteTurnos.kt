@@ -2,6 +2,7 @@ package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.FaqItem
 import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.ResourcePrice
@@ -149,6 +150,9 @@ class RemoteBooker(private val api: ApiClient) : Booker {
     override suspend fun confirmAttendance(token: String): MyBooking =
         TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/attend") as JSONObject)
 
+    override suspend fun arrive(token: String): MyBooking =
+        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/arrive") as JSONObject)
+
     override suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput) {
         val body = JSONObject()
             .put("service_id", serviceId)
@@ -189,6 +193,9 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
 
     override suspend fun updateBusiness(settings: BusinessSettings): Business =
         TurnosJson.business(api.patch("/api/business", TurnosJson.settingsJson(settings), token) as JSONObject).also { cached = it }
+
+    override suspend fun saveFaq(items: List<FaqItem>): Business =
+        TurnosJson.business(api.patch("/api/business", JSONObject().put("faq", TurnosJson.faqJson(items)), token) as JSONObject).also { cached = it }
 
     override suspend fun closures(): List<Block> = TurnosJson.blocks(api.get("/api/business/closures", token) as JSONArray)
 

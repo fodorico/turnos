@@ -22,14 +22,15 @@ const resource = await api("/api/resources", { name: "Cancha 1", kind: "Cancha" 
 await api(`/api/resources/${resource.data.id}/hours`, { __method: "PUT", hours: [0,1,2,3,4,5,6].map((d) => ({ weekday: d, starts: "00:00", ends: "23:45" })) }, cookie);
 const service = await api("/api/services", { name: "Hora de pádel", duration_minutes: 60, price_minor: 2000000, deposit_kind: "percent", deposit_value: 50, resource_ids: [resource.data.id], questions: [{ label: "¿Nivel?", required: true }] }, cookie);
 const slug = (await api("/api/business", undefined, cookie)).data.slug;
+await api("/api/business", { __method: "PATCH", faq: [{ question: "¿Hay vestuarios?", answer: "Sí, con duchas." }] }, cookie);
 
 // The browser here says English; the checks read the web in Spanish, its own language.
 let storage = { "turnos.lang": "es" };
-async function open(path) {
+async function open(path, session) {
   const html = await (await fetch(BASE + path)).text();
   const dom = new JSDOM(html.replace(/<script type="module"[^>]*><\/script>/, ""), { url: BASE + path, runScripts: "outside-only", pretendToBeVisual: true });
   const w = dom.window;
-  w.fetch = (p, o) => fetch(new URL(p, BASE), o);
+  w.fetch = (p, o) => fetch(new URL(p, BASE), session ? { ...(o || {}), headers: { ...((o && o.headers) || {}), cookie: session } } : o);
   w.confirm = () => true;
   w.prompt = () => "Me surgió un viaje";
   w.scrollTo = () => {};
@@ -58,6 +59,13 @@ const hours = w.document.querySelector("details.hours");
 check(hours && hours.querySelectorAll("li").length === 7 && hours.textContent.includes("00:00 a 23:45"), "the business page shows its opening hours");
 await waitFor(w, () => { const soon = w.document.querySelector(".service .soon"); return soon && !soon.hidden; }, "the first free time on the card");
 check(/^(Hoy|Mañana) \d\d:\d\d$|\d\d:\d\d$/.test(w.document.querySelector(".service .soon").textContent), "each service says its first free time");
+check([...w.document.querySelectorAll(".faq-item summary")].some((q) => q.textContent === "¿Hay vestuarios?"), "the business page answers its common questions");
+storage["turnos.recent"] = w.localStorage.getItem("turnos.recent");
+{
+  const home = await open("/");
+  await waitFor(home, () => home.document.querySelector(".recent-item"), "recent businesses on the home page");
+  check(home.document.querySelector(".recent-item").getAttribute("href") === `/${slug}`, "the home page links the business opened lately");
+}
 
 // Booking
 w = await open(`/${slug}/reservar/${service.data.id}`);
@@ -463,4 +471,19 @@ w = await open(`/${slug}`);
 await waitFor(w, () => text(w).includes("Servicios"), "back in Spanish");
 check(w.document.documentElement.dataset.theme === "dark", "the dark theme chosen stays");
 check(w.document.activeElement && w.document.activeElement.tagName === "H1", "the page title takes the focus for screen readers");
+// The business's panel on the web: without a session it asks to sign in; with one, the day's agenda.
+storage = { "turnos.lang": "es" };
+w = await open("/panel");
+await waitFor(w, () => text(w).includes("Panel del negocio"), "panel sign-in");
+check(w.document.querySelector("input[type=password]"), "the panel asks for the password");
+const bookedDay = (await api(`/api/public/bookings/${token}`)).data.starts_at;
+const zone = (await api("/api/business", undefined, cookie)).data.timezone;
+const dayOf = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(bookedDay));
+w = await open(`/panel?dia=${dayOf}`, cookie);
+await waitFor(w, () => w.document.querySelector(".agenda-card"), "the panel's agenda");
+check(text(w).includes("Cancha Web") && w.document.querySelectorAll(".agenda-summary .stat").length === 3, "the panel shows the business and the day's summary");
+const agendaCard = w.document.querySelector(".agenda-card");
+check(agendaCard.querySelector(".status") && agendaCard.querySelectorAll(".agenda-actions button").length > 0, "each booking shows its status and what can be done");
 console.log("ALL OK");
+// The panel keeps a timer to read the day again; the check ends here.
+process.exit(0);

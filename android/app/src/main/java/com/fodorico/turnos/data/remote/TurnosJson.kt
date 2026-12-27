@@ -1,5 +1,6 @@
 package com.fodorico.turnos.data.remote
 
+import com.fodorico.turnos.domain.FaqItem
 import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.CounterMethod
@@ -181,7 +182,14 @@ object TurnosJson {
         birthdayGreeting = json.optBoolean("birthday_greeting"),
         birthdayMessage = json.optString("birthday_message"),
         brandColor = json.optString("brand_color"),
+        faq = faq(json),
     )
+
+    fun faq(json: JSONObject): List<FaqItem> =
+        json.optJSONArray("faq")?.map { FaqItem(it.getString("question"), it.getString("answer")) }.orEmpty()
+
+    fun faqJson(items: List<FaqItem>): JSONArray =
+        JSONArray(items.map { JSONObject().put("question", it.question).put("answer", it.answer) })
 
     fun hours(json: JSONObject) = HoursRange(
         weekday = json.getInt("weekday"),
@@ -297,6 +305,8 @@ object TurnosJson {
             online = json.getString("source") == "online",
             answers = json.optJSONArray("answers")?.map { Answer(it.getString("question"), it.getString("answer")) }.orEmpty(),
             attendanceConfirmedAt = json.instantOrNull("attendance_confirmed_at"),
+            arrivedAt = json.instantOrNull("arrived_at"),
+            createdAt = json.instantOrNull("created_at"),
             seriesId = json.stringOrNull("series_id"),
             discountMinor = json.optLong("discount_minor"),
             couponCode = json.stringOrNull("coupon_code"),
@@ -537,6 +547,7 @@ object TurnosJson {
         announcement = json.optString("announcement"),
         brandColor = json.optString("brand_color"),
         openingHours = json.optJSONArray("opening_hours")?.map(::hours).orEmpty(),
+        faq = faq(json),
     )
 
     /** /soonest: each service's first free time, leaving out those with none. */
@@ -581,6 +592,8 @@ object TurnosJson {
         canChange = json.getBoolean("can_change"),
         changeUntil = json.instant("change_until"),
         attendanceConfirmedAt = json.instantOrNull("attendance_confirmed_at"),
+        arrivedAt = json.instantOrNull("arrived_at"),
+        timezone = json.stringOrNull("timezone")?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() },
         cancelReason = json.optString("cancel_reason"),
         customerNote = json.optString("customer_note"),
         reviewRating = if (json.isNull("review_rating") || !json.has("review_rating")) null else json.getInt("review_rating"),

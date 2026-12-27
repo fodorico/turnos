@@ -712,6 +712,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         can_change=can_change(business, booking, service, at),
         change_until=change_deadline(business, booking, service),
         attendance_confirmed_at=booking.attendance_confirmed_at,
+        arrived_at=booking.arrived_at,
         cancel_reason=booking.cancel_reason,
         customer_note=service.customer_note,
         discount_minor=booking.discount_minor,

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.fodorico.turnos.ui
 
@@ -80,6 +80,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.fodorico.turnos.domain.FaqItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.setValue
@@ -256,7 +259,31 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
             picked = true
         }
     }
-    Box(Modifier.fillMaxSize()) {
+    // Pull down to read the day again; with a server, it also reads it again every minute, so new
+    // online bookings and who arrived show up by themselves.
+    val refreshScope = rememberCoroutineScope()
+    var refreshing by remember { mutableStateOf(false) }
+    if (!deps.demo) {
+        LaunchedEffect(date) {
+            while (true) {
+                kotlinx.coroutines.delay(60_000)
+                day.reload()
+            }
+        }
+    }
+    PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = {
+            refreshScope.launch {
+                refreshing = true
+                day.reload()
+                searchVersion++
+                kotlinx.coroutines.delay(600)
+                refreshing = false
+            }
+        },
+        modifier = Modifier.fillMaxSize().testTag("agenda_refresh"),
+    ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(business.name, style = MaterialTheme.typography.headlineSmall)
             OutlinedTextField(
@@ -409,7 +436,10 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                         following?.id -> nextLabel
                         else -> null
                     }
-                    BookingCard(booking, business, badge) { open = booking }
+                    val fresh = booking.online && booking.status.active && booking.createdAt?.let {
+                        java.time.Duration.between(it, now).toHours() in 0..11
+                    } == true
+                    BookingCard(booking, business, badge, fresh) { open = booking }
                 }
             }
             // Room for the button over the list.
@@ -440,7 +470,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
 }
 
 @Composable
-private fun BookingCard(booking: Booking, business: Business, badge: String? = null, onClick: () -> Unit) {
+private fun BookingCard(booking: Booking, business: Business, badge: String? = null, isNew: Boolean = false, onClick: () -> Unit) {
     val zone = business.timezone
     Card(
         onClick = onClick,
@@ -455,6 +485,13 @@ private fun BookingCard(booking: Booking, business: Business, badge: String? = n
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${time(booking.startsAt, zone)} – ${time(booking.endsAt, zone)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                // Booked online in the last 12 hours: the team may not have seen it yet.
+                if (isNew) {
+                    Tag(stringResource(R.string.agenda_new_badge), Tone.WARN, modifier = Modifier.padding(end = 6.dp).testTag("booking_new_${booking.id}"))
+                }
+                if (booking.arrivedAt != null && booking.status == BookingStatus.CONFIRMED) {
+                    Tag(stringResource(R.string.agenda_arrived), Tone.OK, modifier = Modifier.padding(end = 6.dp).testTag("booking_arrived_${booking.id}"))
+                }
                 badge?.let { Tag(it, Tone.BRAND, modifier = Modifier.padding(end = 6.dp).testTag("booking_badge_${booking.id}")) }
                 StatusBadge(booking.status)
             }
@@ -463,7 +500,8 @@ private fun BookingCard(booking: Booking, business: Business, badge: String? = n
             val extras = buildList {
                 if (booking.depositPaid) add(stringResource(R.string.agenda_deposit_paid) + " " + Money.format(booking.depositMinor, booking.currency))
                 if (booking.refundDue) add(stringResource(R.string.agenda_refund_due))
-                if (booking.attendanceConfirmedAt != null) add(stringResource(R.string.agenda_coming))
+                if (booking.arrivedAt != null) add(stringResource(R.string.agenda_arrived))
+                else if (booking.attendanceConfirmedAt != null) add(stringResource(R.string.agenda_coming))
                 if (booking.seriesId != null) add(stringResource(R.string.agenda_weekly))
                 if (booking.seats > 1) add(stringResource(R.string.seats_many, booking.seats))
                 if (booking.counterPaidMinor > 0) add(stringResource(R.string.agenda_paid_here, Money.format(booking.counterPaidMinor, booking.currency)))
@@ -858,21 +896,53 @@ private fun ServicesTab(panel: Panel, business: Business) {
     Box(Modifier.fillMaxSize()) {
         Loading(catalog) { (services, resources) ->
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { rules = true }, modifier = Modifier.testTag("price_rules_open")) { Text(stringResource(R.string.price_rules)) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (services.size == 1) stringResource(R.string.services_count_one) else stringResource(R.string.services_count, services.size),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f).padding(start = 4.dp),
+                    )
+                    OutlinedButton(onClick = { rules = true }, modifier = Modifier.testTag("price_rules_open")) { Text(stringResource(R.string.price_rules)) }
+                }
                 if (services.isEmpty()) Text(stringResource(R.string.services_empty))
                 services.forEach { service ->
-                    Card(onClick = { editing = service }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(service.name, style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.minutes, service.durationMinutes) + " · " + Money.format(service.priceMinor, business.currency))
-                            Text(
-                                (if (service.depositMinor > 0) stringResource(R.string.deposit) + " " + Money.format(service.depositMinor, business.currency) else stringResource(R.string.no_deposit)) +
-                                    " · " + resources.filter { it.id in service.resourceIds }.joinToString { it.name },
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            if (!service.active) Text(stringResource(R.string.service_inactive), style = MaterialTheme.typography.labelMedium)
-                            if (service.active && !service.online) Text(stringResource(R.string.service_panel_only), style = MaterialTheme.typography.labelMedium)
-                            Row {
+                    val stripe = ServiceColors.argb(service.color)?.let { Color(it) }
+                    BorderCard(Modifier.fillMaxWidth().testTag("panel_service_${service.id}"), onClick = { editing = service }, padding = 0.dp) {
+                        // The service's color as a thin line on the left, as on its page.
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .drawBehind { if (stripe != null) drawRect(stripe, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height)) }
+                                .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(service.name, style = MaterialTheme.typography.titleMedium)
+                                    if (service.category.isNotBlank()) {
+                                        Text(service.category, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                val price = Money.format(service.priceMinor, business.currency)
+                                Text(
+                                    if (service.priceFrom) stringResource(R.string.price_from, price) else price,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                                )
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Tag(stringResource(R.string.minutes, service.durationMinutes))
+                                if (service.depositMinor > 0) Tag(stringResource(R.string.tag_deposit, Money.format(service.depositMinor, business.currency)), Tone.WARN)
+                                else Tag(stringResource(R.string.no_deposit))
+                                if (service.capacity > 1) Tag(stringResource(R.string.class_badge, service.capacity), Tone.BRAND)
+                                if (!service.active) Tag(stringResource(R.string.service_inactive), Tone.DANGER)
+                                else if (!service.online) Tag(stringResource(R.string.service_panel_only), Tone.PLAIN)
+                            }
+                            val people = resources.filter { it.id in service.resourceIds }.joinToString { it.name }
+                            if (people.isNotBlank()) {
+                                Text(people, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(onClick = { extrasOf = service }, modifier = Modifier.testTag("service_extras_${service.id}")) {
                                     Text(stringResource(R.string.service_extras))
                                 }
@@ -1259,12 +1329,13 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (resources.isEmpty()) Text(stringResource(R.string.resources_empty))
                 resources.forEach { resource ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                    BorderCard(Modifier.fillMaxWidth().testTag("resource_card_${resource.id}"), padding = 14.dp, spacing = 4.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Avatar(resource.name, size = 44.dp, round = true)
                                 Column(Modifier.weight(1f)) {
                                     Text(resource.name, style = MaterialTheme.typography.titleMedium)
-                                    if (resource.kind.isNotBlank()) Text(resource.kind, style = MaterialTheme.typography.bodySmall)
+                                    if (resource.kind.isNotBlank()) Text(resource.kind, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Switch(resource.active, { on ->
                                     scope.launch {
@@ -1549,6 +1620,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     var calendar by remember { mutableStateOf(false) }
     var sales by remember { mutableStateOf(false) }
     var campaigns by remember { mutableStateOf(false) }
+    var faqOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
@@ -1608,6 +1680,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         MenuGroup(stringResource(R.string.group_business)) {
             MenuRow(Icons.Filled.Edit, stringResource(R.string.business_edit), Modifier.testTag("business_edit")) { editing = true }
             MenuRow(Icons.Filled.Lock, stringResource(R.string.closures_title), Modifier.testTag("business_closures")) { closing = true }
+            MenuRow(Icons.Filled.Info, stringResource(R.string.faq_title), Modifier.testTag("business_faq")) { faqOpen = true }
             MenuRow(Icons.Filled.Person, stringResource(R.string.team_title), Modifier.testTag("business_team")) { team = true }
             MenuRow(Icons.Filled.DateRange, stringResource(R.string.calendar_title), Modifier.testTag("business_calendar")) { calendar = true }
         }
@@ -1640,6 +1713,12 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             }
         }
         TextButton(onClick = back) { Text(stringResource(R.string.back)) }
+    }
+    if (faqOpen) {
+        FaqDialog(panel, business, onDismiss = { faqOpen = false }) {
+            faqOpen = false
+            onChanged()
+        }
     }
     if (editing) {
         BusinessDialog(panel, business, onDismiss = { editing = false }) {
@@ -2078,4 +2157,70 @@ internal fun specialRanges(from: String, to: String, from2: String, to2: String)
     val second = range(from2, to2) ?: return null
     val sorted = listOf(first, second).sortedBy { it.starts }
     return if (sorted[1].starts < sorted[0].ends) null else sorted
+}
+
+
+/** The questions customers ask, with the business's answers, shown on its page. */
+@Composable
+private fun FaqDialog(panel: Panel, business: Business, onDismiss: () -> Unit, onSaved: () -> Unit) {
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val items = remember { mutableStateListOf<FaqItem>().apply { addAll(business.faq) } }
+    var saving by remember { mutableStateOf(false) }
+    val complete = items.all { it.question.isNotBlank() && it.answer.isNotBlank() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.faq_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.faq_hint), style = MaterialTheme.typography.bodySmall)
+                items.forEachIndexed { index, item ->
+                    BorderCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+                        OutlinedTextField(
+                            item.question,
+                            { items[index] = item.copy(question = it.take(200)) },
+                            label = { Text(stringResource(R.string.faq_question)) },
+                            modifier = Modifier.fillMaxWidth().testTag("faq_question_$index"),
+                        )
+                        OutlinedTextField(
+                            item.answer,
+                            { items[index] = item.copy(answer = it.take(1000)) },
+                            label = { Text(stringResource(R.string.faq_answer)) },
+                            modifier = Modifier.fillMaxWidth().testTag("faq_answer_$index"),
+                            minLines = 2,
+                        )
+                        TextButton(onClick = { items.removeAt(index) }, modifier = Modifier.testTag("faq_remove_$index")) {
+                            Text(stringResource(R.string.faq_remove))
+                        }
+                    }
+                }
+                if (items.size < 15) {
+                    OutlinedButton(onClick = { items.add(FaqItem("", "")) }, modifier = Modifier.fillMaxWidth().testTag("faq_add")) {
+                        Text(stringResource(R.string.faq_add))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    saving = true
+                    scope.launch {
+                        try {
+                            panel.saveFaq(items.toList())
+                            onSaved()
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        } finally {
+                            saving = false
+                        }
+                    }
+                },
+                enabled = complete && !saving,
+                modifier = Modifier.testTag("faq_save"),
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }

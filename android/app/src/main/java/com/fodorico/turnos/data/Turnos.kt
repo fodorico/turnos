@@ -1,5 +1,6 @@
 package com.fodorico.turnos.data
 
+import com.fodorico.turnos.domain.FaqItem
 import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.CounterMethod
@@ -57,6 +58,9 @@ interface Panel {
     suspend fun business(): Business
 
     suspend fun updateBusiness(settings: BusinessSettings): Business
+
+    /** The questions and answers on the business's page, in order (at most 15). */
+    suspend fun saveFaq(items: List<FaqItem>): Business
 
     /** Stretches the whole business is closed, earliest first. */
     suspend fun closures(): List<Block>
@@ -373,6 +377,9 @@ interface Booker {
 
     /** The customer says they're coming. */
     suspend fun confirmAttendance(token: String): MyBooking
+
+    /** The customer says they're already there, from half an hour before until it ends. */
+    suspend fun arrive(token: String): MyBooking
 
     /** Hear when a time frees up on [day] for the service. */
     suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput)

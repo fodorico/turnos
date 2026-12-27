@@ -75,6 +75,7 @@ from app.schemas import (
     CancelBody,
     ErrorRead,
     ExtraRead,
+    FaqItem,
     FreeDayRead,
     FreeDaysRead,
     HoursRange,
@@ -201,6 +202,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         booking_policy=business.booking_policy,
         announcement=business.announcement,
         brand_color=business.brand_color,
+        faq=[FaqItem.model_validate(item) for item in business.faq],
         name=business.name,
         slug=business.slug,
         description=business.description,
@@ -669,6 +671,32 @@ async def confirm_attendance(token: str, db: DbSession) -> PublicBookingRead:
         raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
     if booking.attendance_confirmed_at is None:
         booking.attendance_confirmed_at = at
+    await db.commit()
+    return await public_view(db, booking, at)
+
+
+# How early before its time a customer can say they're there.
+ARRIVE_EARLY = timedelta(minutes=30)
+
+
+@router.post(
+    "/bookings/{token}/arrive",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead, "description": "not_now"}},
+)
+async def arrive(token: str, db: DbSession) -> PublicBookingRead:
+    """The customer says they're at the business, from half an hour before their time until it
+    ends; the team sees it on the agenda."""
+    at = now()
+    await expire_holds(db, at)
+    booking = await _booking(db, token)
+    if booking.status != BookingStatus.CONFIRMED:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
+    if not booking.starts_at - ARRIVE_EARLY <= at <= booking.ends_at:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_now")
+    if booking.arrived_at is None:
+        booking.arrived_at = at
+        if booking.attendance_confirmed_at is None:
+            booking.attendance_confirmed_at = at
     await db.commit()
     return await public_view(db, booking, at)
 

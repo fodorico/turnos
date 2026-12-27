@@ -702,4 +702,21 @@
     <string name="undo_completed">%1$s: atendido</string>
     <string name="undo_no_show">%1$s: não veio</string>
     <string name="undo_cancelled">Horário de %1$s cancelado</string>
+    <string name="arrive">Cheguei</string>
+    <string name="arrived_done">Você avisou que chegou. Já vão te chamar.</string>
+    <string name="agenda_arrived">Chegou</string>
+    <string name="error_not_now">Ainda não: você pode avisar que chegou a partir de meia hora antes do seu horário.</string>
+    <string name="start_next_title">Seu próximo horário</string>
+    <string name="faq_title">Perguntas frequentes</string>
+    <string name="faq_hint">O que os clientes costumam perguntar, com a sua resposta. Aparece na sua página de reservas.</string>
+    <string name="faq_question">Pergunta</string>
+    <string name="faq_answer">Resposta</string>
+    <string name="faq_remove">Remover</string>
+    <string name="faq_add">Adicionar pergunta</string>
+    <string name="customers_count_one">1 cliente</string>
+    <string name="customers_count">%1$d clientes</string>
+    <string name="customer_no_shows_short">Faltou %1$d</string>
+    <string name="services_count_one">1 serviço</string>
+    <string name="services_count">%1$d serviços</string>
+    <string name="agenda_new_badge">Novo</string>
 </resources>
