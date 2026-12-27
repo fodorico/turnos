@@ -32,6 +32,15 @@ object BookingHelp {
         return if (off in 1..2) text.substring(0, at) + "@" + best else null
     }
 
+    /** Minutes until a time that starts within two hours, to say "in 40 min"; null otherwise. */
+    fun soonMinutes(startsAt: Instant, now: Instant): Long? {
+        val minutes = Duration.between(now, startsAt).toMinutes()
+        return minutes.takeIf { it in 1..120 }
+    }
+
+    /** A name of a single word: the business finds people better with the last name too. */
+    fun lacksSurname(name: String): Boolean = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.size == 1
+
     /** Whole minutes left to pay before the held time is let go; 0 once it passed. */
     fun minutesLeft(holdExpiresAt: Instant, now: Instant): Long {
         val seconds = Duration.between(now, holdExpiresAt).seconds

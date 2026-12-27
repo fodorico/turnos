@@ -1767,6 +1767,13 @@ const TRANSLATIONS = {
     "Tu turno": "Your booking",
     "Ya tenés un turno ese día: {0} a las {1}.": "You already have a booking that day: {0} at {1}.",
     "¿Quisiste decir {0}?": "Did you mean {0}?",
+    " · en {0} h {1} min": " · in {0} h {1} min",
+    " · en {0} min": " · in {0} min",
+    "Lo último que reservaste": "What you booked last",
+    "Reservar otro turno en {0}": "Book another time at {0}",
+    "Si podés, agregá tu apellido: así el negocio te encuentra más fácil.": "If you can, add your last name: it helps the business find you.",
+    "Sin conexión: revisá internet antes de reservar.": "No connection: check the internet before booking.",
+    "Todo el día": "All day",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -3485,6 +3492,13 @@ const TRANSLATIONS = {
     "Tu turno": "Seu horário",
     "Ya tenés un turno ese día: {0} a las {1}.": "Você já tem um horário nesse dia: {0} às {1}.",
     "¿Quisiste decir {0}?": "Você quis dizer {0}?",
+    " · en {0} h {1} min": " · em {0} h {1} min",
+    " · en {0} min": " · em {0} min",
+    "Lo último que reservaste": "O último que você agendou",
+    "Reservar otro turno en {0}": "Agendar outro horário em {0}",
+    "Si podés, agregá tu apellido: así el negocio te encuentra más fácil.": "Se puder, coloque seu sobrenome: assim o negócio te encontra mais fácil.",
+    "Sin conexión: revisá internet antes de reservar.": "Sem conexão: confira a internet antes de agendar.",
+    "Todo el día": "O dia todo",
   },
 };
 
@@ -8068,6 +8082,24 @@ async function myBookingsPage() {
   show(el("h1", {}, t("Mis turnos")), tabs, list, installCard());
 }
 
+/** The customer's last booking here, from this browser: the same again in one tap. */
+function againCard(slug, business) {
+  const box = el("div", { class: "again-box" });
+  Promise.all(savedTokens().slice(0, 10).map((token) => keptApi(`/api/public/bookings/${encodeURIComponent(token)}`).catch(() => null)))
+    .then((found) => {
+      const last = found.filter((b) => b && b.business_slug === slug && business.services.some((x) => x.id === b.service_id))
+        .sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at))[0];
+      if (!last) return;
+      const service = business.services.find((x) => x.id === last.service_id);
+      const withPro = service.resources.some((r) => r.id === last.resource_id) && !business.hide_resource_choice;
+      box.replaceChildren(el("a", { class: "card again-card", href: `/${slug}/reservar/${service.id}${withPro ? `?con=${last.resource_id}` : ""}` },
+        el("span", { class: "small muted" }, t("Lo último que reservaste")),
+        el("strong", {}, withPro ? t("{0} con {1}", service.name, last.resource_name) : service.name),
+        el("span", { class: "small" }, t("Reservar de nuevo"))));
+    });
+  return box;
+}
+
 async function businessPage(slug) {
   rememberOrigin(slug);
   const business = await keptApi(businessUrl(slug), 60_000);
@@ -8166,6 +8198,7 @@ async function businessPage(slug) {
       } }, t("Usar")))),
     ...(business.closures || []).map((closure) => el("p", { class: "notice small closure" }, closureText(closure, business.timezone))),
     hero,
+    againCard(slug, business),
     business.requires_approval && el("p", { class: "notice small" }, t("El negocio confirma cada pedido de turno antes de que quede reservado.")),
     business.loyalty_visits > 0 && el("p", { class: "notice small" },
       (business.loyalty_reward ? t("Tarjeta de fidelidad: cada {0} visitas, {1}.", business.loyalty_visits, business.loyalty_reward) : t("Tarjeta de fidelidad: cada {0} visitas tenés un premio.", business.loyalty_visits))),
@@ -8253,6 +8286,12 @@ function emailSuggestion(value) {
   if (!domain || MAIL_DOMAINS.includes(domain)) return null;
   const best = MAIL_DOMAINS.map((d) => [d, editDistance(domain, d)]).sort((a, b) => a[1] - b[1])[0];
   return best[1] > 0 && best[1] <= 2 ? `${value.slice(0, at)}@${best[0]}` : null;
+}
+
+/** " · en 40 min" for a time today that starts within two hours. */
+function soonSuffix(iso) {
+  const minutes = Math.round((new Date(iso).getTime() - Date.now()) / 60_000);
+  return minutes > 0 && minutes <= 120 ? (minutes < 60 ? t(" · en {0} min", minutes) : t(" · en {0} h {1} min", Math.floor(minutes / 60), minutes % 60)) : "";
 }
 
 function priceLabel(service, currency) {
@@ -8460,6 +8499,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       }
       // With price rules, each time says what it costs.
       const label = (slot) => clock(slot.starts_at, zone)
+        + soonSuffix(slot.starts_at)
         + (slot.seats_left !== null && slot.seats_left !== undefined ? (slot.seats_left === 1 ? t(" · 1 lugar") : t(" · {0} lugares", slot.seats_left)) : "")
         + ((service.has_price_rules || ownPrices(service)) && slot.price_minor !== null && slot.price_minor !== undefined ? ` · ${money(slot.price_minor, business.currency)}` : "");
       const wide = slots.some((slot) => label(slot).includes("·"));
@@ -8480,7 +8520,26 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
             return b;
           })));
       });
-      box.replaceChildren(head, dayChips, el("div", { class: "parts" }, parts.filter(Boolean)));
+      // Morning, afternoon or night only, when the day has more than one.
+      const shown = parts.filter(Boolean);
+      const partsBox = el("div", { class: "parts" }, shown);
+      const present = [0, 1, 2].filter((i) => parts[i]);
+      const filter = present.length > 1 && chips([[null, t("Todo el día")], ...present.map((i) => [i, names[i]])], state.part ?? null, (value) => {
+        state.part = value;
+        parts.forEach((node, i) => { if (node) node.hidden = value !== null && value !== i; });
+        filter.querySelectorAll(".chip").forEach((c, i) => c.setAttribute("aria-pressed", String((i === 0 ? null : present[i - 1]) === value)));
+      }, "part-filter");
+      if (state.part !== null && state.part !== undefined) parts.forEach((node, i) => { if (node) node.hidden = state.part !== i; });
+      // The arrow keys move between the times, as in a list.
+      partsBox.addEventListener("keydown", (event) => {
+        if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(event.key)) return;
+        const all = buttons.filter((b) => !b.closest(".part").hidden);
+        const at = all.indexOf(event.target);
+        if (at < 0) return;
+        const next = all[at + (event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1)];
+        if (next) { event.preventDefault(); next.focus(); }
+      });
+      box.replaceChildren(head, dayChips, ...[filter].filter(Boolean), partsBox);
       onPick(null, { day: state.day });
       // The next day, fetched ahead: it's the one most often looked at next.
       const following = days[days.indexOf(state.day) + 1];
@@ -8534,6 +8593,13 @@ async function bookPage(slug, serviceId) {
     phone.input.value = me.phone || "";
     email.input.value = me.email || "";
   }
+  // One word only: the business finds people by their full name.
+  const surnameHint = el("p", { class: "field-hint surname-hint", hidden: true }, t("Si podés, agregá tu apellido: así el negocio te encuentra más fácil."));
+  name.node.append(surnameHint);
+  name.input.addEventListener("blur", () => {
+    const words = name.input.value.trim().split(/\s+/).filter(Boolean);
+    surnameHint.hidden = words.length !== 1;
+  });
   // A phone with too few digits says so when the customer leaves the field.
   const phoneError = el("p", { class: "field-error", hidden: true, id: "phone-error" }, t("Revisá el teléfono: tiene pocos números."));
   phone.node.append(phoneError);
@@ -8794,6 +8860,7 @@ async function bookPage(slug, serviceId) {
           ...(honey.value ? { website: honey.value } : {}),
         });
         saveToken(created.manage_token);
+        window.removeEventListener("beforeunload", leaving);
         forget(`${businessUrl(slug)}/availability`);
         saveMe(remember.checked ? customer() : null);
         if (EMBED) embedDone(created, business);
@@ -8848,7 +8915,19 @@ async function bookPage(slug, serviceId) {
         el("small", { class: "field-hint block" }, t("Así la próxima vez no los escribís de nuevo."))))),
     el("div", { class: "bookbar" }, el("div", { class: "bookbar-inner" }, el("div", { class: "info", "aria-live": "polite" }, barTitle, barLine), submit)));
   update();
+  // Typed details and a time picked: leaving the page asks first.
+  const leaving = (event) => {
+    if (picked && name.input.value.trim() && !sending) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  };
+  window.addEventListener("beforeunload", leaving);
+  const offline = el("p", { class: "notice warn offline-note", hidden: navigator.onLine !== false }, t("Sin conexión: revisá internet antes de reservar."));
+  window.addEventListener("offline", () => { offline.hidden = false; });
+  window.addEventListener("online", () => { offline.hidden = true; });
   show(
+    offline,
     el("a", { class: "back", href: base(slug) }, `← ${business.name}`),
     el("h1", {}, service.name),
     el("p", { class: "meta" }, `${service.hide_duration ? "" : `${service.duration_minutes} min · `}${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`),
@@ -8918,7 +8997,8 @@ async function bookingPage(token) {
     fresh && active && el("div", { class: "success" },
       el("div", { class: "check-mark", "aria-hidden": "true" }, icon("check")),
       el("p", { class: "muted" }, booking.status === "pending_approval" ? t("¡Pedido enviado!") : t("¡Turno reservado!")),
-      business.success_message && el("p", { class: "success-message" }, business.success_message)),
+      business.success_message && el("p", { class: "success-message" }, business.success_message),
+      !EMBED && el("a", { class: "btn secondary small-btn book-another", href: `/${booking.business_slug}?dia=${localDay(new Date(booking.starts_at), zone)}` }, t("Reservar otro turno en {0}", booking.business_name))),
     el("h1", {}, booking.business_name),
     el("div", { class: "card ticket" },
       el("div", { class: "row", style: "justify-content: space-between" },

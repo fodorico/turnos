@@ -1798,6 +1798,29 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(/quedan \d+ minutos|queda 1 minuto/.test(page.document.querySelector(".hold-left").textContent), "the booking counts the minutes left to pay");
   await api(`/api/public/bookings/${held}/cancel`, {});
 }
+// Round 51: morning, afternoon or night only, the last booking again, a hint for the last name and
+// another booking from the new one.
+{
+  storage["turnos.bookings"] = JSON.stringify([token]);
+  w = await open(`/${slug}`);
+  await waitFor(w, () => w.document.querySelector(".again-card"), "the last booking");
+  check(w.document.querySelector(".again-card").textContent.includes("Reservar de nuevo"), "the business page offers the last booking again");
+  w = await open(`/${slug}/reservar/${service.data.id}`);
+  await waitFor(w, () => w.document.querySelectorAll(".days .chip").length > 3, "the days");
+  [...w.document.querySelectorAll(".days .chip")][2].click();
+  await waitFor(w, () => w.document.querySelector(".part-filter"), "the part of day filter");
+  const morning = [...w.document.querySelectorAll(".part-filter .chip")].find((c) => c.textContent === "Por la mañana");
+  morning.click();
+  const parts = [...w.document.querySelectorAll(".parts .part")];
+  check(parts.length > 1 && !parts[0].hidden && parts.slice(1).every((p) => p.hidden), "the filter leaves the morning only");
+  const nameBox = w.document.querySelector("form input");
+  nameBox.value = "Eva";
+  nameBox.dispatchEvent(new w.Event("blur"));
+  check(!w.document.querySelector(".surname-hint").hidden, "one word asks for the last name");
+  check(w.soonSuffix(new Date(Date.now() + 40 * 60_000).toISOString()).includes("en 40 min") && w.soonSuffix(new Date(Date.now() + 5 * 3600_000).toISOString()) === "", "a time soon says how long until it starts");
+  const fresh = await open(`/turno/${token}?nuevo=1`);
+  await waitFor(fresh, () => fresh.document.querySelector(".ticket"), "the booking");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

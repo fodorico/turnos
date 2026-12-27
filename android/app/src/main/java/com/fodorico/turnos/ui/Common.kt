@@ -321,7 +321,7 @@ fun SeatsPicker(capacity: Int, seats: Int, onChange: (Int) -> Unit) {
 
 /** Free start times to pick one, grouped by morning, afternoon and night. */
 @Composable
-fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, currency: String? = null, onSelect: (Slot) -> Unit) {
+fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, currency: String? = null, now: Instant? = null, onSelect: (Slot) -> Unit) {
     if (slots.isEmpty()) {
         Text(stringResource(R.string.no_slots), style = MaterialTheme.typography.bodyMedium)
         return
@@ -347,6 +347,10 @@ fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, currency: Str
                         // With price rules, each time says what it costs.
                         val price = slot.priceMinor
                         if (currency != null && price != null) stringResource(R.string.slot_price, text, Money.format(price, currency)) else text
+                    }.let { text ->
+                        // A time that starts soon says how long until it does.
+                        val soon = now?.let { com.fodorico.turnos.domain.BookingHelp.soonMinutes(slot.startsAt, it) }
+                        if (soon != null) text + " · " + if (soon < 60) stringResource(R.string.slot_in_minutes, soon.toInt()) else stringResource(R.string.slot_in_hours, (soon / 60).toInt(), (soon % 60).toInt()) else text
                     }
                     FilterChip(
                         selected = slot.startsAt == selected,

@@ -76,6 +76,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
@@ -157,7 +158,20 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
         val pausedScope = rememberCoroutineScope()
         val pausedText = business.onlinePausedUntil?.let { stringResource(R.string.online_paused_until_page, business.name, day(it)) }
             ?: stringResource(R.string.online_paused_page, business.name)
+        // The customer's last booking here, from this phone: the same again in one tap.
+        val last = rememberLoad("last_$slug") {
+            deps.myBookings().take(10).mapNotNull { token -> runCatching { deps.booker.myBooking(token) }.getOrNull() }
+                .filter { b -> b.businessSlug == slug && business.services.any { it.id == b.serviceId } }
+                .maxByOrNull { it.startsAt }
+        }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            (last.state as? Load.Ready)?.value?.let { previous ->
+                BorderCard(modifier = Modifier.fillMaxWidth().testTag("business_again"), onClick = { go(Route.Book(slug, previous.serviceId)) }) {
+                    Text(stringResource(R.string.again_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.again_with, previous.serviceName, previous.resourceName), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.again_book), style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (business.onlinePaused) {
                 Card(
                     colors = CardDefaults.cardColors(
@@ -539,7 +553,7 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
 /** Who, which day and time, and the customer's details; then the booking. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> Unit, go: (Route) -> Unit) {
+fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> Unit, go: (Route) -> Unit, back: () -> Unit = {}) {
     val page = rememberLoad(slug) { deps.booker.business(slug) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
@@ -548,8 +562,15 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         val service = business.services.firstOrNull { it.id == serviceId } ?: return@BrandTheme
         val zone = business.timezone
         val today = LocalDate.now(deps.clock.withZone(zone))
-        var resourceId by remember { mutableStateOf<Int?>(null) }
+        // The professional chosen last time here starts chosen.
+        var resourceId by remember {
+            mutableStateOf(deps.rememberedResource(slug)?.takeIf { id -> !business.hideResourceChoice && service.resources.any { it.id == id } })
+        }
         var date by remember { mutableStateOf(today) }
+        var partFilter by remember { mutableStateOf<Int?>(null) }
+        var nameFocused by remember { mutableStateOf(false) }
+        var nameLeft by remember { mutableStateOf(false) }
+        var leaving by remember { mutableStateOf(false) }
         var slot by remember { mutableStateOf<Slot?>(null) }
         val saved = remember { deps.savedCustomer() }
         var name by remember { mutableStateOf(saved?.fullName.orEmpty()) }
@@ -638,6 +659,17 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             else -> null
         }
         Column(Modifier.fillMaxSize()) {
+        // A time picked and a name typed: leaving with Back asks first.
+        androidx.activity.compose.BackHandler(enabled = slot != null && name.isNotBlank() && !sending) { leaving = true }
+        if (leaving) {
+            AlertDialog(
+                onDismissRequest = { leaving = false },
+                title = { Text(stringResource(R.string.leave_title)) },
+                text = { Text(stringResource(R.string.leave_text)) },
+                confirmButton = { TextButton(onClick = { leaving = false; back() }, modifier = Modifier.testTag("leave_yes")) { Text(stringResource(R.string.leave_yes)) } },
+                dismissButton = { TextButton(onClick = { leaving = false }) { Text(stringResource(R.string.leave_no)) } },
+            )
+        }
         // A time picked first: the details come next, so they come into view.
         LaunchedEffect(slot != null) {
             if (slot != null && name.isBlank() && detailsY > 0) formScroll.animateScrollTo(detailsY)
@@ -652,6 +684,9 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             service.cancelUntilHours?.let {
                 Text(stringResource(R.string.service_cancel_rule, it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("service_cancel_rule"))
             }
+            val serviceLink = deps.serverUrl?.takeIf { !deps.demo }?.trimEnd('/')?.let { "$it/$slug/reservar/$serviceId" }
+            val shareServiceText = "${service.name} · ${business.name}" + (serviceLink?.let { "\n$it" } ?: "")
+            TextButton(onClick = { deps.onShare(shareServiceText) }, modifier = Modifier.testTag("book_share_service")) { Text(stringResource(R.string.share_service)) }
             if (isClass) SeatsPicker(if (service.maxSeats > 0) minOf(service.capacity, service.maxSeats) else service.capacity, seats) { seats = it; slot = null }
             if (service.extras.isNotEmpty()) {
                 Text(stringResource(R.string.extras_title), style = MaterialTheme.typography.titleMedium)
@@ -698,11 +733,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             if (service.resources.size > 1 && !business.hideResourceChoice) {
                 Text(stringResource(R.string.who), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = resourceId == null, onClick = { resourceId = null; slot = null }, label = { Text(stringResource(R.string.anyone)) })
+                    FilterChip(selected = resourceId == null, onClick = { resourceId = null; slot = null; deps.onResourceChosen(slug, null) }, label = { Text(stringResource(R.string.anyone)) })
                     service.resources.forEach { resource ->
                         FilterChip(
                             selected = resourceId == resource.id,
-                            onClick = { resourceId = resource.id; slot = null },
+                            onClick = { resourceId = resource.id; slot = null; deps.onResourceChosen(slug, resource.id) },
                             label = { Text(resource.priceMinor?.let { "${resource.name} · ${Money.format(it, business.currency)}" } ?: resource.name) },
                             modifier = Modifier.testTag("book_resource_${resource.id}"),
                         )
@@ -756,7 +791,22 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     dismissButton = { TextButton(onClick = { otherDate = false }) { Text(stringResource(R.string.cancel)) } },
                 ) { androidx.compose.material3.DatePicker(state = pickerState) }
             }
-            Loading(slots) { SlotChips(it, zone, slot?.startsAt, business.currency.takeIf { service.hasPriceRules || ownPrices }) { picked -> slot = picked } }
+            Loading(slots) { all ->
+                // Morning, afternoon or night only, when the day has more than one.
+                val partOf = { s: Slot -> s.startsAt.atZone(zone).hour.let { if (it < 12) 0 else if (it < 19) 1 else 2 } }
+                val present = all.map(partOf).distinct().sorted()
+                if (present.size > 1) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(partFilter == null, { partFilter = null }, label = { Text(stringResource(R.string.part_all_day)) }, modifier = Modifier.testTag("book_part_all"))
+                        val names = listOf(R.string.part_morning, R.string.part_afternoon, R.string.part_night)
+                        present.forEach { part ->
+                            FilterChip(partFilter == part, { partFilter = part }, label = { Text(stringResource(names[part])) }, modifier = Modifier.testTag("book_part_$part"))
+                        }
+                    }
+                }
+                val shown = if (partFilter != null && partFilter in present) all.filter { partOf(it) == partFilter } else all
+                SlotChips(shown, zone, slot?.startsAt, business.currency.takeIf { service.hasPriceRules || ownPrices }, now = deps.clock.instant()) { picked -> slot = picked }
+            }
             val noSlots = (slots.state as? Load.Ready)?.value?.isEmpty() == true
             // The chosen professional has no room that day: say how many times anyone else has.
             if (noSlots && resourceId != null) {
@@ -777,7 +827,22 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.onGloballyPositioned { detailsY = it.positionInParent().y.toInt() },
             )
-            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.full_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("book_name"))
+            OutlinedTextField(
+                name,
+                { name = it },
+                label = { Text(stringResource(R.string.full_name)) },
+                singleLine = true,
+                // One word only, once they move on: the business finds people by their full name.
+                supportingText = if (nameLeft && com.fodorico.turnos.domain.BookingHelp.lacksSurname(name)) {
+                    { Text(stringResource(R.string.surname_hint), modifier = Modifier.testTag("book_surname_hint")) }
+                } else {
+                    null
+                },
+                modifier = Modifier.fillMaxWidth().testTag("book_name").onFocusChanged { state ->
+                    if (nameFocused && !state.isFocused) nameLeft = true
+                    nameFocused = state.isFocused
+                },
+            )
             OutlinedTextField(
                 phone,
                 { phone = it },
@@ -1343,6 +1408,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                     onClick = { deps.onAddToCalendar("${booking.serviceName} · ${booking.businessName}", booking.startsAt, booking.endsAt, booking.businessName) },
                     modifier = Modifier.fillMaxWidth().testTag("booking_calendar"),
                 ) { Text(stringResource(R.string.booking_add_calendar)) }
+                TextButton(onClick = { go(Route.BusinessPage(booking.businessSlug)) }, modifier = Modifier.testTag("booking_book_another")) {
+                    Text(stringResource(R.string.booking_book_another, booking.businessName))
+                }
             }
             if (booking.status.active && com.fodorico.turnos.domain.ReminderTime.of(booking.startsAt, deps.clock.instant()) != null) {
                 Text(

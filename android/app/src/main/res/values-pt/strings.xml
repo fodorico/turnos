@@ -920,4 +920,17 @@
     <string name="book_recap_title">Seu horário</string>
     <string name="book_recap_with">com %1$s</string>
     <string name="book_same_day">Você já tem um horário nesse dia: %1$s às %2$s.</string>
+    <string name="slot_in_minutes">em %1$d min</string>
+    <string name="slot_in_hours">em %1$d h %2$d min</string>
+    <string name="part_all_day">O dia todo</string>
+    <string name="surname_hint">Se puder, coloque seu sobrenome: assim o negócio te encontra mais fácil.</string>
+    <string name="share_service">Compartilhar este serviço</string>
+    <string name="leave_title">Sair sem agendar?</string>
+    <string name="leave_text">O horário escolhido e seus dados não ficam salvos.</string>
+    <string name="leave_yes">Sair</string>
+    <string name="leave_no">Continuar agendando</string>
+    <string name="booking_book_another">Agendar outro horário em %1$s</string>
+    <string name="again_title">O último que você agendou</string>
+    <string name="again_with">%1$s com %2$s</string>
+    <string name="again_book">Agendar de novo</string>
 </resources>

@@ -37,6 +37,13 @@ class Settings(context: Context) {
         get() = prefs.getString(THEME, "auto") ?: "auto"
         set(value) = prefs.edit().putString(THEME, value).apply()
 
+    /** The professional the customer chose last at a business, to start with them next time. */
+    fun resourceFor(slug: String): Int? = prefs.getInt("pro_$slug", -1).takeIf { it >= 0 }
+
+    fun rememberResource(slug: String, id: Int?) {
+        prefs.edit().apply { if (id == null) remove("pro_$slug") else putInt("pro_$slug", id) }.apply()
+    }
+
     /** Simple mode: fewer options on screen and quicker ways to load the business. */
     var simpleMode: Boolean
         get() = prefs.getBoolean("simple_mode", false)

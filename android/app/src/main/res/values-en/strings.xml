@@ -920,4 +920,17 @@
     <string name="book_recap_title">Your booking</string>
     <string name="book_recap_with">with %1$s</string>
     <string name="book_same_day">You already have a booking that day: %1$s at %2$s.</string>
+    <string name="slot_in_minutes">in %1$d min</string>
+    <string name="slot_in_hours">in %1$d h %2$d min</string>
+    <string name="part_all_day">All day</string>
+    <string name="surname_hint">If you can, add your last name: it helps the business find you.</string>
+    <string name="share_service">Share this service</string>
+    <string name="leave_title">Leave without booking?</string>
+    <string name="leave_text">The time you picked and your details aren\'t kept.</string>
+    <string name="leave_yes">Leave</string>
+    <string name="leave_no">Keep booking</string>
+    <string name="booking_book_another">Book another time at %1$s</string>
+    <string name="again_title">What you booked last</string>
+    <string name="again_with">%1$s with %2$s</string>
+    <string name="again_book">Book it again</string>
 </resources>

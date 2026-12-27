@@ -944,4 +944,17 @@
     <string name="book_recap_title">Tu turno</string>
     <string name="book_recap_with">con %1$s</string>
     <string name="book_same_day">Ya tenés un turno ese día: %1$s a las %2$s.</string>
+    <string name="slot_in_minutes">en %1$d min</string>
+    <string name="slot_in_hours">en %1$d h %2$d min</string>
+    <string name="part_all_day">Todo el día</string>
+    <string name="surname_hint">Si podés, agregá tu apellido: así el negocio te encuentra más fácil.</string>
+    <string name="share_service">Compartir este servicio</string>
+    <string name="leave_title">¿Salir sin reservar?</string>
+    <string name="leave_text">El horario elegido y tus datos no se guardan.</string>
+    <string name="leave_yes">Salir</string>
+    <string name="leave_no">Seguir reservando</string>
+    <string name="booking_book_another">Reservar otro turno en %1$s</string>
+    <string name="again_title">Lo último que reservaste</string>
+    <string name="again_with">%1$s con %2$s</string>
+    <string name="again_book">Reservar de nuevo</string>
 </resources>
