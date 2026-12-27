@@ -189,6 +189,22 @@ async def get_report(
     by_service: dict[int, list[Booking]] = defaultdict(list)
     for booking in bookings:
         by_service[booking.service_id].append(booking)
+    # Each customer's first attended visit ever, to count who started with which service.
+    first_ids: set[int] = set()
+    if came:
+        firsts = (
+            select(Booking.id, Booking.customer_id, Booking.starts_at)
+            .where(
+                Booking.customer_id.in_({b.customer_id for b in came}),
+                Booking.status == BookingStatus.COMPLETED,
+            )
+            .order_by(Booking.customer_id, Booking.starts_at, Booking.id)
+        )
+        seen: set[int] = set()
+        for booking_id, customer_id, _ in await db.execute(firsts):
+            if customer_id not in seen:
+                seen.add(customer_id)
+                first_ids.add(booking_id)
     service_rows = sorted(
         (
             ServiceReport(
@@ -201,6 +217,7 @@ async def get_report(
                 ),
                 cancelled=sum(1 for b in items if b.status == BookingStatus.CANCELLED),
                 no_shows=sum(1 for b in items if b.status == BookingStatus.NO_SHOW),
+                new_customers=sum(1 for b in items if b.id in first_ids),
                 average_ticket_minor=round(
                     sum(b.price_minor for b in items if b.status == BookingStatus.COMPLETED)
                     / max(1, sum(1 for b in items if b.status == BookingStatus.COMPLETED))
@@ -628,6 +645,10 @@ async def get_report(
         ),
         average_ticket_minor=round(sum(b.price_minor for b in came) / len(came)) if came else None,
         weekdays=weekdays,
+        weekday_revenue=[
+            sum(b.price_minor for b in came if b.starts_at.astimezone(tz).weekday() == day)
+            for day in range(7)
+        ],
         average_lead_hours=round(sum(leads) / len(leads), 1) if leads else None,
         late_cancellations=sum(
             1

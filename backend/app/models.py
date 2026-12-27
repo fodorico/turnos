@@ -228,6 +228,8 @@ class Business(Base):
     show_packages: Mapped[bool] = mapped_column(default=False, server_default="false")
     # A welcome discount on a new customer's first online booking; 0 is none.
     first_visit_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The page doesn't show the address (a home studio); customers get it once booked.
+    hide_address: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The most bookings going on at the same time across the business (a small space); 0 is
     # no limit.
     max_parallel: Mapped[int] = mapped_column(default=0, server_default="0")
@@ -1125,6 +1127,10 @@ class GiftCard(Base):
     recipient: Mapped[str] = mapped_column(String(120), default="")
     # A few words for whoever gets it, shown with its balance.
     message: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # The services it pays for; empty is any.
+    service_ids: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), default=list, server_default="{}"
+    )
     expires_at: Mapped[date | None] = mapped_column(Date)
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

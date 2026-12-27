@@ -293,7 +293,8 @@ async def list_gift_cards(user: CurrentUser, db: DbSession) -> list[GiftCardRead
 )
 async def create_gift_card(body: GiftCardCreate, user: OwnerUser, db: DbSession) -> GiftCardRead:
     """A gift card sold by the business, with a new code to hand over. Its balance pays
-    deposits when the customer types the code."""
+    deposits when the customer types the code; with services, only for those."""
+    await _check_services(db, user.business_id, body.service_ids)
     for _ in range(5):
         code = "-".join("".join(secrets.choice(CODE_LETTERS) for _ in range(4)) for _ in range(3))
         card = GiftCard(
@@ -304,6 +305,7 @@ async def create_gift_card(body: GiftCardCreate, user: OwnerUser, db: DbSession)
             recipient=body.recipient,
             message=body.message,
             expires_at=body.expires_at,
+            service_ids=list(dict.fromkeys(body.service_ids)),
         )
         db.add(card)
         try:

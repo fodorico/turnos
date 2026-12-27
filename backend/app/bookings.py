@@ -922,6 +922,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         cancel_reason=booking.cancel_reason,
         meeting_url=service.meeting_url if booking.status in ACTIVE_STATUSES else "",
         customer_address=booking.customer_address,
+        business_address=business.address,
         attendee_name=booking.attendee_name,
         note=booking.note,
         late_minutes=booking.late_minutes,

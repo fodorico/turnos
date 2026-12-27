@@ -163,6 +163,17 @@ async def schedule_reminder(
         f"{business.name}: {when(business, booking.starts_at)}. Si no podés venir, cancelalo "
         f"o confirmá que venís con el link de tu reserva."
     )
+    if booking.code:
+        body += f" Tu código: {booking.code}."
+    # When it can still be cancelled or moved after the reminder, say until when.
+    hours_to_change = (
+        service.cancel_until_hours
+        if service.cancel_until_hours is not None
+        else business.cancel_until_hours
+    )
+    deadline = booking.starts_at - timedelta(hours=hours_to_change)
+    if deadline > send_at:
+        body += f" Podés cancelarlo o cambiarlo hasta el {when(business, deadline)}."
     if service.customer_note:
         body += f" Tené en cuenta: {service.customer_note}"
     if business.reminder_message:

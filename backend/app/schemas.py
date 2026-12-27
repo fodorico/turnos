@@ -246,6 +246,7 @@ class BusinessRead(BaseModel):
     show_packages: bool = False
     first_visit_percent: int = 0
     max_parallel: int = 0
+    hide_address: bool = False
     returning_skip_approval: bool = False
     map_in_reminder: bool = False
     approval_expiry_hours: int = 0
@@ -421,6 +422,7 @@ class BusinessUpdate(BaseModel):
     show_packages: bool | None = None
     first_visit_percent: int | None = Field(default=None, ge=0, le=100)
     max_parallel: int | None = Field(default=None, ge=0, le=100)
+    hide_address: bool | None = None
     map_in_reminder: bool | None = None
     approval_expiry_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     birthday_percent: int | None = Field(default=None, ge=0, le=100)
@@ -1034,6 +1036,8 @@ class PublicBusinessRead(BaseModel):
     slug: str
     description: str
     address: str
+    # The page keeps the address for those who book.
+    address_after_booking: bool = False
     phone: str
     whatsapp: str
     instagram: str
@@ -1354,6 +1358,8 @@ class PublicBookingRead(BaseModel):
     timezone: str = ""
     # A short code to tell the business, not secret.
     code: str = ""
+    # Where the business is; shown once booked, also when its page hides it.
+    business_address: str = ""
     # After a good review: where to leave one on Google too.
     google_review_url: str = ""
     # Come this many minutes before the time.
@@ -1890,6 +1896,8 @@ class ServiceReport(BaseModel):
     revenue_minor: int
     cancelled: int = 0
     no_shows: int = 0
+    # Customers whose first attended visit ever was this service, in the period.
+    new_customers: int = 0
     # What the attended ones earned on average; 0 with none.
     average_ticket_minor: int = 0
     # The stars of reviews left in the period for its bookings; null with none.
@@ -2076,6 +2084,8 @@ class ReportRead(BaseModel):
     average_ticket_minor: int | None = None
     # Bookings by weekday, Monday first; cancelled and expired ones don't count.
     weekdays: list[int] = []
+    # What the attended bookings earned on each weekday, Monday first.
+    weekday_revenue: list[int] = []
     # How far ahead online bookings were made, on average, in hours; null with none.
     average_lead_hours: float | None = None
     # Why bookings were cancelled, most first; "" is no reason given.
@@ -2246,6 +2256,8 @@ class GiftCardCreate(BaseModel):
     recipient: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
     expires_at: date | None = None
     message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    # The services it pays for; empty is any.
+    service_ids: Annotated[list[int], Field(max_length=200)] = []
 
 
 class GiftCardRead(BaseModel):
@@ -2260,6 +2272,7 @@ class GiftCardRead(BaseModel):
     expires_at: date | None
     is_active: bool
     created_at: datetime
+    service_ids: list[int] = []
 
 
 PublicBusinessRead.model_rebuild()
