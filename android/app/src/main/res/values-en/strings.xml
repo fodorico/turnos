@@ -853,4 +853,12 @@
     <string name="service_min_seats">Goes ahead with %1$d or more</string>
     <string name="referral_invite">Invite a friend with your code %1$s: they get %2$d%% off their first booking.</string>
     <string name="error_members_only">This service is only for the business\'s customers with access. Write to the business.</string>
+    <string name="service_needs_previous">First: %1$s</string>
+    <string name="booking_credit">Paid with credit: %1$s</string>
+    <string name="booking_transfer">To pay by transfer: %1$s</string>
+    <string name="booking_proposal">The business proposes another time: %1$s</string>
+    <string name="proposal_accept">Works for me</string>
+    <string name="proposal_decline">I\'ll keep mine</string>
+    <string name="error_needs_previous">For this service you first need to have done the one the business asks for.</string>
+    <string name="error_no_proposal">There\'s no proposed time for this booking anymore.</string>
 </resources>

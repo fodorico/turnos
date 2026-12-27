@@ -36,12 +36,20 @@ from app.models import (
     Business,
     CancelledBy,
     Customer,
+    NotificationKind,
     Payment,
     PaymentStatus,
     Resource,
     Service,
 )
-from app.notify import booking_changed, notification_status, resend_booking, schedule_reminder
+from app.notify import (
+    booking_changed,
+    notification_status,
+    queue,
+    resend_booking,
+    schedule_reminder,
+    when,
+)
 from app.pricing import chosen_extras, price_at
 from app.receipts import receipt
 from app.schemas import (
@@ -56,6 +64,7 @@ from app.schemas import (
     NotificationRead,
     PanelBookingCreate,
     PriceChange,
+    Proposal,
     ReceiptRead,
     RecurringBookingCreate,
     RecurringBookingsRead,
@@ -182,7 +191,12 @@ async def list_bookings(
     def due(booking: Booking) -> int:
         if booking.customer_package_id is not None:
             return 0
-        paid = online.get(booking.id, 0) + booking.gift_card_minor + booking.counter_paid_minor
+        paid = (
+            online.get(booking.id, 0)
+            + booking.gift_card_minor
+            + booking.credit_minor
+            + booking.counter_paid_minor
+        )
         return max(0, booking.price_minor - paid)
 
     return [
@@ -755,6 +769,39 @@ async def change_duration(
     booking.ends_at = booking.starts_at + timedelta(minutes=body.minutes)
     booking.blocked_until = booking.ends_at + extra
     await save_booking(db)
+    await db.commit()
+    return await _read(db, user.business_id, booking.id)
+
+
+@router.post(
+    "/{booking_id}/propose",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead}, 422: {"model": ErrorRead}},
+)
+async def propose_time(
+    booking_id: int, body: Proposal, user: CurrentUser, db: DbSession
+) -> BookingRead:
+    """Propose the customer another time (simulated message); they accept or decline it from
+    their link, and the booking moves only when they accept. 422 past_time; 409 not_active."""
+    booking = await _owned(db, user.business_id, booking_id)
+    if booking.status not in ACTIVE_STATUSES:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
+    starts_at = body.starts_at.astimezone(UTC)
+    if starts_at <= now():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "past_time")
+    booking.proposed_starts_at = starts_at
+    business = await db.get_one(Business, user.business_id)
+    customer = await db.get_one(Customer, booking.customer_id)
+    await queue(
+        db,
+        business,
+        customer,
+        NotificationKind.NOTICE,
+        f"Hola {customer.full_name.split(' ')[0]}, {business.name} te propone pasar tu turno "
+        f"del {when(business, booking.starts_at)} al {when(business, starts_at)}. Respondé "
+        "desde el link de tu turno; si no, queda como está.",
+        now(),
+        booking,
+    )
     await db.commit()
     return await _read(db, user.business_id, booking.id)
 

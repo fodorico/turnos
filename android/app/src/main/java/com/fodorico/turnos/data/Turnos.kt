@@ -400,6 +400,9 @@ interface Booker {
     /** The customer says they're coming. */
     suspend fun confirmAttendance(token: String): MyBooking
 
+    /** The customer accepts or declines the time the business proposed. */
+    suspend fun answerProposal(token: String, accept: Boolean): MyBooking
+
     /** The customer says they're already there, from half an hour before until it ends. */
     suspend fun arrive(token: String): MyBooking
 

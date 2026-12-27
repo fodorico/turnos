@@ -877,4 +877,12 @@
     <string name="service_min_seats">Se dicta con %1$d o más</string>
     <string name="referral_invite">Invitá a un amigo con tu código %1$s: tiene %2$d%% de descuento en su primer turno.</string>
     <string name="error_members_only">Este servicio es solo para clientes del negocio con acceso. Escribile al negocio.</string>
+    <string name="service_needs_previous">Antes: %1$s</string>
+    <string name="booking_credit">Pagado con saldo a favor: %1$s</string>
+    <string name="booking_transfer">Para pagar por transferencia: %1$s</string>
+    <string name="booking_proposal">El negocio te propone otro horario: %1$s</string>
+    <string name="proposal_accept">Me sirve</string>
+    <string name="proposal_decline">Prefiero el mío</string>
+    <string name="error_needs_previous">Para este servicio primero tenés que haber hecho el anterior que pide el negocio.</string>
+    <string name="error_no_proposal">Ya no hay un horario propuesto para este turno.</string>
 </resources>

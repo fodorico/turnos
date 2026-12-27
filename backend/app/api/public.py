@@ -108,6 +108,7 @@ from app.schemas import (
     NextFreeRead,
     NoteChange,
     OtherBookingRead,
+    ProposalAnswer,
     PublicBookingCreate,
     PublicBookingCreated,
     PublicBookingRead,
@@ -191,6 +192,13 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
             .options(selectinload(Service.resources))
             .order_by(Service.featured.desc(), Service.sort_order, Service.id)
         )
+    )
+    names = dict(
+        (
+            await db.execute(
+                select(Service.id, Service.name).where(Service.business_id == business.id)
+            )
+        ).all()
     )
     since = now() - timedelta(days=60)
     booked = (
@@ -289,6 +297,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         ask_invoice=business.ask_invoice,
         ask_emergency=business.ask_emergency,
         referral_percent=business.referral_percent,
+        transfer_info=business.transfer_info,
         promos=[
             PublicPromo(
                 code=coupon.code,
@@ -395,6 +404,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 featured=service.featured,
                 min_seats=service.min_seats,
                 only_tag=service.only_tag,
+                requires_service_name=names.get(service.requires_service_id or 0, ""),
+                price_note=service.price_note,
                 at_home=service.at_home,
                 requires_approval=service.requires_approval,
                 deposit_first_visit_only=service.deposit_first_visit_only,
@@ -637,6 +648,16 @@ async def create_booking(
     customer = await customer_for(db, business, body.customer)
     if service.only_tag and service.only_tag not in customer.tags:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "members_only")
+    if service.requires_service_id and not await db.scalar(
+        select(Booking.id)
+        .where(
+            Booking.customer_id == customer.id,
+            Booking.service_id == service.requires_service_id,
+            Booking.status == BookingStatus.COMPLETED,
+        )
+        .limit(1)
+    ):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "needs_previous")
     asked = None if business.hide_resource_choice else body.resource_id
     resource_id = None
     if asked is None and customer.preferred_resource_id:
@@ -915,6 +936,40 @@ async def move_my_booking(
     await save_booking(db)
     if moved_from != starts_at:
         booking.move_count += 1
+        await booking_changed(
+            db, settings, booking, booking.status, at, token=token, moved_from=moved_from
+        )
+    await db.commit()
+    return await public_view(db, booking, at)
+
+
+@router.post(
+    "/bookings/{token}/proposal",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead}},
+)
+async def answer_proposal(
+    token: str, body: ProposalAnswer, db: DbSession, settings: AppSettings
+) -> PublicBookingRead:
+    """Accept the time the business proposed (the booking moves there, the same length) or
+    decline it (it stays). 409 no_proposal; 409 slot_taken when the time was taken since."""
+    at = now()
+    booking = await _booking(db, token)
+    if booking.proposed_starts_at is None or booking.status not in ACTIVE_STATUSES:
+        raise HTTPException(status.HTTP_409_CONFLICT, "no_proposal")
+    proposed = booking.proposed_starts_at
+    booking.proposed_starts_at = None
+    if body.accept and proposed > at:
+        service = await db.get_one(Service, booking.service_id)
+        length = booking.ends_at - booking.starts_at
+        extra = booking.blocked_until - booking.ends_at
+        moved_from = booking.starts_at
+        booking.class_key = await take_seats(
+            db, service, booking.resource_id, proposed, booking.seats, at, except_booking=booking.id
+        )
+        booking.starts_at = proposed
+        booking.ends_at = proposed + length
+        booking.blocked_until = booking.ends_at + extra
+        await save_booking(db)
         await booking_changed(
             db, settings, booking, booking.status, at, token=token, moved_from=moved_from
         )

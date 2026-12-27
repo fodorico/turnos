@@ -1521,6 +1521,24 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api("/api/business", { __method: "PATCH", referral_percent: 0, tax_percent: 0 }, cookie);
   await api(`/api/services/${service.data.id}`, { __method: "PATCH", min_seats: 0 }, cookie);
 }
+// Round 35: proposals, credit, transfer details, prerequisite, service commission and price note,
+// trusted without approval, hours attending, a tag's CSV.
+{
+  await api("/api/business", { __method: "PATCH", transfer_info: "Alias: club.norte" }, cookie);
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", price_note: "por clase", commission_percent: 30 }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".service .per"), "the price note");
+  check(text(home).includes("por clase"), "the page shows the price note");
+  const page = await api(`/api/public/businesses/${slug}`);
+  check(page.data.transfer_info === "Alias: club.norte", "the page carries the transfer details");
+  const csv = await fetch(`${BASE}/api/customers/export.csv?tag=nadie`, { headers: { cookie } });
+  check(csv.status === 200 && (await csv.text()).startsWith("nombre"), "the customers of one tag come as a CSV");
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block"), "the rules");
+  check(text(w).includes("Datos para transferir") && text(w).includes("clientes de confianza reservan sin esperar"), "the rules have transfer details and trusted without approval");
+  await api("/api/business", { __method: "PATCH", transfer_info: "" }, cookie);
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", price_note: "", commission_percent: 0 }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

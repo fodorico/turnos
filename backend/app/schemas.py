@@ -234,6 +234,8 @@ class BusinessRead(BaseModel):
     referral_percent: int = 0
     auto_complete: bool = False
     tax_percent: float = 0
+    transfer_info: str = ""
+    trusted_skip_approval: bool = False
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
 
@@ -380,6 +382,10 @@ class BusinessUpdate(BaseModel):
     referral_percent: int | None = Field(default=None, ge=0, le=100)
     auto_complete: bool | None = None
     tax_percent: float | None = Field(default=None, ge=0, le=50)
+    transfer_info: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+    ) = None
+    trusted_skip_approval: bool | None = None
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     expense_budget_minor: int | None = Field(default=None, ge=0)
     tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
@@ -609,6 +615,9 @@ class ServiceCreate(_DepositRules):
     online_capacity: int = Field(default=0, ge=0, le=500)
     min_seats: int = Field(default=0, ge=0, le=500)
     only_tag: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
+    requires_service_id: int | None = None
+    commission_percent: int = Field(default=0, ge=0, le=100)
+    price_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     arrive_early_minutes: int = Field(default=0, ge=0, le=120)
     followup_days: int = Field(default=0, ge=0, le=365)
     followup_message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
@@ -671,6 +680,12 @@ class ServiceUpdate(_DepositRules):
     online_capacity: int | None = Field(default=None, ge=0, le=500)
     min_seats: int | None = Field(default=None, ge=0, le=500)
     only_tag: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
+    # 0 takes it off.
+    requires_service_id: int | None = Field(default=None, ge=0)
+    commission_percent: int | None = Field(default=None, ge=0, le=100)
+    price_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = (
+        None
+    )
     arrive_early_minutes: int | None = Field(default=None, ge=0, le=120)
     followup_days: int | None = Field(default=None, ge=0, le=365)
     followup_message: (
@@ -729,6 +744,9 @@ class ServiceRead(BaseModel):
     online_capacity: int = 0
     min_seats: int = 0
     only_tag: str = ""
+    requires_service_id: int | None = None
+    commission_percent: int = 0
+    price_note: str = ""
     arrive_early_minutes: int = 0
     followup_days: int = 0
     followup_message: str = ""
@@ -861,6 +879,9 @@ class PublicServiceRead(BaseModel):
     min_seats: int = 0
     # Only customers the business tagged so can book it (members).
     only_tag: str = ""
+    # Online, only customers who attended this other service before can book it.
+    requires_service_name: str = ""
+    price_note: str = ""
     # The most booked online in the last 60 days (3 bookings at least).
     popular: bool = False
     # The price before, to show crossed out as an offer; 0 is none.
@@ -961,6 +982,8 @@ class PublicBusinessRead(BaseModel):
     promos: list[PublicPromo] = []
     # A new customer booking with a friend's code gets this percent off; 0 is no referrals.
     referral_percent: int = 0
+    # How to pay by transfer, as the business wrote it.
+    transfer_info: str = ""
     # Online bookings starting within these hours cost this percent less; 0 hours is none.
     last_minute_hours: int = 0
     last_minute_percent: int = 0
@@ -1145,6 +1168,11 @@ class PublicBookingRead(BaseModel):
     # The customer's code to bring friends, while the business gives a percent for it.
     referral_code: str = ""
     referral_percent: int = 0
+    # How to pay by transfer, while something is left to pay.
+    transfer_info: str = ""
+    credit_minor: int = 0
+    # A new time the business proposed, waiting for the customer's answer.
+    proposed_starts_at: datetime | None = None
     deposit_paid: bool
     refund_due: bool
     # Until when a pending booking keeps its time without the deposit.
@@ -1271,6 +1299,8 @@ class BookingRead(BaseModel):
     discount_minor: int
     coupon_code: str | None
     gift_card_minor: int
+    credit_minor: int = 0
+    proposed_starts_at: datetime | None = None
     customer_package_id: int | None
     cancelled_by: CancelledBy | None
     created_at: datetime
@@ -1326,6 +1356,23 @@ class TodoRead(BaseModel):
     due_on: date | None
     done_at: datetime | None
     created_at: datetime
+
+
+class Proposal(BaseModel):
+    """A new time the business proposes for a booking; the customer answers from their link."""
+
+    starts_at: datetime
+
+
+class ProposalAnswer(BaseModel):
+    accept: bool
+
+
+class CreditChange(BaseModel):
+    """Money added to (or, negative, taken from) a customer's credit, and why."""
+
+    amount_minor: int = Field(ge=-100_000_000, le=100_000_000)
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
 
 
 class DurationChange(BaseModel):
@@ -1473,6 +1520,7 @@ class CustomerRead(BaseModel):
     # How many new customers came with their code.
     referrals: int = 0
     preferred_resource_id: int | None = None
+    credit_minor: int = 0
     # Stamps on their loyalty card, and whether a reward waits to be given.
     loyalty_stamps: int = 0
     reward_ready: bool = False
@@ -1697,6 +1745,8 @@ class ResourceReport(BaseModel):
     rating_average: float | None = None
     no_shows: int = 0
     reviews: int = 0
+    # The time of its attended bookings (a group class counts once).
+    attended_minutes: int = 0
 
 
 class PeriodTotals(BaseModel):
@@ -2105,6 +2155,7 @@ class ReceiptRead(BaseModel):
     price_minor: int
     paid_online_minor: int
     gift_card_minor: int
+    credit_minor: int = 0
     # Paid at the business (cash, transfer, card), tips aside.
     paid_here_minor: int = 0
     tips_minor: int = 0

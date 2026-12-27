@@ -34,6 +34,7 @@ from app.schemas import (
     BookingRead,
     CancelledCount,
     CancelUpcoming,
+    CreditChange,
     CustomerDetail,
     CustomerImport,
     CustomerImportRead,
@@ -123,6 +124,7 @@ def _read(row: Any, business: Business) -> CustomerRead:
         referrals=referrals or 0,
         referred_by_name=referred_by or "",
         preferred_resource_id=customer.preferred_resource_id,
+        credit_minor=customer.credit_minor,
         loyalty_stamps=stamps,
         reward_ready=ready,
         id=customer.id,
@@ -232,10 +234,12 @@ async def export_contacts(user: OwnerUser, db: DbSession) -> Response:
 
 
 @router.get("/export.csv", responses={403: {"model": ErrorRead}})
-async def export_customers(user: OwnerUser, db: DbSession) -> Response:
-    """All the customers as a CSV, with their visits, spending and whether they accept
-    promotions. The same columns can be imported back."""
+async def export_customers(user: OwnerUser, db: DbSession, tag: str | None = None) -> Response:
+    """All the customers as a CSV (or those with `tag`), with their visits, spending and whether
+    they accept promotions. The same columns can be imported back."""
     query = _stats().where(Customer.business_id == user.business_id).order_by(Customer.full_name)
+    if tag:
+        query = query.where(Customer.tags.contains([tag]))
     rows = []
     for customer, bookings, completed, no_shows, cancelled, spent, last_visit, *_ in (
         await db.execute(query)
@@ -281,6 +285,29 @@ _name = TypeAdapter(Name)
 _phone = TypeAdapter(Phone)
 _email = TypeAdapter(Email)
 _tag = TypeAdapter(Tag)
+
+
+@router.post(
+    "/{customer_id}/credit", responses={403: {"model": ErrorRead}, 404: {"model": ErrorRead}}
+)
+async def change_credit(
+    customer_id: int, body: CreditChange, user: OwnerUser, db: DbSession
+) -> CustomerDetail:
+    """Add money to a customer's credit (a refund kept, a courtesy) or take some off; it never
+    goes below zero. Online, the credit pays deposits first. The reason goes in their notes."""
+    customer = await db.scalar(
+        select(Customer).where(Customer.id == customer_id, Customer.business_id == user.business_id)
+    )
+    if customer is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "customer_not_found")
+    customer.credit_minor = max(0, customer.credit_minor + body.amount_minor)
+    if body.reason:
+        line = f"Saldo a favor ({body.amount_minor / 100:+.2f}): {body.reason}"
+        customer.notes = f"{customer.notes}\n{line}".strip()[:1000]
+    business_id = user.business_id
+    await db.commit()
+    db.expire_all()
+    return await _detail(db, business_id, customer_id)
 
 
 @router.post(

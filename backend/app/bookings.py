@@ -93,6 +93,7 @@ async def expire_holds(db: AsyncSession, at: datetime) -> None:
             or_(
                 Booking.customer_package_id.is_not(None),
                 Booking.gift_card_minor > 0,
+                Booking.credit_minor > 0,
                 Booking.coupon_code.is_not(None),
             ),
         )
@@ -518,7 +519,7 @@ async def start_checkout(
     reference = secrets.token_urlsafe(16)
     back_url = manage_url(settings, token) if token else settings.public_web_url
     # A gift card may have paid part of the deposit already.
-    amount = booking.deposit_minor - booking.gift_card_minor
+    amount = booking.deposit_minor - booking.gift_card_minor - booking.credit_minor
     what = "Pago total" if booking.paid_in_full else "Seña"
     request = CheckoutRequest(
         reference=reference,
@@ -602,7 +603,10 @@ async def create_online_booking(
     else:
         deposit = service.deposit_minor(price, seats)
     from_card = min(credits.gift_card.balance_minor, deposit) if credits.gift_card else 0
-    owed = deposit - from_card
+    # Their credit at the business pays what the gift card didn't.
+    from_credit = min(max(0, customer.credit_minor), deposit - from_card)
+    owed = deposit - from_card - from_credit
+    customer.credit_minor -= from_credit
     if credits.coupon:
         credits.coupon.uses += 1
     if credits.package:
@@ -611,7 +615,9 @@ async def create_online_booking(
         credits.gift_card.balance_minor -= from_card
     starts_at = starts_at.astimezone(UTC)
     ends_at = starts_at + timedelta(minutes=service.duration_minutes + pricing.extra_minutes)
-    if business.requires_approval or service.requires_approval:
+    if (business.requires_approval or service.requires_approval) and not (
+        business.trusted_skip_approval and customer.trusted
+    ):
         status_ = BookingStatus.PENDING_APPROVAL
     else:
         status_ = BookingStatus.PENDING_DEPOSIT if owed else BookingStatus.CONFIRMED
@@ -632,6 +638,7 @@ async def create_online_booking(
         customer_package_id=credits.package.id if credits.package else None,
         gift_card_id=credits.gift_card.id if credits.gift_card and from_card else None,
         gift_card_minor=from_card,
+        credit_minor=from_credit,
         deposit_minor=deposit,
         deposit_paid=deposit > 0 and owed == 0,
         currency=business.currency,
@@ -666,7 +673,12 @@ async def rest_due(db: AsyncSession, booking: Booking) -> int:
             Payment.booking_id == booking.id, Payment.status == PaymentStatus.APPROVED
         )
     )
-    paid = int(online or 0) + booking.gift_card_minor + booking.counter_paid_minor
+    paid = (
+        int(online or 0)
+        + booking.gift_card_minor
+        + booking.credit_minor
+        + booking.counter_paid_minor
+    )
     return max(0, booking.price_minor - paid)
 
 
@@ -788,6 +800,9 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         loyalty_stamps=stamps,
         loyalty_visits=business.loyalty_visits,
         loyalty_reward=business.loyalty_reward,
+        transfer_info=business.transfer_info if due > 0 else "",
+        credit_minor=booking.credit_minor,
+        proposed_starts_at=booking.proposed_starts_at,
         referral_code=customer.referral_code if business.referral_percent > 0 else "",
         referral_percent=business.referral_percent,
         timezone=business.timezone,

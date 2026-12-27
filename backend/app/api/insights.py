@@ -259,7 +259,26 @@ async def get_report(
         # A group class takes its time once, however many booked it.
         times = {(b.class_key or f"booking:{b.id}"): b for b in mine}
         minutes = sum(_minutes(b.starts_at, b.ends_at) for b in times.values())
-        earned = sum(b.price_minor for b in came if b.resource_id == resource.id)
+        attended = [b for b in came if b.resource_id == resource.id]
+        earned = sum(b.price_minor for b in attended)
+        # A service's own commission wins over the professional's.
+        commission = sum(
+            (
+                b.price_minor
+                * (
+                    services[b.service_id].commission_percent
+                    if b.service_id in services and services[b.service_id].commission_percent
+                    else resource.commission_percent
+                )
+                + 50
+            )
+            // 100
+            for b in attended
+        )
+        attended_minutes = sum(
+            _minutes(b.starts_at, b.ends_at)
+            for b in {(b.class_key or f"booking:{b.id}"): b for b in attended}.values()
+        )
         if not working and not mine:
             continue
         resource_rows.append(
@@ -271,7 +290,8 @@ async def get_report(
                 working_minutes=working,
                 occupancy=round(min(1.0, minutes / working), 3) if working else None,
                 revenue_minor=earned,
-                commission_minor=(earned * resource.commission_percent + 50) // 100,
+                commission_minor=commission,
+                attended_minutes=attended_minutes,
                 rating_average=(
                     round(sum(stars[resource.id]) / len(stars[resource.id]), 2)
                     if stars[resource.id]

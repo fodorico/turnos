@@ -2119,6 +2119,12 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         view(mine(token))
     }
 
+    // The demo business never proposes another time.
+    override suspend fun answerProposal(token: String, accept: Boolean): MyBooking = mutex.withLock {
+        mine(token)
+        fail(409, "no_proposal")
+    }
+
     override suspend fun confirmAttendance(token: String): MyBooking = mutex.withLock {
         expireHolds()
         val b = mine(token).booking

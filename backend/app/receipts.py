@@ -65,7 +65,14 @@ async def receipt(db: AsyncSession, booking: Booking, at: datetime) -> ReceiptRe
     due = (
         0
         if package
-        else max(0, booking.price_minor - paid_online - booking.gift_card_minor - paid_here)
+        else max(
+            0,
+            booking.price_minor
+            - paid_online
+            - booking.gift_card_minor
+            - booking.credit_minor
+            - paid_here,
+        )
     )
     return ReceiptRead(
         number=receipt_number(business, booking),
@@ -94,6 +101,7 @@ async def receipt(db: AsyncSession, booking: Booking, at: datetime) -> ReceiptRe
         price_minor=booking.price_minor,
         paid_online_minor=paid_online,
         gift_card_minor=booking.gift_card_minor,
+        credit_minor=booking.credit_minor,
         paid_here_minor=paid_here,
         tips_minor=sum(item.tip_minor for item in here),
         paid_with_package=package,
