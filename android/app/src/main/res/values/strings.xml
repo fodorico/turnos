@@ -746,4 +746,8 @@
     <string name="walk_in_now">Ahora, sin turno (%1$s)</string>
     <string name="closed_on">Cerrado el %1$s%2$s.</string>
     <string name="closed_from_to">Cerrado del %1$s al %2$s%3$s.</string>
+    <string name="reminder_channel">Recordatorios de turnos</string>
+    <string name="reminder_title">%1$s a las %2$s</string>
+    <string name="reminder_text">Tu turno en %1$s es en 2 horas.</string>
+    <string name="reminder_on_phone">Este teléfono te avisa 2 horas antes.</string>
 </resources>

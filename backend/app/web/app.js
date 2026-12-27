@@ -380,6 +380,35 @@ const TRANSLATIONS = {
     "Mirá qué hace Turnos": "See what Turnos does",
     "Cerrado el {0}{1}.": "Closed on {0}{1}.",
     "Cerrado del {0} al {1}{2}.": "Closed from {0} to {1}{2}.",
+    "Secciones del panel": "Panel sections",
+    "Agenda": "Agenda",
+    "Reportes": "Reports",
+    "1 cliente": "1 customer",
+    "{0} clientes": "{0} customers",
+    "{0} turnos · {1} vino · {2} faltó · {3} canceló": "{0} bookings · {1} came · {2} no-shows · {3} cancelled",
+    "Última visita: {0}": "Last visit: {0}",
+    "Bloqueado": "Blocked",
+    "Sin seña": "No deposit",
+    "Tiene premio": "Has a reward",
+    "Etiquetas": "Tags",
+    "Buscar por nombre, teléfono o email": "Search by name, phone or email",
+    "Los reportes los ve el dueño del negocio.": "Reports are for the business's owner.",
+    "igual que antes": "same as before",
+    "+{0}% que antes": "+{0}% vs before",
+    "{0}% que antes": "{0}% vs before",
+    "Mes anterior": "Previous month",
+    "Este mes": "This month",
+    "Mes siguiente": "Next month",
+    "ingresos": "revenue",
+    "faltas": "no-shows",
+    "ocupación": "occupancy",
+    "clientes nuevos": "new customers",
+    "Meta del mes": "The month's goal",
+    "Turnos": "Bookings",
+    "Atendidos": "Done",
+    "Ingresos": "Revenue",
+    "Mejores clientes": "Best customers",
+    "{0} visitas": "{0} visits",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -711,6 +740,35 @@ const TRANSLATIONS = {
     "Mirá qué hace Turnos": "Veja o que o Turnos faz",
     "Cerrado el {0}{1}.": "Fechado em {0}{1}.",
     "Cerrado del {0} al {1}{2}.": "Fechado de {0} a {1}{2}.",
+    "Secciones del panel": "Seções do painel",
+    "Agenda": "Agenda",
+    "Reportes": "Relatórios",
+    "1 cliente": "1 cliente",
+    "{0} clientes": "{0} clientes",
+    "{0} turnos · {1} vino · {2} faltó · {3} canceló": "{0} horários · {1} veio · {2} faltou · {3} cancelou",
+    "Última visita: {0}": "Última visita: {0}",
+    "Bloqueado": "Bloqueado",
+    "Sin seña": "Sem sinal",
+    "Tiene premio": "Tem prêmio",
+    "Etiquetas": "Etiquetas",
+    "Buscar por nombre, teléfono o email": "Buscar por nome, telefone ou email",
+    "Los reportes los ve el dueño del negocio.": "Os relatórios são do dono do negócio.",
+    "igual que antes": "igual a antes",
+    "+{0}% que antes": "+{0}% que antes",
+    "{0}% que antes": "{0}% que antes",
+    "Mes anterior": "Mês anterior",
+    "Este mes": "Este mês",
+    "Mes siguiente": "Próximo mês",
+    "ingresos": "receita",
+    "faltas": "faltas",
+    "ocupación": "ocupação",
+    "clientes nuevos": "clientes novos",
+    "Meta del mes": "Meta do mês",
+    "Turnos": "Horários",
+    "Atendidos": "Atendidos",
+    "Ingresos": "Receita",
+    "Mejores clientes": "Melhores clientes",
+    "{0} visitas": "{0} visitas",
   },
 };
 
@@ -1299,6 +1357,7 @@ async function panelPage() {
         el("h1", {}, business.name),
         el("p", { class: "muted small" }, t("Hola, {0}", me.full_name))),
       el("button", { class: "btn secondary small-btn no-print", onclick: logout }, t("Salir"))),
+    panelTabs("agenda", me.role === "owner"),
     el("div", { class: "search no-print" }, icon("search"),
       el("input", { type: "search", placeholder: t("Buscar turnos por cliente"), "aria-label": t("Buscar turnos por cliente"), oninput: searchFor })),
     found,
@@ -1535,6 +1594,138 @@ function businessesPage() {
       feature("qr", t("Tu marca"), t("Tu color, tu link, afiche con QR, widget para tu web, preguntas frecuentes y reseñas con respuesta.")),
       feature("share", t("Caja y reportes"), t("Cobros en el local, gastos, meta del mes, horarios más pedidos y mejores clientes."))),
     el("p", { class: "notice small" }, t("Esta versión es de prueba: los pagos y los mensajes a clientes están simulados.")),
+  );
+  document.body.classList.add("wide");
+}
+
+function panelTabs(active, owner) {
+  const tab = (key, label) => el("a", { class: `tab${key === active ? " on" : ""}`, href: key === "agenda" ? "/panel" : `/panel/${key}`, "aria-current": key === active ? "page" : null }, label);
+  return el("nav", { class: "panel-tabs no-print", "aria-label": t("Secciones del panel") },
+    tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), owner && tab("reportes", t("Reportes")));
+}
+
+async function panelCustomersPage() {
+  let me;
+  try {
+    me = await api("/api/auth/me");
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return panelLogin();
+    throw error;
+  }
+  const business = await api("/api/business");
+  const list = el("div", { class: "customer-list" });
+  const state = { search: "", tag: null };
+  const draw = async () => {
+    const params = new URLSearchParams();
+    if (state.search.trim().length >= 2) params.set("search", state.search.trim());
+    if (state.tag) params.set("tag", state.tag);
+    const customers = await api(`/api/customers?${params}`);
+    list.replaceChildren(
+      el("p", { class: "small muted" }, customers.length === 1 ? t("1 cliente") : t("{0} clientes", customers.length)),
+      ...customers.map((c) => el("article", { class: "card customer-row" },
+        el("span", { class: "avatar sm", "aria-hidden": "true" }, initials(c.full_name)),
+        el("div", { class: "customer-body" },
+          el("div", { class: "row between" },
+            el("strong", {}, c.full_name),
+            c.spent_minor > 0 && el("span", { class: "small" }, money(c.spent_minor, business.currency))),
+          el("div", { class: "small muted" }, [c.phone, c.email].filter(Boolean).join(" · ")),
+          el("div", { class: "small muted" }, t("{0} turnos · {1} vino · {2} faltó · {3} canceló", c.bookings, c.completed, c.no_shows, c.cancelled)),
+          c.last_visit && el("div", { class: "small muted" }, t("Última visita: {0}", longDay(localDay(new Date(c.last_visit), business.timezone)))),
+          c.alert && el("p", { class: "small notice warn" }, c.alert),
+          c.notes && el("p", { class: "small pre" }, c.notes),
+          el("div", { class: "tags" },
+            c.blocked && el("span", { class: "tag warn" }, t("Bloqueado")),
+            c.trusted && el("span", { class: "tag ok" }, t("Sin seña")),
+            c.reward_ready && el("span", { class: "tag accent" }, t("Tiene premio")),
+            ...c.tags.map((tag) => el("span", { class: "tag" }, tag))),
+          el("div", { class: "agenda-actions" },
+            el("a", { class: "btn secondary small-btn", href: `tel:${c.phone.replace(/[^\d+]/g, "")}` }, t("Llamar")),
+            c.phone.replace(/\D/g, "").length >= 8 && el("a", { class: "btn secondary small-btn", href: `https://wa.me/${c.phone.replace(/\D/g, "")}`, target: "_blank", rel: "noopener" }, "WhatsApp"))))));
+  };
+  const all = await api("/api/customers");
+  const tags = [...new Set(all.flatMap((c) => c.tags))].sort();
+  const filters = tags.length > 0 && el("div", { class: "filters", role: "group", "aria-label": t("Etiquetas") },
+    [[null, t("Todos")], ...tags.map((tag) => [tag, tag])].map(([value, label]) => el("button", {
+      class: `chip${value === null ? " on" : ""}`,
+      "aria-pressed": String(value === null),
+      onclick: (event) => {
+        state.tag = value;
+        filters.querySelectorAll(".chip").forEach((chip) => { chip.classList.remove("on"); chip.setAttribute("aria-pressed", "false"); });
+        event.currentTarget.classList.add("on");
+        event.currentTarget.setAttribute("aria-pressed", "true");
+        draw().catch(failed);
+      },
+    }, label)));
+  let timer = null;
+  show(
+    el("div", { class: "panel-head" }, el("h1", {}, business.name)),
+    panelTabs("clientes", me.role === "owner"),
+    el("div", { class: "search" }, icon("search"),
+      el("input", { type: "search", placeholder: t("Buscar por nombre, teléfono o email"), "aria-label": t("Buscar por nombre, teléfono o email"), oninput: (event) => {
+        state.search = event.target.value;
+        clearTimeout(timer);
+        timer = setTimeout(() => draw().catch(failed), 250);
+      } })),
+    filters,
+    list,
+  );
+  document.body.classList.add("wide");
+  await draw();
+}
+
+async function panelReportsPage() {
+  let me;
+  try {
+    me = await api("/api/auth/me");
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return panelLogin();
+    throw error;
+  }
+  const business = await api("/api/business");
+  const today = localDay(new Date(), business.timezone);
+  const asked = new URLSearchParams(location.search).get("mes");
+  const month = /^\d{4}-\d{2}$/.test(asked || "") ? asked : today.slice(0, 7);
+  const [y, m] = month.split("-").map(Number);
+  const first = `${month}-01`;
+  const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  const shift = (n) => new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+  const monthName = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(Date.UTC(y, m - 1, 1)));
+  const head = [el("div", { class: "panel-head" }, el("h1", {}, business.name)), panelTabs("reportes", me.role === "owner")];
+  if (me.role !== "owner") return show(...head, el("p", { class: "notice" }, t("Los reportes los ve el dueño del negocio.")));
+  const report = await api(`/api/reports?from=${first}&to=${last}`);
+  const stat = (value, label, extra) => el("div", { class: "stat" }, el("strong", {}, value), el("span", {}, label), extra && el("small", {}, extra));
+  const percent = (value) => (value === null || value === undefined ? "–" : `${Math.round(value * 100)}%`);
+  const change = (now, before) => {
+    if (!report.previous || before === 0) return null;
+    const diff = Math.round(((now - before) / before) * 100);
+    return diff === 0 ? t("igual que antes") : diff > 0 ? t("+{0}% que antes", diff) : t("{0}% que antes", diff);
+  };
+  const goal = report.month_goal;
+  show(
+    ...head,
+    el("div", { class: "day-nav no-print" },
+      el("a", { class: "btn secondary small-btn", href: `/panel/reportes?mes=${shift(-1)}`, "aria-label": t("Mes anterior") }, "‹"),
+      el("a", { class: "btn secondary small-btn", href: "/panel/reportes" }, t("Este mes")),
+      el("a", { class: "btn secondary small-btn", href: `/panel/reportes?mes=${shift(1)}`, "aria-label": t("Mes siguiente") }, "›")),
+    el("h2", { class: "agenda-day" }, monthName.charAt(0).toUpperCase() + monthName.slice(1)),
+    el("div", { class: "agenda-summary report" },
+      stat(money(report.revenue_minor, report.currency), t("ingresos"), report.previous && change(report.revenue_minor, report.previous.revenue_minor)),
+      stat(String(report.completed), t("atendidos"), report.previous && change(report.completed, report.previous.completed)),
+      stat(String(report.bookings), t("turnos")),
+      stat(percent(report.no_show_rate), t("faltas")),
+      stat(percent(report.occupancy), t("ocupación")),
+      stat(String(report.new_customers), t("clientes nuevos"))),
+    goal && goal.goal_minor > 0 && el("div", { class: "card goal" },
+      el("div", { class: "row between" }, el("strong", {}, t("Meta del mes")), el("span", {}, `${money(goal.revenue_minor, report.currency)} / ${money(goal.goal_minor, report.currency)}`)),
+      el("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.min(100, Math.round((goal.revenue_minor / goal.goal_minor) * 100))) },
+        el("span", { style: `width: ${Math.min(100, Math.round((goal.revenue_minor / goal.goal_minor) * 100))}%` }))),
+    report.services.length > 0 && el("h2", {}, t("Servicios")),
+    report.services.length > 0 && el("div", { class: "card table-card" }, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, t("Servicio")), el("th", {}, t("Turnos")), el("th", {}, t("Atendidos")), el("th", {}, t("Ingresos")))),
+      el("tbody", {}, report.services.map((s) => el("tr", {}, el("td", {}, s.name), el("td", {}, String(s.bookings)), el("td", {}, String(s.completed)), el("td", {}, money(s.revenue_minor, report.currency))))))),
+    report.top_customers.length > 0 && el("h2", {}, t("Mejores clientes")),
+    report.top_customers.length > 0 && el("div", { class: "card table-card" }, el("table", {},
+      el("tbody", {}, report.top_customers.map((c) => el("tr", {}, el("td", {}, c.name), el("td", {}, t("{0} visitas", c.visits)), el("td", {}, money(c.spent_minor, report.currency))))))),
   );
   document.body.classList.add("wide");
 }
@@ -2558,6 +2749,8 @@ async function routeTo() {
     if (path === "/") return homePage();
     if (path === "/mis-turnos") return await myBookingsPage();
     if (path === "/panel") return await panelPage();
+    if (path === "/panel/clientes") return await panelCustomersPage();
+    if (path === "/panel/reportes") return await panelReportsPage();
     if (path === "/negocios") return businessesPage();
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)$/))) return await bookingPage(match[1]);
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)\/comprobante$/))) return await receiptPage(match[1]);

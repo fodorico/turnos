@@ -789,6 +789,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
     var showReceipt by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
     Loading(loaded) { booking ->
+        LaunchedEffect(booking) { deps.onBookingSeen(token, booking) }
         val page = rememberLoad(booking.businessSlug) { deps.booker.business(booking.businessSlug) }
         val zone = booking.timezone ?: (page.state as? Load.Ready)?.value?.timezone ?: ZoneId.systemDefault()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -925,6 +926,14 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth().testTag("attend"),
                 ) { Text(stringResource(R.string.attend_confirm)) }
+            }
+            if (booking.status.active && com.fodorico.turnos.domain.ReminderTime.of(booking.startsAt, deps.clock.instant()) != null) {
+                Text(
+                    stringResource(R.string.reminder_on_phone),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("reminder_on_phone"),
+                )
             }
             if (booking.canChange) {
                 Text(stringResource(R.string.booking_change_until, dayAndTime(booking.changeUntil, zone)), style = MaterialTheme.typography.bodySmall)

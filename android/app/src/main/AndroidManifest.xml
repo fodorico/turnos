@@ -3,6 +3,8 @@
 
     <!-- Only to reach a Turnos server, when one is set; the demo works offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Reminders of the customer's bookings, shown by the phone itself. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- "Llamar" opens the dialer and a real checkout opens in the browser; neither needs a permission. -->
     <queries>
@@ -35,5 +37,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".Reminders$ReminderReceiver"
+            android:exported="false" />
     </application>
 </manifest>

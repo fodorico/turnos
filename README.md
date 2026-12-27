@@ -81,6 +81,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Deshacer:** atendido, ausente o cancelado se puede deshacer unos segundos en el panel.
 - **Panel web:** el negocio maneja la agenda del día desde la computadora en /panel.
 - **Página para negocios:** /negocios explica qué hace Turnos.
+- **Recordatorio en el teléfono:** la app avisa 2 horas antes de cada turno guardado.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

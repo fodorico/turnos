@@ -88,3 +88,8 @@ async def test_the_page_for_businesses_is_served(client: AsyncClient) -> None:
     page = await client.get("/negocios")
     assert page.status_code == 200
     assert "Turnos para tu negocio" in page.text
+
+
+async def test_the_panel_pages_are_served(client: AsyncClient) -> None:
+    for path in ("/panel", "/panel/clientes", "/panel/reportes"):
+        assert (await client.get(path)).status_code == 200

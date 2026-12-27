@@ -37,6 +37,11 @@ class Settings(context: Context) {
         get() = prefs.getString(THEME, "auto") ?: "auto"
         set(value) = prefs.edit().putString(THEME, value).apply()
 
+    /** Whether the app already asked to show notifications, so it asks once. */
+    var notificationsAsked: Boolean
+        get() = prefs.getBoolean("notifications_asked", false)
+        set(value) = prefs.edit().putBoolean("notifications_asked", value).apply()
+
     /** The app's language: "" follows the phone. */
     var language: String
         get() = prefs.getString(LANGUAGE, "") ?: ""
