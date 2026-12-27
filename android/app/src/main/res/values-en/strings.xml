@@ -821,4 +821,8 @@
     <string name="error_coupon_first_visit">This coupon is only for a first visit.</string>
     <string name="error_business_day_full">The business takes no more online bookings that day. Try another day.</string>
     <string name="error_week_limit">You already have as many bookings of this service as that week allows.</string>
+    <string name="missing_code">The booking code is missing</string>
+    <string name="booking_code">Booking code</string>
+    <string name="insurance_optional">Health insurance and member number (optional)</string>
+    <string name="error_code_required">This business asks for a code to book. Ask the business for it.</string>
 </resources>

@@ -466,6 +466,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var policyAccepted by remember { mutableStateOf(false) }
         var address by remember { mutableStateOf("") }
         var attendee by remember { mutableStateOf("") }
+        var accessCode by remember { mutableStateOf("") }
+        var insurance by remember { mutableStateOf("") }
         var payAll by remember { mutableStateOf(false) }
         val isClass = service.capacity > 1
         // Extras the customer adds: more price, and with minutes, longer free times.
@@ -512,6 +514,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             business.requireEmail && email.isBlank() -> R.string.missing_email
             service.atHome && address.isBlank() -> R.string.missing_address
             service.noteRequired && note.isBlank() -> R.string.missing_note
+            business.needsCode && accessCode.isBlank() -> R.string.missing_code
             business.bookingPolicy.isNotBlank() && !policyAccepted -> R.string.missing_policy
             else -> null
         }
@@ -629,6 +632,24 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             }
             if (service.onlineMeeting) {
                 Text(stringResource(R.string.service_video_note), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_video_note"))
+            }
+            if (business.needsCode) {
+                OutlinedTextField(
+                    accessCode,
+                    { accessCode = it.take(30) },
+                    label = { Text(stringResource(R.string.booking_code)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("book_code"),
+                )
+            }
+            if (business.askInsurance) {
+                OutlinedTextField(
+                    insurance,
+                    { insurance = it.take(120) },
+                    label = { Text(stringResource(R.string.insurance_optional)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("book_insurance"),
+                )
             }
             if (service.asksAttendee) {
                 OutlinedTextField(
@@ -786,7 +807,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }, acceptsMarketing = promos.takeIf { it }),
                                 note.trim(),
                                 answers.map { it.trim() },
-                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee),
+                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee, accessCode = accessCode, insurance = insurance),
                                 seats,
                                 extraIds,
                                 payAll && !usePackage,
@@ -810,7 +831,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6 && answered && !sending &&
                     (business.bookingPolicy.isBlank() || policyAccepted) &&
                     (!business.requireEmail || email.isNotBlank()) && (!service.atHome || address.isNotBlank()) &&
-                    (!service.noteRequired || note.isNotBlank()),
+                    (!service.noteRequired || note.isNotBlank()) && (!business.needsCode || accessCode.isNotBlank()),
                 modifier = Modifier.fillMaxWidth().testTag("book_submit"),
             ) {
                 Text(

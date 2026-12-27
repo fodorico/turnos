@@ -93,6 +93,10 @@ data class BookingCodes(
     val address: String = "",
     /** Who it's for, when the service asks. */
     val attendeeName: String = "",
+    /** The code of a private booking page. */
+    val accessCode: String = "",
+    /** Their health insurance and member number, when the business asks. */
+    val insurance: String = "",
 )
 
 /** What a booking would cost with the codes given, before booking. */

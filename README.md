@@ -103,6 +103,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Aviso en la puerta:** /{slug}/llegue en una tablet; el cliente escribe su teléfono y la agenda marca que llegó.
 - **Cobrar desde la web:** la agenda muestra lo que falta pagar de cada turno y lo cobra con medio de pago y propina sugerida.
 - **Pantalla de sala:** /panel/pantalla en una tele con los próximos turnos del día y solo el nombre de pila.
+- **Página privada y obra social:** un código para reservar (se puede pasar en el link con ?codigo=) y la obra social del cliente al reservar.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

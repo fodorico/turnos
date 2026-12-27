@@ -61,6 +61,7 @@ from app.models import (
     Review,
     Service,
     ServiceExtra,
+    TimeOff,
     WaitlistEntry,
     WorkingHours,
 )
@@ -226,6 +227,22 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         )
     ).all()
     own_prices = await resource_prices(db, [service.id for service in services])
+    # Professionals on time off of a day or more right now, until when.
+    at_now = now()
+    away: dict[int, date] = {}
+    tz = ZoneInfo(business.timezone)
+    for resource_id, off_ends in await db.execute(
+        select(TimeOff.resource_id, TimeOff.ends_at).where(
+            TimeOff.resource_id.in_(
+                {resource.id for service in services for resource in service.resources}
+            ),
+            TimeOff.starts_at <= at_now,
+            TimeOff.ends_at > at_now,
+            TimeOff.ends_at - TimeOff.starts_at >= timedelta(hours=20),
+        )
+    ):
+        last = (off_ends - timedelta(seconds=1)).astimezone(tz).date()
+        away[resource_id] = max(away.get(resource_id, last), last)
     giving = {
         resource.id for service in services for resource in service.resources if resource.is_active
     }
@@ -253,6 +270,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         cover_url=business.cover_url,
         door_check_in=business.door_check_in,
         cancel_reasons=list(business.cancel_reasons),
+        needs_code=bool(business.booking_code),
+        ask_insurance=business.ask_insurance,
         require_email=business.require_email,
         ask_birthday=business.ask_birthday,
         ask_heard_from=business.ask_heard_from,
@@ -328,6 +347,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 note_required=service.note_required,
                 asks_attendee=service.asks_attendee,
                 max_per_week=service.max_per_week,
+                available_from=service.available_from,
+                available_until=service.available_until,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(
@@ -336,9 +357,11 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                         kind=resource.kind,
                         price_minor=own_prices.get((service.id, resource.id)),
                         bio=resource.bio,
+                        photo_url=resource.photo_url,
+                        away_until=away.get(resource.id),
                     )
                     for resource in sorted(service.resources, key=lambda item: item.id)
-                    if resource.is_active
+                    if resource.is_active and resource.online
                 ],
             )
             for service in services
@@ -542,6 +565,8 @@ async def create_booking(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "address_required")
     if service.note_required and not body.note:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "note_required")
+    if business.booking_code and body.access_code.upper() != business.booking_code.upper():
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "code_required")
     chosen = await chosen_extras(db, service, body.extra_ids)
     pricing = await price_at(db, business, service, body.starts_at, chosen, body.resource_id)
     resource_id = await pick_resource(
@@ -604,6 +629,9 @@ async def create_booking(
     booking.customer_address = body.address if service.at_home else ""
     booking.heard_from = body.heard_from if business.ask_heard_from else ""
     booking.attendee_name = body.attendee_name if service.asks_attendee else ""
+    booking.ref = body.ref.lower()
+    if business.ask_insurance and body.insurance:
+        customer.insurance = body.insurance
     if body.customer.birth_month and business.birthday_greeting:
         await schedule_birthday(db, business, customer, at)
     await booking_changed(db, settings, booking, None, at, token=token)
@@ -1085,6 +1113,8 @@ async def check_gift_card(
         amount_minor=card.amount_minor,
         currency=business.currency,
         expires_at=card.expires_at,
+        recipient=card.recipient,
+        message=card.message,
         usable=card.is_active
         and card.balance_minor > 0
         and (card.expires_at is None or card.expires_at >= today),

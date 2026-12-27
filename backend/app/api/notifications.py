@@ -16,9 +16,13 @@ router = APIRouter(tags=["messages"])
 
 @router.get("/api/notifications")
 async def list_notifications(
-    user: CurrentUser, db: DbSession, booking_id: int | None = None
+    user: CurrentUser,
+    db: DbSession,
+    booking_id: int | None = None,
+    customer_id: int | None = None,
 ) -> list[NotificationRead]:
-    """The last 200 messages, newest first; `booking_id` keeps one booking's. Reading the
+    """The last 200 messages, newest first; `booking_id` keeps one booking's and `customer_id`
+    one customer's. Reading the
     outbox queues the next birthday greetings that are due (there's no scheduler yet)."""
     at = now()
     await refresh_birthdays(db, await db.get_one(Business, user.business_id), at)
@@ -33,6 +37,8 @@ async def list_notifications(
     )
     if booking_id is not None:
         query = query.where(Notification.booking_id == booking_id)
+    if customer_id is not None:
+        query = query.where(Notification.customer_id == customer_id)
     return [
         NotificationRead(
             id=notification.id,

@@ -262,6 +262,7 @@ async def create_gift_card(body: GiftCardCreate, user: OwnerUser, db: DbSession)
             amount_minor=body.amount_minor,
             balance_minor=body.amount_minor,
             recipient=body.recipient,
+            message=body.message,
             expires_at=body.expires_at,
         )
         db.add(card)

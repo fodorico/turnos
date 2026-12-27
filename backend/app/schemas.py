@@ -212,6 +212,8 @@ class BusinessRead(BaseModel):
     daily_online_limit: int = 0
     review_delay_hours: int = 0
     expense_budget_minor: int = 0
+    booking_code: str = ""
+    ask_insurance: bool = False
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
 
@@ -327,6 +329,12 @@ class BusinessUpdate(BaseModel):
     one_per_day: bool | None = None
     frequent_visits: int | None = Field(default=None, ge=0, le=500)
     daily_online_limit: int | None = Field(default=None, ge=0, le=1000)
+    # Letters, digits and dashes; empty opens the page to everyone.
+    booking_code: (
+        Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9-]{0,30}$")]
+        | None
+    ) = None
+    ask_insurance: bool | None = None
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     expense_budget_minor: int | None = Field(default=None, ge=0)
     tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
@@ -367,6 +375,8 @@ class ResourceUpdate(BaseModel):
     color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
     # The most bookings online in one day; 0 is no limit.
     daily_limit: int | None = Field(default=None, ge=0, le=200)
+    online: bool | None = None
+    photo_url: HttpsUrl | None = None
 
 
 class HoursRange(BaseModel):
@@ -443,6 +453,8 @@ class ResourceRead(BaseModel):
     bio: str = ""
     color: str = ""
     daily_limit: int = 0
+    online: bool = True
+    photo_url: str = ""
 
 
 class TimeOffCreate(BaseModel):
@@ -552,6 +564,8 @@ class ServiceCreate(_DepositRules):
     note_required: bool = False
     asks_attendee: bool = False
     max_per_week: int = Field(default=0, ge=0, le=50)
+    available_from: date | None = None
+    available_until: date | None = None
     category: Category = ""
     # Off: only the team books it, from the panel.
     online: bool = True
@@ -602,6 +616,8 @@ class ServiceUpdate(_DepositRules):
     note_required: bool | None = None
     asks_attendee: bool | None = None
     max_per_week: int | None = Field(default=None, ge=0, le=50)
+    available_from: date | None = None
+    available_until: date | None = None
     category: Category | None = None
     online: bool | None = None
     daily_limit: int | None = Field(default=None, ge=0, le=500)
@@ -642,6 +658,8 @@ class ServiceRead(BaseModel):
     note_required: bool = False
     asks_attendee: bool = False
     max_per_week: int = 0
+    available_from: date | None = None
+    available_until: date | None = None
     category: str = ""
     online: bool = True
     daily_limit: int = 0
@@ -673,6 +691,9 @@ class PublicResourceRead(BaseModel):
     price_minor: int | None = None
     # A few words about the professional.
     bio: str = ""
+    photo_url: str = ""
+    # Away (time off of a day or more) until this day, included; null when they're working.
+    away_until: date | None = None
 
 
 class ResourcePriceItem(BaseModel):
@@ -763,6 +784,9 @@ class PublicServiceRead(BaseModel):
     asks_attendee: bool = False
     # The most of it a customer can book in a week; 0 is no limit.
     max_per_week: int = 0
+    # Bookable only between these days, both included; null is open.
+    available_from: date | None = None
+    available_until: date | None = None
 
 
 class ServiceOrder(BaseModel):
@@ -820,6 +844,9 @@ class PublicBusinessRead(BaseModel):
     door_check_in: bool = False
     # Reasons to pick from when cancelling; empty asks in their own words.
     cancel_reasons: list[str] = []
+    # Booking needs the business's code (a private page).
+    needs_code: bool = False
+    ask_insurance: bool = False
     # What the booking form asks: an email it needs, and optional birthday and how they heard.
     require_email: bool = False
     ask_birthday: bool = False
@@ -914,6 +941,12 @@ class PublicBookingCreate(BaseModel):
     heard_from: HeardFrom = ""
     # Who it's for, for a service that asks.
     attendee_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    # The code of a private booking page.
+    access_code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
+    # Where the link came from (?origen=), letters, digits, dashes and underscores.
+    ref: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{0,40}$")] = ""
+    # Their health insurance and member number, when the business asks.
+    insurance: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
     # A field people never see on the page; anything in it is a bot's.
     website: Annotated[str, StringConstraints(max_length=200)] = ""
 
@@ -1046,6 +1079,7 @@ class BookingCustomerRead(BaseModel):
     tags: list[str]
     trusted: bool
     alert: str = ""
+    insurance: str = ""
     birth_month: int | None = None
     birth_day: int | None = None
 
@@ -1109,6 +1143,7 @@ class BookingRead(BaseModel):
     attendee_name: str = ""
     late_minutes: int | None = None
     late_at: datetime | None = None
+    ref: str = ""
     # What's left to pay of the price, in the agenda's list.
     rest_due_minor: int = 0
     # In the agenda: how many times the customer came before this booking.
@@ -1218,6 +1253,8 @@ class CustomerRead(BaseModel):
     spent_minor: int
     last_visit: datetime | None
     accepts_marketing: bool = False
+    no_messages: bool = False
+    insurance: str = ""
     # Stamps on their loyalty card, and whether a reward waits to be given.
     loyalty_stamps: int = 0
     reward_ready: bool = False
@@ -1240,6 +1277,10 @@ class CustomerUpdate(BaseModel):
     trusted: bool | None = None
     # The customer told the business they want (or don't want) promotions.
     accepts_marketing: bool | None = None
+    no_messages: bool | None = None
+    insurance: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = (
+        None
+    )
     # "MM-DD" sets it; an empty string takes it off.
     birthday: Annotated[str, StringConstraints(pattern=r"^(\d{2}-\d{2})?$")] | None = None
 
@@ -1557,6 +1598,8 @@ class ReportRead(BaseModel):
     cancel_reasons: list[ReasonCount] = []
     # How customers said they heard of the business, most first, when the page asks.
     heard_from: list[ReasonCount] = []
+    # Online bookings by the link's origin (?origen=), most first.
+    refs: list[ReasonCount] = []
     # Cancelled less than 24 hours before their time.
     late_cancellations: int = 0
     # The customers with most no-shows in the period, most first (up to 5).
@@ -1678,6 +1721,7 @@ class GiftCardCreate(BaseModel):
     amount_minor: int = Field(gt=0)
     recipient: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
     expires_at: date | None = None
+    message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
 
 
 class GiftCardRead(BaseModel):
@@ -1688,6 +1732,7 @@ class GiftCardRead(BaseModel):
     amount_minor: int
     balance_minor: int
     recipient: str
+    message: str = ""
     expires_at: date | None
     is_active: bool
     created_at: datetime
@@ -2085,6 +2130,8 @@ class GiftCardBalance(BaseModel):
     currency: str
     expires_at: date | None
     usable: bool
+    recipient: str = ""
+    message: str = ""
 
 
 class ExpiringPackage(BaseModel):

@@ -47,6 +47,8 @@ def _read(service: Service) -> ServiceRead:
         note_required=service.note_required,
         asks_attendee=service.asks_attendee,
         max_per_week=service.max_per_week,
+        available_from=service.available_from,
+        available_until=service.available_until,
         category=service.category,
         online=service.online,
         daily_limit=service.daily_limit,
@@ -192,6 +194,8 @@ COPIED = (
     "note_required",
     "asks_attendee",
     "max_per_week",
+    "available_from",
+    "available_until",
     "category",
     "online",
     "daily_limit",
@@ -304,6 +308,11 @@ async def update_service(
     if "cancel_until_hours" in body.model_fields_set:
         service.cancel_until_hours = body.cancel_until_hours
         changes.pop("cancel_until_hours", None)
+    for field in ("available_from", "available_until"):
+        # Null opens that end again.
+        if field in body.model_fields_set:
+            setattr(service, field, getattr(body, field))
+            changes.pop(field, None)
     if "resource_ids" in changes:
         service.resources = await _resources(db, user.business_id, changes.pop("resource_ids"))
     if "questions" in changes:

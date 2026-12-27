@@ -669,3 +669,9 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .goal.budget.over .bar span { background: var(--danger, #c62828); }
 .late-box { margin: 0.5rem 0; }
 .note-edit { margin: 0.5rem 0; }
+
+/* Round 27: professionals' photos, gift card words, messages history. */
+.pro-photo { width: 72px; height: 72px; object-fit: cover; border-radius: 50%; margin: 0.25rem 0; }
+.gift-message { font-style: italic; margin: 0.25rem 0; }
+.message-item .small { white-space: normal; }
+.away { margin-top: 0.25rem; }

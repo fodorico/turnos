@@ -51,6 +51,8 @@ async def test_the_page_lists_services_with_price_and_deposit(
             "kind": "Profesional",
             "price_minor": None,
             "bio": "",
+            "photo_url": "",
+            "away_until": None,
         }
     ]
 
