@@ -52,6 +52,7 @@ import com.fodorico.turnos.R
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.Account
+import com.fodorico.turnos.domain.CustomerInput
 import java.time.Clock
 
 /** Where the app is; the last one of the back stack is on screen. */
@@ -99,6 +100,9 @@ class AppDeps(
     /** "" follows the phone; otherwise "es", "en" or "pt". */
     val language: () -> String = { "" },
     val onLanguageChange: (String) -> Unit = {},
+    /** The customer's details kept on the phone, when they asked for it. */
+    val savedCustomer: () -> CustomerInput? = { null },
+    val onSaveCustomer: (CustomerInput?) -> Unit = {},
 )
 
 @Composable

@@ -371,9 +371,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var resourceId by remember { mutableStateOf<Int?>(null) }
         var date by remember { mutableStateOf(today) }
         var slot by remember { mutableStateOf<Slot?>(null) }
-        var name by remember { mutableStateOf("") }
-        var phone by remember { mutableStateOf("") }
-        var email by remember { mutableStateOf("") }
+        val saved = remember { deps.savedCustomer() }
+        var name by remember { mutableStateOf(saved?.fullName.orEmpty()) }
+        var phone by remember { mutableStateOf(saved?.phone.orEmpty()) }
+        var email by remember { mutableStateOf(saved?.email.orEmpty()) }
+        var rememberMe by remember { mutableStateOf(saved != null) }
         var note by remember { mutableStateOf("") }
         val answers = remember(service.id) { mutableStateListOf(*Array(service.questions.size) { "" }) }
         var sending by remember { mutableStateOf(false) }
@@ -514,6 +516,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             )
             OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val rememberLabel = stringResource(R.string.remember_me)
+                Switch(rememberMe, { rememberMe = it }, modifier = Modifier.testTag("book_remember").semantics { contentDescription = rememberLabel })
+                Text(rememberLabel, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 val promosLabel = stringResource(R.string.book_promos, business.name)
                 Switch(promos, { promos = it }, modifier = Modifier.testTag("book_promos").semantics { contentDescription = promosLabel })
                 Text(stringResource(R.string.book_promos, business.name), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
@@ -647,6 +654,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 payAll && !usePackage,
                             )
                             deps.rememberBooking(created.token)
+                            deps.onSaveCustomer(if (rememberMe) CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }) else null)
                             replace(Route.MyBooking(created.token))
                             created.booking.checkoutUrl?.let { url -> openCheckout(deps, url, go) }
                         } catch (e: Exception) {
