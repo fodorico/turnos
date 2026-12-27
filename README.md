@@ -56,6 +56,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Límite por día:** cada servicio puede tomar un máximo de turnos online por día.
 - **Días por servicio:** cada servicio puede reservarse online solo algunos días de la semana.
 - **Aviso del negocio:** un mensaje arriba de la página de reservas, como vacaciones o una dirección nueva.
+- **Indicaciones por servicio:** lo que el cliente tiene que saber antes de venir, al reservar y en el recordatorio.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

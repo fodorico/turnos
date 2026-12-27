@@ -267,6 +267,13 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_total"))
             }
             if (service.hasPriceRules) Text(stringResource(R.string.price_by_time), style = MaterialTheme.typography.bodySmall)
+            if (service.customerNote.isNotBlank()) {
+                Text(
+                    stringResource(R.string.before_you_come, service.customerNote),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("book_customer_note"),
+                )
+            }
             if (service.weekdays.isNotEmpty()) {
                 Text(
                     stringResource(R.string.service_offered_on, service.weekdays.map { weekdayName(it) }.joinToString(", ")),
@@ -559,6 +566,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                 ) { Text(stringResource(R.string.booking_pay_rest)) }
             }
             if (booking.refundDue) Text(stringResource(R.string.booking_refund_due))
+            if (booking.customerNote.isNotBlank() && booking.status.active) {
+                Text(stringResource(R.string.before_you_come, booking.customerNote), modifier = Modifier.testTag("my_customer_note"))
+            }
             if (booking.status == BookingStatus.COMPLETED) {
                 ReviewBlock(deps, token, booking.reviewRating, onDone = loaded.reload)
             }

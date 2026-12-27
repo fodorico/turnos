@@ -300,6 +300,9 @@ class Service(Base):
     daily_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     # The weekdays it's offered online (Monday is 0); empty is every day the business opens.
     weekdays: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list, server_default="{}")
+    # What the customer should know before coming ("venir con el pelo seco"); goes with the
+    # booking and its reminder.
+    customer_note: Mapped[str] = mapped_column(String(500), default="", server_default="")
     price_minor: Mapped[int] = mapped_column(BigInteger)
     deposit_kind: Mapped[DepositKind] = mapped_column(
         _enum(DepositKind, 10), default=DepositKind.NONE

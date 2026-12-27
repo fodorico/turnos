@@ -845,6 +845,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var online by remember { mutableStateOf(service?.online ?: true) }
     var color by remember { mutableStateOf(service?.color.orEmpty()) }
     var category by remember { mutableStateOf(service?.category.orEmpty()) }
+    var customerNote by remember { mutableStateOf(service?.customerNote.orEmpty()) }
     var price by remember { mutableStateOf(service?.let { Money.format(it.priceMinor, currency).replace("$", "").trim() }.orEmpty()) }
     var kind by remember { mutableStateOf(service?.depositKind ?: DepositKind.NONE) }
     var depositText by remember {
@@ -889,6 +890,13 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     supportingText = { Text(stringResource(R.string.service_category_hint)) },
                     singleLine = true,
                     modifier = Modifier.testTag("service_category"),
+                )
+                OutlinedTextField(
+                    customerNote,
+                    { customerNote = it.take(500) },
+                    label = { Text(stringResource(R.string.service_customer_note)) },
+                    supportingText = { Text(stringResource(R.string.service_customer_note_hint)) },
+                    modifier = Modifier.fillMaxWidth().testTag("service_customer_note"),
                 )
                 OutlinedTextField(
                     duration,
@@ -1046,6 +1054,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         online = online,
                         dailyLimit = dailyLimit ?: return@TextButton,
                         weekdays = offeredDays.sorted(),
+                        customerNote = customerNote.trim(),
                     )
                     scope.launch {
                         try {

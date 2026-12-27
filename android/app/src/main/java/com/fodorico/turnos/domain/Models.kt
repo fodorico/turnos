@@ -196,6 +196,8 @@ data class Service(
     val dailyLimit: Int = 0,
     /** The weekdays it's offered online, Monday 0; empty is every day. */
     val weekdays: List<Int> = emptyList(),
+    /** What the customer should know before coming; goes with the booking and its reminder. */
+    val customerNote: String = "",
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -374,6 +376,8 @@ data class PublicService(
     val category: String = "",
     /** The weekdays it's offered online, Monday 0; empty is every day. */
     val weekdays: List<Int> = emptyList(),
+    /** What to know before coming. */
+    val customerNote: String = "",
 )
 
 /** Services in their categories, in the order each first appears; those without one first. */
@@ -443,6 +447,8 @@ data class MyBooking(
     val attendanceConfirmedAt: Instant? = null,
     /** Why it was cancelled, when someone said. */
     val cancelReason: String = "",
+    /** The service's notes for the customer: what to know before coming. */
+    val customerNote: String = "",
     /** Their stars, once they reviewed it. */
     val reviewRating: Int? = null,
     val discountMinor: Long = 0,
@@ -500,6 +506,7 @@ data class ServiceInput(
     val online: Boolean = true,
     val dailyLimit: Int = 0,
     val weekdays: List<Int> = emptyList(),
+    val customerNote: String = "",
 )
 
 /** A panel account. */
