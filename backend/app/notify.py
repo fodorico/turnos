@@ -267,10 +267,11 @@ async def booking_changed(
                 f"en {page_url(settings, business)}",
             )
         elif now_status == BookingStatus.COMPLETED:
+            # The business's own words, when it has them, in place of the default thanks.
+            thanks = business.thanks_message or f"gracias por venir a {business.name}."
             body = (
                 NotificationKind.REVIEW_REQUEST,
-                f"{hello}, gracias por venir a {business.name}. ¿Cómo te fue? Podés dejar tu "
-                f"reseña con el link de tu reserva.",
+                f"{hello}, {thanks} ¿Cómo te fue? Podés dejar tu reseña con el link de tu reserva.",
             )
         elif now_status == BookingStatus.CANCELLED:
             text = (

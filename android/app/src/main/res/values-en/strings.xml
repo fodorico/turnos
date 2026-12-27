@@ -642,4 +642,6 @@
     <string name="service_cancel_rule">This service can be cancelled or changed up to %1$d h before.</string>
     <string name="service_cancel_until">Cancel up to, in hours before</string>
     <string name="service_cancel_until_hint">How many hours before the start the customer can cancel or change this service. Empty uses the business setting.</string>
+    <string name="thanks_field">Message after the visit</string>
+    <string name="thanks_hint">Goes to the customer when the booking is marked attended, before the review request. Empty uses the usual thanks.</string>
 </resources>

@@ -642,4 +642,6 @@
     <string name="service_cancel_rule">Este serviço pode ser cancelado ou mudado até %1$d h antes.</string>
     <string name="service_cancel_until">Cancelar até, em horas antes</string>
     <string name="service_cancel_until_hint">Até quantas horas antes o cliente cancela ou muda este serviço. Vazio usa o do negócio.</string>
+    <string name="thanks_field">Mensagem depois do horário</string>
+    <string name="thanks_hint">Vai ao cliente quando o horário fica atendido, antes do pedido de avaliação. Vazio usa o agradecimento de sempre.</string>
 </resources>

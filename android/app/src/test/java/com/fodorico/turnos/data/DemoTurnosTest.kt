@@ -1644,3 +1644,29 @@ class ServiceCancelLimitTest {
         assertTrue(demo.myBooking(made.token).canChange)
     }
 }
+
+
+/** The business's own words after a visit. */
+class ThanksMessageTest {
+    @Test
+    fun theMessageAfterAVisitIsTheBusinessOwn() = runTest {
+        val demo = DemoTurnos(Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC))
+        val b = demo.business()
+        demo.updateBusiness(
+            com.fodorico.turnos.domain.BusinessSettings(
+                b.name, b.profile, b.requiresApproval, b.slotStepMinutes, b.minNoticeMinutes, b.maxDaysAhead,
+                b.depositHoldMinutes, b.cancelUntilHours, b.reminderHours, b.loyaltyVisits, b.loyaltyReward, b.allowFullPayment,
+                thanksMessage = " ¡Gracias! Te esperamos de nuevo. ",
+            ),
+        )
+        assertEquals("¡Gracias! Te esperamos de nuevo.", demo.business().thanksMessage)
+        val barba = demo.services().first { it.name == "Barba" }
+        val day = LocalDate.of(2027, 3, 3)
+        val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+        demo.book(DemoTurnos.SLUG, barba.id, null, start, CustomerInput("Eva Luz", "1155550010"), "")
+        val booking = demo.bookings(day).first { it.customer.fullName == "Eva Luz" }
+        demo.setStatus(booking.id, BookingStatus.COMPLETED)
+        val thanks = demo.messages().first { it.kind == "review_request" && it.customerName == "Eva Luz" }
+        assertTrue(thanks.body.contains("¡Gracias! Te esperamos de nuevo. ¿Cómo te fue?"))
+    }
+}

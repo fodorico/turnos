@@ -121,3 +121,4 @@ Cuarta ronda:
 - [x] Tanda 56 (v0.58.0): cómo llegar: el turno del cliente, en la web y la app, abre el mapa con la dirección del negocio; la app también lo ofrece en su página.
 - [x] Tanda 57 (v0.59.0): precio desde: un servicio puede mostrar su precio como "desde" cuando el final depende del trabajo.
 - [x] Tanda 58 (v0.60.0): cancelación propia por servicio: hasta cuántas horas antes el cliente cancela o cambia ese servicio; vacío usa lo del negocio.
+- [x] Tanda 59 (v0.61.0): mensaje propio después del turno: el negocio escribe sus palabras en lugar del agradecimiento de siempre, antes del pedido de reseña (simulado).

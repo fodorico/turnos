@@ -110,6 +110,8 @@ class Business(Base):
     booking_policy: Mapped[str] = mapped_column(String(1000), default="", server_default="")
     # A notice at the top of the booking page (holidays, a new address); empty shows none.
     announcement: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # The business's own words after a visit, in place of the default thanks; empty uses it.
+    thanks_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # A greeting on customers' birthdays, only to those who accept promotions; an empty message
     # uses the default one.
     birthday_greeting: Mapped[bool] = mapped_column(default=False, server_default="false")
