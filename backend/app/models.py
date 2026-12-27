@@ -118,6 +118,8 @@ class Business(Base):
     # uses the default one.
     birthday_greeting: Mapped[bool] = mapped_column(default=False, server_default="false")
     birthday_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # The business's own color, #RRGGBB, for its page in the web and the app; empty uses Turnos's.
+    brand_color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     no_show_rule: Mapped[NoShowRule] = mapped_column(
         _enum(NoShowRule, 10), default=NoShowRule.DEPOSIT, server_default="deposit"
     )

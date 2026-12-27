@@ -997,6 +997,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             monthlyGoalMinor = settings.monthlyGoalMinor.coerceAtLeast(0),
             birthdayGreeting = settings.birthdayGreeting,
             birthdayMessage = settings.birthdayMessage.trim().take(300),
+            brandColor = settings.brandColor.takeIf { ServiceColors.argb(it) != null }.orEmpty(),
         )
         val now = now()
         messages.filter { it.kind == "birthday" && !it.cancelled && it.sendAt.isAfter(now) }.forEach { it.cancelled = true }
@@ -1643,6 +1644,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             allowFullPayment = business.allowFullPayment,
             bookingPolicy = business.bookingPolicy,
             announcement = business.announcement,
+            brandColor = business.brandColor,
             openingHours = OpeningHours.join(
                 services.filter { it.active && it.online }.flatMap { it.resourceIds }.distinct()
                     .map(::resource).filter { it.active }.flatMap { it.hours },

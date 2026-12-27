@@ -184,6 +184,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         allow_full_payment=business.allow_full_payment,
         booking_policy=business.booking_policy,
         announcement=business.announcement,
+        brand_color=business.brand_color,
         name=business.name,
         slug=business.slug,
         description=business.description,

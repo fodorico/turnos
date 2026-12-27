@@ -142,7 +142,7 @@ private fun priceText(price: Long, deposit: Long, currency: String, from: Boolea
 @Composable
 fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
     val page = rememberLoad(slug) { deps.booker.business(slug) }
-    Loading(page) { business ->
+    Loading(page) { business -> BrandTheme(business.brandColor) {
         var query by remember { mutableStateOf("") }
         var category by remember { mutableStateOf<String?>(null) }
         val categories = business.services.map { it.category }.filter { it.isNotEmpty() }.distinct()
@@ -241,7 +241,7 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 }
             }
         }
-    }
+    } }
 }
 
 /** The business's card at the top: who it is, how to reach it and when it attends. */
@@ -250,7 +250,7 @@ private fun HeroBlock(deps: AppDeps, business: PublicBusiness) {
     val profile = business.profile
     BorderCard(modifier = Modifier.fillMaxWidth(), padding = 18.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(business.name)
+            Avatar(business.name, color = ServiceColors.argb(business.brandColor)?.let { Color(it) })
             Column(Modifier.weight(1f)) {
                 Text(business.name, style = MaterialTheme.typography.headlineSmall)
                 val average = business.ratingAverage
@@ -364,8 +364,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
-    Loading(page) { business ->
-        val service = business.services.firstOrNull { it.id == serviceId } ?: return@Loading
+    Loading(page) { business -> BrandTheme(business.brandColor) {
+        val service = business.services.firstOrNull { it.id == serviceId } ?: return@BrandTheme
         val zone = business.timezone
         val today = LocalDate.now(deps.clock.withZone(zone))
         var resourceId by remember { mutableStateOf<Int?>(null) }
@@ -706,7 +706,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
           }
         }
         }
-    }
+    } }
 }
 
 /** How long until a booking, in words ("en 3 días", "mañana"), or null once it's past. */

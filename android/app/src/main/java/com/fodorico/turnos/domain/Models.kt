@@ -91,6 +91,8 @@ data class Business(
     /** A greeting on customers' birthdays, to those who accept promotions; an empty message uses the default. */
     val birthdayGreeting: Boolean = false,
     val birthdayMessage: String = "",
+    /** The business's own color for its page, #RRGGBB; empty uses Turnos's. */
+    val brandColor: String = "",
 )
 
 /** What happens online to a customer with too many no-shows. */
@@ -139,6 +141,7 @@ data class BusinessSettings(
     val announcement: String = "",
     val thanksMessage: String = "",
     val monthlyGoalMinor: Long = 0,
+    val brandColor: String = "",
 )
 
 /** One range of a resource's hours on one date. */
@@ -452,6 +455,8 @@ data class PublicBusiness(
     val announcement: String = "",
     /** When it attends: the weekly hours of whoever gives its services, joined. */
     val openingHours: List<HoursRange> = emptyList(),
+    /** The business's own color for its page, #RRGGBB; empty uses Turnos's. */
+    val brandColor: String = "",
 )
 
 /** When a business attends, from several people's weekly hours. */

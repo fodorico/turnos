@@ -24,7 +24,7 @@ await api("/api/business", {
   __method: "PATCH",
   description: "Peluquería y estética en Palermo. Cortes, color y tratamientos con turno.",
   address: "Av. Santa Fe 3456, CABA", phone: "+54 11 5555-0100", whatsapp: "+54 9 11 5555-0100", instagram: "estudioaurora",
-  announcement: "Del 2 al 6 de enero atendemos de 10 a 16.",
+  announcement: "Del 2 al 6 de enero atendemos de 10 a 16.", brand_color: "#8E24AA",
 }, cookie);
 const week = [0, 1, 2, 3, 4, 5].map((d) => ({ weekday: d, starts: "09:00", ends: "19:00" }));
 const rosa = (await api("/api/resources", { name: "Rosa", kind: "Colorista", bio: "Más de diez años con color y mechas." }, cookie)).data;

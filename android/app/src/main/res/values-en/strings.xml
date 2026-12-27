@@ -690,4 +690,7 @@
     <string name="group_numbers">Numbers and cash</string>
     <string name="group_account">Account</string>
     <string name="day_full">full</string>
+    <string name="brand_color_title">Your brand color</string>
+    <string name="brand_color_hint">It shows on your page and in your customers\' app.</string>
+    <string name="brand_color_none">Turnos\'s own</string>
 </resources>
