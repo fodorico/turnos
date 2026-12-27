@@ -611,4 +611,7 @@
     <string name="service_category_hint">To group it on the booking page, for example Cuts or Color.</string>
     <string name="service_online">Booked online</string>
     <string name="service_panel_only">Panel only</string>
+    <string name="service_daily_limit">Online bookings per day</string>
+    <string name="service_daily_limit_hint">Empty has no limit. You can add more from the panel.</string>
+    <string name="error_day_full">That day has no more room for this service. Try another day.</string>
 </resources>

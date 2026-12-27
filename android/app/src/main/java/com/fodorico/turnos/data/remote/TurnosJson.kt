@@ -217,6 +217,7 @@ object TurnosJson {
         color = json.optString("color"),
         category = json.optString("category"),
         online = json.optBoolean("online", true),
+        dailyLimit = json.optInt("daily_limit"),
     )
 
     fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
@@ -235,6 +236,7 @@ object TurnosJson {
         .put("color", input.color)
         .put("category", input.category.trim())
         .put("online", input.online)
+        .put("daily_limit", input.dailyLimit)
 
     fun customerJson(customer: CustomerInput): JSONObject = JSONObject()
         .put("full_name", customer.fullName)

@@ -839,6 +839,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var buffer by remember { mutableStateOf(service?.bufferMinutes?.toString() ?: "0") }
     var capacity by remember { mutableStateOf(service?.capacity?.toString() ?: "1") }
     var rebook by remember { mutableStateOf(service?.rebookDays?.toString() ?: "0") }
+    var dailyLimitText by remember { mutableStateOf(service?.dailyLimit?.takeIf { it > 0 }?.toString().orEmpty()) }
     var firstVisit by remember { mutableStateOf(service?.newCustomersOnly ?: false) }
     var online by remember { mutableStateOf(service?.online ?: true) }
     var color by remember { mutableStateOf(service?.color.orEmpty()) }
@@ -864,6 +865,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     val extra = buffer.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..240 }
     val people = capacity.ifBlank { "1" }.toIntOrNull()?.takeIf { it in 1..200 }
     val rebookDays = rebook.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..365 }
+    val dailyLimit = dailyLimitText.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..500 }
     val priceMinor = Money.parse(price, currency)
     val depositValue = when (kind) {
         DepositKind.NONE -> 0L
@@ -919,6 +921,16 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.testTag("service_rebook"),
+                )
+                OutlinedTextField(
+                    dailyLimitText,
+                    { dailyLimitText = it.filter(Char::isDigit).take(3) },
+                    label = { Text(stringResource(R.string.service_daily_limit)) },
+                    supportingText = { Text(stringResource(R.string.service_daily_limit_hint)) },
+                    singleLine = true,
+                    isError = dailyLimit == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.testTag("service_daily_limit"),
                 )
                 OutlinedTextField(
                     price,
@@ -1019,6 +1031,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         color = color,
                         category = category.trim(),
                         online = online,
+                        dailyLimit = dailyLimit ?: return@TextButton,
                     )
                     scope.launch {
                         try {

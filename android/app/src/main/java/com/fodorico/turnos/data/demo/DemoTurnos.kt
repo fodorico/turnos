@@ -142,6 +142,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val extras = mutableListOf<Extra>()
     private val resourcePrices = mutableMapOf<Pair<Int, Int>, Long>()
 
+    /** Whether the service took its daily limit of bookings that day, those not cancelled or expired. */
+    private fun dayIsFull(service: Service, day: LocalDate, except: Int? = null): Boolean =
+        service.dailyLimit > 0 && bookings.count {
+            val b = current(it.booking)
+            b.serviceId == service.id && b.id != except && b.startsAt.atZone(zone).toLocalDate() == day &&
+                b.status != BookingStatus.CANCELLED && b.status != BookingStatus.EXPIRED
+        } >= service.dailyLimit
+
     /** The service's price with that professional: their own price if they have one. */
     private fun basePrice(service: Service, resourceId: Int?): Long =
         resourceId?.let { resourcePrices[service.id to it] } ?: service.priceMinor
@@ -1522,14 +1530,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun createService(input: ServiceInput): Service = mutex.withLock {
         input.resourceIds.forEach { resource(it) }
-        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60), input.online)
+        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60), input.online, input.dailyLimit.coerceIn(0, 500))
             .also { services += it }
     }
 
     override suspend fun updateService(id: Int, input: ServiceInput): Service = mutex.withLock {
         val index = services.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "service_not_found")
         input.resourceIds.forEach { resource(it) }
-        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60), input.online)
+        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60), input.online, input.dailyLimit.coerceIn(0, 500))
             .also { services[index] = it }
     }
 
@@ -1614,6 +1622,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()
         val service = service(serviceId).takeIf { it.active } ?: fail(404, "service_not_found")
+        if (dayIsFull(service, day)) return@withLock emptyList()
         slotsFor(service, day, resourceId, seats = seats, extraMinutes = chosenExtras(service, extraIds).sumOf { it.minutes })
     }
 
@@ -1652,6 +1661,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 it.booking.customer.id == who.id && it.booking.status != BookingStatus.CANCELLED && it.booking.status != BookingStatus.EXPIRED
             }
         ) fail(403, "new_customers_only")
+        if (dayIsFull(service, day)) fail(409, "day_full")
         if (business.maxActiveBookings > 0) {
             val upcoming = bookings.count { it.booking.customer.id == who.id && it.booking.status.active && !it.booking.startsAt.isBefore(now()) }
             if (upcoming >= business.maxActiveBookings) fail(409, "too_many_bookings")
@@ -1955,6 +1965,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (!b.status.active) fail(409, "not_active")
         if (!canChange(b)) fail(409, "too_late")
         val service = service(b.serviceId)
+        if (dayIsFull(service, startsAt.atZone(zone).toLocalDate(), except = b.id)) fail(409, "day_full")
         val slot = slotsFor(service, startsAt.atZone(zone).toLocalDate(), resourceId, except = b.id, seats = b.seats, extraMinutes = b.extras.sumOf { it.minutes })
             .firstOrNull { it.startsAt == startsAt } ?: fail(422, "slot_unavailable")
         val resource = resource(slot.resourceIds.first())

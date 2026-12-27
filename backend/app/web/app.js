@@ -34,6 +34,7 @@ document.documentElement.lang = LANG;
 const TRANSLATIONS = {
   en: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "The business doesn't take online bookings because of earlier no-shows. Contact them directly.",
+    "Ese día ya no quedan lugares para este servicio. Probá otro día.": "That day has no more room for this service. Try another day.",
     "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.": "You already have the most bookings this business takes per person. Wait until one has passed or contact them directly.",
     "Este servicio es solo para la primera visita. Elegí otro servicio.": "This service is only for a first visit. Please pick another service.",
     "Solo para la primera visita": "Only for a first visit",
@@ -228,6 +229,7 @@ const TRANSLATIONS = {
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
+    "Ese día ya no quedan lugares para este servicio. Probá otro día.": "Esse dia não tem mais vagas para este serviço. Tente outro dia.",
     "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.": "Você já tem o máximo de horários que este negócio aceita por pessoa. Espere um passar ou fale direto com ele.",
     "Este servicio es solo para la primera visita. Elegí otro servicio.": "Este serviço é só para a primeira visita. Escolha outro serviço.",
     "Solo para la primera visita": "Só para a primeira visita",
@@ -427,6 +429,7 @@ const ERRORS = {
   nothing_due: "No queda nada para pagar online en este turno.",
   too_many_no_shows: "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.",
   too_many_bookings: "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.",
+  day_full: "Ese día ya no quedan lugares para este servicio. Probá otro día.",
   new_customers_only: "Este servicio es solo para la primera visita. Elegí otro servicio.",
   policy_not_accepted: "Para reservar tenés que aceptar la política del negocio.",
   not_completed: "Vas a poder dejar tu reseña después del turno.",

@@ -294,6 +294,8 @@ class Service(Base):
     category: Mapped[str] = mapped_column(String(60), default="", server_default="")
     # Off: it isn't on the booking page and only the team books it, from the panel.
     online: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # The most online bookings it takes on one day (0: no limit); the panel isn't held to it.
+    daily_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     price_minor: Mapped[int] = mapped_column(BigInteger)
     deposit_kind: Mapped[DepositKind] = mapped_column(
         _enum(DepositKind, 10), default=DepositKind.NONE
