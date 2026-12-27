@@ -284,7 +284,12 @@ async def offer_freed_time(
         )
     )
     service = await db.get_one(Service, service_id)
+    hour = starts_at.astimezone(ZoneInfo(business.timezone)).hour
+    part = "morning" if hour < 13 else "afternoon"
     for entry in waiting:
+        # Someone who'd rather come at another part of the day keeps waiting.
+        if entry.part_of_day and entry.part_of_day != part:
+            continue
         customer = await db.get_one(Customer, entry.customer_id)
         body = (
             f"Hola {called(customer)}, se liberó un horario de {service.name} en "

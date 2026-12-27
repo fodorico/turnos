@@ -52,6 +52,8 @@ async def _read(db: DbSession, resource: Resource) -> ResourceRead:
         daily_limit=resource.daily_limit,
         weekly_limit=resource.weekly_limit,
         phone=resource.phone,
+        available_from=resource.available_from,
+        available_until=resource.available_until,
         online=resource.online,
         photo_url=resource.photo_url,
         hours=[HoursRange.model_validate(item) for item in hours],
@@ -91,6 +93,10 @@ async def update_resource(
     resource = await owned_resource(db, user.business_id, resource_id)
     for field, value in body.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(resource, field, value)
+    for field in ("available_from", "available_until"):
+        # Null opens that end again.
+        if field in body.model_fields_set:
+            setattr(resource, field, getattr(body, field))
     await db.commit()
     return await _read(db, resource)
 

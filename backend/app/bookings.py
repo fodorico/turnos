@@ -235,9 +235,19 @@ async def resources_with_room(
     day: date,
     except_booking: int | None = None,
 ) -> list[int]:
-    """The resources that haven't taken their daily limit on that local day, nor their weekly
-    one that Monday to Sunday (bookings not cancelled or expired, from the panel too)."""
+    """The resources open that day (inside their own dates) that haven't taken their daily
+    limit on that local day, nor their weekly one that Monday to Sunday (bookings not cancelled
+    or expired, from the panel too)."""
     tz = ZoneInfo(business.timezone)
+    resource_ids = [
+        rid
+        for rid, starts, ends in await db.execute(
+            select(Resource.id, Resource.available_from, Resource.available_until).where(
+                Resource.id.in_(resource_ids)
+            )
+        )
+        if (starts is None or day >= starts) and (ends is None or day <= ends)
+    ]
     monday = day - timedelta(days=day.weekday())
     week_start, _ = day_bounds(monday, tz)
     week_end, _ = day_bounds(monday + timedelta(days=7), tz)
@@ -888,7 +898,8 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         note=booking.note,
         late_minutes=booking.late_minutes,
         moves_left=max(0, business.max_moves - booking.move_count) if business.max_moves else None,
-        refund_if_cancelled=booking.deposit_paid and refund_on_cancel(business, booking, at),
+        refund_if_cancelled=booking.deposit_paid
+        and refund_on_cancel(business, booking, at, service),
         customer_note=service.customer_note,
         discount_minor=booking.discount_minor,
         gift_card_minor=booking.gift_card_minor,
@@ -1036,9 +1047,14 @@ async def came_before(db: AsyncSession, customer: Customer) -> bool:
     return came is not None
 
 
-def refund_on_cancel(business: Business, booking: Booking, at: datetime) -> bool:
+def refund_on_cancel(
+    business: Business, booking: Booking, at: datetime, service: Service | None = None
+) -> bool:
     """Whether a customer cancelling at `at` gets the paid deposit back: always, unless the
-    business keeps it from that many hours before the start."""
+    service's deposit never comes back or the business keeps it from that many hours before the
+    start."""
+    if service is not None and service.deposit_non_refundable:
+        return False
     if business.refund_until_hours <= 0:
         return True
     return at <= booking.starts_at - timedelta(hours=business.refund_until_hours)

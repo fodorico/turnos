@@ -226,6 +226,8 @@ class Business(Base):
     show_count: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The page lists the session packages the business sells, to ask for one.
     show_packages: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # A welcome discount on a new customer's first online booking; 0 is none.
+    first_visit_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     quick_notes: Mapped[list[str]] = mapped_column(
         ARRAY(String(60)), default=list, server_default="{}"
     )
@@ -397,6 +399,9 @@ class Resource(Base):
     weekly_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     # Their phone, for the team to write to them; never shown on the page.
     phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # The days it takes bookings, for someone who starts or leaves; null is open.
+    available_from: Mapped[date | None] = mapped_column(Date)
+    available_until: Mapped[date | None] = mapped_column(Date)
     # Off: only the team books with it, from the panel; the booking page doesn't show it.
     online: Mapped[bool] = mapped_column(default=True, server_default="true")
     # A picture of the professional, as an https address; empty is none.
@@ -552,6 +557,12 @@ class Service(Base):
     photo_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # A video about it for the booking page (https only); empty is none.
     video_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # The deposit stays with the business whenever the customer cancels.
+    deposit_non_refundable: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # What it includes, a line each, for the page.
+    includes: Mapped[list[str]] = mapped_column(
+        ARRAY(String(80)), default=list, server_default="{}"
+    )
     # Left off the page's list: it's booked only with its own link.
     unlisted: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The most people one booking of a group class can be for; 0 is up to the capacity.
@@ -1027,6 +1038,8 @@ class Coupon(Base):
     min_price_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # The first local day it can be used; null is from now.
     valid_from: Mapped[date | None] = mapped_column(Date)
+    # For a percentage: the most it takes off, in minor units; 0 is no cap.
+    max_discount_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # The weekdays of the booking it's good for, Monday 0; empty is every day.
     weekdays: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list, server_default="{}")
     # Only customers with this tag can use it (members, a campaign's list); empty is anyone.
@@ -1036,7 +1049,8 @@ class Coupon(Base):
 
     def discount(self, price_minor: int) -> int:
         if self.kind == CouponKind.PERCENT:
-            return min(price_minor, (price_minor * self.value + 50) // 100)
+            off = min(price_minor, (price_minor * self.value + 50) // 100)
+            return min(off, self.max_discount_minor) if self.max_discount_minor > 0 else off
         return min(price_minor, self.value)
 
 
@@ -1253,6 +1267,8 @@ class Product(Base):
     low_stock_at: Mapped[int] = mapped_column(default=3, server_default="3")
     # The business's own code for it (a SKU, a barcode), to find it fast; empty is none.
     code: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # A group for the reports and the cash register (hair care, drinks); empty is none.
+    category: Mapped[str] = mapped_column(String(40), default="", server_default="")
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

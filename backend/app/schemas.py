@@ -48,6 +48,8 @@ SEATS = Annotated[int, Field(ge=1, le=50)]
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=30)]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 ShortName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+# One short line, like an item of what a service includes.
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Slug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$")]
 Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 Password = Annotated[str, StringConstraints(min_length=10, max_length=200)]
@@ -242,6 +244,7 @@ class BusinessRead(BaseModel):
     quick_notes: list[str] = []
     show_count: bool = False
     show_packages: bool = False
+    first_visit_percent: int = 0
     returning_skip_approval: bool = False
     map_in_reminder: bool = False
     approval_expiry_hours: int = 0
@@ -415,6 +418,7 @@ class BusinessUpdate(BaseModel):
     returning_skip_approval: bool | None = None
     show_count: bool | None = None
     show_packages: bool | None = None
+    first_visit_percent: int | None = Field(default=None, ge=0, le=100)
     map_in_reminder: bool | None = None
     approval_expiry_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     birthday_percent: int | None = Field(default=None, ge=0, le=100)
@@ -474,6 +478,9 @@ class ResourceUpdate(BaseModel):
     # The most bookings online in one day; 0 is no limit.
     daily_limit: int | None = Field(default=None, ge=0, le=200)
     weekly_limit: int | None = Field(default=None, ge=0, le=1000)
+    # Null opens that end again.
+    available_from: date | None = None
+    available_until: date | None = None
     phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     online: bool | None = None
     photo_url: HttpsUrl | None = None
@@ -555,6 +562,8 @@ class ResourceRead(BaseModel):
     color: str = ""
     daily_limit: int = 0
     weekly_limit: int = 0
+    available_from: date | None = None
+    available_until: date | None = None
     phone: str = ""
     online: bool = True
     photo_url: str = ""
@@ -662,6 +671,9 @@ class ServiceCreate(_DepositRules):
     meeting_url: HttpsUrl = ""
     photo_url: HttpsUrl = ""
     video_url: HttpsUrl = ""
+    deposit_non_refundable: bool = False
+    # What it includes, a line each, for the page.
+    includes: list[ShortText] = Field(default=[], max_length=10)
     unlisted: bool = False
     max_seats: int = Field(default=0, ge=0, le=500)
     min_days_between: int = Field(default=0, ge=0, le=365)
@@ -736,6 +748,8 @@ class ServiceUpdate(_DepositRules):
     meeting_url: HttpsUrl | None = None
     photo_url: HttpsUrl | None = None
     video_url: HttpsUrl | None = None
+    deposit_non_refundable: bool | None = None
+    includes: list[ShortText] | None = Field(default=None, max_length=10)
     unlisted: bool | None = None
     max_seats: int | None = Field(default=None, ge=0, le=500)
     min_days_between: int | None = Field(default=None, ge=0, le=365)
@@ -809,6 +823,8 @@ class ServiceRead(BaseModel):
     meeting_url: str = ""
     photo_url: str = ""
     video_url: str = ""
+    deposit_non_refundable: bool = False
+    includes: list[str] = []
     unlisted: bool = False
     max_seats: int = 0
     min_days_between: int = 0
@@ -947,6 +963,8 @@ class PublicServiceRead(BaseModel):
     # A picture of it, https only; empty is none.
     photo_url: str = ""
     video_url: str = ""
+    deposit_non_refundable: bool = False
+    includes: list[str] = []
     unlisted: bool = False
     # The most people one booking can be for; 0 is up to the capacity.
     max_seats: int = 0
@@ -1082,6 +1100,7 @@ class PublicBusinessRead(BaseModel):
     packages: list[PublicPackage] = []
     # A customer's first booking in their birthday month takes this percent off.
     birthday_percent: int = 0
+    first_visit_percent: int = 0
     # Online bookings starting within these hours cost this percent less; 0 hours is none.
     last_minute_hours: int = 0
     last_minute_percent: int = 0
@@ -1929,6 +1948,14 @@ class ReasonCount(BaseModel):
     count: int
 
 
+class ProductCategoryReport(BaseModel):
+    """The products of one category together; empty is those without one."""
+
+    category: str
+    quantity: int
+    revenue_minor: int
+
+
 class ProductReport(BaseModel):
     product_id: int
     name: str
@@ -2043,6 +2070,9 @@ class ReportRead(BaseModel):
     top_no_shows: list[NoShowCustomer] = []
     # Products sold at the counter in the period, most revenue first.
     products: list[ProductReport] = []
+    product_categories: list[ProductCategoryReport] = []
+    # The tags of the customers who came, each customer once.
+    tags: list[ReasonCount] = []
     # The period's expenses by category, most first.
     expense_categories: list[ExpenseCategoryReport] = []
     # Gift cards sold in the period and what bookings paid with them; packages sold and their
@@ -2116,6 +2146,8 @@ class CouponCreate(BaseModel):
     max_uses: int | None = Field(default=None, gt=0)
     valid_until: date | None = None
     valid_from: date | None = None
+    # For a percentage: the most it takes off; 0 is no cap.
+    max_discount_minor: int = Field(default=0, ge=0)
     once_per_customer: bool = False
     first_visit_only: bool = False
     min_price_minor: int = Field(default=0, ge=0)
@@ -2142,6 +2174,7 @@ class CouponRead(BaseModel):
     uses: int
     valid_until: date | None
     valid_from: date | None = None
+    max_discount_minor: int = 0
     is_active: bool
     once_per_customer: bool = False
     first_visit_only: bool = False
@@ -2368,6 +2401,7 @@ class CashResourceTotal(BaseModel):
 class ProductCreate(BaseModel):
     name: ShortName
     code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    category: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     price_minor: int = Field(ge=0)
     cost_minor: int = Field(default=0, ge=0)
     stock: int | None = Field(default=None, ge=0, le=1_000_000)
@@ -2378,6 +2412,7 @@ class ProductUpdate(BaseModel):
 
     name: ShortName | None = None
     code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
+    category: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     price_minor: int | None = Field(default=None, ge=0)
     cost_minor: int | None = Field(default=None, ge=0)
     stock: int | None = Field(default=None, ge=0, le=1_000_000)
@@ -2397,6 +2432,7 @@ class ProductRead(BaseModel):
     is_active: bool
     low_stock_at: int = 3
     code: str = ""
+    category: str = ""
 
     @computed_field  # type: ignore[prop-decorator]
     @property

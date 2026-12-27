@@ -463,6 +463,10 @@ data class PublicService(
     val unlisted: Boolean = false,
     /** A video about it, https only; empty is none. */
     val videoUrl: String = "",
+    /** What it includes, a line each. */
+    val includes: List<String> = emptyList(),
+    /** The deposit isn't returned when the customer cancels. */
+    val depositNonRefundable: Boolean = false,
     /** The price before, crossed out as an offer; 0 is none. */
     val wasPriceMinor: Long = 0,
     /** Given by video call: the link comes with the booking. */
@@ -566,6 +570,8 @@ data class PublicBusiness(
     val packages: List<PublicPackage> = emptyList(),
     /** A customer's first booking in their birthday month takes this percent off; 0 is none. */
     val birthdayPercent: Int = 0,
+    /** A welcome discount on a new customer's first online booking. */
+    val firstVisitPercent: Int = 0,
     /** The business's words right after someone books; empty shows none. */
     val successMessage: String = "",
 )

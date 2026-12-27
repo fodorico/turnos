@@ -203,6 +203,13 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 }
             }
             HeroBlock(deps, business)
+            if (business.firstVisitPercent > 0) {
+                Text(
+                    stringResource(R.string.welcome_promo, business.firstVisitPercent),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("business_welcome_promo"),
+                )
+            }
             if (business.birthdayPercent > 0) {
                 Text(
                     stringResource(R.string.birthday_promo, business.birthdayPercent),
@@ -451,6 +458,17 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
             Row(Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(service.name, style = MaterialTheme.typography.titleMedium)
+                    if (service.includes.isNotEmpty()) {
+                        Text(
+                            stringResource(R.string.service_includes, service.includes.joinToString(", ")),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("service_includes_${service.id}"),
+                        )
+                    }
+                    if (service.depositNonRefundable && service.depositMinor > 0) {
+                        Text(stringResource(R.string.service_kept_deposit), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
                     if (service.description.isNotBlank()) {
                         Text(service.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

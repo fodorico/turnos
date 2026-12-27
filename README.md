@@ -120,6 +120,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Cupones con fecha de inicio:** cupones desde una fecha, dirección del cliente, clientes sin email o que cumplen este mes, límite semanal por profesional, orden por cancelaciones, búsqueda por documento y ticket por servicio (v0.106.0).
 - **Filtros rápidos de la agenda:** paso propio por servicio, por cobrar, sin confirmar y primera vez, cancelados por profesional, código y buscador de productos, bonos en la página y mañana o tarde en la lista de espera (v0.107.0).
 - **Video y servicios solo con link:** video por servicio, servicios que se reservan solo con su link, WhatsApp al profesional, empresa del cliente, servicio favorito y gasto promedio, la semana por día y hora y reseñas con comentario (v0.108.0).
+- **Descuento de bienvenida y qué incluye:** tope en cupones, bienvenida para clientes nuevos, seña que no se devuelve, qué incluye cada servicio, fechas por profesional, categorías de productos, reportes por categoría y etiqueta, sugerencias de etiquetas y lista de espera por parte del día (v0.109.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.
