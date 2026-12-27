@@ -251,3 +251,13 @@ async def test_the_page_shows_each_service_color(
     await client.patch(f"/api/services/{service['id']}", json={"color": "#2E7D32"})
     page = (await other_client.get(f"/api/public/businesses/{setup['slug']}")).json()
     assert page["services"][0]["color"] == "#2E7D32"
+
+
+async def test_the_booking_says_the_business_time_zone(
+    client: AsyncClient, other_client: AsyncClient
+) -> None:
+    """My bookings shows each time on the business's clock."""
+    setup = await set_up_business(client, deposit_kind="none", deposit_value=0)
+    booking = await book(other_client, setup, at(a_week_ahead(), 9))
+    seen = await other_client.get(f"/api/public/bookings/{booking['manage_token']}")
+    assert seen.json()["timezone"] == "America/Argentina/Buenos_Aires"

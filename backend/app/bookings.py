@@ -690,6 +690,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         loyalty_stamps=stamps,
         loyalty_visits=business.loyalty_visits,
         loyalty_reward=business.loyalty_reward,
+        timezone=business.timezone,
         business_name=business.name,
         business_slug=business.slug,
         service_id=service.id,

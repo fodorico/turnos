@@ -738,6 +738,8 @@ class PublicBookingRead(BaseModel):
     can_pay_rest: bool = False
     # Where to pay it, once asked.
     rest_checkout_url: str | None = None
+    # The business's time zone, so its times read as the business's clock.
+    timezone: str = ""
 
 
 class PublicBookingCreated(PublicBookingRead):

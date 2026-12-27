@@ -39,6 +39,7 @@
 :root[data-theme="light"] { color-scheme: light; }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.5; font-size: 16px; min-height: 100vh; -webkit-font-smoothing: antialiased; }
 a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
@@ -282,6 +283,7 @@ h3.category { margin: 22px 0 6px; font-size: .8rem; text-transform: uppercase; l
 .rows > div { display: flex; justify-content: space-between; gap: 12px; font-size: .94rem; }
 .rows > div > span:first-child { color: var(--muted); }
 .rows > div > span:last-child { text-align: right; font-weight: 600; }
+.rows > div > span:only-child { color: var(--fg); text-align: left; font-weight: 500; }
 .countdown { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: var(--accent-ink); background: var(--accent-soft); padding: 3px 10px; border-radius: var(--radius-pill); font-size: .84rem; }
 
 .tabs { display: flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 12px; margin: 12px 0; }

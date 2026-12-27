@@ -944,13 +944,15 @@ async function myBookingsPage() {
     .sort((a, b) => new Date(b.booking.starts_at) - new Date(a.booking.starts_at));
   const card = ({ token, booking }) => {
     const at = new Date(booking.starts_at);
+    // In the business's clock: that's where the customer goes.
+    const timeZone = booking.timezone || undefined;
     return el("a", { class: "card booking-card", href: `/turno/${token}` },
       el("span", { class: "datebox", "aria-hidden": "true" },
-        el("span", { class: "d" }, at.toLocaleDateString(LOCALE, { day: "numeric" })),
-        el("span", { class: "m" }, at.toLocaleDateString(LOCALE, { month: "short" }).replace(".", ""))),
+        el("span", { class: "d" }, at.toLocaleDateString(LOCALE, { day: "numeric", timeZone })),
+        el("span", { class: "m" }, at.toLocaleDateString(LOCALE, { month: "short", timeZone }).replace(".", ""))),
       el("span", { class: "body" },
         el("strong", {}, `${booking.service_name} · ${booking.business_name}`),
-        el("span", { class: "small muted", style: "display: block" }, at.toLocaleString(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })),
+        el("span", { class: "small muted", style: "display: block" }, at.toLocaleString(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone })),
         el("span", { class: "row", style: "margin-top: 6px" },
           el("span", { class: "status", "data-status": booking.status }, t(STATUS[booking.status] || booking.status)),
           upcoming.some((item) => item.token === token) && el("span", { class: "countdown" }, fromNow(booking.starts_at)))));
