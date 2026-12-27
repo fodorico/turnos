@@ -840,6 +840,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var capacity by remember { mutableStateOf(service?.capacity?.toString() ?: "1") }
     var rebook by remember { mutableStateOf(service?.rebookDays?.toString() ?: "0") }
     var offeredDays by remember { mutableStateOf(service?.weekdays?.toSet().orEmpty()) }
+    var noticeHours by remember { mutableStateOf(service?.minNoticeMinutes?.let { (it / 60).toString() }.orEmpty()) }
     var dailyLimitText by remember { mutableStateOf(service?.dailyLimit?.takeIf { it > 0 }?.toString().orEmpty()) }
     var firstVisit by remember { mutableStateOf(service?.newCustomersOnly ?: false) }
     var online by remember { mutableStateOf(service?.online ?: true) }
@@ -868,6 +869,8 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     val people = capacity.ifBlank { "1" }.toIntOrNull()?.takeIf { it in 1..200 }
     val rebookDays = rebook.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..365 }
     val dailyLimit = dailyLimitText.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..500 }
+    val serviceNotice = noticeHours.takeIf { it.isNotBlank() }?.toIntOrNull()?.takeIf { it in 0..720 }
+    val noticeValid = noticeHours.isBlank() || serviceNotice != null
     val priceMinor = Money.parse(price, currency)
     val depositValue = when (kind) {
         DepositKind.NONE -> 0L
@@ -940,6 +943,16 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     isError = dailyLimit == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.testTag("service_daily_limit"),
+                )
+                OutlinedTextField(
+                    noticeHours,
+                    { noticeHours = it.filter(Char::isDigit).take(3) },
+                    label = { Text(stringResource(R.string.service_notice)) },
+                    supportingText = { Text(stringResource(R.string.service_notice_hint)) },
+                    singleLine = true,
+                    isError = !noticeValid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.testTag("service_notice"),
                 )
                 Text(stringResource(R.string.service_weekdays), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1055,6 +1068,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         dailyLimit = dailyLimit ?: return@TextButton,
                         weekdays = offeredDays.sorted(),
                         customerNote = customerNote.trim(),
+                        minNoticeMinutes = if (noticeValid) serviceNotice?.let { it * 60 } else return@TextButton,
                     )
                     scope.launch {
                         try {

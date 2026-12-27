@@ -198,6 +198,8 @@ data class Service(
     val weekdays: List<Int> = emptyList(),
     /** What the customer should know before coming; goes with the booking and its reminder. */
     val customerNote: String = "",
+    /** How long ahead it has to be booked online, in minutes; null uses the business's. */
+    val minNoticeMinutes: Int? = null,
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -507,6 +509,7 @@ data class ServiceInput(
     val dailyLimit: Int = 0,
     val weekdays: List<Int> = emptyList(),
     val customerNote: String = "",
+    val minNoticeMinutes: Int? = null,
 )
 
 /** A panel account. */

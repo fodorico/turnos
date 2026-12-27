@@ -1523,3 +1523,23 @@ class DemoTopCustomersTest {
         assertEquals(2 * corte.priceMinor, top.first().spentMinor)
     }
 }
+
+
+/** A service that needs more notice than the business. */
+class DemoServiceNoticeTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun itsOwnNoticeHidesTheNearDays() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val tomorrow = LocalDate.of(2027, 3, 2)
+        assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null).isNotEmpty())
+        val input = com.fodorico.turnos.domain.ServiceInput(corte.name, corte.description, corte.durationMinutes, corte.priceMinor, corte.depositKind, corte.depositValue, corte.resourceIds, minNoticeMinutes = 3 * 24 * 60)
+        assertEquals(3 * 24 * 60, demo.updateService(corte.id, input).minNoticeMinutes)
+        assertEquals(emptyList<com.fodorico.turnos.domain.Slot>(), demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null))
+        assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, tomorrow.plusDays(4), null).isNotEmpty())
+        demo.updateService(corte.id, input.copy(minNoticeMinutes = null))
+        assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null).isNotEmpty())
+    }
+}

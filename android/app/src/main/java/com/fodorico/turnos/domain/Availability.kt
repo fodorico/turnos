@@ -13,8 +13,10 @@ object Availability {
     /** When starts may fall: not before [earliest] (now plus the notice) and up to [lastDay]. */
     data class Window(val earliest: Instant, val lastDay: LocalDate)
 
-    fun window(business: Business, now: Instant): Window = Window(
-        earliest = now.plus(Duration.ofMinutes(business.minNoticeMinutes.toLong())),
+    /** When customers can book online: from the notice ahead ([serviceNotice] when the service has
+     *  its own, otherwise the business's) to the last day the business takes. */
+    fun window(business: Business, now: Instant, serviceNotice: Int? = null): Window = Window(
+        earliest = now.plus(Duration.ofMinutes((serviceNotice ?: business.minNoticeMinutes).toLong())),
         lastDay = now.atZone(business.timezone).toLocalDate().plusDays(business.maxDaysAhead.toLong()),
     )
 
