@@ -378,7 +378,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         name=business.name,
         slug=business.slug,
         description=business.description,
-        address=business.address,
+        address="" if business.hide_address else business.address,
+        address_after_booking=business.hide_address and bool(business.address),
         phone=business.phone,
         whatsapp=business.whatsapp,
         instagram=business.instagram,
@@ -749,7 +750,7 @@ async def create_booking(
         if body.coupon_code
         else None,
         package=await usable_package(db, customer, service, at) if body.use_package else None,
-        gift_card=await find_gift_card(db, business, body.gift_card_code, at)
+        gift_card=await find_gift_card(db, business, body.gift_card_code, at, service)
         if body.gift_card_code
         else None,
     )
@@ -959,7 +960,9 @@ async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
         await find_coupon(db, business, body.coupon_code, service, at) if body.coupon_code else None
     )
     card = (
-        await find_gift_card(db, business, body.gift_card_code, at) if body.gift_card_code else None
+        await find_gift_card(db, business, body.gift_card_code, at, service)
+        if body.gift_card_code
+        else None
     )
     if body.pay_in_full and not business.allow_full_payment:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "full_payment_off")

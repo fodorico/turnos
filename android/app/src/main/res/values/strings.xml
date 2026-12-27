@@ -900,4 +900,5 @@
     <string name="welcome_promo">Si es tu primer turno con nosotros tenés %1$d%% de descuento.</string>
     <string name="service_includes">Incluye: %1$s</string>
     <string name="service_kept_deposit">La seña no se devuelve si cancelás.</string>
+    <string name="error_gift_card_service">Esta gift card es para otros servicios del negocio.</string>
 </resources>

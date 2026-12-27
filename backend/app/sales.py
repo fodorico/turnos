@@ -99,8 +99,11 @@ async def check_coupon_for(db: AsyncSession, coupon: Coupon, customer: Customer)
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "coupon_first_visit")
 
 
-async def find_gift_card(db: AsyncSession, business: Business, code: str, at: datetime) -> GiftCard:
-    """The business's gift card with that code and some balance left; 422 invalid_gift_card."""
+async def find_gift_card(
+    db: AsyncSession, business: Business, code: str, at: datetime, service: Service | None = None
+) -> GiftCard:
+    """The business's gift card with that code and some balance left; 422 invalid_gift_card. With
+    a service, 422 gift_card_service when the card pays only for other services."""
     card = await db.scalar(
         select(GiftCard)
         .where(GiftCard.business_id == business.id, GiftCard.code == normalize_code(code))
@@ -114,6 +117,8 @@ async def find_gift_card(db: AsyncSession, business: Business, code: str, at: da
         or (card.expires_at is not None and card.expires_at < today)
     ):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_gift_card")
+    if service is not None and card.service_ids and service.id not in card.service_ids:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "gift_card_service")
     return card
 
 

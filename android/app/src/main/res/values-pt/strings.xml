@@ -876,4 +876,5 @@
     <string name="welcome_promo">Se for seu primeiro horário conosco você tem %1$d%% de desconto.</string>
     <string name="service_includes">Inclui: %1$s</string>
     <string name="service_kept_deposit">O sinal não é devolvido se você cancelar.</string>
+    <string name="error_gift_card_service">Este vale-presente é para outros serviços do negócio.</string>
 </resources>

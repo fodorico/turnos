@@ -876,4 +876,5 @@
     <string name="welcome_promo">If it\'s your first booking with us you get %1$d%% off.</string>
     <string name="service_includes">Includes: %1$s</string>
     <string name="service_kept_deposit">The deposit isn\'t returned if you cancel.</string>
+    <string name="error_gift_card_service">This gift card is for other services of the business.</string>
 </resources>

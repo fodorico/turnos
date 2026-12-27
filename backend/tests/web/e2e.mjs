@@ -1700,6 +1700,21 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(reviews.status === 200, "the reviews can come best first");
   await api(`/api/services/${service.data.id}`, { __method: "PATCH", keywords: "" }, cookie);
 }
+// Round 46: a hidden address, gift cards for some services, birthdays first, the week's revenue
+// and asking on WhatsApp.
+{
+  const before = (await api("/api/business", undefined, cookie)).data;
+  await api("/api/business", { __method: "PATCH", hide_address: true, address: before.address || "Calle 1" }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".address-later"), "the address note");
+  check(home.document.querySelector(".where:not(.address-later)") === null, "the page hides the address");
+  w = await open("/panel/clientes", cookie);
+  await waitFor(w, () => w.document.querySelector(".sort-select"), "the sort");
+  check([...w.document.querySelectorAll("option")].some((o) => o.value === "birthday"), "customers sort by next birthday");
+  w = await open("/panel/promos", cookie);
+  await waitFor(w, () => text(w).includes("Crear gift card"), "the gift cards");
+  await api("/api/business", { __method: "PATCH", hide_address: false, address: before.address || "" }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);
