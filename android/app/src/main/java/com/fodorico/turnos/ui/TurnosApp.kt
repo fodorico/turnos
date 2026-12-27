@@ -15,6 +15,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -155,9 +162,9 @@ private fun StartScreen(deps: AppDeps, go: (Route) -> Unit) {
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.start_title), style = MaterialTheme.typography.headlineSmall)
-        BigChoice(R.string.start_book, R.string.start_book_detail, "start_book") { go(Route.FindBusiness) }
-        BigChoice(R.string.start_panel, R.string.start_panel_detail, "start_panel") { go(Route.Panel) }
+        Text(stringResource(R.string.start_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        BigChoice(R.string.start_book, R.string.start_book_detail, "start_book", Icons.Filled.DateRange) { go(Route.FindBusiness) }
+        BigChoice(R.string.start_panel, R.string.start_panel_detail, "start_panel", Icons.Filled.Home) { go(Route.Panel) }
         TextButton(onClick = { go(Route.MyBookings) }) { Text(stringResource(R.string.start_my_bookings)) }
         Text(
             if (deps.demo) stringResource(R.string.server_demo) else stringResource(R.string.server_on, deps.serverUrl.orEmpty()),
@@ -198,11 +205,17 @@ private fun StartScreen(deps: AppDeps, go: (Route) -> Unit) {
 }
 
 @Composable
-private fun BigChoice(title: Int, detail: Int, tag: String, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium)
+private fun BigChoice(title: Int, detail: Int, tag: String, icon: ImageVector, onClick: () -> Unit) {
+    BorderCard(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag), padding = 18.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(12.dp).size(26.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

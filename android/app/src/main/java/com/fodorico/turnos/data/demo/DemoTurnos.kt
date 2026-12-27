@@ -1668,6 +1668,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     maxDaysAhead = service.maxDaysAhead,
                     priceFrom = service.priceFrom,
                     cancelUntilHours = service.cancelUntilHours,
+                    color = service.color,
                 )
             },
             ratingAverage = reviews.filter { !it.hidden }.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),

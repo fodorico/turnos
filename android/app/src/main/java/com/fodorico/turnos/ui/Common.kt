@@ -3,6 +3,15 @@
 package com.fodorico.turnos.ui
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -207,12 +216,50 @@ fun DayBar(date: LocalDate, onChange: (LocalDate) -> Unit, first: LocalDate? = n
     }
 }
 
-/** The next [count] days from [from], as chips. */
+/** The next [count] days from [from] in a row that scrolls sideways: the weekday (or today,
+ * tomorrow) over the day of the month. The chosen one stays in view. */
 @Composable
 fun DayChips(from: LocalDate, count: Int, selected: LocalDate, onSelect: (LocalDate) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items((0 until count).map { from.plusDays(it.toLong()) }) { date ->
-            FilterChip(selected = date == selected, onClick = { onSelect(date) }, label = { Text(shortDay(date)) })
+    val days = (0 until count).map { from.plusDays(it.toLong()) }
+    val state = rememberLazyListState()
+    LaunchedEffect(selected) {
+        val index = days.indexOf(selected)
+        if (index > 0) state.animateScrollToItem(maxOf(0, index - 1))
+    }
+    val todayLabel = stringResource(R.string.today)
+    val tomorrowLabel = stringResource(R.string.tomorrow)
+    LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
+        items(days) { date ->
+            val chosen = date == selected
+            val top = when (date) {
+                from -> todayLabel
+                from.plusDays(1) -> tomorrowLabel
+                else -> DateTimeFormatter.ofPattern("EEE", appLocale()).format(date).trimEnd('.')
+            }
+            val colors = MaterialTheme.colorScheme
+            Surface(
+                onClick = { onSelect(date) },
+                shape = RoundedCornerShape(14.dp),
+                color = if (chosen) colors.primary else colors.surfaceContainerHighest,
+                contentColor = if (chosen) colors.onPrimary else colors.onSurface,
+                border = if (chosen) null else BorderStroke(1.dp, colors.outlineVariant),
+                modifier = Modifier.widthIn(min = 58.dp).semantics { this.selected = chosen }.testTag("day_$date"),
+            ) {
+                Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        top.uppercase(appLocale()),
+                        style = SectionLabel,
+                        color = if (chosen) colors.onPrimary.copy(alpha = 0.85f) else colors.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                    Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        DateTimeFormatter.ofPattern("MMM", appLocale()).format(date).trimEnd('.'),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (chosen) colors.onPrimary.copy(alpha = 0.85f) else colors.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
@@ -235,25 +282,44 @@ fun SeatsPicker(capacity: Int, seats: Int, onChange: (Int) -> Unit) {
     }
 }
 
+/** Free start times to pick one, grouped by morning, afternoon and night. */
 @Composable
 fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, currency: String? = null, onSelect: (Slot) -> Unit) {
     if (slots.isEmpty()) {
         Text(stringResource(R.string.no_slots), style = MaterialTheme.typography.bodyMedium)
         return
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        slots.forEach { slot ->
-            val clock = time(slot.startsAt, zone)
-            val label = when (val left = slot.seatsLeft) {
-                null -> clock
-                1 -> stringResource(R.string.slot_one_seat, clock)
-                else -> stringResource(R.string.slot_seats, clock, left)
-            }.let { text ->
-                // With price rules, each time says what it costs.
-                val price = slot.priceMinor
-                if (currency != null && price != null) stringResource(R.string.slot_price, text, Money.format(price, currency)) else text
+    val parts = listOf(R.string.part_morning, R.string.part_afternoon, R.string.part_night)
+    val groups = slots.groupBy { slot -> slot.startsAt.atZone(zone).hour.let { if (it < 12) 0 else if (it < 19) 1 else 2 } }
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        groups.keys.sorted().forEach { part ->
+            val own = groups.getValue(part)
+            GroupLabel("${stringResource(parts[part])} · ${own.size}")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                own.forEach { slot ->
+                    val clock = time(slot.startsAt, zone)
+                    val label = when (val left = slot.seatsLeft) {
+                        null -> clock
+                        1 -> stringResource(R.string.slot_one_seat, clock)
+                        else -> stringResource(R.string.slot_seats, clock, left)
+                    }.let { text ->
+                        // With price rules, each time says what it costs.
+                        val price = slot.priceMinor
+                        if (currency != null && price != null) stringResource(R.string.slot_price, text, Money.format(price, currency)) else text
+                    }
+                    FilterChip(
+                        selected = slot.startsAt == selected,
+                        onClick = { onSelect(slot) },
+                        label = { Text(label) },
+                        colors = chipColors,
+                        modifier = Modifier.widthIn(min = 76.dp),
+                    )
+                }
             }
-            FilterChip(selected = slot.startsAt == selected, onClick = { onSelect(slot) }, label = { Text(label) })
         }
     }
 }

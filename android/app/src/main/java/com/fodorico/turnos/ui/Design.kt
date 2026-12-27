@@ -1,0 +1,121 @@
+package com.fodorico.turnos.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.fodorico.turnos.domain.BookingStatus
+
+/** How a small tag reads: plain, the brand's or a warning. */
+enum class Tone { PLAIN, BRAND, WARN, DANGER, OK }
+
+@Composable
+private fun toneColors(tone: Tone): Pair<Color, Color> {
+    val c = MaterialTheme.colorScheme
+    return when (tone) {
+        Tone.PLAIN -> c.surfaceVariant to c.onSurfaceVariant
+        Tone.BRAND -> c.secondaryContainer to c.onSecondaryContainer
+        Tone.WARN -> c.tertiaryContainer to c.onTertiaryContainer
+        Tone.DANGER -> c.errorContainer to c.onErrorContainer
+        Tone.OK -> c.primaryContainer to c.onPrimaryContainer
+    }
+}
+
+/** A small rounded tag, like "45 min" or "seña $ 5.400". */
+@Composable
+fun Tag(text: String, tone: Tone = Tone.PLAIN, modifier: Modifier = Modifier) {
+    val (bg, fg) = toneColors(tone)
+    Surface(color = bg, contentColor = fg, shape = RoundedCornerShape(50), modifier = modifier) {
+        Text(text, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
+    }
+}
+
+/** A booking's state as a colored badge. */
+@Composable
+fun StatusBadge(status: BookingStatus, modifier: Modifier = Modifier) {
+    val tone = when (status) {
+        BookingStatus.CONFIRMED -> Tone.OK
+        BookingStatus.PENDING_DEPOSIT, BookingStatus.PENDING_APPROVAL -> Tone.WARN
+        BookingStatus.COMPLETED -> Tone.BRAND
+        else -> Tone.DANGER
+    }
+    val (bg, fg) = toneColors(tone)
+    Surface(color = bg, contentColor = fg, shape = RoundedCornerShape(50), modifier = modifier) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(fg))
+            Text(statusLabel(status), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** A white card with a thin line around it, as on the web. */
+@Composable
+fun BorderCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = modifier, colors = colors, border = border) {
+            Column(Modifier.padding(padding), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+        }
+    } else {
+        Card(modifier = modifier, colors = colors, border = border) {
+            Column(Modifier.padding(padding), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+        }
+    }
+}
+
+/** The first letters of a name in a rounded square with the brand's gradient. */
+@Composable
+fun Avatar(name: String, size: Dp = 60.dp, round: Boolean = false) {
+    val letters = name.split(Regex("\\s+")).filter { it.firstOrNull()?.isLetterOrDigit() == true }.take(2)
+        .joinToString("") { it.first().uppercase() }.ifEmpty { "·" }
+    val primary = MaterialTheme.colorScheme.primary
+    Box(
+        Modifier.size(size).clip(if (round) CircleShape else RoundedCornerShape(size / 3.5f))
+            .background(Brush.linearGradient(listOf(primary, primary.copy(alpha = 0.72f)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(letters, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold, fontSize = (size.value / 2.6f).sp)
+    }
+}
+
+/** A square button with an icon over its label, for the business's actions. */
+@Composable
+fun ActionTile(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = modifier) {
+        Column(Modifier.padding(vertical = 10.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
+    }
+}
+
+/** A small, spaced heading over a group. */
+@Composable
+fun GroupLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text.uppercase(appLocale()), style = SectionLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+}
