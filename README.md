@@ -12,12 +12,6 @@ servidor. Todas las versiones están en [Releases](https://github.com/fodorico/t
 > **Estado:** la seña, los pagos online y los mensajes (WhatsApp, email) están simulados.
 > Mercado Pago real y un servidor publicado vienen después.
 
-| App: negocio | App: reservar | App: agenda |
-|---|---|---|
-| <img src="https://raw.githubusercontent.com/fodorico/turnos/shots/main/app/02-negocio-light.png" width="240"> | <img src="https://raw.githubusercontent.com/fodorico/turnos/shots/main/app/03-reservar-light.png" width="240"> | <img src="https://raw.githubusercontent.com/fodorico/turnos/shots/main/app/10-agenda-light.png" width="240"> |
-| **Web: negocio** | **Web: reservar** | **Web: panel** |
-| <img src="https://raw.githubusercontent.com/fodorico/turnos/shots/main/web/02-negocio-phone-light.png" width="240"> | <img src="https://raw.githubusercontent.com/fodorico/turnos/shots/main/web/03-reservar-phone-light.png" width="240"> | <img src="https://raw.githubusercontent.com/fodorico/turnos/shots/main/web/08-panel-desktop-light.png" width="240"> |
-
 ## Qué hace
 
 - **Reservas:** el cliente elige servicio, profesional, día y horario libre, desde la app o la
