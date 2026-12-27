@@ -117,6 +117,17 @@ private fun ReportBody(report: Report) {
                 Text("${it.name}: ${it.bookings} · ${Money.format(it.revenueMinor, report.currency)}", style = MaterialTheme.typography.bodySmall)
             }
         }
+        if (report.categories.isNotEmpty()) {
+            Text(stringResource(R.string.report_by_category), style = MaterialTheme.typography.titleSmall)
+            val none = stringResource(R.string.report_no_category)
+            report.categories.forEach {
+                Text(
+                    "${it.category.ifBlank { none }}: ${it.bookings} · ${Money.format(it.revenueMinor, report.currency)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("report_category"),
+                )
+            }
+        }
         if (report.topCustomers.isNotEmpty()) {
             Text(stringResource(R.string.report_top_customers), style = MaterialTheme.typography.titleSmall)
             report.topCustomers.take(5).forEach {

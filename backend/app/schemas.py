@@ -1094,6 +1094,15 @@ class ServiceReport(BaseModel):
     revenue_minor: int
 
 
+class CategoryReport(BaseModel):
+    """The services of one category together; an empty category is those without one."""
+
+    category: str
+    bookings: int
+    completed: int
+    revenue_minor: int
+
+
 class ResourceReport(BaseModel):
     resource_id: int
     name: str
@@ -1191,6 +1200,8 @@ class ReportRead(BaseModel):
     previous: PeriodTotals | None = None
     # The month of the last day, against the monthly goal; null when there's no goal.
     month_goal: MonthGoal | None = None
+    # The services by their category, most revenue first; empty when no service has one.
+    categories: list[CategoryReport] = []
 
 
 # Team and calendar

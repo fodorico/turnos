@@ -647,4 +647,6 @@
     <string name="month_goal_field">Monthly revenue goal</string>
     <string name="month_goal_hint">What you aim to take in a month from attended bookings. Empty sets none.</string>
     <string name="report_month_goal">Month goal: %1$s of %2$s (%3$d %%)</string>
+    <string name="report_by_category">By category</string>
+    <string name="report_no_category">No category</string>
 </resources>

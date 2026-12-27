@@ -24,6 +24,7 @@ from app.models import (
 )
 from app.schemas import (
     BusyHour,
+    CategoryReport,
     ErrorRead,
     MonthGoal,
     PeriodTotals,
@@ -59,6 +60,23 @@ def _open_minutes(
                 rest.append((b, y))
         pieces = rest
     return sum(_minutes(x, y) for x, y in pieces)
+
+
+def by_category(rows: list[ServiceReport], category: dict[int, str]) -> list[CategoryReport]:
+    """The service rows added up by each service's category, most revenue first; none when no
+    service in them has a category."""
+    if not any(category.get(row.service_id, "").strip() for row in rows):
+        return []
+    totals: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
+    for row in rows:
+        total = totals[category.get(row.service_id, "").strip()]
+        total[0] += row.bookings
+        total[1] += row.completed
+        total[2] += row.revenue_minor
+    return [
+        CategoryReport(category=name, bookings=b, completed=c, revenue_minor=r)
+        for name, (b, c, r) in sorted(totals.items(), key=lambda item: (-item[1][2], -item[1][0]))
+    ]
 
 
 @router.get("/api/reports", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})
@@ -149,6 +167,10 @@ async def get_report(
             for service_id, items in by_service.items()
         ),
         key=lambda row: (-row.revenue_minor, -row.bookings),
+    )
+    categories = by_category(
+        service_rows,
+        {service_id: service.category for service_id, service in services.items()},
     )
 
     resources = list(await db.scalars(select(Resource).where(Resource.business_id == business.id)))
@@ -292,6 +314,7 @@ async def get_report(
         top_customers=top_customers,
         previous=previous,
         month_goal=month_goal,
+        categories=categories,
     )
 
 
