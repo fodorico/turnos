@@ -616,6 +616,7 @@ object TurnosJson {
                 it.optLong("value"),
                 it.dateOrNull("valid_until"),
                 if (it.isNull("min_price_minor")) null else it.optLong("min_price_minor"),
+                it.dateOrNull("valid_from"),
             )
         }.orEmpty(),
     )

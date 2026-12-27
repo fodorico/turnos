@@ -235,8 +235,37 @@ async def resources_with_room(
     day: date,
     except_booking: int | None = None,
 ) -> list[int]:
-    """The resources that haven't taken their daily limit on that local day (bookings not
-    cancelled or expired, from the panel too)."""
+    """The resources that haven't taken their daily limit on that local day, nor their weekly
+    one that Monday to Sunday (bookings not cancelled or expired, from the panel too)."""
+    tz = ZoneInfo(business.timezone)
+    monday = day - timedelta(days=day.weekday())
+    week_start, _ = day_bounds(monday, tz)
+    week_end, _ = day_bounds(monday + timedelta(days=7), tz)
+    weekly: dict[int, int] = {
+        rid: limit
+        for rid, limit in await db.execute(
+            select(Resource.id, Resource.weekly_limit).where(
+                Resource.id.in_(resource_ids), Resource.weekly_limit > 0
+            )
+        )
+    }
+    if weekly:
+        week_query = (
+            select(Booking.resource_id, func.count(Booking.id))
+            .where(
+                Booking.resource_id.in_(list(weekly)),
+                Booking.starts_at >= week_start,
+                Booking.starts_at < week_end,
+                Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+            )
+            .group_by(Booking.resource_id)
+        )
+        if except_booking is not None:
+            week_query = week_query.where(Booking.id != except_booking)
+        in_week: dict[int, int] = {rid: count for rid, count in await db.execute(week_query)}
+        resource_ids = [
+            rid for rid in resource_ids if rid not in weekly or in_week.get(rid, 0) < weekly[rid]
+        ]
     limits: dict[int, int] = {
         rid: limit
         for rid, limit in await db.execute(
@@ -247,7 +276,7 @@ async def resources_with_room(
     }
     if not limits:
         return resource_ids
-    start, end = day_bounds(day, ZoneInfo(business.timezone))
+    start, end = day_bounds(day, tz)
     query = (
         select(Booking.resource_id, func.count(Booking.id))
         .where(

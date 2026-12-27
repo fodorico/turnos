@@ -264,6 +264,7 @@ async def search_bookings(
         Customer.full_name.ilike(pattern),
         Customer.email.ilike(pattern),
         Booking.code == text.upper(),
+        Customer.document.ilike(pattern),
         func.array_to_string(Booking.labels, " ").ilike(pattern),
         Booking.note.ilike(pattern),
         Booking.staff_note.ilike(pattern),

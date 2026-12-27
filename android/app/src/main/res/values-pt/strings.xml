@@ -867,4 +867,6 @@
     <string name="once_per_customer_badge">Uma só vez por cliente</string>
     <string name="error_service_once">Este serviço se reserva uma só vez por cliente, e você já tem um.</string>
     <string name="error_service_upcoming">Você já tem o máximo de horários próximos deste serviço.</string>
+    <string name="promo_from">Vale a partir de %1$s</string>
+    <string name="error_coupon_not_started">Este cupom ainda não começou a valer.</string>
 </resources>

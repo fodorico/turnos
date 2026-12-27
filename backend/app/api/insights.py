@@ -200,6 +200,10 @@ async def get_report(
                 ),
                 cancelled=sum(1 for b in items if b.status == BookingStatus.CANCELLED),
                 no_shows=sum(1 for b in items if b.status == BookingStatus.NO_SHOW),
+                average_ticket_minor=round(
+                    sum(b.price_minor for b in items if b.status == BookingStatus.COMPLETED)
+                    / max(1, sum(1 for b in items if b.status == BookingStatus.COMPLETED))
+                ),
             )
             for service_id, items in by_service.items()
         ),

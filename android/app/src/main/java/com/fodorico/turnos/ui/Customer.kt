@@ -210,6 +210,7 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 )
             }
             business.promos.forEach { promo ->
+                val startsLater = promo.validFrom?.takeIf { it.isAfter(LocalDate.now()) }
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                     modifier = Modifier.fillMaxWidth().testTag("business_promo_${promo.code}"),
@@ -221,8 +222,15 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                             if (promo.percent) "${promo.value}%" else Money.format(promo.value, business.currency),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = if (startsLater != null) 4.dp else 14.dp),
                     )
+                    startsLater?.let { from ->
+                        Text(
+                            stringResource(R.string.promo_from, day(from)),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp).testTag("business_promo_from_${promo.code}"),
+                        )
+                    }
                 }
             }
             if (business.requiresApproval) Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)

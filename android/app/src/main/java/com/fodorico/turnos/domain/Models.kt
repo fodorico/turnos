@@ -571,6 +571,8 @@ data class Promo(
     val value: Long,
     val validUntil: LocalDate? = null,
     val minPriceMinor: Long? = null,
+    /** The first day it can be used; null is from now. */
+    val validFrom: LocalDate? = null,
 )
 
 /** When a business attends, from several people's weekly hours. */
