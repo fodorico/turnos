@@ -34,6 +34,8 @@ document.documentElement.lang = LANG;
 const TRANSLATIONS = {
   en: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "The business doesn't take online bookings because of earlier no-shows. Contact them directly.",
+    "Este servicio no se ofrece ese día. Probá otro.": "This service isn't offered that day. Try another.",
+    "Se reserva online: {0}.": "Booked online on: {0}.",
     "Ese día ya no quedan lugares para este servicio. Probá otro día.": "That day has no more room for this service. Try another day.",
     "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.": "You already have the most bookings this business takes per person. Wait until one has passed or contact them directly.",
     "Este servicio es solo para la primera visita. Elegí otro servicio.": "This service is only for a first visit. Please pick another service.",
@@ -229,6 +231,8 @@ const TRANSLATIONS = {
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
+    "Este servicio no se ofrece ese día. Probá otro.": "Este serviço não é oferecido nesse dia. Tente outro.",
+    "Se reserva online: {0}.": "Reservas online: {0}.",
     "Ese día ya no quedan lugares para este servicio. Probá otro día.": "Esse dia não tem mais vagas para este serviço. Tente outro dia.",
     "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.": "Você já tem o máximo de horários que este negócio aceita por pessoa. Espere um passar ou fale direto com ele.",
     "Este servicio es solo para la primera visita. Elegí otro servicio.": "Este serviço é só para a primeira visita. Escolha outro serviço.",
@@ -430,6 +434,7 @@ const ERRORS = {
   too_many_no_shows: "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.",
   too_many_bookings: "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.",
   day_full: "Ese día ya no quedan lugares para este servicio. Probá otro día.",
+  day_not_offered: "Este servicio no se ofrece ese día. Probá otro.",
   new_customers_only: "Este servicio es solo para la primera visita. Elegí otro servicio.",
   policy_not_accepted: "Para reservar tenés que aceptar la política del negocio.",
   not_completed: "Vas a poder dejar tu reseña después del turno.",
@@ -750,6 +755,11 @@ async function businessPage(slug) {
 /** Free times for a service: day chips, then the slots of the chosen day. */
 // For a group class, `seats` says for how many people to look (a number or a function).
 // `extraIds` (a function) gives the extras chosen: those with minutes need a longer time.
+// Weekday names in the page's language, Monday 0 (1 January 2024 was a Monday).
+function weekdayNames(days) {
+  return days.map((d) => new Date(Date.UTC(2024, 0, 1 + d, 12)).toLocaleDateString(LOCALE, { weekday: "long", timeZone: "UTC" })).join(", ");
+}
+
 // Services in their categories, in the order each category first appears; those without one
 // come first.
 function groupByCategory(services) {
@@ -1004,6 +1014,7 @@ async function bookPage(slug, serviceId) {
         ` ${extra.name} · +${money(extra.price_minor, business.currency)}${extra.minutes ? ` · +${extra.minutes} min` : ""}`))),
     total,
     service.has_price_rules && el("p", { class: "small muted" }, t("El precio cambia según el horario.")),
+    service.weekdays && service.weekdays.length > 0 && el("p", { class: "small muted" }, t("Se reserva online: {0}.", weekdayNames(service.weekdays))),
     el("h2", {}, t("¿Cuándo?")),
     picker,
     form,

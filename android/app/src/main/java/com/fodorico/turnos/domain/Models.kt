@@ -191,6 +191,8 @@ data class Service(
     val online: Boolean = true,
     /** The most online bookings on one day; 0 means no limit. */
     val dailyLimit: Int = 0,
+    /** The weekdays it's offered online, Monday 0; empty is every day. */
+    val weekdays: List<Int> = emptyList(),
 ) {
     /** The deposit this service asks for, in minor units; the same rounding as the server. */
     val depositMinor: Long
@@ -367,6 +369,8 @@ data class PublicService(
     val newCustomersOnly: Boolean = false,
     /** The group it shows under; empty shows it first. */
     val category: String = "",
+    /** The weekdays it's offered online, Monday 0; empty is every day. */
+    val weekdays: List<Int> = emptyList(),
 )
 
 /** Services in their categories, in the order each first appears; those without one first. */
@@ -490,6 +494,7 @@ data class ServiceInput(
     val category: String = "",
     val online: Boolean = true,
     val dailyLimit: Int = 0,
+    val weekdays: List<Int> = emptyList(),
 )
 
 /** A panel account. */

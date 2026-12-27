@@ -218,6 +218,7 @@ object TurnosJson {
         category = json.optString("category"),
         online = json.optBoolean("online", true),
         dailyLimit = json.optInt("daily_limit"),
+        weekdays = json.optJSONArray("weekdays")?.ints().orEmpty(),
     )
 
     fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
@@ -237,6 +238,7 @@ object TurnosJson {
         .put("category", input.category.trim())
         .put("online", input.online)
         .put("daily_limit", input.dailyLimit)
+        .put("weekdays", JSONArray(input.weekdays.distinct().sorted()))
 
     fun customerJson(customer: CustomerInput): JSONObject = JSONObject()
         .put("full_name", customer.fullName)
@@ -498,6 +500,7 @@ object TurnosJson {
                 hasPriceRules = service.optBoolean("has_price_rules"),
                 newCustomersOnly = service.optBoolean("new_customers_only"),
                 category = service.optString("category"),
+                weekdays = service.optJSONArray("weekdays")?.ints().orEmpty(),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),

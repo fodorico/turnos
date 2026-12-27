@@ -638,4 +638,8 @@
     <string name="service_daily_limit">Turnos online por día</string>
     <string name="service_daily_limit_hint">Vacío no tiene límite. Desde el panel podés cargar más.</string>
     <string name="error_day_full">Ese día ya no quedan lugares para este servicio. Probá otro día.</string>
+    <string name="service_weekdays">Días que se reserva online</string>
+    <string name="service_weekdays_hint">Sin días elegidos, se ofrece todos los días que abrís.</string>
+    <string name="service_offered_on">Se reserva online: %1$s.</string>
+    <string name="error_day_not_offered">Este servicio no se ofrece ese día. Probá otro.</string>
 </resources>
