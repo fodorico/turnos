@@ -143,11 +143,16 @@ fun PanelScreen(deps: AppDeps, back: () -> Unit) {
     }
     var tab by remember { mutableStateOf(Tab.AGENDA) }
     val business = rememberLoad(Unit) { panel.business() }
+    val simple = LocalSimpleMode.current
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             Loading(business) { current ->
                 when (tab) {
-                    Tab.AGENDA -> AgendaTab(deps, panel, current)
+                    Tab.AGENDA -> Column(Modifier.fillMaxSize()) {
+                        // Simple mode: what's left to start taking bookings, one tap from each step.
+                        if (simple) SetupCard(panel, current, 0, onServices = { tab = Tab.SERVICES }, onHours = { tab = Tab.RESOURCES }, onBusiness = { tab = Tab.BUSINESS })
+                        Box(Modifier.weight(1f)) { AgendaTab(deps, panel, current) }
+                    }
                     Tab.CUSTOMERS -> CustomersTab(deps, panel, current)
                     Tab.SERVICES -> ServicesTab(panel, current)
                     Tab.RESOURCES -> ResourcesTab(panel, current.timezone)
@@ -309,7 +314,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().testTag("agenda_search"),
             )
-            if (!searching) DayTools(panel, date, LocalDate.now(deps.clock.withZone(zone)), day.reload)
+            if (!searching && !LocalSimpleMode.current) DayTools(panel, date, LocalDate.now(deps.clock.withZone(zone)), day.reload)
             if (searching) {
                 Loading(results) { found ->
                     if (found.isEmpty()) Text(stringResource(R.string.agenda_search_empty))
@@ -830,6 +835,19 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     val count = weeks.toIntOrNull()?.takeIf { it in 2..52 }
+    val simple = LocalSimpleMode.current
+    // With one service, or one person who gives it, it's already chosen.
+    LaunchedEffect(catalog.state, serviceId) {
+        val (services, resources) = (catalog.state as? Load.Ready)?.value ?: return@LaunchedEffect
+        if (serviceId == null && services.size == 1) serviceId = services.first().id
+        val service = services.firstOrNull { it.id == serviceId } ?: return@LaunchedEffect
+        val givers = resources.filter { it.id in service.resourceIds }
+        if (resourceId == null && givers.size == 1) resourceId = givers.first().id
+    }
+    // Customers already on file who match what's typed, to fill name and phone with one tap.
+    val known = rememberLoad(name.trim().take(40)) {
+        if (name.trim().length >= 2 && phone.isBlank()) runCatching { panel.customers(search = name.trim()).take(4) }.getOrDefault(emptyList()) else emptyList()
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.new_booking_title) + " · " + shortDay(date)) },
@@ -852,7 +870,7 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                         }
                     }
                     if (service != null && service.isClass) SeatsPicker(service.capacity, seats) { seats = it; slot = null }
-                    if (service != null && !weekly) {
+                    if (service != null && !weekly && !simple) {
                         val offered = rememberLoad(service.id) { panel.extras(service.id).filter { it.active } }
                         val options = (offered.state as? Load.Ready)?.value.orEmpty()
                         if (options.isNotEmpty()) {
@@ -890,7 +908,20 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                         }
                         Loading(slots) { SlotChips(it, business.timezone, slot?.startsAt) { picked -> slot = picked } }
                     }
-                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.full_name)) }, singleLine = true)
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.full_name)) }, singleLine = true, modifier = Modifier.testTag("new_booking_name"))
+                    val matches = (known.state as? Load.Ready)?.value.orEmpty()
+                    if (matches.isNotEmpty() && phone.isBlank()) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            matches.forEach { customer ->
+                                FilterChip(
+                                    false,
+                                    { name = customer.fullName; phone = customer.phone },
+                                    label = { Text("${customer.fullName} · ${customer.phone}") },
+                                    modifier = Modifier.testTag("new_booking_known_${customer.id}"),
+                                )
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         phone,
                         { phone = it },
@@ -898,7 +929,7 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (!simple) Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(weekly, { weekly = it }, modifier = Modifier.testTag("booking_weekly"))
                         Text(stringResource(R.string.weekly_booking), modifier = Modifier.padding(start = 8.dp))
                     }
@@ -952,6 +983,8 @@ private fun ServicesTab(panel: Panel, business: Business) {
     var extrasOf by remember { mutableStateOf<Service?>(null) }
     var pricesOf by remember { mutableStateOf<Service?>(null) }
     var rules by remember { mutableStateOf(false) }
+    var templates by remember { mutableStateOf(false) }
+    val simple = LocalSimpleMode.current
     Box(Modifier.fillMaxSize()) {
         Loading(catalog) { (services, resources) ->
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -962,9 +995,13 @@ private fun ServicesTab(panel: Panel, business: Business) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f).padding(start = 4.dp),
                     )
-                    OutlinedButton(onClick = { rules = true }, modifier = Modifier.testTag("price_rules_open")) { Text(stringResource(R.string.price_rules)) }
+                    if (!simple) OutlinedButton(onClick = { rules = true }, modifier = Modifier.testTag("price_rules_open")) { Text(stringResource(R.string.price_rules)) }
                 }
                 if (services.isEmpty()) Text(stringResource(R.string.services_empty))
+                // Usual services of the kind of business, to load several at once.
+                if (simple || services.isEmpty()) {
+                    OutlinedButton(onClick = { templates = true }, modifier = Modifier.fillMaxWidth().testTag("templates_open")) { Text(stringResource(R.string.templates_open)) }
+                }
                 services.forEach { service ->
                     val stripe = ServiceColors.argb(service.color)?.let { Color(it) }
                     BorderCard(Modifier.fillMaxWidth().testTag("panel_service_${service.id}"), onClick = { editing = service }, padding = 0.dp) {
@@ -1001,7 +1038,7 @@ private fun ServicesTab(panel: Panel, business: Business) {
                             if (people.isNotBlank()) {
                                 Text(people, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (!simple) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(onClick = { extrasOf = service }, modifier = Modifier.testTag("service_extras_${service.id}")) {
                                     Text(stringResource(R.string.service_extras))
                                 }
@@ -1021,6 +1058,7 @@ private fun ServicesTab(panel: Panel, business: Business) {
                 ResourcePricesDialog(panel, service, resources.filter { it.id in service.resourceIds }, business.currency) { pricesOf = null }
             }
             if (rules) PriceRulesDialog(panel, services) { rules = false }
+            if (templates) ServiceTemplatesDialog(panel, business, onDismiss = { templates = false }) { templates = false; version++ }
             if (adding || editing != null) {
                 ServiceDialog(panel, business, resources, editing, onDismiss = { adding = false; editing = null }) {
                     adding = false
@@ -1041,6 +1079,9 @@ private fun ServicesTab(panel: Panel, business: Business) {
 @Composable
 private fun ServiceDialog(panel: Panel, business: Business, resources: List<Resource>, service: Service?, onDismiss: () -> Unit, onSaved: () -> Unit) {
     val currency = business.currency
+    // In simple mode only the basics show, with the rest one tap away.
+    var more by remember { mutableStateOf(false) }
+    val full = !LocalSimpleMode.current || more
     var name by remember { mutableStateOf(service?.name.orEmpty()) }
     var description by remember { mutableStateOf(service?.description.orEmpty()) }
     var duration by remember { mutableStateOf(service?.durationMinutes?.toString() ?: "30") }
@@ -1100,6 +1141,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.service_name)) }, singleLine = true)
+                if (full) {
                 OutlinedTextField(description, { description = it }, label = { Text(stringResource(R.string.service_description)) })
                 OutlinedTextField(
                     category,
@@ -1116,6 +1158,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     supportingText = { Text(stringResource(R.string.service_customer_note_hint)) },
                     modifier = Modifier.fillMaxWidth().testTag("service_customer_note"),
                 )
+                }
                 OutlinedTextField(
                     duration,
                     { duration = it.filter(Char::isDigit) },
@@ -1123,6 +1166,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
+                if (full) {
                 OutlinedTextField(
                     buffer,
                     { buffer = it.filter(Char::isDigit) },
@@ -1201,6 +1245,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     }
                 }
                 Text(stringResource(R.string.service_weekdays_hint), style = MaterialTheme.typography.bodySmall)
+                }
                 OutlinedTextField(
                     price,
                     { price = it },
@@ -1225,6 +1270,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     )
                 }
+                if (full || resources.size > 1) {
                 Text(stringResource(R.string.service_resources), style = MaterialTheme.typography.labelLarge)
                 resources.forEach { resource ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1232,6 +1278,8 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         Text(resource.name)
                     }
                 }
+                }
+                if (full) {
                 Text(stringResource(R.string.service_questions), style = MaterialTheme.typography.labelLarge)
                 questions.forEachIndexed { index, question ->
                     OutlinedTextField(
@@ -1276,6 +1324,8 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     Switch(online, { online = it }, modifier = Modifier.testTag("service_online"))
                     Text(stringResource(R.string.service_online), modifier = Modifier.padding(start = 8.dp))
                 }
+                }
+                if (!full) TextButton(onClick = { more = true }, modifier = Modifier.testTag("service_more")) { Text(stringResource(R.string.simple_more_options)) }
                 if (service != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(active, { active = it })
@@ -1624,6 +1674,22 @@ private fun HoursDialog(resource: Resource, others: List<Resource>, onDismiss: (
                         }
                     }
                 }
+                // The usual weeks, filled in one tap.
+                Text(stringResource(R.string.hours_presets), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.fodorico.turnos.domain.HoursPresets.ALL.forEach { preset ->
+                        OutlinedButton(
+                            onClick = {
+                                days = preset.days
+                                from1 = preset.ranges[0].first.toString()
+                                to1 = preset.ranges[0].second.toString()
+                                from2 = preset.ranges.getOrNull(1)?.first?.toString().orEmpty()
+                                to2 = preset.ranges.getOrNull(1)?.second?.toString().orEmpty()
+                            },
+                            modifier = Modifier.testTag("hours_preset_${preset.key}"),
+                        ) { Text(stringResource(presetLabel(preset.key))) }
+                    }
+                }
                 Text(stringResource(R.string.hours_days), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     (0..6).forEach { day ->
@@ -1680,6 +1746,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     var sales by remember { mutableStateOf(false) }
     var campaigns by remember { mutableStateOf(false) }
     var faqOpen by remember { mutableStateOf(false) }
+    val simple = LocalSimpleMode.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
@@ -1696,9 +1763,11 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             Text(stringResource(R.string.business_link_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         webLink?.let { link ->
             Text(stringResource(R.string.business_web_hint, link), modifier = Modifier.testTag("business_web"))
+            if (!simple) {
             val widget = "<iframe src=\"${link.substringBeforeLast('/')}/embed/${business.slug}\" width=\"100%\" height=\"720\" style=\"border:0\"></iframe>"
             Text(stringResource(R.string.business_poster_hint, "$link/afiche"), style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = { deps.onShare(widget) }) { Text(stringResource(R.string.business_widget_share)) }
+            }
         }
             Button(onClick = { deps.onShare(shareText) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1740,6 +1809,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
                 )
             }
         }
+        SimpleModeCard(deps)
         GroupLabel(stringResource(R.string.business_profile), modifier = Modifier.padding(top = 8.dp, start = 4.dp))
         BorderCard(modifier = Modifier.fillMaxWidth()) {
             with(business.profile) {
@@ -1773,17 +1843,17 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         MenuGroup(stringResource(R.string.group_business)) {
             MenuRow(Icons.Filled.Edit, stringResource(R.string.business_edit), Modifier.testTag("business_edit")) { editing = true }
             MenuRow(Icons.Filled.Lock, stringResource(R.string.closures_title), Modifier.testTag("business_closures")) { closing = true }
-            MenuRow(Icons.Filled.Info, stringResource(R.string.faq_title), Modifier.testTag("business_faq")) { faqOpen = true }
+            if (!simple) MenuRow(Icons.Filled.Info, stringResource(R.string.faq_title), Modifier.testTag("business_faq")) { faqOpen = true }
             MenuRow(Icons.Filled.Person, stringResource(R.string.team_title), Modifier.testTag("business_team")) { team = true }
-            MenuRow(Icons.Filled.DateRange, stringResource(R.string.calendar_title), Modifier.testTag("business_calendar")) { calendar = true }
+            if (!simple) MenuRow(Icons.Filled.DateRange, stringResource(R.string.calendar_title), Modifier.testTag("business_calendar")) { calendar = true }
         }
         MenuGroup(stringResource(R.string.group_customers)) {
-            MenuRow(Icons.Filled.Email, stringResource(R.string.messages_title), Modifier.testTag("business_messages")) { outbox = true }
-            MenuRow(Icons.Filled.Notifications, stringResource(R.string.waitlist_title), Modifier.testTag("business_waitlist")) { waitlist = true }
-            MenuRow(Icons.AutoMirrored.Filled.Send, stringResource(R.string.campaigns_title), Modifier.testTag("business_campaigns")) { campaigns = true }
-            MenuRow(Icons.Filled.Star, stringResource(R.string.sales_title), Modifier.testTag("business_sales")) { sales = true }
-            MenuRow(Icons.Filled.ThumbUp, stringResource(R.string.reviews_title), Modifier.testTag("business_reviews")) { reviewing = true }
-            MenuRow(Icons.Filled.Share, stringResource(R.string.export_customers), Modifier.testTag("business_export")) {
+            if (!simple) MenuRow(Icons.Filled.Email, stringResource(R.string.messages_title), Modifier.testTag("business_messages")) { outbox = true }
+            if (!simple) MenuRow(Icons.Filled.Notifications, stringResource(R.string.waitlist_title), Modifier.testTag("business_waitlist")) { waitlist = true }
+            if (!simple) MenuRow(Icons.AutoMirrored.Filled.Send, stringResource(R.string.campaigns_title), Modifier.testTag("business_campaigns")) { campaigns = true }
+            if (!simple) MenuRow(Icons.Filled.Star, stringResource(R.string.sales_title), Modifier.testTag("business_sales")) { sales = true }
+            if (!simple) MenuRow(Icons.Filled.ThumbUp, stringResource(R.string.reviews_title), Modifier.testTag("business_reviews")) { reviewing = true }
+            if (!simple) MenuRow(Icons.Filled.Share, stringResource(R.string.export_customers), Modifier.testTag("business_export")) {
                 scope.launch {
                     try {
                         deps.onShare(panel.exportCustomers())
@@ -1796,9 +1866,9 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         MenuGroup(stringResource(R.string.group_numbers)) {
             MenuRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reports_title), Modifier.testTag("business_reports")) { reports = true }
             MenuRow(Icons.Filled.CheckCircle, stringResource(R.string.cash_title), Modifier.testTag("business_cash")) { cashOpen = true }
-            MenuRow(Icons.Filled.ShoppingCart, stringResource(R.string.products_title), Modifier.testTag("business_products")) { productsOpen = true }
-            MenuRow(Icons.Filled.Create, stringResource(R.string.expenses_title), Modifier.testTag("business_expenses")) { expensesOpen = true }
-            MenuRow(Icons.Filled.Info, stringResource(R.string.activity_title), Modifier.testTag("business_activity")) { activityOpen = true }
+            if (!simple) MenuRow(Icons.Filled.ShoppingCart, stringResource(R.string.products_title), Modifier.testTag("business_products")) { productsOpen = true }
+            if (!simple) MenuRow(Icons.Filled.Create, stringResource(R.string.expenses_title), Modifier.testTag("business_expenses")) { expensesOpen = true }
+            if (!simple) MenuRow(Icons.Filled.Info, stringResource(R.string.activity_title), Modifier.testTag("business_activity")) { activityOpen = true }
         }
         if (deps.account != null) {
             MenuGroup(stringResource(R.string.group_account)) {
@@ -1889,6 +1959,8 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
         maxActive.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..50 },
     )
     val valid = name.isNotBlank() && numbers.none { it == null } && goal != null
+    var more by remember { mutableStateOf(false) }
+    val full = !LocalSimpleMode.current || more
     @Composable
     fun field(value: String, onChange: (String) -> Unit, label: Int, digits: Boolean = false) {
         OutlinedTextField(
@@ -1911,6 +1983,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                 field(address, { address = it }, R.string.business_address)
                 field(phone, { phone = it }, R.string.business_phone)
                 field(whatsapp, { whatsapp = it }, R.string.business_whatsapp)
+                if (full) {
                 field(instagram, { instagram = it }, R.string.business_instagram)
                 Text(stringResource(R.string.business_rules), style = MaterialTheme.typography.labelLarge)
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2004,6 +2077,8 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         )
                     }
                 }
+                }
+                if (!full) TextButton(onClick = { more = true }, modifier = Modifier.testTag("business_more")) { Text(stringResource(R.string.simple_more_options)) }
                 if (!valid) Text(stringResource(R.string.rules_invalid), style = MaterialTheme.typography.bodySmall)
             }
         },

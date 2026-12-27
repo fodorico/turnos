@@ -1900,4 +1900,15 @@ class DemoRound21Test {
         assertEquals(0, demo.bookings(day).count { it.status == BookingStatus.CONFIRMED && !it.endsAt.isAfter(clock.instant()) })
         assertEquals(0, demo.completePast(day))
     }
+
+    @Test
+    fun theDemoBusinessIsReadyToTakeBookings() = runTest {
+        val demo = DemoTurnos(clock)
+        val steps = com.fodorico.turnos.domain.SetupSteps.of(demo.services(), demo.resources(), onlinePaused = false)
+        assertTrue(steps.done)
+        assertEquals(3, steps.count)
+        val paused = com.fodorico.turnos.domain.SetupSteps.of(demo.services(), demo.resources(), onlinePaused = true)
+        assertFalse(paused.done)
+        assertFalse(com.fodorico.turnos.domain.SetupSteps.of(emptyList(), demo.resources(), false).hasServices)
+    }
 }

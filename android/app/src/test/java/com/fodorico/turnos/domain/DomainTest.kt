@@ -319,4 +319,25 @@ class Round17DomainTest {
         assertEquals(-10_000L, open.copy(countedMinor = 940_000).differenceMinor)
         assertEquals(0L, open.copy(countedMinor = 950_000).differenceMinor)
     }
+
+    @Test
+    fun theHoursPresetsGiveTheirWeek() {
+        val split = HoursPresets.ALL.first { it.key == "weekdays_split" }.toHours()
+        assertEquals(10, split.size)
+        assertEquals((0..4).toSet(), split.map { it.weekday }.toSet())
+        assertEquals(LocalTime.of(14, 0), split.first { it.weekday == 0 && it.starts.hour > 12 }.starts)
+        HoursPresets.ALL.forEach { preset ->
+            preset.ranges.zipWithNext().forEach { (a, b) -> assertTrue(a.second <= b.first) }
+        }
+    }
+
+    @Test
+    fun eachKindOfBusinessHasSampleServices() {
+        ServiceTemplates.KINDS.forEach { (kind, services) ->
+            assertTrue(kind, services.isNotEmpty())
+            services.forEach { assertTrue(it.minutes in 5..1440) }
+        }
+        assertEquals(10, ServiceTemplates.of("classes").first().capacity)
+        assertTrue(ServiceTemplates.of("nothing").isEmpty())
+    }
 }

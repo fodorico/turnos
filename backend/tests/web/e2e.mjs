@@ -1742,6 +1742,31 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(text(w).includes("Proveedor"), "the products page has the supplier");
   await api(`/api/products/${sup.data.id}`, { __method: "PATCH", is_active: false }, cookie);
 }
+// Round 49: simple mode, with its switch on every panel page, short forms, sample services and the
+// usual hours.
+{
+  storage["turnos-simple"] = "1";
+  w = await open("/panel/servicios", cookie);
+  await waitFor(w, () => w.document.querySelector(".service-form"), "the service form");
+  check(w.document.body.classList.contains("simple"), "simple mode is on");
+  check(w.document.querySelector(".simple-switch").checked, "the switch shows it on");
+  const form = w.document.querySelector(".service-form");
+  check(form.querySelector(":scope > .more-options") && form.querySelectorAll(":scope > .adv").length > 10 && form.querySelectorAll(":scope > .basic").length >= 3, "the form keeps the basics and hides the rest");
+  form.querySelector(":scope > .more-options").click();
+  check(form.classList.contains("show-adv"), "more options opens the rest");
+  check(w.document.querySelector(".templates-block") && w.document.querySelectorAll(".template-row").length >= 3, "the sample services are there");
+  check(w.document.querySelector(".panel-tabs .adv-tab"), "the tabs for every day stay, the rest hide");
+  w = await open("/panel/equipo", cookie);
+  await waitFor(w, () => w.document.querySelector(".hours-preset"), "the usual hours");
+  const member = w.document.querySelector(".team-member");
+  [...member.querySelectorAll(".hours-preset")].find((b) => b.textContent.includes("14 a 18")).click();
+  const monday = member.querySelector('.hours-row[data-weekday="0"]');
+  const sunday = member.querySelector('.hours-row[data-weekday="6"]');
+  check(monday.read().length === 2 && monday.read()[1].starts === "14:00" && sunday.read().length === 0, "a preset fills the week");
+  w.document.querySelector(".simple-switch").click();
+  check(!w.document.body.classList.contains("simple"), "the switch turns it off");
+  delete storage["turnos-simple"];
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

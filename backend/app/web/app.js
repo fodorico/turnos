@@ -1729,6 +1729,37 @@ const TRANSLATIONS = {
     "entre visitas, en promedio": "between visits, on average",
     " · {0} de propinas": " · {0} in tips",
     " · {0}% de faltas": " · {0}% no-shows",
+    " Modo simple": " Simple mode",
+    "Modo simple": "Simple mode",
+    "Abrí las reservas online": "Open online booking",
+    "Agregar los marcados": "Add the ticked ones",
+    "Cargar servicios de ejemplo": "Add sample services",
+    "Cargá tus servicios": "Add your services",
+    "Elegí tu rubro, marcá lo que hacés y poné el precio. Después podés cambiar todo.": "Pick your kind of business, tick what you offer and write the price. You can change everything later.",
+    "Horarios comunes:": "Usual hours:",
+    "Listo: revisalo y tocá Guardar horarios.": "Done: check it and tap Save hours.",
+    "Marcá al menos un servicio.": "Tick at least one service.",
+    "Modo simple apagado: todas las opciones a la vista.": "Simple mode off: every option on screen.",
+    "Modo simple: solo lo básico a la vista.": "Simple mode: only the basics on screen.",
+    "Más opciones": "More options",
+    "Para empezar a recibir turnos: {0} de {1}": "To start taking bookings: {0} of {1}",
+    "Poné el precio de cada servicio marcado.": "Write the price of each ticked service.",
+    "Poné los horarios de cada persona": "Set everyone's hours",
+    "Primero cargá un servicio en Servicios.": "First add a service in Services.",
+    "Rubro": "Kind of business",
+    "Se agregaron {0} servicios": "{0} services added",
+    "Solo lo básico a la vista": "Only the basics on screen",
+    "Lun a vie, 9 a 18": "Mon to Fri, 9 to 6",
+    "Lun a vie, 9 a 13 y 14 a 18": "Mon to Fri, 9 to 1 and 2 to 6",
+    "Lun a sáb, 9 a 13 y 16 a 20": "Mon to Sat, 9 to 1 and 4 to 8",
+    "Mar a sáb, 10 a 20": "Tue to Sat, 10 to 8",
+    "Todos los días, 10 a 22": "Every day, 10 to 10",
+    "Peluquería": "Hair salon",
+    "Consultorio": "Clinic",
+    "Estética": "Beauty",
+    "Canchas": "Courts",
+    "Clases": "Classes",
+    "Salas": "Rooms",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -3409,6 +3440,37 @@ const TRANSLATIONS = {
     "entre visitas, en promedio": "entre visitas, em média",
     " · {0} de propinas": " · {0} de gorjetas",
     " · {0}% de faltas": " · {0}% de faltas",
+    " Modo simple": " Modo simples",
+    "Modo simple": "Modo simples",
+    "Abrí las reservas online": "Abra os agendamentos online",
+    "Agregar los marcados": "Adicionar os marcados",
+    "Cargar servicios de ejemplo": "Cadastrar serviços de exemplo",
+    "Cargá tus servicios": "Cadastre seus serviços",
+    "Elegí tu rubro, marcá lo que hacés y poné el precio. Después podés cambiar todo.": "Escolha seu ramo, marque o que você faz e coloque o preço. Depois dá para mudar tudo.",
+    "Horarios comunes:": "Horários comuns:",
+    "Listo: revisalo y tocá Guardar horarios.": "Pronto: confira e toque em Salvar horários.",
+    "Marcá al menos un servicio.": "Marque pelo menos um serviço.",
+    "Modo simple apagado: todas las opciones a la vista.": "Modo simples desligado: todas as opções na tela.",
+    "Modo simple: solo lo básico a la vista.": "Modo simples: só o básico na tela.",
+    "Más opciones": "Mais opções",
+    "Para empezar a recibir turnos: {0} de {1}": "Para começar a receber agendamentos: {0} de {1}",
+    "Poné el precio de cada servicio marcado.": "Coloque o preço de cada serviço marcado.",
+    "Poné los horarios de cada persona": "Defina os horários de cada pessoa",
+    "Primero cargá un servicio en Servicios.": "Primeiro cadastre um serviço em Serviços.",
+    "Rubro": "Ramo",
+    "Se agregaron {0} servicios": "{0} serviços adicionados",
+    "Solo lo básico a la vista": "Só o básico na tela",
+    "Lun a vie, 9 a 18": "Seg a sex, 9 às 18",
+    "Lun a vie, 9 a 13 y 14 a 18": "Seg a sex, 9 às 13 e 14 às 18",
+    "Lun a sáb, 9 a 13 y 16 a 20": "Seg a sáb, 9 às 13 e 16 às 20",
+    "Mar a sáb, 10 a 20": "Ter a sáb, 10 às 20",
+    "Todos los días, 10 a 22": "Todos os dias, 10 às 22",
+    "Peluquería": "Cabeleireiro",
+    "Consultorio": "Consultório",
+    "Estética": "Estética",
+    "Canchas": "Quadras",
+    "Clases": "Aulas",
+    "Salas": "Salas",
   },
 };
 
@@ -3624,6 +3686,116 @@ function show(...nodes) {
 function applyTheme(theme) {
   if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
+}
+
+// Simple mode: fewer options on screen in the panel, and quicker ways to load the business.
+const SIMPLE_KEY = "turnos-simple";
+
+function simpleOn() {
+  try { return localStorage.getItem(SIMPLE_KEY) === "1"; } catch { return false; }
+}
+
+function applySimple() {
+  document.body.classList.toggle("simple", simpleOn());
+}
+
+/** The switch for simple mode, on every panel page. */
+function simpleToggle() {
+  const box = el("input", { type: "checkbox", class: "simple-switch", "aria-label": t("Modo simple") });
+  box.checked = simpleOn();
+  box.addEventListener("change", () => {
+    try { localStorage.setItem(SIMPLE_KEY, box.checked ? "1" : "0"); } catch { /* private mode */ }
+    applySimple();
+    toast(box.checked ? t("Modo simple: solo lo básico a la vista.") : t("Modo simple apagado: todas las opciones a la vista."));
+  });
+  return el("label", { class: "check small simple-toggle no-print", title: t("Solo lo básico a la vista") }, box, t(" Modo simple"));
+}
+
+/** In simple mode a form shows its basic fields; "Más opciones" opens the rest. */
+function simpleForm(form) {
+  form.classList.add("simplified");
+  [...form.children].forEach((child) => {
+    if (!child.classList.contains("basic") && !child.classList.contains("agenda-actions")) child.classList.add("adv");
+  });
+  const more = el("button", { type: "button", class: "btn secondary small-btn more-options" }, t("Más opciones"));
+  more.addEventListener("click", () => form.classList.add("show-adv"));
+  form.insertBefore(more, form.querySelector(":scope > .agenda-actions"));
+  return form;
+}
+
+/** The usual weeks, filled in one tap on the seven days. */
+const HOURS_PRESETS = [
+  ["Lun a vie, 9 a 18", [0, 1, 2, 3, 4], [["09:00", "18:00"]]],
+  ["Lun a vie, 9 a 13 y 14 a 18", [0, 1, 2, 3, 4], [["09:00", "13:00"], ["14:00", "18:00"]]],
+  ["Lun a sáb, 9 a 13 y 16 a 20", [0, 1, 2, 3, 4, 5], [["09:00", "13:00"], ["16:00", "20:00"]]],
+  ["Mar a sáb, 10 a 20", [1, 2, 3, 4, 5], [["10:00", "20:00"]]],
+  ["Todos los días, 10 a 22", [0, 1, 2, 3, 4, 5, 6], [["10:00", "22:00"]]],
+];
+
+/** In simple mode, what a new business still has to do before taking bookings. */
+function setupCard(business, services, resources) {
+  const active = resources.filter((r) => r.is_active);
+  const steps = [
+    [services.some((x) => x.is_active), t("Cargá tus servicios"), "/panel/servicios"],
+    [active.length > 0 && active.every((r) => r.hours.length > 0), t("Poné los horarios de cada persona"), "/panel/equipo"],
+    [!business.online_paused, t("Abrí las reservas online"), "/panel/negocio"],
+  ];
+  const done = steps.filter(([ok]) => ok).length;
+  if (done === steps.length) return null;
+  return el("section", { class: "card setup-card simple-only no-print" },
+    el("h2", {}, t("Para empezar a recibir turnos: {0} de {1}", done, steps.length)),
+    el("ol", {}, steps.map(([ok, label, href]) => el("li", { class: ok ? "done" : "" }, ok ? label : el("a", { href }, label)))));
+}
+
+function hoursPresets(rows) {
+  return el("div", { class: "hours-presets" },
+    el("span", { class: "small muted" }, t("Horarios comunes:")),
+    HOURS_PRESETS.map(([label, days, ranges]) => el("button", { type: "button", class: "btn secondary small-btn hours-preset", onclick: () => {
+      rows.forEach((row) => row.set(days.includes(Number(row.dataset.weekday)) ? ranges : []));
+      toast(t("Listo: revisalo y tocá Guardar horarios."));
+    } }, t(label))));
+}
+
+/** Usual services of each kind of business, to load the first ones in a few taps. */
+const SERVICE_TEMPLATES = [
+  ["Peluquería", [["Corte", 30], ["Corte y barba", 45], ["Color", 90], ["Peinado", 45]]],
+  ["Consultorio", [["Primera consulta", 45], ["Consulta de control", 30], ["Consulta online", 30]]],
+  ["Estética", [["Limpieza facial", 60], ["Manicura", 45], ["Depilación", 30], ["Masaje", 60]]],
+  ["Canchas", [["Cancha de fútbol 5", 60], ["Cancha de pádel", 90], ["Cancha de tenis", 60]]],
+  ["Clases", [["Clase grupal", 60, 10], ["Clase individual", 60], ["Clase de prueba", 45]]],
+  ["Salas", [["Sala por hora", 60], ["Sala por 2 horas", 120], ["Sala por 3 horas", 180]]],
+];
+
+function serviceTemplatesBlock(resources, open) {
+  const kind = el("select", { "aria-label": t("Rubro") }, SERVICE_TEMPLATES.map(([label], i) => el("option", { value: String(i) }, t(label))));
+  const list = el("div", { class: "template-list" });
+  const draw = () => {
+    list.replaceChildren(...SERVICE_TEMPLATES[Number(kind.value)][1].map(([name, minutes, capacity]) => {
+      const pick = el("input", { type: "checkbox", checked: true, "aria-label": name });
+      const price = el("input", { type: "number", min: 0, step: "1", placeholder: t("Precio"), "aria-label": t("Precio de {0}", name) });
+      const row = el("div", { class: "template-row" }, el("label", { class: "check small" }, pick, ` ${name} · ${t("{0} min", minutes)}`), price);
+      row.read = () => (pick.checked ? { name, duration_minutes: minutes, capacity: capacity || 1, price: price.value } : null);
+      return row;
+    }));
+  };
+  kind.addEventListener("change", draw);
+  draw();
+  const add = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    const chosen = [...list.children].map((row) => row.read()).filter(Boolean);
+    if (!chosen.length) return toast(t("Marcá al menos un servicio."));
+    if (chosen.some((x) => x.price === "" || Number(x.price) < 0)) return toast(t("Poné el precio de cada servicio marcado."));
+    const ids = resources.filter((r) => r.is_active).map((r) => r.id);
+    const ok = await busyDo(add, async () => {
+      for (const x of chosen) {
+        await api("/api/services", { name: x.name, description: "", duration_minutes: x.duration_minutes, capacity: x.capacity, price_minor: Math.round(Number(x.price) * 100), deposit_kind: "none", deposit_value: 0, resource_ids: ids });
+      }
+    }, t("Se agregaron {0} servicios", chosen.length));
+    if (ok) route();
+  } }, t("Agregar los marcados"));
+  return el("details", { class: "card settings-block templates-block", open: open || null },
+    el("summary", {}, el("strong", {}, t("Cargar servicios de ejemplo"))),
+    el("p", { class: "small muted" }, t("Elegí tu rubro, marcá lo que hacés y poné el precio. Después podés cambiar todo.")),
+    el("label", {}, t("Rubro"), kind), list, el("div", { class: "agenda-actions" }, add));
 }
 
 function savedTheme() {
@@ -4167,6 +4339,7 @@ async function panelPage() {
         el("p", { class: "muted small" }, t("Hola, {0}", me.full_name), " · ", el("a", { href: "/panel/cuenta", class: "account-link" }, t("Mi cuenta")), " · ", el("a", { href: "/panel/pantalla", class: "screen-link" }, t("Pantalla de sala")))),
       el("button", { class: "btn secondary small-btn no-print", onclick: logout }, t("Salir"))),
     panelTabs("agenda", me.role === "owner"),
+    owner && setupCard(business, services, resources),
     el("div", { class: "search no-print" }, icon("search"),
       el("input", { type: "search", placeholder: t("Buscar turnos por cliente o código"), "aria-label": t("Buscar turnos por cliente"), oninput: searchFor })),
     found,
@@ -4372,7 +4545,7 @@ async function newBookingForm(slug, zone, day, onDone) {
   const [services, resources] = await Promise.all([api("/api/services"), api("/api/resources")]);
   const active = services.filter((s) => s.is_active);
   if (active.length === 0) {
-    toast(t("Primero cargá un servicio desde la app."));
+    toast(t("Primero cargá un servicio en Servicios."));
     return null;
   }
   const serviceBox = el("select", { "aria-label": t("Servicio") }, active.map((s) => el("option", { value: s.id }, s.name)));
@@ -4382,6 +4555,24 @@ async function newBookingForm(slug, zone, day, onDone) {
   const phone = field(t("Teléfono"), { type: "tel", inputmode: "tel", required: true, maxlength: 30 });
   const note = field(t("Nota (opcional)"), { maxlength: 500 });
   const free = el("div", { class: "slots compact" });
+  // Customers already on file who match the name, to fill name and phone in one tap.
+  const known = el("div", { class: "filters known-customers" });
+  let lookFor = null;
+  name.input.addEventListener("input", () => {
+    clearTimeout(lookFor);
+    const q = name.input.value.trim();
+    if (q.length < 2 || phone.input.value.trim()) return known.replaceChildren();
+    lookFor = setTimeout(async () => {
+      try {
+        const found = await api(`/api/customers?search=${encodeURIComponent(q)}`);
+        known.replaceChildren(...found.slice(0, 4).map((c) => el("button", { type: "button", class: "chip known-customer", onclick: () => {
+          name.input.value = c.full_name;
+          phone.input.value = c.phone;
+          known.replaceChildren();
+        } }, `${c.full_name} · ${c.phone}`)));
+      } catch { known.replaceChildren(); }
+    }, 250);
+  });
   const fillResources = () => {
     const service = active.find((s) => String(s.id) === serviceBox.value);
     const giving = resources.filter((r) => r.is_active && service.resource_ids.includes(r.id));
@@ -4435,6 +4626,7 @@ async function newBookingForm(slug, zone, day, onDone) {
     el("p", { class: "small muted" }, t("Horarios libres, o elegí cualquier hora:")),
     free,
     el("div", { class: "grid-2" }, name.node, phone.node),
+    known,
     note.node,
     el("div", { class: "btn-row" }, submit, el("button", { class: "btn secondary", type: "button", onclick: onDone }, t("Cancelar"))));
   return form;
@@ -4482,11 +4674,15 @@ function reviewsTab(tab) {
 
 function panelTabs(active, owner) {
   const tab = (key, label) => el("a", { class: `tab${key === active ? " on" : ""}`, href: key === "agenda" ? "/panel" : `/panel/${key}`, "aria-current": key === active ? "page" : null }, label);
+  // Simple mode hides the tabs most businesses don't need every day.
+  const adv = (node) => { if (node && node.classList && key2(node) !== active) node.classList.add("adv-tab"); return node; };
+  const key2 = (node) => (node.getAttribute("href") || "").replace("/panel/", "");
+  applySimple();
   return el("nav", { class: "panel-tabs no-print", "aria-label": t("Secciones del panel") },
-    tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), tab("caja", t("Caja")), tab("servicios", t("Servicios")), tab("productos", t("Productos")), tab("espera", t("Espera")),
-    tab("equipo", t("Equipo")), tab("mensajes", t("Mensajes")), reviewsTab(tab),
-    owner && tab("promos", t("Promos")), owner && tab("actividad", t("Actividad")),
-    owner && tab("reportes", t("Reportes")), owner && tab("negocio", t("Negocio")));
+    tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), tab("caja", t("Caja")), tab("servicios", t("Servicios")), adv(tab("productos", t("Productos"))), adv(tab("espera", t("Espera"))),
+    tab("equipo", t("Equipo")), adv(tab("mensajes", t("Mensajes"))), adv(reviewsTab(tab)),
+    owner && adv(tab("promos", t("Promos"))), owner && adv(tab("actividad", t("Actividad"))),
+    owner && tab("reportes", t("Reportes")), owner && tab("negocio", t("Negocio")), simpleToggle());
 }
 
 async function panelCustomersPage() {
@@ -4933,6 +5129,10 @@ async function panelBusinessPage() {
       el("label", {}, t("Motivo"), reason),
       el("div", { class: "agenda-actions" }, addClosure)),
   );
+  // Simple mode keeps online booking, the business's details and its days closed in view.
+  [...app.querySelectorAll(":scope > section.settings-block")].forEach((block, i, all) => {
+    if (!block.matches(".pause-block, .profile-block") && i !== all.length - 1) block.classList.add("adv-block");
+  });
   document.body.classList.add("wide");
   await Promise.all([drawClosures(), drawServices()]);
 }
@@ -5422,6 +5622,12 @@ function hoursRow(weekday, ranges) {
   const sync = () => row.classList.toggle("closed", !open.checked);
   open.addEventListener("change", sync);
   sync();
+  // Fills the day from a preset: no ranges closes it.
+  row.set = (list) => {
+    open.checked = list.length > 0;
+    [first, second].forEach(([a, b], i) => { a.value = list[i] ? list[i][0] : ""; b.value = list[i] ? list[i][1] : ""; });
+    sync();
+  };
   row.read = () => {
     if (!open.checked) return [];
     return [first, second]
@@ -5524,6 +5730,7 @@ async function panelTeamPage() {
         el("div", { class: "agenda-actions" }, saveProfile)),
       el("details", { class: "edit-block", open: owner ? null : true },
         el("summary", {}, t("Horario semanal")),
+        owner && hoursPresets(rows),
         el("div", { class: "hours-edit" }, rows),
         owner ? el("div", { class: "agenda-actions" }, saveHours) : el("p", { class: "small muted" }, t("Los horarios los cambia el dueño del negocio."))),
       el("details", { class: "edit-block", open: true },
@@ -6414,11 +6621,11 @@ function serviceForm(service, resources, cur, done, services = []) {
       done(service ? await api(`/api/services/${service.id}`, body, "PATCH") : await api("/api/services", body));
     }, service ? t("{0} guardado", body.name) : t("Servicio creado"));
   } }, service ? t("Guardar servicio") : t("Crear servicio"));
-  return el("div", { class: "service-form" },
-    el("div", { class: "grid-2" }, el("label", {}, t("Nombre del servicio"), name), el("label", {}, t("Categoría"), category)),
+  return simpleForm(el("div", { class: "service-form" },
+    el("div", { class: "grid-2 basic" }, el("label", {}, t("Nombre del servicio"), name), el("label", {}, t("Categoría"), category)),
     el("label", {}, t("Descripción"), description),
-    el("div", { class: "grid-2" }, el("label", {}, t("Duración (minutos)"), duration), el("label", {}, t("Pausa después (minutos)"), buffer)),
-    el("div", { class: "grid-2" }, el("label", {}, t("Precio"), price), el("label", {}, t("Personas a la vez"), capacity)),
+    el("div", { class: "grid-2 basic" }, el("label", {}, t("Duración (minutos)"), duration), el("label", {}, t("Pausa después (minutos)"), buffer)),
+    el("div", { class: "grid-2 basic" }, el("label", {}, t("Precio"), price), el("label", {}, t("Personas a la vez"), capacity)),
     el("label", {}, t("Aclaración del precio"), priceNote),
     el("label", {}, t("Etiqueta en la página"), ownBadge, el("small", { class: "field-hint block" }, t("Unas pocas letras al lado del servicio, como -20% o Nuevo."))),
     el("label", {}, t("Recordatorio (horas antes)"), ownReminder, el("small", { class: "field-hint block" }, t("Para este servicio. 0 usa el del negocio."))),
@@ -6456,9 +6663,9 @@ function serviceForm(service, resources, cur, done, services = []) {
     el("small", { class: "field-hint block" }, t("Para un servicio de temporada o que empieza más adelante. Vacío no limita.")),
     el("label", {}, t("Turnos por semana por cliente"), perWeek, el("small", { class: "field-hint block" }, t("Online, de lunes a domingo. 0 no pone límite."))),
     el("label", { class: "check small" }, firstDeposit, t(" Seña solo la primera vez: quien ya vino reserva sin seña")),
-    el("div", { class: "grid-2" }, el("label", {}, t("Seña"), kind), el("label", {}, t("Valor de la seña (% o $)"), deposit)),
+    el("div", { class: "grid-2 basic" }, el("label", {}, t("Seña"), kind), el("label", {}, t("Valor de la seña (% o $)"), deposit)),
     el("div", { class: "row" }, el("label", { class: "check small" }, ownColor, t(" Color en la agenda")), color),
-    el("fieldset", { class: "givers" }, el("legend", { class: "small" }, t("Quién lo da")), givers),
+    el("fieldset", { class: `givers${resources.length > 1 ? " basic" : ""}` }, el("legend", { class: "small" }, t("Quién lo da")), givers),
     el("label", {}, t("Indicaciones para el cliente"), note),
     el("fieldset", { class: "questions" }, el("legend", { class: "small" }, t("Preguntas al reservar")), questions, addQuestion),
     el("label", { class: "check small" }, online, t(" Se reserva online")),
@@ -6467,7 +6674,7 @@ function serviceForm(service, resources, cur, done, services = []) {
     el("label", { class: "check small" }, hideLength, t(" No mostrar cuánto dura")),
     el("label", {}, t("Cada cuánto empieza"), ownStep, el("small", { class: "field-hint block" }, t("Los horarios que se ofrecen para este servicio, por ejemplo cada 30 minutos aunque el negocio use 15."))),
     el("label", {}, t("Turnos próximos por cliente"), maxComing, el("small", { class: "field-hint block" }, t("Cuántos de este servicio puede tener reservados a la vez online. 0 es sin límite."))),
-    el("div", { class: "agenda-actions" }, save));
+    el("div", { class: "agenda-actions" }, save)));
 }
 
 function extrasBlock(service, cur, owner) {
@@ -6546,6 +6753,7 @@ async function panelServicesPage() {
   show(
     el("div", { class: "panel-head" }, el("h1", {}, business.name)),
     panelTabs("servicios", owner),
+    owner && serviceTemplatesBlock(resources, services.length === 0),
     owner && el("details", { class: "card settings-block new-service" },
       el("summary", {}, el("strong", {}, t("Nuevo servicio"))),
       serviceForm(null, resources, cur, () => route(), services)),
@@ -6801,7 +7009,7 @@ function dayTools(day, business, owner, resources, services, redraw) {
       el("div", { class: "agenda-actions" }, move));
   };
   const tool = (label, action, cls = "") => el("button", { class: `btn secondary small-btn ${cls}`, type: "button", onclick: action }, label);
-  return el("section", { class: "day-tools no-print" },
+  return el("section", { class: "day-tools no-print adv-block" },
     el("div", { class: "day-note" }, note, el("div", { class: "agenda-actions" }, saveNote, noteState)),
     el("div", { class: "agenda-actions tool-row" },
       tool(t("Avisar a todos"), () => open(noticeForm()), "notice-open"),

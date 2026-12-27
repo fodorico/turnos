@@ -98,6 +98,9 @@ class AppDeps(
     /** "auto", "light" or "dark". */
     val theme: () -> String = { "auto" },
     val onThemeChange: (String) -> Unit = {},
+    /** Simple mode, switched from the first screen or the business tab. */
+    val simpleMode: () -> Boolean = { false },
+    val onSimpleModeChange: (Boolean) -> Unit = {},
     /** "" follows the phone; otherwise "es", "en" or "pt". */
     val language: () -> String = { "" },
     val onLanguageChange: (String) -> Unit = {},
@@ -122,7 +125,7 @@ fun TurnosApp(deps: AppDeps, start: List<Route> = listOf(Route.Start)) {
     val replace: (Route) -> Unit = { stack[stack.lastIndex] = it }
     BackHandler(enabled = stack.size > 1, onBack = back)
     val route = stack.last()
-    CompositionLocalProvider(LocalSnackbar provides snackbar, LocalAppScope provides appScope) {
+    CompositionLocalProvider(LocalSnackbar provides snackbar, LocalAppScope provides appScope, LocalSimpleMode provides deps.simpleMode()) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
@@ -197,6 +200,7 @@ private fun StartScreen(deps: AppDeps, go: (Route) -> Unit) {
         BigChoice(R.string.start_book, R.string.start_book_detail, "start_book", Icons.Filled.DateRange) { go(Route.FindBusiness) }
         BigChoice(R.string.start_panel, R.string.start_panel_detail, "start_panel", Icons.Filled.Home) { go(Route.Panel) }
         TextButton(onClick = { go(Route.MyBookings) }) { Text(stringResource(R.string.start_my_bookings)) }
+        SimpleModeCard(deps)
         Text(
             if (deps.demo) stringResource(R.string.server_demo) else stringResource(R.string.server_on, deps.serverUrl.orEmpty()),
             style = MaterialTheme.typography.bodySmall,

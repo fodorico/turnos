@@ -707,3 +707,17 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .includes-list { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 4px; }
 .includes-list li { display: flex; align-items: center; gap: 6px; }
 .tag-hints { margin: -4px 0 8px; }
+
+/* Simple mode: only the basics in view; "Más opciones" opens the rest of a form. */
+.more-options { display: none; }
+body.simple .simplified:not(.show-adv) > .adv { display: none; }
+body.simple .simplified:not(.show-adv) > .more-options { display: inline-flex; justify-self: start; }
+body.simple .adv-tab, body.simple .adv-block { display: none; }
+.simple-toggle { margin-left: auto; white-space: nowrap; }
+.hours-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.template-list { display: grid; gap: 6px; margin: 8px 0; }
+.template-row { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; }
+.setup-card ol { margin: 6px 0 0; padding-left: 20px; }
+.setup-card li.done { color: var(--muted); text-decoration: line-through; }
+.simple-only { display: none; }
+body.simple .simple-only { display: block; }

@@ -37,6 +37,11 @@ class Settings(context: Context) {
         get() = prefs.getString(THEME, "auto") ?: "auto"
         set(value) = prefs.edit().putString(THEME, value).apply()
 
+    /** Simple mode: fewer options on screen and quicker ways to load the business. */
+    var simpleMode: Boolean
+        get() = prefs.getBoolean("simple_mode", false)
+        set(value) = prefs.edit().putBoolean("simple_mode", value).apply()
+
     /** Whether the app already asked to show notifications, so it asks once. */
     var notificationsAsked: Boolean
         get() = prefs.getBoolean("notifications_asked", false)
