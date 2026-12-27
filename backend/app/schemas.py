@@ -15,6 +15,7 @@ from pydantic import (
     EmailStr,
     Field,
     StringConstraints,
+    computed_field,
     model_validator,
 )
 
@@ -163,6 +164,10 @@ class BusinessRead(BaseModel):
     brand_color: str = ""
     faq: list[FaqItem] = []
     quick_replies: list[str] = []
+    website: str = ""
+    facebook: str = ""
+    tiktok: str = ""
+    accepted_methods: list[CounterMethod] = []
 
 
 class BusinessUpdate(BaseModel):
@@ -219,6 +224,30 @@ class BusinessUpdate(BaseModel):
     brand_color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
     # Questions and answers for its page, in order; an empty list shows none.
     faq: list[FaqItem] | None = Field(default=None, max_length=15)
+    # An https address; empty takes it off.
+    website: (
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, max_length=200, pattern=r"^(https://\S+)?$"),
+        ]
+        | None
+    ) = None
+    # The page's user name, without the address.
+    facebook: (
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, max_length=100, pattern=r"^[A-Za-z0-9._-]*$"),
+        ]
+        | None
+    ) = None
+    tiktok: (
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, max_length=100, pattern=r"^@?[A-Za-z0-9._]*$"),
+        ]
+        | None
+    ) = None
+    accepted_methods: list[CounterMethod] | None = Field(default=None, max_length=4)
     # Ready messages for WhatsApp; {nombre}, {dia} and {hora} are filled in.
     quick_replies: (
         list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]]
@@ -623,6 +652,11 @@ class PublicBusinessRead(BaseModel):
     brand_color: str = ""
     # Questions customers ask, with the business's answers.
     faq: list[FaqItem] = []
+    website: str = ""
+    facebook: str = ""
+    tiktok: str = ""
+    # How customers can pay at the business: cash, transfer, card, other.
+    accepted_methods: list[str] = []
     # When it will be closed soon (the next 60 days), so customers know before looking.
     closures: list[PublicClosureRead] = []
 
@@ -1601,6 +1635,7 @@ class ProductUpdate(BaseModel):
     stock: int | None = Field(default=None, ge=0, le=1_000_000)
     track_stock: bool | None = None
     is_active: bool | None = None
+    low_stock_at: int | None = Field(default=None, ge=0, le=10_000)
 
 
 class ProductRead(BaseModel):
@@ -1611,6 +1646,13 @@ class ProductRead(BaseModel):
     price_minor: int
     stock: int | None
     is_active: bool
+    low_stock_at: int = 3
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def low_stock(self) -> bool:
+        """Stock is counted and at or under the warning level."""
+        return self.stock is not None and self.low_stock_at > 0 and self.stock <= self.low_stock_at
 
 
 class ProductSaleCreate(BaseModel):
@@ -1782,3 +1824,52 @@ class DuplicatePair(BaseModel):
     other_name: str
     # "phone" or "name": what they share.
     reason: str
+
+
+class MonthTotals(BaseModel):
+    month: date
+    bookings: int
+    completed: int
+    revenue_minor: int
+    expenses_minor: int
+
+
+class YearReportRead(BaseModel):
+    year: int
+    currency: str
+    months: list[MonthTotals]
+
+
+class GiftCardBalance(BaseModel):
+    """What a gift card has left, for whoever has its code."""
+
+    balance_minor: int
+    amount_minor: int
+    currency: str
+    expires_at: date | None
+    usable: bool
+
+
+class ExpiringPackage(BaseModel):
+    id: int
+    customer_id: int
+    customer_name: str
+    customer_phone: str
+    package_name: str
+    sessions_left: int
+    expires_at: datetime
+
+
+class TagRename(BaseModel):
+    # The tag as it's written now.
+    tag: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+    # The new name; empty takes the tag off everyone.
+    to: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
+
+
+class TagRenamed(BaseModel):
+    customers: int
+
+
+class GiftCardCheck(BaseModel):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=4, max_length=30)]

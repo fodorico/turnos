@@ -950,6 +950,59 @@ const TRANSLATIONS = {
     "Confirmados": "Confirmed",
     "No vinieron": "Didn't come",
     "Cancelados": "Cancelled",
+    "Aceptamos: {0}": "We accept: {0}",
+    "Avisar": "Remind",
+    "Avisar cuando queden": "Warn when there are",
+    "Año anterior": "Previous year",
+    "Año siguiente": "Next year",
+    "Bonos por vencer": "Packages about to expire",
+    "Consultá cuánto le queda a tu gift card.": "Check what your gift card has left.",
+    "Código de la gift card": "Gift card code",
+    "El año {0}": "The year {0}",
+    "El sitio web tiene que empezar con https://": "The website has to start with https://",
+    "Escribí el código.": "Type the code.",
+    "Esta gift card ya no se puede usar.": "This gift card can't be used anymore.",
+    "Etiqueta cambiada en {0} clientes": "Tag changed on {0} customers",
+    "Etiqueta quitada de {0} clientes": "Tag removed from {0} customers",
+    "Gift card": "Gift card",
+    "Historial": "History",
+    "Hola {0}, te quedan {1} sesiones de {2} y vencen el {3}. ¿Reservamos?": "Hi {0}, you have {1} sessions left of {2} and they expire on {3}. Shall we book?",
+    "Les quedan sesiones y vencen en las próximas dos semanas.": "They have sessions left and expire in the next two weeks.",
+    "Los más nuevos": "Newest",
+    "Medios de pago que aceptás": "Payment methods you accept",
+    "Mensaje frenado": "Message stopped",
+    "Más gastaron": "Spent the most",
+    "Más visitas": "Most visits",
+    "No encontramos una gift card con ese código.": "We didn't find a gift card with that code.",
+    "No mandar": "Don't send",
+    "No tiene turnos por venir.": "No upcoming bookings.",
+    "Nuevo nombre de la etiqueta": "New tag name",
+    "Ordenar": "Sort",
+    "Por acabarse: {0}.": "Running out: {0}.",
+    "Por nombre": "By name",
+    "Próximos turnos": "Upcoming bookings",
+    "Quitar a todos": "Remove from all",
+    "Renombrar": "Rename",
+    "Saldo de gift card": "Gift card balance",
+    "Saldo: {0}": "Balance: {0}",
+    "Sitio web": "Website",
+    "Todavía no tiene historial.": "No history yet.",
+    "Usala al reservar.": "Use it when booking.",
+    "Vale hasta el {0}. Usala al reservar.": "Valid until {0}. Use it when booking.",
+    "Ver productos": "See products",
+    "Ver saldo": "Check balance",
+    "Verde: lo que entró por turnos atendidos. Gris: gastos.": "Green: what came in from attended bookings. Grey: expenses.",
+    "canceló": "cancelled",
+    "cumple el {0}": "birthday {0}",
+    "faltó": "missed",
+    "gastó": "spent",
+    "usuario de la página": "page user name",
+    "vino": "came",
+    "{0} turnos": "{0} bookings",
+    "{0} · {1} sesiones · vence el {2}": "{0} · {1} sessions · expires {2}",
+    "¿Quitar la etiqueta {0} de todos los clientes?": "Remove the tag {0} from every customer?",
+    "Última visita": "Last visit",
+    "‹ Todos los clientes": "‹ All customers",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -1851,6 +1904,59 @@ const TRANSLATIONS = {
     "Confirmados": "Confirmados",
     "No vinieron": "Não vieram",
     "Cancelados": "Cancelados",
+    "Aceptamos: {0}": "Aceitamos: {0}",
+    "Avisar": "Avisar",
+    "Avisar cuando queden": "Avisar quando restarem",
+    "Año anterior": "Ano anterior",
+    "Año siguiente": "Próximo ano",
+    "Bonos por vencer": "Pacotes por vencer",
+    "Consultá cuánto le queda a tu gift card.": "Veja quanto resta no seu vale-presente.",
+    "Código de la gift card": "Código do vale-presente",
+    "El año {0}": "O ano {0}",
+    "El sitio web tiene que empezar con https://": "O site tem que começar com https://",
+    "Escribí el código.": "Digite o código.",
+    "Esta gift card ya no se puede usar.": "Este vale-presente não pode mais ser usado.",
+    "Etiqueta cambiada en {0} clientes": "Etiqueta alterada em {0} clientes",
+    "Etiqueta quitada de {0} clientes": "Etiqueta removida de {0} clientes",
+    "Gift card": "Vale-presente",
+    "Historial": "Histórico",
+    "Hola {0}, te quedan {1} sesiones de {2} y vencen el {3}. ¿Reservamos?": "Oi {0}, você tem {1} sessões de {2} que vencem em {3}. Vamos reservar?",
+    "Les quedan sesiones y vencen en las próximas dos semanas.": "Ainda têm sessões e vencem nas próximas duas semanas.",
+    "Los más nuevos": "Os mais novos",
+    "Medios de pago que aceptás": "Formas de pagamento que você aceita",
+    "Mensaje frenado": "Mensagem cancelada",
+    "Más gastaron": "Gastaram mais",
+    "Más visitas": "Mais visitas",
+    "No encontramos una gift card con ese código.": "Não encontramos um vale-presente com esse código.",
+    "No mandar": "Não enviar",
+    "No tiene turnos por venir.": "Não tem horários futuros.",
+    "Nuevo nombre de la etiqueta": "Novo nome da etiqueta",
+    "Ordenar": "Ordenar",
+    "Por acabarse: {0}.": "Acabando: {0}.",
+    "Por nombre": "Por nome",
+    "Próximos turnos": "Próximos horários",
+    "Quitar a todos": "Remover de todos",
+    "Renombrar": "Renomear",
+    "Saldo de gift card": "Saldo do vale-presente",
+    "Saldo: {0}": "Saldo: {0}",
+    "Sitio web": "Site",
+    "Todavía no tiene historial.": "Ainda não tem histórico.",
+    "Usala al reservar.": "Use ao reservar.",
+    "Vale hasta el {0}. Usala al reservar.": "Vale até {0}. Use ao reservar.",
+    "Ver productos": "Ver produtos",
+    "Ver saldo": "Ver saldo",
+    "Verde: lo que entró por turnos atendidos. Gris: gastos.": "Verde: o que entrou por horários atendidos. Cinza: despesas.",
+    "canceló": "cancelou",
+    "cumple el {0}": "aniversário em {0}",
+    "faltó": "faltou",
+    "gastó": "gastou",
+    "usuario de la página": "usuário da página",
+    "vino": "veio",
+    "{0} turnos": "{0} horários",
+    "{0} · {1} sesiones · vence el {2}": "{0} · {1} sessões · vence em {2}",
+    "¿Quitar la etiqueta {0} de todos los clientes?": "Remover a etiqueta {0} de todos os clientes?",
+    "Última visita": "Última visita",
+    "‹ Todos los clientes": "‹ Todos os clientes",
   },
 };
 
@@ -2549,7 +2655,12 @@ async function panelPage() {
     event.preventDefault();
   };
   await draw();
-  newSinceBanner(business, goDay).then((node) => { if (node) banner.replaceChildren(node); }).catch(() => {});
+  newSinceBanner(business, goDay).then((node) => { if (node) banner.prepend(node); }).catch(() => {});
+  api("/api/products").then((products) => {
+    const low = products.filter((p) => p.is_active && p.stock !== null && (p.low_stock || p.stock === 0));
+    if (low.length) banner.append(el("p", { class: "notice warn small low-stock-banner no-print" },
+      t("Por acabarse: {0}.", low.map((p) => `${p.name} (${p.stock})`).join(", ")), " ", el("a", { href: "/panel/productos" }, t("Ver productos"))));
+  }).catch(() => {});
   // New online bookings and arrivals show up by themselves while the page is open.
   const timer = setInterval(() => {
     if (!document.body.contains(list)) return clearInterval(timer);
@@ -2790,9 +2901,10 @@ async function panelCustomersPage() {
   const business = await api("/api/business");
   const owner = me.role === "owner";
   const list = el("div", { class: "customer-list" });
-  const state = { search: "", tag: null, inactive: false };
+  const state = { search: "", tag: null, inactive: false, sort: "name" };
   const draw = async () => {
     const params = new URLSearchParams();
+    if (state.sort !== "name") params.set("sort", state.sort);
     if (state.search.trim().length >= 2) params.set("search", state.search.trim());
     if (state.tag) params.set("tag", state.tag);
     if (state.inactive) params.set("inactive_days", "60");
@@ -2803,7 +2915,7 @@ async function panelCustomersPage() {
         el("span", { class: "avatar sm", "aria-hidden": "true" }, initials(c.full_name)),
         el("div", { class: "customer-body" },
           el("div", { class: "row between" },
-            el("strong", {}, c.full_name),
+            el("a", { class: "customer-link", href: `/panel/clientes/${c.id}` }, el("strong", {}, c.full_name)),
             c.spent_minor > 0 && el("span", { class: "small" }, money(c.spent_minor, business.currency))),
           el("div", { class: "small muted" }, [c.phone, c.email].filter(Boolean).join(" · ")),
           el("div", { class: "small muted" }, t("{0} turnos · {1} vino · {2} faltó · {3} canceló", c.bookings, c.completed, c.no_shows, c.cancelled)),
@@ -2834,6 +2946,20 @@ async function panelCustomersPage() {
     away.setAttribute("aria-pressed", String(state.inactive));
     draw().catch(failed);
   } }, t("Hace más de 60 días que no vienen"));
+  const sortSelect = el("select", { class: "sort-select", "aria-label": t("Ordenar"), onchange: (event) => { state.sort = event.target.value; draw().catch(failed); } },
+    [["name", t("Por nombre")], ["last_visit", t("Última visita")], ["visits", t("Más visitas")], ["spent", t("Más gastaron")], ["newest", t("Los más nuevos")]].map(([value, label]) => el("option", { value }, label)));
+  const tagTools = el("div", { class: "tag-tools no-print" });
+  const tagEditor = (tag) => {
+    const name = el("input", { maxlength: 30, value: tag, "aria-label": t("Nuevo nombre de la etiqueta") });
+    const run = async (button, to) => {
+      let done = null;
+      await busyDo(button, async () => { done = await api("/api/customers/tags/rename", { tag, to }); });
+      if (done) { toast(to ? t("Etiqueta cambiada en {0} clientes", done.customers) : t("Etiqueta quitada de {0} clientes", done.customers)); route(); }
+    };
+    const rename = el("button", { class: "btn secondary small-btn", type: "button", onclick: () => name.value.trim() && name.value.trim() !== tag && run(rename, name.value.trim()) }, t("Renombrar"));
+    const remove = el("button", { class: "btn danger small-btn", type: "button", onclick: () => window.confirm(t("¿Quitar la etiqueta {0} de todos los clientes?", tag)) && run(remove, "") }, t("Quitar a todos"));
+    return [el("div", { class: "row tag-editor" }, name, rename, remove)];
+  };
   const [all, birthdays] = await Promise.all([api("/api/customers"), api("/api/customers/birthdays?days=30")]);
   const tags = [...new Set(all.flatMap((c) => c.tags))].sort();
   const filters = tags.length > 0 && el("div", { class: "filters", role: "group", "aria-label": t("Etiquetas") },
@@ -2845,6 +2971,7 @@ async function panelCustomersPage() {
         filters.querySelectorAll(".chip").forEach((chip) => { chip.classList.remove("on"); chip.setAttribute("aria-pressed", "false"); });
         event.currentTarget.classList.add("on");
         event.currentTarget.setAttribute("aria-pressed", "true");
+        tagTools.replaceChildren(...(owner && value ? tagEditor(value) : []));
         draw().catch(failed);
       },
     }, label)));
@@ -2858,8 +2985,9 @@ async function panelCustomersPage() {
         clearTimeout(timer);
         timer = setTimeout(() => draw().catch(failed), 250);
       } })),
-    el("div", { class: "filters" }, away),
+    el("div", { class: "filters" }, away, sortSelect),
     filters,
+    tagTools,
     birthdaysBlock(birthdays, all, business),
     duplicatesBlock(business, owner, () => route()),
     owner && importBlock(),
@@ -2927,6 +3055,7 @@ async function panelReportsPage() {
     report.services.length > 0 && el("div", { class: "card table-card" }, el("table", {},
       el("thead", {}, el("tr", {}, el("th", {}, t("Servicio")), el("th", {}, t("Turnos")), el("th", {}, t("Atendidos")), el("th", {}, t("Ingresos")))),
       el("tbody", {}, report.services.map((s) => el("tr", {}, el("td", {}, s.name), el("td", {}, String(s.bookings)), el("td", {}, String(s.completed)), el("td", {}, money(s.revenue_minor, report.currency))))))),
+    yearBlock(Number(month.slice(0, 4)), report.currency),
     reportTable(t("Motivos de cancelación"), (report.cancel_reasons || []).map((r) => [r.reason || t("Sin motivo"), String(r.count)])),
     reportTable(t("Productos vendidos"), (report.products || []).map((p) => [p.name, t("{0} unidades", p.quantity), money(p.revenue_minor, report.currency)])),
     reportTable(t("Gastos por categoría"), (report.expense_categories || []).map((c) => [c.category, money(c.amount_minor, report.currency)])),
@@ -3502,7 +3631,12 @@ async function panelMessagesPage() {
         el("strong", {}, t(KINDS[n.kind] || n.kind)),
         el("span", { class: `tag ${n.status === "sent" ? "ok" : n.status === "scheduled" ? "accent" : ""}` }, t(STATUSES[n.status] || n.status))),
       el("div", { class: "small muted" }, [n.customer_name, n.to, n.channel === "whatsapp" ? "WhatsApp" : n.channel, `${capital(dayLabel(localDay(new Date(n.send_at), zone)))} ${clock(n.send_at, zone)}`].filter(Boolean).join(" · ")),
-      el("p", { class: "small pre" }, n.body)))
+      el("p", { class: "small pre" }, n.body),
+      n.status === "scheduled" && el("div", { class: "agenda-actions" }, el("button", { class: "btn secondary small-btn stop-message", type: "button", onclick: async (event) => {
+        let stopped = null;
+        await busyDo(event.currentTarget, async () => { stopped = await api(`/api/notifications/${n.id}/cancel`, {}); }, t("Mensaje frenado"));
+        if (stopped) { Object.assign(n, stopped); draw(); }
+      } }, t("No mandar")))))
       : [el("p", { class: "small muted" }, t("No hay mensajes para mostrar."))]));
   };
   const filters = el("div", { class: "filters", role: "group", "aria-label": t("Estado") },
@@ -3549,6 +3683,14 @@ function businessProfileBlock(business, saved) {
   const phone = input(business.phone, { type: "tel", maxlength: 32, "aria-label": t("Teléfono") });
   const whatsapp = input(business.whatsapp, { type: "tel", maxlength: 32, "aria-label": "WhatsApp" });
   const instagram = input(business.instagram, { maxlength: 60, placeholder: "@", "aria-label": "Instagram" });
+  const website = input(business.website, { type: "url", maxlength: 200, placeholder: "https://", "aria-label": t("Sitio web") });
+  const facebook = input(business.facebook, { maxlength: 100, placeholder: t("usuario de la página"), "aria-label": "Facebook" });
+  const tiktok = input(business.tiktok, { maxlength: 100, placeholder: "@", "aria-label": "TikTok" });
+  const methodBoxes = ["cash", "transfer", "card", "other"].map((key) => {
+    const box = el("input", { type: "checkbox", value: key });
+    box.checked = (business.accepted_methods || []).includes(key);
+    return el("label", { class: "check small" }, box, ` ${t(capital(METHODS[key]))}`);
+  });
   const ownColor = el("input", { type: "checkbox" });
   ownColor.checked = Boolean(business.brand_color);
   const color = el("input", { type: "color", value: business.brand_color || "#3949ab", "aria-label": t("Color de tu página") });
@@ -3562,10 +3704,13 @@ function businessProfileBlock(business, saved) {
   paint();
   const save = el("button", { class: "btn small-btn", type: "button", onclick: () => {
     if (!name.value.trim()) return toast(t("Poné un nombre."));
+    if (website.value.trim() && !/^https:\/\/\S+$/.test(website.value.trim())) return toast(t("El sitio web tiene que empezar con https://"));
     busyDo(save, async () => {
       saved(await api("/api/business", {
         name: name.value.trim(), description: description.value.trim(), address: address.value.trim(),
         phone: phone.value.trim(), whatsapp: whatsapp.value.trim(), instagram: instagram.value.trim().replace(/^@/, ""),
+        website: website.value.trim(), facebook: facebook.value.trim(), tiktok: tiktok.value.trim().replace(/^@/, ""),
+        accepted_methods: methodBoxes.map((label) => label.querySelector("input")).filter((box) => box.checked).map((box) => box.value),
         brand_color: ownColor.checked ? color.value.toUpperCase() : "",
       }, "PATCH"));
     }, t("Datos guardados"));
@@ -3577,7 +3722,9 @@ function businessProfileBlock(business, saved) {
     el("label", {}, t("Descripción"), description),
     el("label", {}, t("Dirección"), address),
     el("div", { class: "grid-2" }, el("label", {}, t("Teléfono"), phone), el("label", {}, "WhatsApp", whatsapp)),
-    el("label", {}, "Instagram", instagram),
+    el("div", { class: "grid-2" }, el("label", {}, "Instagram", instagram), el("label", {}, "TikTok", tiktok)),
+    el("div", { class: "grid-2" }, el("label", {}, "Facebook", facebook), el("label", {}, t("Sitio web"), website)),
+    el("fieldset", { class: "methods-set" }, el("legend", { class: "small" }, t("Medios de pago que aceptás")), el("div", { class: "row" }, methodBoxes)),
     el("div", { class: "row" }, el("label", { class: "check small" }, ownColor, t(" Color propio para tu página")), color, preview),
     el("div", { class: "agenda-actions" }, save));
 }
@@ -3634,7 +3781,8 @@ async function panelProductsPage() {
     const counts = el("input", { type: "checkbox", disabled: !owner });
     counts.checked = p.stock !== null;
     const stock = el("input", { type: "number", min: 0, step: "1", value: p.stock === null ? "" : String(p.stock), disabled: !owner || p.stock === null, "aria-label": t("Stock de {0}", p.name) });
-    counts.addEventListener("change", () => { stock.disabled = !counts.checked; if (counts.checked && stock.value === "") stock.value = "0"; });
+    const warnAt = el("input", { type: "number", min: 0, step: "1", value: String(p.low_stock_at ?? 3), disabled: !owner || p.stock === null, "aria-label": t("Avisar cuando queden") });
+    counts.addEventListener("change", () => { stock.disabled = !counts.checked; warnAt.disabled = !counts.checked; if (counts.checked && stock.value === "") stock.value = "0"; });
     const active = el("input", { type: "checkbox", disabled: !owner });
     active.checked = p.is_active;
     const save = owner && el("button", { class: "btn small-btn", type: "button", onclick: () => {
@@ -3645,16 +3793,20 @@ async function panelProductsPage() {
         const units = Number(stock.value);
         if (!Number.isInteger(units) || units < 0) return toast(t("Revisá el stock."));
         body.stock = units;
+        const warn = Number(warnAt.value);
+        if (!Number.isInteger(warn) || warn < 0) return toast(t("Revisá el stock."));
+        body.low_stock_at = warn;
       }
       busyDo(save, () => api(`/api/products/${p.id}`, body, "PATCH"), t("{0} guardado", p.name));
     } }, t("Guardar"));
     return el("div", { class: "card service-row product-row", "data-product": p.id },
       el("div", { class: "row between" }, el("strong", {}, p.name),
-        p.stock !== null && p.stock <= 3 ? el("span", { class: "tag warn" }, p.stock === 0 ? t("Sin stock") : t("Quedan {0}", p.stock)) : el("span", { class: "small muted" }, money(p.price_minor, cur))),
+        p.stock !== null && (p.low_stock || p.stock === 0) ? el("span", { class: "tag warn low-stock" }, p.stock === 0 ? t("Sin stock") : t("Quedan {0}", p.stock)) : el("span", { class: "small muted" }, money(p.price_minor, cur))),
       el("div", { class: "service-fields" },
         el("label", {}, t("Precio"), price),
         el("label", { class: "check small" }, counts, t(" Cuento stock")),
         el("label", {}, t("Stock"), stock),
+        el("label", {}, t("Avisar cuando queden"), warnAt),
         el("label", { class: "check small" }, active, t(" A la venta")),
         save));
   };
@@ -3787,6 +3939,7 @@ async function panelPromosPage() {
       el("label", {}, t("Para quién"), recipient),
       el("div", { class: "agenda-actions" }, addCard)),
     packagesBlock(packages, services, cur),
+    expiringBlock(business),
     priceRulesBlock(rules, services),
     el("section", { class: "card settings-block campaign-block" },
       el("h2", {}, t("Campañas")),
@@ -4568,6 +4721,136 @@ function leadText(hours) {
   return days === 1 ? t("1 día") : t("{0} días", days);
 }
 
+function yearBlock(year, cur) {
+  const box = el("section", { class: "card year-block" }, el("h2", {}, t("El año {0}", year)));
+  api(`/api/reports/year?year=${year}`).then((data) => {
+    const most = Math.max(1, ...data.months.map((m) => Math.max(m.revenue_minor, m.expenses_minor)));
+    const name = (iso) => new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", month: "short" }).format(new Date(`${iso}T12:00:00Z`));
+    const total = data.months.reduce((sum, m) => sum + m.revenue_minor, 0);
+    box.replaceChildren(
+      el("div", { class: "row between" }, el("h2", {}, t("El año {0}", year)), el("strong", {}, money(total, cur))),
+      el("div", { class: "year-bars" }, data.months.map((m) => el("a", {
+        class: "year-col", href: `/panel/reportes?mes=${m.month.slice(0, 7)}`,
+        title: `${money(m.revenue_minor, cur)} · ${t("{0} turnos", m.bookings)}`,
+      },
+        el("span", { class: "bars-pair" },
+          el("span", { class: "bar-fill in", style: `height: ${Math.round((m.revenue_minor / most) * 100)}%` }),
+          el("span", { class: "bar-fill out", style: `height: ${Math.round((m.expenses_minor / most) * 100)}%` })),
+        el("span", { class: "small muted" }, name(m.month))))),
+      el("p", { class: "small muted" }, t("Verde: lo que entró por turnos atendidos. Gris: gastos.")),
+      el("div", { class: "day-nav no-print" },
+        el("a", { class: "btn secondary small-btn", href: `/panel/reportes?mes=${year - 1}-12` }, t("Año anterior")),
+        el("a", { class: "btn secondary small-btn", href: `/panel/reportes?mes=${year + 1}-01` }, t("Año siguiente"))));
+  }).catch(() => box.remove());
+  return box;
+}
+
+function expiringBlock(business) {
+  const box = el("section", { class: "card settings-block expiring-block", hidden: true });
+  api("/api/packages/expiring?days=14").then((items) => {
+    if (!items.length) return;
+    box.hidden = false;
+    box.replaceChildren(el("h3", {}, t("Bonos por vencer")),
+      el("p", { class: "small muted" }, t("Les quedan sesiones y vencen en las próximas dos semanas.")),
+      el("ul", { class: "cash-list" }, items.map((p) => {
+        const digits = p.customer_phone.replace(/\D/g, "");
+        const until = longDay(localDay(new Date(p.expires_at), business.timezone));
+        const text = t("Hola {0}, te quedan {1} sesiones de {2} y vencen el {3}. ¿Reservamos?", p.customer_name.split(" ")[0], p.sessions_left, p.package_name, until);
+        return el("li", { class: "card cash-item" },
+          el("strong", {}, p.customer_name),
+          el("span", {}, t("{0} · {1} sesiones · vence el {2}", p.package_name, p.sessions_left, until)),
+          el("span"),
+          digits.length >= 8 ? el("a", { class: "btn secondary small-btn", href: `https://wa.me/${digits}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" }, t("Avisar")) : el("span"));
+      })));
+  }).catch(() => {});
+  return box;
+}
+
+async function panelCustomerPage(id) {
+  const session = await panelSession();
+  if (!session) return;
+  const { business, owner } = session;
+  const zone = business.timezone;
+  const c = await api(`/api/customers/${id}`);
+  const cur = business.currency;
+  const stat = (value, label) => el("div", { class: "stat" }, el("strong", {}, value), el("span", {}, label));
+  const now = Date.now();
+  const upcoming = c.history.filter((b) => new Date(b.starts_at).getTime() > now && ACTIVE.includes(b.status)).reverse();
+  const past = c.history.filter((b) => !upcoming.includes(b));
+  const row = (b) => el("li", { class: "card cash-item history-item" },
+    el("strong", {}, `${capital(dayLabel(localDay(new Date(b.starts_at), zone)))} ${clock(b.starts_at, zone)}`),
+    el("span", {}, `${b.service.name} · ${b.resource.name}`),
+    el("span", { class: "status", "data-status": b.status }, t(STATUS[b.status] || b.status)),
+    el("a", { class: "btn secondary small-btn", href: `/panel?dia=${localDay(new Date(b.starts_at), zone)}` }, t("Ver el día")));
+  const digits = c.phone.replace(/\D/g, "");
+  const editBox = el("div");
+  show(
+    el("div", { class: "panel-head" }, el("h1", {}, business.name)),
+    panelTabs("clientes", owner),
+    el("p", { class: "no-print" }, el("a", { href: "/panel/clientes" }, t("‹ Todos los clientes"))),
+    el("section", { class: "card customer-head" },
+      el("div", { class: "row" }, el("span", { class: "avatar", "aria-hidden": "true" }, initials(c.full_name)),
+        el("div", {}, el("h2", {}, c.full_name), el("p", { class: "small muted" }, [c.phone, c.email, c.birthday && t("cumple el {0}", `${Number(c.birthday.slice(3))}/${Number(c.birthday.slice(0, 2))}`)].filter(Boolean).join(" · ")))),
+      c.alert && el("p", { class: "notice warn small" }, c.alert),
+      c.notes && el("p", { class: "small pre" }, c.notes),
+      el("div", { class: "tags" },
+        c.blocked && el("span", { class: "tag warn" }, t("Bloqueado")),
+        c.trusted && el("span", { class: "tag ok" }, t("Sin seña")),
+        c.reward_ready && el("span", { class: "tag accent" }, t("Tiene premio")),
+        ...c.tags.map((tag) => el("span", { class: "tag" }, tag))),
+      el("div", { class: "agenda-actions no-print" },
+        el("a", { class: "btn secondary small-btn", href: `tel:${c.phone.replace(/[^\d+]/g, "")}` }, t("Llamar")),
+        digits.length >= 8 && el("a", { class: "btn secondary small-btn", href: `https://wa.me/${digits}`, target: "_blank", rel: "noopener" }, "WhatsApp"),
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: () => { if (!editBox.firstChild) editBox.append(customerEditor(c, () => route())); } }, t("Editar"))),
+      editBox),
+    el("div", { class: "agenda-summary report" },
+      stat(String(c.completed), t("vino")),
+      stat(String(c.no_shows), t("faltó")),
+      stat(String(c.cancelled), t("canceló")),
+      stat(money(c.spent_minor, cur), t("gastó")),
+      c.completed > 0 && stat(money(Math.round(c.spent_minor / c.completed), cur), t("ticket promedio")),
+      business.loyalty_visits > 0 && stat(`${c.loyalty_stamps}/${business.loyalty_visits}`, t("tarjeta"))),
+    el("h2", {}, t("Próximos turnos")),
+    upcoming.length ? el("ul", { class: "cash-list" }, upcoming.map(row)) : el("p", { class: "small muted" }, t("No tiene turnos por venir.")),
+    el("h2", {}, t("Historial")),
+    past.length ? el("ul", { class: "cash-list" }, past.map(row)) : el("p", { class: "small muted" }, t("Todavía no tiene historial.")),
+  );
+  document.body.classList.add("wide");
+}
+
+async function giftCardPage(slug) {
+  const business = await keptApi(businessUrl(slug), 60_000);
+  applyBrand(business.brand_color);
+  document.title = `${t("Gift card")} · ${business.name}`;
+  const code = el("input", { maxlength: 30, autocapitalize: "characters", autocomplete: "off", spellcheck: "false", "aria-label": t("Código de la gift card") });
+  const result = el("div", { "aria-live": "polite" });
+  const check = el("button", { class: "btn", type: "submit" }, t("Ver saldo"));
+  const form = el("form", { class: "card gift-check", onsubmit: async (event) => {
+    event.preventDefault();
+    if (code.value.trim().length < 4) return toast(t("Escribí el código."));
+    check.classList.add("busy");
+    try {
+      const card = await api(`${businessUrl(slug)}/gift-cards/check`, { code: code.value.trim() });
+      result.replaceChildren(el("div", { class: `notice ${card.usable ? "ok" : "warn"}` },
+        el("strong", {}, t("Saldo: {0}", money(card.balance_minor, card.currency))),
+        el("p", { class: "small" }, card.usable
+          ? (card.expires_at ? t("Vale hasta el {0}. Usala al reservar.", longDay(card.expires_at)) : t("Usala al reservar."))
+          : t("Esta gift card ya no se puede usar."))));
+    } catch (error) {
+      result.replaceChildren(el("p", { class: "notice warn small" }, error instanceof ApiError && error.status === 404 ? t("No encontramos una gift card con ese código.") : message(error)));
+    } finally {
+      check.classList.remove("busy");
+    }
+  } }, el("label", {}, t("Código de la gift card"), code), check);
+  show(
+    el("h1", {}, business.name),
+    el("p", { class: "muted" }, t("Consultá cuánto le queda a tu gift card.")),
+    form,
+    result,
+    el("p", {}, el("a", { href: `/${slug}` }, t("Reservar un turno"))),
+  );
+}
+
 // Pages
 
 function homePage() {
@@ -4680,10 +4963,14 @@ async function businessPage(slug) {
     business.whatsapp && action(`https://wa.me/${business.whatsapp.replace(/\D/g, "")}`, "chat", "WhatsApp", { target: "_blank", rel: "noopener" }),
     business.phone && action(`tel:${business.phone.replace(/[^\d+]/g, "")}`, "phone", t("Llamar")),
     business.instagram && action(`https://instagram.com/${encodeURIComponent(business.instagram.replace(/^@/, ""))}`, "camera", "Instagram", { target: "_blank", rel: "noopener" }),
+    business.tiktok && action(`https://www.tiktok.com/@${encodeURIComponent(business.tiktok)}`, "share", "TikTok", { target: "_blank", rel: "noopener" }),
+    business.facebook && action(`https://www.facebook.com/${encodeURIComponent(business.facebook)}`, "share", "Facebook", { target: "_blank", rel: "noopener" }),
+    business.website && /^https:\/\//.test(business.website) && action(business.website, "share", t("Sitio web"), { target: "_blank", rel: "noopener" }),
     business.address && action(mapsUrl(business.address), "pin", t("Mapa"), { target: "_blank", rel: "noopener" }),
     !EMBED && el("button", { type: "button", class: "action", onclick: () => share(business.name, `${location.origin}/${slug}`) }, icon("share"), t("Compartir")),
     !EMBED && action(`/${slug}/afiche`, "qr", t("Afiche con QR")),
-    !EMBED && business.services.length > 0 && action(`/${slug}/precios`, "tag", t("Precios")));
+    !EMBED && business.services.length > 0 && action(`/${slug}/precios`, "tag", t("Precios")),
+    !EMBED && action(`/${slug}/gift-card`, "check", t("Saldo de gift card")));
   const rated = business.rating_average !== null && business.rating_average !== undefined;
   const hero = el("section", { class: "hero" },
     el("div", { class: "top" },
@@ -4698,7 +4985,8 @@ async function businessPage(slug) {
     business.description && el("p", { class: "about" }, business.description),
     business.address && el("p", { class: "where" }, icon("pin"), business.address),
     actions,
-    business.opening_hours && business.opening_hours.length > 0 && openingHours(business.opening_hours, business.timezone));
+    business.opening_hours && business.opening_hours.length > 0 && openingHours(business.opening_hours, business.timezone),
+    (business.accepted_methods || []).length > 0 && el("p", { class: "small muted pay-methods" }, t("Aceptamos: {0}", business.accepted_methods.map((m) => t(METHODS[m] || m)).join(", "))));
 
   // With many services, a search box; with several categories, a filter for each.
   const categories = [...new Set(business.services.map((s) => s.category).filter(Boolean))];
@@ -5628,6 +5916,7 @@ async function routeTo() {
     if (path === "/panel/promos") return await panelPromosPage();
     if (path === "/panel/actividad") return await panelActivityPage();
     if (path === "/panel/mes") return await panelMonthPage();
+    if ((match = path.match(/^\/panel\/clientes\/(\d+)$/))) return await panelCustomerPage(Number(match[1]));
     if (path === "/negocios") return businessesPage();
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)$/))) return await bookingPage(match[1]);
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)\/comprobante$/))) return await receiptPage(match[1]);
@@ -5635,6 +5924,7 @@ async function routeTo() {
     if ((match = path.match(new RegExp(`^(?:/embed)?/(${SLUG})/reservar/(\\d+)$`)))) return await bookPage(match[1], match[2]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/afiche$`)))) return await posterPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/precios$`)))) return await priceListPage(match[1]);
+    if ((match = path.match(new RegExp(`^/(${SLUG})/gift-card$`)))) return await giftCardPage(match[1]);
     if ((match = path.match(new RegExp(`^/embed/(${SLUG})$`)))) return await businessPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})$`)))) return await businessPage(match[1]);
     show(el("h1", {}, t("No encontramos esta página")), el("p", {}, el("a", { href: "/" }, t("Ir al inicio"))));

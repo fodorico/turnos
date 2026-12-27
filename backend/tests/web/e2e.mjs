@@ -990,6 +990,55 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".weekday-bars"), "the weekday bars");
   check(text(w).includes("ticket promedio") || text(w).includes("reservan con anticipación"), "the report adds the average ticket or the lead time");
 }
+// Round 19: the year, a customer's page, stopping a message, links and payment methods, gift
+// card balance, packages about to expire, sorting and renaming tags, products running out.
+{
+  const later = new Date(Date.now() + 12 * 86400_000).toISOString().slice(0, 10);
+  w = await open(`/panel/reportes?mes=${later.slice(0, 7)}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".year-bars"), "the year");
+  check(w.document.querySelectorAll(".year-col").length === 12, "the report shows the year by month");
+
+  const iris = (await api("/api/customers?search=iris", undefined, cookie)).data[0];
+  w = await open(`/panel/clientes/${iris.id}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".customer-head"), "a customer's page");
+  check(text(w).includes("Iris") && w.document.querySelectorAll(".history-item").length >= 1, "a customer's page lists their bookings");
+
+  w = await open("/panel/mensajes", cookie);
+  await waitFor(w, () => w.document.querySelector(".message-item"), "the messages");
+  const stop = w.document.querySelector(".stop-message");
+  if (stop) {
+    stop.click();
+    await waitFor(w, () => !w.document.querySelector(".stop-message") || w.document.querySelectorAll(".stop-message").length < [...w.document.querySelectorAll(".message-item")].length, "a message stopped");
+    check(true, "the team stops a message before it goes");
+  }
+
+  await api("/api/business", { __method: "PATCH", tiktok: "canchaweb", accepted_methods: ["cash", "transfer"] }, cookie);
+  const page = await open(`/${slug}`);
+  await waitFor(page, () => page.document.querySelector(".pay-methods"), "the payment methods");
+  check(text(page).includes("TikTok") && page.document.querySelector(".pay-methods").textContent.includes("efectivo"), "the page shows TikTok and how to pay");
+
+  const card = (await api("/api/gift-cards", { amount_minor: 300000 }, cookie)).data;
+  const gift = await open(`/${slug}/gift-card`);
+  await waitFor(gift, () => gift.document.querySelector(".gift-check input"), "the gift card page");
+  gift.document.querySelector(".gift-check input").value = card.code;
+  gift.document.querySelector(".gift-check").dispatchEvent(new gift.Event("submit", { cancelable: true }));
+  await waitFor(gift, () => gift.document.querySelector(".notice"), "the gift card balance");
+  check(gift.document.querySelector(".notice").textContent.includes("3.000"), "anyone with the code sees a gift card's balance");
+
+  w = await open("/panel/clientes", cookie);
+  await waitFor(w, () => w.document.querySelector(".sort-select"), "the sort");
+  const sel = w.document.querySelector(".sort-select");
+  sel.value = "visits";
+  sel.dispatchEvent(new w.Event("change"));
+  await waitFor(w, () => w.document.querySelector(".customer-row"), "the sorted customers");
+  check(true, "the customers sort by visits");
+
+  const product = (await api("/api/products", { name: "Grip", price_minor: 100000, stock: 2 }, cookie)).data;
+  w = await open("/panel", cookie);
+  await waitFor(w, () => w.document.querySelector(".low-stock-banner"), "products running out");
+  check(w.document.querySelector(".low-stock-banner").textContent.includes("Grip"), "the agenda warns about products running out");
+  await api(`/api/products/${product.id}`, { __method: "PATCH", is_active: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

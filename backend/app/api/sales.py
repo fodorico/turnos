@@ -19,6 +19,7 @@ from app.schemas import (
     CouponRead,
     CustomerPackageRead,
     ErrorRead,
+    ExpiringPackage,
     GiftCardCreate,
     GiftCardRead,
     PackageCreate,
@@ -94,6 +95,40 @@ async def update_coupon(
 
 
 # Packages
+
+
+@router.get("/api/packages/expiring")
+async def expiring_packages(
+    user: CurrentUser, db: DbSession, days: int = 14
+) -> list[ExpiringPackage]:
+    """Customers' packages with sessions left that run out in the next `days` days (1 to 60),
+    soonest first, so the business can remind them to use them."""
+    days = max(1, min(60, days))
+    at = now()
+    rows = await db.execute(
+        select(CustomerPackage, Customer.full_name, Customer.phone, Package.name)
+        .join(Customer, Customer.id == CustomerPackage.customer_id)
+        .join(Package, Package.id == CustomerPackage.package_id)
+        .where(
+            CustomerPackage.business_id == user.business_id,
+            CustomerPackage.sessions_left > 0,
+            CustomerPackage.expires_at > at,
+            CustomerPackage.expires_at <= at + timedelta(days=days),
+        )
+        .order_by(CustomerPackage.expires_at, CustomerPackage.id)
+    )
+    return [
+        ExpiringPackage(
+            id=owned.id,
+            customer_id=owned.customer_id,
+            customer_name=name,
+            customer_phone=phone,
+            package_name=package_name,
+            sessions_left=owned.sessions_left,
+            expires_at=owned.expires_at,
+        )
+        for owned, name, phone, package_name in rows.all()
+    ]
 
 
 @router.get("/api/packages")

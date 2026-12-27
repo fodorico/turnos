@@ -29,6 +29,10 @@ async def update_business(body: BusinessUpdate, user: OwnerUser, db: DbSession) 
         taken = await db.scalar(select(Business.id).where(Business.slug == changes["slug"]))
         if taken is not None or reserved(changes["slug"]):
             raise HTTPException(status.HTTP_409_CONFLICT, "slug_taken")
+    if "accepted_methods" in changes:
+        changes["accepted_methods"] = list(dict.fromkeys(changes["accepted_methods"]))
+    if "tiktok" in changes:
+        changes["tiktok"] = changes["tiktok"].lstrip("@")
     for field, value in changes.items():
         setattr(business, field, value)
     if "online_paused" in changes:

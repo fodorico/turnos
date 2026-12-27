@@ -32,6 +32,7 @@ from app.schemas import (
     ErrorRead,
     ExpenseCategoryReport,
     MonthGoal,
+    MonthTotals,
     PeriodTotals,
     ProductReport,
     ReasonCount,
@@ -41,6 +42,7 @@ from app.schemas import (
     ReviewUpdate,
     ServiceReport,
     TopCustomer,
+    YearReportRead,
 )
 
 router = APIRouter(tags=["insights"])
@@ -468,3 +470,52 @@ async def update_review(
         review.replied_at = datetime.now(UTC) if body.reply else None
     await db.commit()
     return await list_reviews(user, db)
+
+
+@router.get("/api/reports/year", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})
+async def year_report(user: OwnerUser, db: DbSession, year: int) -> YearReportRead:
+    """Each month of `year` in the business's time zone: bookings (without cancelled or expired
+    ones), those that came, what they were worth and the month's expenses."""
+    if not 2000 <= year <= 2100:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_range")
+    business = await db.get_one(Business, user.business_id)
+    tz = ZoneInfo(business.timezone)
+    start, _ = day_bounds(date(year, 1, 1), tz)
+    end, _ = day_bounds(date(year + 1, 1, 1), tz)
+    totals = [[0, 0, 0, 0] for _ in range(12)]
+    for starts_at, booking_status, price in await db.execute(
+        select(Booking.starts_at, Booking.status, Booking.price_minor).where(
+            Booking.business_id == business.id,
+            Booking.starts_at >= start,
+            Booking.starts_at < end,
+        )
+    ):
+        if booking_status in (BookingStatus.CANCELLED, BookingStatus.EXPIRED):
+            continue
+        row = totals[starts_at.astimezone(tz).month - 1]
+        row[0] += 1
+        if booking_status == BookingStatus.COMPLETED:
+            row[1] += 1
+            row[2] += price
+    for day, amount in await db.execute(
+        select(Expense.day, Expense.amount_minor).where(
+            Expense.business_id == business.id,
+            Expense.day >= date(year, 1, 1),
+            Expense.day < date(year + 1, 1, 1),
+        )
+    ):
+        totals[day.month - 1][3] += amount
+    return YearReportRead(
+        year=year,
+        currency=business.currency,
+        months=[
+            MonthTotals(
+                month=date(year, index + 1, 1),
+                bookings=row[0],
+                completed=row[1],
+                revenue_minor=row[2],
+                expenses_minor=row[3],
+            )
+            for index, row in enumerate(totals)
+        ],
+    )

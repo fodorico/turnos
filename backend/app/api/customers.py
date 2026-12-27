@@ -3,7 +3,7 @@
 import re
 import unicodedata
 from datetime import timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
@@ -43,6 +43,8 @@ from app.schemas import (
     Name,
     Phone,
     Tag,
+    TagRename,
+    TagRenamed,
 )
 
 router = APIRouter(prefix="/api/customers", tags=["customers"])
@@ -114,12 +116,29 @@ async def list_customers(
     search: str | None = None,
     tag: str | None = None,
     inactive_days: Annotated[int | None, Query(ge=1, le=3650)] = None,
+    sort: Literal["name", "last_visit", "spent", "visits", "newest"] = "name",
 ) -> list[CustomerRead]:
-    """The business's customers, by name; `search` matches name, phone or email, `tag` one tag,
-    and `inactive_days` keeps those whose last visit was at least that long ago and have nothing
+    """The business's customers, by name or `sort` (last visit, what they spent or visits, most
+    first, or the newest record); `search` matches name, phone or email, `tag` one tag, and
+    `inactive_days` keeps those whose last visit was at least that long ago and have nothing
     booked."""
     business = await db.get_one(Business, user.business_id)
-    query = _stats().where(Customer.business_id == user.business_id).order_by(Customer.full_name)
+    completed = Booking.status == BookingStatus.COMPLETED
+    orders: dict[str, list[Any]] = {
+        "name": [Customer.full_name],
+        "last_visit": [
+            func.max(case((completed, Booking.starts_at))).desc().nulls_last(),
+            Customer.full_name,
+        ],
+        "spent": [
+            func.coalesce(func.sum(case((completed, Booking.price_minor))), 0).desc(),
+            Customer.full_name,
+        ],
+        "visits": [func.count(case((completed, 1))).desc(), Customer.full_name],
+        "newest": [Customer.created_at.desc(), Customer.id.desc()],
+    }
+    order = orders[sort]
+    query = _stats().where(Customer.business_id == user.business_id).order_by(*order)
     if inactive_days is not None:
         query = query.having(inactive_since(now() - timedelta(days=inactive_days)))
     if search:
@@ -297,6 +316,24 @@ async def upcoming_birthdays(
 def _plain_name(name: str) -> str:
     folded = unicodedata.normalize("NFKD", name.casefold())
     return " ".join("".join(c for c in folded if not unicodedata.combining(c)).split())
+
+
+@router.post("/tags/rename", responses={403: {"model": ErrorRead}})
+async def rename_tag(body: TagRename, user: OwnerUser, db: DbSession) -> TagRenamed:
+    """Rename a tag on every customer who has it, or take it off them all with an empty `to`.
+    A customer who already had the new tag keeps it once."""
+    customers = list(
+        await db.scalars(
+            select(Customer).where(
+                Customer.business_id == user.business_id, Customer.tags.contains([body.tag])
+            )
+        )
+    )
+    for customer in customers:
+        tags = [body.to if tag == body.tag else tag for tag in customer.tags]
+        customer.tags = [tag for tag in dict.fromkeys(tags) if tag]
+    await db.commit()
+    return TagRenamed(customers=len(customers))
 
 
 @router.get("/duplicates")
