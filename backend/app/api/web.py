@@ -289,6 +289,11 @@ async def panel_activity() -> HTMLResponse:
     return _page()
 
 
+@router.get("/panel/servicios")
+async def panel_services() -> HTMLResponse:
+    return _page()
+
+
 @router.get("/negocios")
 async def for_businesses() -> HTMLResponse:
     """What Turnos does, for business owners."""

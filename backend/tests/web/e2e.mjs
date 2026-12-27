@@ -755,6 +755,74 @@ await waitFor(w, () => w.document.querySelector(`.team-member[data-resource="${r
 w = await open("/panel/actividad", cookie);
 await waitFor(w, () => w.document.querySelector(".activity-item"), "the team's activity");
 check(text(w).includes("Cargó un turno"), "the owner sees who did what");
+// Round 15: services, extras, packages, price rules and customers in and out.
+w = await open("/panel/servicios", cookie);
+await waitFor(w, () => w.document.querySelector(".new-service .service-form"), "the services page");
+{
+  const form = w.document.querySelector(".new-service .service-form");
+  const field = (label) => [...form.querySelectorAll("label")].find((l) => l.textContent.startsWith(label)).querySelector("input, textarea, select");
+  field("Nombre del servicio").value = "Clase de prueba";
+  field("Duración (minutos)").value = "45";
+  field("Precio").value = "5000";
+  [...form.querySelectorAll("button")].find((b) => b.textContent === "Crear servicio").click();
+  let made = null;
+  for (let i = 0; i < 40 && !made; i++) {
+    await sleep(100);
+    made = (await api("/api/services", undefined, cookie)).data.find((x) => x.name === "Clase de prueba");
+  }
+  check(made && made.duration_minutes === 45 && made.price_minor === 500000 && made.resource_ids.length === 1, "the owner creates a service from the web");
+  await waitFor(w, () => w.document.querySelector(`.service-card[data-service="${made.id}"]`), "the new service's card");
+  const card = w.document.querySelector(`.service-card[data-service="${made.id}"]`);
+  const edit = card.querySelector(".service-form");
+  [...edit.querySelectorAll("label")].find((l) => l.textContent.startsWith("Descripción")).querySelector("textarea").value = "Para probar la cancha";
+  [...edit.querySelectorAll("button")].find((b) => b.textContent === "Guardar servicio").click();
+  let described = false;
+  for (let i = 0; i < 40 && !described; i++) {
+    await sleep(100);
+    described = (await api("/api/services", undefined, cookie)).data.find((x) => x.id === made.id).description === "Para probar la cancha";
+  }
+  check(described, "the owner edits a service from the web");
+  const extras = card.querySelector(".extras-block");
+  const [extraName, extraPrice] = extras.querySelectorAll("input");
+  extraName.value = "Paleta";
+  extraPrice.value = "1500";
+  [...extras.querySelectorAll("button")].find((b) => b.textContent === "Agregar extra").click();
+  await waitFor(w, () => [...extras.querySelectorAll(".promo-item")].some((x) => x.textContent.includes("Paleta")), "the new extra");
+  check((await api(`/api/services/${made.id}/extras`, undefined, cookie)).data.some((x) => x.name === "Paleta" && x.price_minor === 150000), "the owner adds an extra from the web");
+}
+w = await open("/panel/promos", cookie);
+await waitFor(w, () => w.document.querySelector(".packages-block"), "the packages");
+{
+  const block = w.document.querySelector(".packages-block");
+  const field = (label) => [...block.querySelectorAll("label")].find((l) => l.textContent.startsWith(label)).querySelector("input, select");
+  field("Nombre").value = "Pack 4 horas";
+  field("Precio").value = "70000";
+  [...block.querySelectorAll("button")].find((b) => b.textContent === "Crear bono").click();
+  await waitFor(w, () => [...w.document.querySelectorAll(".packages-block .promo-item")].some((x) => x.textContent.includes("Pack 4 horas")), "the new package");
+  check((await api("/api/packages", undefined, cookie)).data.some((x) => x.name === "Pack 4 horas" && x.sessions === 4), "the owner creates a package from the web");
+  const rules = w.document.querySelector(".price-rules-block");
+  const rule = (label) => [...rules.querySelectorAll("label")].find((l) => l.textContent.startsWith(label)).querySelector("input, select");
+  rule("Nombre").value = "Mañanas web";
+  rule("Porcentaje").value = "-20";
+  [...rules.querySelectorAll("button")].find((b) => b.textContent === "Crear regla").click();
+  await waitFor(w, () => [...w.document.querySelectorAll(".price-rules-block .promo-item")].some((x) => x.textContent.includes("Mañanas web")), "the new price rule");
+  const made = (await api("/api/price-rules", undefined, cookie)).data.find((x) => x.name === "Mañanas web");
+  check(made && made.percent === -20 && made.weekdays.join() === "0,1,2,3,4", "the owner creates a price rule from the web");
+  await api(`/api/price-rules/${made.id}`, { __method: "PATCH", is_active: false }, cookie);
+}
+w = await open("/panel/clientes", cookie);
+await waitFor(w, () => w.document.querySelector(".import-block"), "the customers import");
+{
+  const block = w.document.querySelector(".import-block");
+  block.querySelector("textarea").value = "nombre,telefono\nLuz Mar,1155550999";
+  [...block.querySelectorAll("button")].find((b) => b.textContent === "Importar clientes").click();
+  await waitFor(w, () => block.querySelector("p[aria-live]").textContent.startsWith("1 nuevos"), "the import's result");
+  check((await api("/api/customers?search=Luz", undefined, cookie)).data.some((c) => c.full_name === "Luz Mar"), "the owner imports customers from the web");
+  check(block.querySelector("a[href='/api/customers/export.csv']"), "the owner can download the customers");
+  w.document.querySelector(".away-chip").click();
+  await waitFor(w, () => w.document.querySelector(".away-chip").getAttribute("aria-pressed") === "true" && w.document.querySelector(".customer-list p"), "the customers who haven't come");
+  check(true, "the panel lists the customers who haven't come in a while");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);
