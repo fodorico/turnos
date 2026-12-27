@@ -50,6 +50,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Precio por profesional:** cada profesional puede cobrar su propio precio por un servicio.
 - **Por revisar:** arriba de la agenda, lo que espera aprobación, una devolución o marcar asistencia.
 - **Compartir el día:** la agenda del día como texto para mandarle al equipo.
+- **Motivo de cancelación:** quien cancela puede decir por qué, y queda en el turno.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

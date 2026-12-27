@@ -280,6 +280,7 @@ object TurnosJson {
             adjustmentMinor = json.optLong("adjustment_minor"),
             counterPaidMinor = json.optLong("counter_paid_minor"),
             staffNote = json.optString("staff_note"),
+            cancelReason = json.optString("cancel_reason"),
         )
     }
 
@@ -532,6 +533,7 @@ object TurnosJson {
         canChange = json.getBoolean("can_change"),
         changeUntil = json.instant("change_until"),
         attendanceConfirmedAt = json.instantOrNull("attendance_confirmed_at"),
+        cancelReason = json.optString("cancel_reason"),
         reviewRating = if (json.isNull("review_rating") || !json.has("review_rating")) null else json.getInt("review_rating"),
         discountMinor = json.optLong("discount_minor"),
         giftCardMinor = json.optLong("gift_card_minor"),

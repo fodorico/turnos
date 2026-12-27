@@ -644,6 +644,22 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theOwnerCancelsWithAReason() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") > 0 }
+        compose.onNodeWithText("Ana Gómez").performScrollTo().performClick()
+        compose.onNodeWithTag("action_cancelled").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_reason").performTextInput("Rosa está enferma")
+        compose.onNodeWithTag("cancel_reason_confirm").performClick()
+        compose.waitUntil(5_000) {
+            kotlinx.coroutines.runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)) }.any { it.cancelReason == "Rosa está enferma" }
+        }
+    }
+
+    @Test
     fun theOwnerTrustsACustomerFromTheirCard() {
         val demo = DemoTurnos(clock)
         compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }

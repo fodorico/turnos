@@ -31,6 +31,7 @@ async function open(path) {
   const w = dom.window;
   w.fetch = (p, o) => fetch(new URL(p, BASE), o);
   w.confirm = () => true;
+  w.prompt = () => "Me surgió un viaje";
   w.scrollTo = () => {};
   Object.keys(storage).forEach((k) => w.localStorage.setItem(k, storage[k]));
   w.assigned = null;
@@ -116,6 +117,7 @@ await waitFor(w, () => button(w, "Cancelar turno"), "cancel button");
 button(w, "Cancelar turno").click();
 await waitFor(w, () => text(w).includes("Cancelado"), "cancelled");
 check(true, "the customer cancels");
+check(text(w).includes("Motivo: Me surgió un viaje"), "the cancel keeps the customer's reason");
 
 // Completed booking review, done by the owner on a new booking
 const page = await api(`/api/public/businesses/${slug}`);

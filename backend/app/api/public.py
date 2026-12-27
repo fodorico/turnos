@@ -63,6 +63,7 @@ from app.sales import Credits, find_coupon, find_gift_card, usable_package
 from app.schemas import (
     AvailabilityRead,
     BookingMove,
+    CancelBody,
     ErrorRead,
     ExtraRead,
     PublicBookingCreate,
@@ -422,9 +423,11 @@ CHANGE_ERRORS: dict[int | str, dict[str, object]] = {
 
 
 @router.post("/bookings/{token}/cancel", responses=CHANGE_ERRORS)
-async def cancel_my_booking(token: str, db: DbSession, settings: AppSettings) -> PublicBookingRead:
-    """Cancel up to the business's limit before the start. A paid deposit is marked to give
-    back."""
+async def cancel_my_booking(
+    token: str, db: DbSession, settings: AppSettings, body: CancelBody | None = None
+) -> PublicBookingRead:
+    """Cancel up to the business's limit before the start, with a reason if the customer wants
+    to give one. A paid deposit is marked to give back."""
     at = now()
     await expire_holds(db, at)
     booking = await _booking(db, token)
@@ -433,6 +436,7 @@ async def cancel_my_booking(token: str, db: DbSession, settings: AppSettings) ->
     before = booking.status
     booking.status = BookingStatus.CANCELLED
     booking.cancelled_by = CancelledBy.CUSTOMER
+    booking.cancel_reason = body.reason if body else ""
     booking.hold_expires_at = None
     booking.refund_due = booking.deposit_paid
     await booking_changed(db, settings, booking, before, at, by_customer=True)

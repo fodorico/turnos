@@ -573,17 +573,28 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             TextButton(onClick = { showReceipt = true }, modifier = Modifier.testTag("receipt_open")) { Text(stringResource(R.string.receipt_open)) }
         }
         if (showReceipt) ReceiptDialog({ deps.booker.receipt(token) }, deps.onShare) { showReceipt = false }
+        var cancelReason by remember { mutableStateOf("") }
         if (cancelling) {
             AlertDialog(
                 onDismissRequest = { cancelling = false },
                 title = { Text(stringResource(R.string.booking_cancel_confirm, booking.serviceName)) },
-                text = { if (booking.depositPaid) Text(stringResource(R.string.booking_cancel_refund)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (booking.depositPaid) Text(stringResource(R.string.booking_cancel_refund))
+                        OutlinedTextField(
+                            cancelReason,
+                            { cancelReason = it.take(200) },
+                            label = { Text(stringResource(R.string.cancel_reason_customer)) },
+                            modifier = Modifier.fillMaxWidth().testTag("my_cancel_reason"),
+                        )
+                    }
+                },
                 confirmButton = {
                     TextButton(onClick = {
                         cancelling = false
                         scope.launch {
                             try {
-                                deps.booker.cancel(token)
+                                deps.booker.cancel(token, cancelReason.trim())
                             } catch (e: Exception) {
                                 snackbar.showSnackbar(errorMessage(context, e))
                             }

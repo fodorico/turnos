@@ -146,8 +146,10 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         api.post("/api/public/businesses/${encode(slug)}/waitlist", body)
     }
 
-    override suspend fun cancel(token: String): MyBooking =
-        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/cancel") as JSONObject)
+    override suspend fun cancel(token: String, reason: String): MyBooking {
+        val body = if (reason.isBlank()) null else JSONObject().put("reason", reason.trim())
+        return TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/cancel", body) as JSONObject)
+    }
 
     override suspend fun move(token: String, startsAt: Instant, resourceId: Int?): MyBooking {
         val body = JSONObject().put("starts_at", startsAt.toString())
@@ -226,8 +228,9 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun setStaffNote(id: Int, note: String): Booking =
         TurnosJson.booking(api.put("/api/bookings/$id/staff-note", JSONObject().put("note", note), token) as JSONObject)
 
-    override suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean?, refundDue: Boolean?): Booking {
+    override suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean?, refundDue: Boolean?, cancelReason: String): Booking {
         val body = JSONObject().put("status", status.api)
+        if (cancelReason.isNotBlank()) body.put("cancel_reason", cancelReason.trim())
         depositPaid?.let { body.put("deposit_paid", it) }
         refundDue?.let { body.put("refund_due", it) }
         return TurnosJson.booking(api.post("/api/bookings/$id/status", body, token) as JSONObject)

@@ -627,4 +627,8 @@
     <string name="review_close">Marcar asistencia</string>
     <string name="agenda_share">Compartir el día</string>
     <string name="agenda_share_title">%1$s · %2$s</string>
+    <string name="cancel_reason_title">¿Por qué se cancela?</string>
+    <string name="cancel_reason_field">Motivo, si querés dejarlo</string>
+    <string name="cancel_reason_line">Motivo: %1$s</string>
+    <string name="cancel_reason_customer">Si querés, contale al negocio por qué</string>
 </resources>

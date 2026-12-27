@@ -87,7 +87,7 @@ interface Panel {
     /** What needs a look: approvals, deposits to give back and ended bookings left open. */
     suspend fun reviewBookings(): List<ReviewItem>
 
-    suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null): Booking
+    suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null, cancelReason: String = ""): Booking
 
     /** The team's own note on a booking; an empty one takes it off. */
     suspend fun setStaffNote(id: Int, note: String): Booking
@@ -358,7 +358,7 @@ interface Booker {
     /** Hear when a time frees up on [day] for the service. */
     suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput)
 
-    suspend fun cancel(token: String): MyBooking
+    suspend fun cancel(token: String, reason: String = ""): MyBooking
 
     suspend fun move(token: String, startsAt: Instant, resourceId: Int?): MyBooking
 

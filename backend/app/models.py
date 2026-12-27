@@ -433,6 +433,8 @@ class Booking(Base):
     note: Mapped[str] = mapped_column(String(500), default="")
     # The team's own note on the booking; the customer never sees it.
     staff_note: Mapped[str] = mapped_column(String(1000), default="", server_default="")
+    # Why it was cancelled, in the words of whoever cancelled it; empty when nobody said.
+    cancel_reason: Mapped[str] = mapped_column(String(200), default="", server_default="")
     # When the customer accepted the business's booking policy, booking online.
     policy_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The service's questions with the customer's answers: [{"question": …, "answer": …}].
