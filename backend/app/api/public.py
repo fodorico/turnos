@@ -61,6 +61,7 @@ from app.models import (
     GiftCard,
     NoShowRule,
     Notification,
+    Package,
     PriceRule,
     Resource,
     Review,
@@ -115,6 +116,7 @@ from app.schemas import (
     PublicBookingRead,
     PublicBusinessRead,
     PublicClosureRead,
+    PublicPackage,
     PublicPromo,
     PublicResourceRead,
     PublicReviewRead,
@@ -307,6 +309,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         success_message=business.success_message,
         show_team=business.show_team,
         tax_percent=business.tax_percent,
+        packages=await _public_packages(db, business) if business.show_packages else [],
         attended_count=await db.scalar(
             select(func.count(Booking.id)).where(
                 Booking.business_id == business.id, Booking.status == BookingStatus.COMPLETED
@@ -790,6 +793,33 @@ async def create_booking(
         manage_url=manage_url(settings, token),
         manage_token=token,
     )
+
+
+async def _public_packages(db: DbSession, business: Business) -> list[PublicPackage]:
+    """The active session packages, cheapest first, with the names of their services."""
+    names = {
+        service_id: name
+        for service_id, name in await db.execute(
+            select(Service.id, Service.name).where(
+                Service.business_id == business.id, Service.is_active, Service.online
+            )
+        )
+    }
+    return [
+        PublicPackage(
+            name=package.name,
+            sessions=package.sessions,
+            price_minor=package.price_minor,
+            valid_days=package.valid_days,
+            service_names=[names[i] for i in package.service_ids if i in names],
+        )
+        for package in await db.scalars(
+            select(Package)
+            .where(Package.business_id == business.id, Package.is_active)
+            .order_by(Package.price_minor, Package.id)
+            .limit(10)
+        )
+    ]
 
 
 async def check_service_caps(
@@ -1287,12 +1317,17 @@ async def join_waitlist(
     )
     if entry is None:
         entry = WaitlistEntry(
-            business_id=business.id, service_id=service.id, customer_id=customer.id, day=body.day
+            business_id=business.id,
+            service_id=service.id,
+            customer_id=customer.id,
+            day=body.day,
+            part_of_day=body.part_of_day,
         )
         db.add(entry)
     else:
         # Asking again means they still want to hear.
         entry.notified_at = None
+        entry.part_of_day = body.part_of_day
     await db.commit()
     return WaitlistJoined(service_name=service.name, day=body.day)
 

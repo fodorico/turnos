@@ -224,6 +224,8 @@ class Business(Base):
     # Short phrases the team adds to a booking's note with one tap ("Trajo estudios").
     # The page says how many bookings the business already attended.
     show_count: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The page lists the session packages the business sells, to ask for one.
+    show_packages: Mapped[bool] = mapped_column(default=False, server_default="false")
     quick_notes: Mapped[list[str]] = mapped_column(
         ARRAY(String(60)), default=list, server_default="{}"
     )
@@ -530,6 +532,8 @@ class Service(Base):
     hide_duration: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The most coming bookings of it a customer can have at once online; 0 is no limit.
     max_upcoming: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Its own minutes between possible start times; 0 uses the business's.
+    slot_step_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
     # Hours before its bookings that the reminder goes out; 0 uses the business's.
     reminder_hours: Mapped[int] = mapped_column(default=0, server_default="0")
     # Customers are asked to arrive this many minutes before; 0 says nothing.
@@ -942,6 +946,8 @@ class WaitlistEntry(Base):
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"))
     # The day they want, in the business's time zone.
     day: Mapped[date] = mapped_column(Date)
+    # When in the day they'd rather come: "" any time, "morning" or "afternoon".
+    part_of_day: Mapped[str] = mapped_column(String(10), default="", server_default="")
     notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -1237,6 +1243,8 @@ class Product(Base):
     cost_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # With stock counted: at that many or fewer the panel warns it's running out; 0 never.
     low_stock_at: Mapped[int] = mapped_column(default=3, server_default="3")
+    # The business's own code for it (a SKU, a barcode), to find it fast; empty is none.
+    code: Mapped[str] = mapped_column(String(40), default="", server_default="")
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

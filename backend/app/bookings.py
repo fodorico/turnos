@@ -356,7 +356,7 @@ async def class_slots(
             hours.get(resource_id, []),
             busy.get(resource_id, []),
             duration,
-            timedelta(minutes=business.slot_step_minutes),
+            timedelta(minutes=service.slot_step_minutes or business.slot_step_minutes),
             window(business, at, service),
             timedelta(minutes=service.buffer_minutes),
         ):

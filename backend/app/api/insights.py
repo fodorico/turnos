@@ -311,6 +311,11 @@ async def get_report(
                     for b in bookings
                     if b.resource_id == resource.id and b.status == BookingStatus.NO_SHOW
                 ),
+                cancelled=sum(
+                    1
+                    for b in bookings
+                    if b.resource_id == resource.id and b.status == BookingStatus.CANCELLED
+                ),
             )
         )
     service_stars: dict[int, list[int]] = defaultdict(list)

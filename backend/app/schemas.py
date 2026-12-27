@@ -241,6 +241,7 @@ class BusinessRead(BaseModel):
     show_team: bool = True
     quick_notes: list[str] = []
     show_count: bool = False
+    show_packages: bool = False
     returning_skip_approval: bool = False
     map_in_reminder: bool = False
     approval_expiry_hours: int = 0
@@ -413,6 +414,7 @@ class BusinessUpdate(BaseModel):
     ) = None
     returning_skip_approval: bool | None = None
     show_count: bool | None = None
+    show_packages: bool | None = None
     map_in_reminder: bool | None = None
     approval_expiry_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     birthday_percent: int | None = Field(default=None, ge=0, le=100)
@@ -671,6 +673,7 @@ class ServiceCreate(_DepositRules):
     once_per_customer: bool = False
     hide_duration: bool = False
     max_upcoming: int = Field(default=0, ge=0, le=50)
+    slot_step_minutes: int = Field(default=0, ge=0, le=240)
     reminder_hours: int = Field(default=0, ge=0, le=24 * 7)
     arrive_early_minutes: int = Field(default=0, ge=0, le=120)
     followup_days: int = Field(default=0, ge=0, le=365)
@@ -745,6 +748,7 @@ class ServiceUpdate(_DepositRules):
     once_per_customer: bool | None = None
     hide_duration: bool | None = None
     max_upcoming: int | None = Field(default=None, ge=0, le=50)
+    slot_step_minutes: int | None = Field(default=None, ge=0, le=240)
     reminder_hours: int | None = Field(default=None, ge=0, le=24 * 7)
     arrive_early_minutes: int | None = Field(default=None, ge=0, le=120)
     followup_days: int | None = Field(default=None, ge=0, le=365)
@@ -813,6 +817,7 @@ class ServiceRead(BaseModel):
     once_per_customer: bool = False
     hide_duration: bool = False
     max_upcoming: int = 0
+    slot_step_minutes: int = 0
     arrive_early_minutes: int = 0
     followup_days: int = 0
     followup_message: str = ""
@@ -1063,6 +1068,8 @@ class PublicBusinessRead(BaseModel):
     tax_percent: float = 0
     # Bookings the business attended, when it shows the count; null when it doesn't.
     attended_count: int | None = None
+    # The session packages it sells, when it shows them.
+    packages: list[PublicPackage] = []
     # A customer's first booking in their birthday month takes this percent off.
     birthday_percent: int = 0
     # Online bookings starting within these hours cost this percent less; 0 hours is none.
@@ -1474,6 +1481,15 @@ class CompletedCount(BaseModel):
     completed: int
 
 
+class PublicPackage(BaseModel):
+    name: str
+    sessions: int
+    price_minor: int
+    # Days it lasts from the purchase; null is no end.
+    valid_days: int | None = None
+    service_names: list[str] = []
+
+
 class PublicPromo(BaseModel):
     code: str
     kind: CouponKind
@@ -1748,10 +1764,14 @@ class NotificationRead(BaseModel):
     status: str
 
 
+PartOfDay = Literal["", "morning", "afternoon"]
+
+
 class WaitlistCreate(BaseModel):
     service_id: int
     day: date
     customer: CustomerIn
+    part_of_day: PartOfDay = ""
 
 
 class WaitlistRead(BaseModel):
@@ -1763,6 +1783,7 @@ class WaitlistRead(BaseModel):
     customer_phone: str
     notified_at: datetime | None
     created_at: datetime
+    part_of_day: str = ""
 
 
 class WaitlistJoined(BaseModel):
@@ -1851,6 +1872,7 @@ class ResourceReport(BaseModel):
     # The stars of reviews left in the period for its bookings; null with none.
     rating_average: float | None = None
     no_shows: int = 0
+    cancelled: int = 0
     reviews: int = 0
     # The time of its attended bookings (a group class counts once).
     attended_minutes: int = 0
@@ -2329,6 +2351,7 @@ class CashResourceTotal(BaseModel):
 
 class ProductCreate(BaseModel):
     name: ShortName
+    code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     price_minor: int = Field(ge=0)
     cost_minor: int = Field(default=0, ge=0)
     stock: int | None = Field(default=None, ge=0, le=1_000_000)
@@ -2338,6 +2361,7 @@ class ProductUpdate(BaseModel):
     """Leave a field out to keep it; `track_stock` false stops counting stock."""
 
     name: ShortName | None = None
+    code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     price_minor: int | None = Field(default=None, ge=0)
     cost_minor: int | None = Field(default=None, ge=0)
     stock: int | None = Field(default=None, ge=0, le=1_000_000)
@@ -2356,6 +2380,7 @@ class ProductRead(BaseModel):
     stock: int | None
     is_active: bool
     low_stock_at: int = 3
+    code: str = ""
 
     @computed_field  # type: ignore[prop-decorator]
     @property
