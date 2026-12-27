@@ -600,6 +600,8 @@ data class MyBooking(
     val restCheckoutUrl: String? = null,
     /** A short code to tell the business; not secret. */
     val code: String = "",
+    /** After a good review: where to leave one on Google too; empty is none. */
+    val googleReviewUrl: String = "",
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

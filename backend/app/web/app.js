@@ -1299,6 +1299,39 @@ const TRANSLATIONS = {
     "{0} cobros": "{0} payments",
     " + {0} de propina": " + {0} tip",
     "Buscar turnos por cliente o código": "Search bookings by customer or code",
+    "Este cupón pide un monto mínimo que este turno no llega.": "This coupon needs a minimum amount this booking doesn't reach.",
+    "Este cupón no vale para ese día de la semana.": "This coupon isn't good for that weekday.",
+    "Dejala también en Google": "Leave it on Google too",
+    "Nuestro equipo": "Our team",
+    "De vacaciones hasta el {0}": "On vacation until {0}",
+    "Fotos": "Photos",
+    "Destacada": "Featured",
+    "Ya no está destacada": "No longer featured",
+    "Reseña destacada": "Review featured",
+    "Quitar destacada": "Unfeature",
+    "Destacar": "Feature",
+    "Destacada: sale primera en tu página": "Featured: shows first on your page",
+    "Fotos del lugar": "Photos of the place",
+    "Link para reseñas en Google": "Google reviews link",
+    "Por ejemplo: escribinos y te buscamos un lugar.": "For example: write to us and we'll find you a spot.",
+    "Texto cuando no hay horarios": "Text when there are no times",
+    "Hasta 6 fotos.": "Up to 6 photos.",
+    "Hasta 6 links https, uno por línea. Se ven en tu página.": "Up to 6 https links, one per line. They show on your page.",
+    "A quien te pone 4 o 5 estrellas le ofrecemos dejarla también ahí.": "Whoever gives you 4 or 5 stars is offered to leave it there too.",
+    "Sale cuando un día o las próximas semanas están llenos.": "Shows when a day or the coming weeks are full.",
+    "Sin mínimo": "No minimum",
+    "Monto mínimo del turno": "Minimum booking amount",
+    "solo {0}": "only {0}",
+    "Días en que vale (ninguno es todos)": "Days it's good for (none is every day)",
+    "Copiar el de todo el equipo": "Copy the whole team's",
+    "Copiar el de {0}": "Copy {0}'s",
+    "Calendario en el teléfono": "Calendar on the phone",
+    "Pegá el link en Google Calendar, Apple o Outlook (Agregar calendario desde URL) y los turnos aparecen solos. Cada profesional puede tener el suyo.": "Paste the link in Google Calendar, Apple or Outlook (Add calendar from URL) and bookings show up by themselves. Each professional can have their own.",
+    "¿Cambiar el link? El anterior deja de funcionar en todos los teléfonos.": "Change the link? The old one stops working on every phone.",
+    "Link nuevo listo": "New link ready",
+    "Cambiar el link": "Change the link",
+    "Copiá el link:": "Copy the link:",
+    "Link copiado": "Link copied",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -2549,6 +2582,39 @@ const TRANSLATIONS = {
     "{0} cobros": "{0} recebimentos",
     " + {0} de propina": " + {0} de gorjeta",
     "Buscar turnos por cliente o código": "Buscar reservas por cliente ou código",
+    "Este cupón pide un monto mínimo que este turno no llega.": "Este cupom pede um valor mínimo que esta reserva não alcança.",
+    "Este cupón no vale para ese día de la semana.": "Este cupom não vale para esse dia da semana.",
+    "Dejala también en Google": "Deixe também no Google",
+    "Nuestro equipo": "Nossa equipe",
+    "De vacaciones hasta el {0}": "De férias até {0}",
+    "Fotos": "Fotos",
+    "Destacada": "Destaque",
+    "Ya no está destacada": "Não está mais em destaque",
+    "Reseña destacada": "Avaliação em destaque",
+    "Quitar destacada": "Tirar destaque",
+    "Destacar": "Destacar",
+    "Destacada: sale primera en tu página": "Em destaque: aparece primeiro na sua página",
+    "Fotos del lugar": "Fotos do lugar",
+    "Link para reseñas en Google": "Link de avaliações no Google",
+    "Por ejemplo: escribinos y te buscamos un lugar.": "Por exemplo: escreva pra gente e achamos um horário.",
+    "Texto cuando no hay horarios": "Texto quando não há horários",
+    "Hasta 6 fotos.": "Até 6 fotos.",
+    "Hasta 6 links https, uno por línea. Se ven en tu página.": "Até 6 links https, um por linha. Aparecem na sua página.",
+    "A quien te pone 4 o 5 estrellas le ofrecemos dejarla también ahí.": "Quem der 4 ou 5 estrelas é convidado a deixar lá também.",
+    "Sale cuando un día o las próximas semanas están llenos.": "Aparece quando um dia ou as próximas semanas estão cheios.",
+    "Sin mínimo": "Sem mínimo",
+    "Monto mínimo del turno": "Valor mínimo da reserva",
+    "solo {0}": "só {0}",
+    "Días en que vale (ninguno es todos)": "Dias em que vale (nenhum é todos)",
+    "Copiar el de todo el equipo": "Copiar o da equipe toda",
+    "Copiar el de {0}": "Copiar o de {0}",
+    "Calendario en el teléfono": "Calendário no celular",
+    "Pegá el link en Google Calendar, Apple o Outlook (Agregar calendario desde URL) y los turnos aparecen solos. Cada profesional puede tener el suyo.": "Cole o link no Google Agenda, Apple ou Outlook (Adicionar agenda por URL) e as reservas aparecem sozinhas. Cada profissional pode ter o seu.",
+    "¿Cambiar el link? El anterior deja de funcionar en todos los teléfonos.": "Trocar o link? O anterior para de funcionar em todos os celulares.",
+    "Link nuevo listo": "Link novo pronto",
+    "Cambiar el link": "Trocar o link",
+    "Copiá el link:": "Copie o link:",
+    "Link copiado": "Link copiado",
   },
 };
 
@@ -2593,6 +2659,8 @@ const ERRORS = {
   one_per_day: "Ya tenés un turno ese día: el negocio toma uno por día por cliente.",
   coupon_used: "Ya usaste este cupón.",
   coupon_first_visit: "Este cupón es solo para la primera visita.",
+  coupon_min_price: "Este cupón pide un monto mínimo que este turno no llega.",
+  coupon_weekday: "Este cupón no vale para ese día de la semana.",
   policy_not_accepted: "Para reservar tenés que aceptar la política del negocio.",
   not_completed: "Vas a poder dejar tu reseña después del turno.",
   already_reviewed: "Ya dejaste una reseña para este turno.",
@@ -4237,14 +4305,18 @@ async function panelReviewsPage() {
     const hide = el("button", { class: "btn secondary small-btn", type: "button", onclick: async () => {
       if (await busyDo(hide, () => api(`/api/reviews/${review.id}`, { hidden: !review.hidden }, "PATCH"), review.hidden ? t("Reseña visible") : t("Reseña oculta"))) route();
     } }, review.hidden ? t("Mostrar") : t("Ocultar"));
+    const pin = el("button", { class: "btn secondary small-btn pin-review", type: "button", onclick: async () => {
+      if (await busyDo(pin, () => api(`/api/reviews/${review.id}`, { pinned: !review.pinned }, "PATCH"), review.pinned ? t("Ya no está destacada") : t("Reseña destacada"))) route();
+    } }, review.pinned ? t("Quitar destacada") : t("Destacar"));
     return el("article", { class: `card review${review.hidden ? " hidden-review" : ""}`, "data-review": review.id },
       el("div", { class: "avatar sm", "aria-hidden": "true" }, initials(review.customer_name)),
       el("div", { class: "body" },
         el("div", { class: "who" }, el("span", {}, review.customer_name), stars(review.rating)),
         el("div", { class: "small muted" }, `${review.service_name} · ${capital(longDay(localDay(new Date(review.created_at), zone)))}`),
         review.hidden && el("span", { class: "tag warn" }, t("Oculta en tu página")),
+        review.pinned && el("span", { class: "tag ok" }, t("Destacada: sale primera en tu página")),
         review.comment && el("p", { class: "small" }, review.comment),
-        owner ? el("div", { class: "review-reply" }, reply, el("div", { class: "agenda-actions" }, save, hide))
+        owner ? el("div", { class: "review-reply" }, reply, el("div", { class: "agenda-actions" }, save, hide, !review.hidden && pin))
           : review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta:")), " ", review.reply)));
   };
   show(
@@ -4390,6 +4462,7 @@ async function panelTeamPage() {
     el("div", { class: "panel-head" }, el("h1", {}, business.name)),
     panelTabs("equipo", owner),
     ...resources.map(block),
+    owner && calendarFeedBlock(resources),
     owner && el("section", { class: "card settings-block no-print" },
       el("h2", {}, t("Sumar a alguien")),
       el("p", { class: "small muted" }, t("Un profesional, un consultorio o una cancha: lo que se reserva.")),
@@ -4470,6 +4543,10 @@ function businessProfileBlock(business, saved) {
   const tiktok = input(business.tiktok, { maxlength: 100, placeholder: "@", "aria-label": "TikTok" });
   const taxId = input(business.tax_id, { maxlength: 30, placeholder: "20-12345678-9", "aria-label": t("CUIT o número fiscal") });
   const cover = input(business.cover_url, { type: "url", maxlength: 300, placeholder: "https://", "aria-label": t("Foto de portada (link)") });
+  const galleryBox = el("textarea", { rows: 3, maxlength: 1900, placeholder: "https://…", "aria-label": t("Fotos del lugar") });
+  galleryBox.value = (business.gallery || []).join("\n");
+  const googleReview = input(business.google_review_url || "", { type: "url", maxlength: 300, placeholder: "https://g.page/…", "aria-label": t("Link para reseñas en Google") });
+  const noSlots = input(business.no_slots_message || "", { maxlength: 300, placeholder: t("Por ejemplo: escribinos y te buscamos un lugar."), "aria-label": t("Texto cuando no hay horarios") });
   const methodBoxes = ["cash", "transfer", "card", "other"].map((key) => {
     const box = el("input", { type: "checkbox", value: key });
     box.checked = (business.accepted_methods || []).includes(key);
@@ -4490,6 +4567,9 @@ function businessProfileBlock(business, saved) {
     if (!name.value.trim()) return toast(t("Poné un nombre."));
     if (website.value.trim() && !/^https:\/\/\S+$/.test(website.value.trim())) return toast(t("El sitio web tiene que empezar con https://"));
     if (cover.value.trim() && !/^https:\/\/\S+$/.test(cover.value.trim())) return toast(t("El link tiene que empezar con https://"));
+    const photos = galleryBox.value.split("\n").map((line) => line.trim()).filter(Boolean);
+    if (photos.length > 6) return toast(t("Hasta 6 fotos."));
+    if (photos.some((url) => !safePhoto(url)) || (googleReview.value.trim() && !safePhoto(googleReview.value.trim()))) return toast(t("El link tiene que empezar con https://"));
     busyDo(save, async () => {
       saved(await api("/api/business", {
         name: name.value.trim(), description: description.value.trim(), address: address.value.trim(),
@@ -4498,6 +4578,7 @@ function businessProfileBlock(business, saved) {
         accepted_methods: methodBoxes.map((label) => label.querySelector("input")).filter((box) => box.checked).map((box) => box.value),
         brand_color: ownColor.checked ? color.value.toUpperCase() : "",
         tax_id: taxId.value.trim(), cover_url: cover.value.trim(),
+        gallery: photos, google_review_url: googleReview.value.trim(), no_slots_message: noSlots.value.trim(),
       }, "PATCH"));
     }, t("Datos guardados"));
   } }, t("Guardar datos"));
@@ -4513,6 +4594,10 @@ function businessProfileBlock(business, saved) {
     el("div", { class: "grid-2" },
       el("label", {}, t("CUIT o número fiscal"), taxId, el("small", { class: "field-hint block" }, t("Sale en los comprobantes."))),
       el("label", {}, t("Foto de portada (link)"), cover, el("small", { class: "field-hint block" }, t("Una imagen publicada en internet, con https. Se ve arriba de tu página.")))),
+    el("label", {}, t("Fotos del lugar"), galleryBox, el("small", { class: "field-hint block" }, t("Hasta 6 links https, uno por línea. Se ven en tu página."))),
+    el("div", { class: "grid-2" },
+      el("label", {}, t("Link para reseñas en Google"), googleReview, el("small", { class: "field-hint block" }, t("A quien te pone 4 o 5 estrellas le ofrecemos dejarla también ahí."))),
+      el("label", {}, t("Texto cuando no hay horarios"), noSlots, el("small", { class: "field-hint block" }, t("Sale cuando un día o las próximas semanas están llenos.")))),
     el("fieldset", { class: "methods-set" }, el("legend", { class: "small" }, t("Medios de pago que aceptás")), el("div", { class: "row" }, methodBoxes)),
     el("div", { class: "row" }, el("label", { class: "check small" }, ownColor, t(" Color propio para tu página")), color, preview),
     el("div", { class: "agenda-actions" }, save));
@@ -4738,6 +4823,8 @@ async function panelPromosPage() {
   const until = el("input", { type: "date", min: today, "aria-label": t("Vale hasta") });
   const oncePer = el("input", { type: "checkbox" });
   const firstOnly = el("input", { type: "checkbox" });
+  const minPrice = el("input", { type: "number", min: 0, step: "1", placeholder: t("Sin mínimo"), "aria-label": t("Monto mínimo del turno") });
+  const couponDays = [0, 1, 2, 3, 4, 5, 6].map((i) => [weekdayNames([i]), i]).map(([name, i]) => el("label", { class: "check small" }, el("input", { type: "checkbox", value: String(i) }), ` ${name}`));
   const addCoupon = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
     if (!/^[A-Za-z0-9-]{3,30}$/.test(code.value.trim())) return toast(t("El código lleva de 3 a 30 letras, números o guiones."));
     const amount = Number(value.value);
@@ -4747,6 +4834,13 @@ async function panelPromosPage() {
     if (until.value) body.valid_until = until.value;
     if (oncePer.checked) body.once_per_customer = true;
     if (firstOnly.checked) body.first_visit_only = true;
+    if (minPrice.value) {
+      const minimum = Math.round(Number(minPrice.value) * 100);
+      if (!Number.isFinite(minimum) || minimum < 0) return toast(t("Revisá el monto."));
+      body.min_price_minor = minimum;
+    }
+    const picked = couponDays.map((label) => label.querySelector("input")).filter((box) => box.checked).map((box) => Number(box.value));
+    if (picked.length && picked.length < 7) body.weekdays = picked;
     if (await busyDo(addCoupon, () => api("/api/coupons", body), t("Cupón creado"))) route();
   } }, t("Crear cupón"));
   const couponText = (c) => (c.kind === "percent" ? t("{0}% de descuento", c.value) : t("{0} de descuento", money(c.value, cur)));
@@ -4789,7 +4883,7 @@ async function panelPromosPage() {
       el("p", { class: "small muted" }, t("El cliente escribe el código al reservar y el descuento sale del precio.")),
       coupons.length === 0 ? el("p", { class: "small muted" }, t("No hay cupones.")) : el("ul", { class: "cash-list" }, coupons.map((c) => el("li", { class: `card cash-item promo-item${c.is_active ? "" : " off"}`, "data-coupon": c.id },
         el("strong", {}, c.code),
-        el("span", {}, [couponText(c), c.max_uses ? t("{0} de {1} usos", c.uses, c.max_uses) : t("{0} usos", c.uses), c.valid_until && t("hasta el {0}", longDay(c.valid_until)), c.once_per_customer && t("una vez por cliente"), c.first_visit_only && t("solo primera visita")].filter(Boolean).join(" · ")),
+        el("span", {}, [couponText(c), c.max_uses ? t("{0} de {1} usos", c.uses, c.max_uses) : t("{0} usos", c.uses), c.valid_until && t("hasta el {0}", longDay(c.valid_until)), c.once_per_customer && t("una vez por cliente"), c.first_visit_only && t("solo primera visita"), c.min_price_minor > 0 && t("desde {0}", money(c.min_price_minor, cur)), (c.weekdays || []).length > 0 && t("solo {0}", weekdayNames(c.weekdays))].filter(Boolean).join(" · ")),
         el("span", { class: "tag" }, c.is_active ? t("Activo") : t("Apagado")),
         toggle(`/api/coupons/${c.id}`, c, c.code)))),
       el("div", { class: "grid-2" }, el("label", {}, t("Código"), code), el("label", {}, t("Tipo"), kind)),
@@ -4797,6 +4891,8 @@ async function panelPromosPage() {
       el("label", {}, t("Vale hasta (opcional)"), until),
       el("label", { class: "check small" }, oncePer, t(" Una vez por cliente")),
       el("label", { class: "check small" }, firstOnly, t(" Solo para la primera visita")),
+      el("label", {}, t("Monto mínimo del turno"), minPrice),
+      el("fieldset", { class: "coupon-days" }, el("legend", { class: "small" }, t("Días en que vale (ninguno es todos)")), el("div", { class: "row" }, couponDays)),
       el("div", { class: "agenda-actions" }, addCoupon)),
     el("section", { class: "card settings-block" },
       el("h2", {}, t("Gift cards")),
@@ -5924,7 +6020,7 @@ async function reviewsPage(slug) {
     list.append(...page.reviews.map((review) => el("div", { class: "card review" },
       el("div", { class: "avatar sm", "aria-hidden": "true" }, initials(review.first_name)),
       el("div", { class: "body" },
-        el("div", { class: "who" }, el("span", {}, review.first_name), stars(review.rating)),
+        el("div", { class: "who" }, el("span", {}, review.first_name), stars(review.rating), review.pinned && el("span", { class: "tag ok pinned-tag" }, t("Destacada"))),
         el("div", { class: "small muted" }, capital(longDay(localDay(new Date(review.created_at), business.timezone)))),
         review.comment && el("div", { class: "small" }, review.comment),
         review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply)))));
@@ -6152,6 +6248,35 @@ function customerMessages(customerId, zone) {
   return box;
 }
 
+function calendarFeedBlock(resources) {
+  const list = el("ul", { class: "plain small feed-list" }, el("li", { class: "muted" }, t("Cargando…")));
+  const copy = async (url) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast(t("Link copiado"));
+    } catch {
+      prompt(t("Copiá el link:"), url);
+    }
+  };
+  const draw = (url) => list.replaceChildren(
+    el("li", {}, el("button", { class: "btn secondary small-btn feed-all", type: "button", onclick: () => copy(url) }, t("Copiar el de todo el equipo"))),
+    ...resources.filter((r) => r.is_active).map((r) => el("li", {}, el("button", { class: "btn secondary small-btn feed-pro", type: "button", "data-resource": r.id, onclick: () => copy(`${url}?profesional=${r.id}`) }, t("Copiar el de {0}", r.name)))));
+  api("/api/business/calendar").then(({ url }) => draw(url)).catch((error) => list.replaceChildren(el("li", {}, message(error))));
+  return el("section", { class: "card settings-block calendar-feed no-print" },
+    el("h2", {}, t("Calendario en el teléfono")),
+    el("p", { class: "small muted" }, t("Pegá el link en Google Calendar, Apple o Outlook (Agregar calendario desde URL) y los turnos aparecen solos. Cada profesional puede tener el suyo.")),
+    list,
+    el("button", { class: "linkbtn small", type: "button", onclick: async () => {
+      if (!confirm(t("¿Cambiar el link? El anterior deja de funcionar en todos los teléfonos."))) return;
+      try {
+        draw((await api("/api/business/calendar/rotate", {})).url);
+        toast(t("Link nuevo listo"));
+      } catch (error) {
+        toast(message(error));
+      }
+    } }, t("Cambiar el link")));
+}
+
 // Pages
 
 function homePage() {
@@ -6325,6 +6450,12 @@ async function businessPage(slug) {
     }, label)));
   drawList();
 
+  // Everyone who gives a service, once, for the team section; and the place's pictures.
+  const team = [...new Map(business.services.flatMap((s) => s.resources).map((r) => [r.id, r])).values()];
+  const gallery = (business.gallery || []).filter(safePhoto);
+  // A link with ?cupon= keeps the code for the booking form.
+  const linkCoupon = new URLSearchParams(location.search).get("cupon");
+  if (linkCoupon && /^[A-Za-z0-9-]{3,30}$/.test(linkCoupon)) sessionStorage.setItem(`turnos.coupon.${slug}`, linkCoupon);
   show(
     business.online_paused && el("p", { class: "notice warn paused" }, pausedText(business)),
     business.announcement && el("p", { class: "notice warn announcement" }, business.announcement),
@@ -6343,6 +6474,15 @@ async function businessPage(slug) {
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("Este negocio todavía no tiene servicios para reservar."))
       : list,
     el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
+    team.length > 1 && el("h2", {}, t("Nuestro equipo")),
+    team.length > 1 && el("div", { class: "team-grid" }, team.map((member) => el("a", { class: "card team-member", href: `${base(slug)}?con=${member.id}` },
+      safePhoto(member.photo_url) ? el("img", { class: "team-photo", src: member.photo_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (event) => event.currentTarget.remove() }) : el("div", { class: "avatar", "aria-hidden": "true" }, initials(member.name)),
+      el("strong", {}, member.name),
+      member.bio && el("span", { class: "small muted" }, member.bio),
+      member.away_until && el("span", { class: "tag warn" }, t("De vacaciones hasta el {0}", longDay(member.away_until)))))),
+    gallery.length > 0 && el("h2", {}, t("Fotos")),
+    gallery.length > 0 && el("div", { class: "gallery" }, gallery.map((url) => el("a", { href: url, target: "_blank", rel: "noopener" },
+      el("img", { src: url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (event) => event.currentTarget.closest("a").remove() })))),
     (business.faq || []).length > 0 && el("h2", {}, t("Preguntas frecuentes")),
     (business.faq || []).length > 0 && el("div", { class: "faq" }, business.faq.map((item) =>
       el("details", { class: "card faq-item" }, el("summary", {}, item.question), el("p", { class: "pre small" }, item.answer)))),
@@ -6350,7 +6490,7 @@ async function businessPage(slug) {
     business.reviews.map((review) => el("div", { class: "card review" },
       el("div", { class: "avatar sm", "aria-hidden": "true" }, initials(review.first_name)),
       el("div", { class: "body" },
-        el("div", { class: "who" }, el("span", {}, review.first_name), stars(review.rating)),
+        el("div", { class: "who" }, el("span", {}, review.first_name), stars(review.rating), review.pinned && el("span", { class: "tag ok pinned-tag" }, t("Destacada"))),
         review.comment && el("div", { class: "small" }, review.comment),
         review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply)))),
     !EMBED && business.rating_count > business.reviews.length && el("p", {}, el("a", { class: "all-reviews", href: `/${slug}/resenas` }, t("Ver las {0} reseñas", business.rating_count))),
@@ -6430,7 +6570,9 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   const today = localDay(new Date(), zone);
   // A professional's own link (?con=id) starts with them chosen.
   const wanted = Number(new URLSearchParams(location.search).get("con"));
-  const state = { day: initialDay || days[0], resource: service.resources.some((r) => r.id === wanted) ? wanted : null };
+  const remembered = Number(localStorage.getItem(`turnos.pro.${business.slug}`));
+  const start = service.resources.some((r) => r.id === wanted) ? wanted : service.resources.some((r) => r.id === remembered) ? remembered : null;
+  const state = { day: initialDay || days[0], resource: start };
   // Once the customer picks a day, the picker never moves it by itself.
   let userPicked = !!initialDay;
   // How many times each day has: full days read faded, nearly full ones get a dot, and when the
@@ -6493,7 +6635,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
         render();
         return;
       }
-      toast(t("No hay horarios libres en los próximos días."));
+      toast(business.no_slots_message ? `${t("No hay horarios libres en los próximos días.")} ${business.no_slots_message}` : t("No hay horarios libres en los próximos días."));
     } catch (error) {
       toast(message(error));
     } finally {
@@ -6507,7 +6649,13 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       // The professional chosen, with their few words when they have them.
       const chosen = service.resources.find((r) => r.id === state.resource);
       resources.replaceChildren(...[el("label", {}, t("¿Con quién?")),
-        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }),
+        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => {
+          state.resource = value;
+          if (value === null) localStorage.removeItem(`turnos.pro.${business.slug}`);
+          else localStorage.setItem(`turnos.pro.${business.slug}`, String(value));
+          onPick(null);
+          render();
+        }),
         chosen && safePhoto(chosen.photo_url) ? el("img", { class: "pro-photo", src: chosen.photo_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (event) => event.currentTarget.remove() }) : null,
         chosen && chosen.bio ? el("p", { class: "small muted bio" }, chosen.bio) : null,
         chosen && chosen.away_until ? el("p", { class: "small notice away" }, t("{0} está de vacaciones hasta el {1}.", chosen.name, longDay(chosen.away_until))) : null].filter(Boolean));
@@ -6544,6 +6692,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
         box.replaceChildren(head, dayChips, el("div", { class: "empty" },
           el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"),
           el("p", { class: "muted" }, t("No hay horarios libres ese día.")),
+          business.no_slots_message && el("p", { class: "small no-slots-message" }, business.no_slots_message),
           others,
           days.indexOf(state.day) < days.length - 1 && later));
         onPick(null, { empty: true, day: state.day });
@@ -6720,7 +6869,10 @@ async function bookPage(slug, serviceId) {
   };
   apply.addEventListener("click", refreshQuote);
   payAll.addEventListener("change", refreshQuote);
-  const extras = el("details", { class: "extras" },
+  // A coupon that came in the link (?cupon=, here or on the business's page) is ready to use.
+  const linkCoupon = new URLSearchParams(location.search).get("cupon") || sessionStorage.getItem(`turnos.coupon.${slug}`) || "";
+  if (/^[A-Za-z0-9-]{3,30}$/.test(linkCoupon)) coupon.input.value = linkCoupon.toUpperCase();
+  const extras = el("details", { class: "extras", open: Boolean(coupon.input.value) },
     el("summary", {}, t("¿Tenés un cupón, gift card o bono?")),
     coupon.node, gift.node,
     el("label", { class: "check" }, usePackage, t(" Usar una sesión de mi bono")),
@@ -6773,7 +6925,7 @@ async function bookPage(slug, serviceId) {
     picked = slot;
     emptyDay = info.empty ? info.day : null;
     update();
-    if ((service.has_price_rules || ownPrices(service)) && slot) refreshQuote();
+    if ((service.has_price_rules || ownPrices(service) || business.last_minute_hours > 0) && slot) refreshQuote();
   }, { seats, extraIds });
   addOns.forEach(({ box }) => box.addEventListener("change", () => {
     picker.refresh();
@@ -6905,6 +7057,7 @@ async function bookPage(slug, serviceId) {
       form),
   );
   document.body.classList.add("has-bar", "wide");
+  if (coupon.input.value) refreshQuote();
 }
 
 async function bookingPage(token) {
@@ -7022,7 +7175,7 @@ async function bookingPage(token) {
         : el("button", { class: "btn", onclick: act("attend", {}) }, t("Confirmar que voy")));
     }
   }
-  if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload));
+  if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload, booking.google_review_url));
   if (active) {
     parts.push(calendarLinks(token, booking, business));
     // To send to whoever comes along or picks them up: the business's page, not the private link.
@@ -7089,8 +7242,12 @@ async function bookingPage(token) {
   if (fresh) history.replaceState(null, "", location.pathname);
 }
 
-function reviewBox(token, given, done) {
-  if (given) return el("p", { class: "notice" }, t("Tu reseña: "), stars(given), t(". ¡Gracias!"));
+function reviewBox(token, given, done, googleUrl = "") {
+  if (given) {
+    const google = given >= 4 && safePhoto(googleUrl);
+    return el("div", { class: "notice review-done" }, el("p", {}, t("Tu reseña: "), stars(given), t(". ¡Gracias!")),
+      google && el("a", { class: "btn secondary google-review", href: googleUrl, target: "_blank", rel: "noopener" }, t("Dejala también en Google")));
+  }
   let rating = 0;
   const comment = field(t("Comentario (opcional)"), { multiline: true, maxlength: 500 });
   const send = el("button", { class: "btn", disabled: true }, t("Enviar reseña"));

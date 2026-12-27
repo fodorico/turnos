@@ -45,6 +45,7 @@ async def test_a_customer_reviews_a_booking_they_came_to_once(
         "created_at": page["reviews"][0]["created_at"],
         "reply": "",
         "replied_at": None,
+        "pinned": False,
     }
     [listed] = (await client.get("/api/reviews")).json()
     answered = await client.patch(

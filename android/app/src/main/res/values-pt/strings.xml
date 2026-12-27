@@ -833,4 +833,7 @@
     <string name="booking_code_line">Código da reserva: %1$s</string>
     <string name="last_minute_one">Última hora: %1$d%% a menos nos horários da próxima hora.</string>
     <string name="last_minute_many">Última hora: %1$d%% a menos nos horários das próximas %2$d horas.</string>
+    <string name="error_coupon_min_price">Este cupom pede um valor mínimo que esta reserva não alcança.</string>
+    <string name="error_coupon_weekday">Este cupom não vale para esse dia da semana.</string>
+    <string name="google_review">Deixe também no Google</string>
 </resources>

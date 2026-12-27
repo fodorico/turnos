@@ -857,4 +857,7 @@
     <string name="booking_code_line">Código del turno: %1$s</string>
     <string name="last_minute_one">Último momento: %1$d%% menos en los turnos de la próxima hora.</string>
     <string name="last_minute_many">Último momento: %1$d%% menos en los turnos de las próximas %2$d horas.</string>
+    <string name="error_coupon_min_price">Este cupón pide un monto mínimo que este turno no llega.</string>
+    <string name="error_coupon_weekday">Este cupón no vale para ese día de la semana.</string>
+    <string name="google_review">Dejala también en Google</string>
 </resources>

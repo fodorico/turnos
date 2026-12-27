@@ -833,4 +833,7 @@
     <string name="booking_code_line">Booking code: %1$s</string>
     <string name="last_minute_one">Last minute: %1$d%% off bookings in the next hour.</string>
     <string name="last_minute_many">Last minute: %1$d%% off bookings in the next %2$d hours.</string>
+    <string name="error_coupon_min_price">This coupon needs a minimum amount this booking doesn\'t reach.</string>
+    <string name="error_coupon_weekday">This coupon isn\'t good for that weekday.</string>
+    <string name="google_review">Leave it on Google too</string>
 </resources>

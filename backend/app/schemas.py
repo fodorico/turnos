@@ -218,6 +218,9 @@ class BusinessRead(BaseModel):
     last_minute_hours: int = 0
     last_minute_percent: int = 0
     monthly_limit: int = 0
+    gallery: list[str] = []
+    no_slots_message: str = ""
+    google_review_url: str = ""
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
 
@@ -344,6 +347,11 @@ class BusinessUpdate(BaseModel):
     last_minute_hours: int | None = Field(default=None, ge=0, le=72)
     last_minute_percent: int | None = Field(default=None, ge=0, le=90)
     monthly_limit: int | None = Field(default=None, ge=0, le=100)
+    gallery: Annotated[list[HttpsUrl], Field(max_length=6)] | None = None
+    no_slots_message: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+    ) = None
+    google_review_url: HttpsUrl | None = None
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     expense_budget_minor: int | None = Field(default=None, ge=0)
     tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
@@ -868,6 +876,8 @@ class PublicBusinessRead(BaseModel):
     ask_insurance: bool = False
     # The form needs the customer's ID number.
     ask_document: bool = False
+    gallery: list[str] = []
+    no_slots_message: str = ""
     # Online bookings starting within these hours cost this percent less; 0 hours is none.
     last_minute_hours: int = 0
     last_minute_percent: int = 0
@@ -1090,6 +1100,8 @@ class PublicBookingRead(BaseModel):
     timezone: str = ""
     # A short code to tell the business, not secret.
     code: str = ""
+    # After a good review: where to leave one on Google too.
+    google_review_url: str = ""
     # The customer asked for no more messages from the business.
     messages_off: bool = False
 
@@ -1446,6 +1458,7 @@ class PublicReviewRead(BaseModel):
     created_at: datetime
     reply: str = ""
     replied_at: datetime | None = None
+    pinned: bool = False
 
 
 class ReviewRead(BaseModel):
@@ -1459,12 +1472,14 @@ class ReviewRead(BaseModel):
     created_at: datetime
     reply: str = ""
     replied_at: datetime | None = None
+    pinned: bool = False
 
 
 class ReviewUpdate(BaseModel):
     """Leave a field out to keep it. An empty reply takes the answer down."""
 
     hidden: bool | None = None
+    pinned: bool | None = None
     reply: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
 
 
@@ -1699,6 +1714,8 @@ class CouponCreate(BaseModel):
     valid_until: date | None = None
     once_per_customer: bool = False
     first_visit_only: bool = False
+    min_price_minor: int = Field(default=0, ge=0)
+    weekdays: Annotated[list[Annotated[int, Field(ge=0, le=6)]], Field(max_length=7)] = []
 
     @model_validator(mode="after")
     def _percent_up_to_100(self) -> CouponCreate:
@@ -1721,6 +1738,8 @@ class CouponRead(BaseModel):
     is_active: bool
     once_per_customer: bool = False
     first_visit_only: bool = False
+    min_price_minor: int = 0
+    weekdays: list[int] = []
 
 
 class ActiveUpdate(BaseModel):
