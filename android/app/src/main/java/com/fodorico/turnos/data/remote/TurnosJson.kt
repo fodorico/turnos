@@ -554,6 +554,8 @@ object TurnosJson {
                 priceFrom = service.optBoolean("price_from"),
                 cancelUntilHours = if (service.isNull("cancel_until_hours") || !service.has("cancel_until_hours")) null else service.getInt("cancel_until_hours"),
                 color = service.optString("color"),
+                isNew = service.optBoolean("is_new"),
+                popular = service.optBoolean("popular"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),

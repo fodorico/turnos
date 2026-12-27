@@ -96,6 +96,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Respuestas rápidas:** mensajes de WhatsApp listos en cada turno, con el nombre, el día y la hora.
 - **Visitas en la agenda:** cada turno dice si es la primera vez del cliente o qué visita es.
 - **Ficha del cliente:** cada cliente tiene su página con próximos turnos, historial y números.
+- **Gastos fijos:** el alquiler y los gastos de todos los meses se copian solos al mes siguiente con un toque.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

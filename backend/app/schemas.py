@@ -533,6 +533,7 @@ class ServiceRead(BaseModel):
     resource_ids: list[int]
     questions: list[Question]
     capacity: int
+    sort_order: int = 0
 
 
 # Public booking page
@@ -613,6 +614,15 @@ class PublicServiceRead(BaseModel):
     cancel_until_hours: int | None = None
     # Its color in the agenda, as #RRGGBB, which the booking page shows too; empty is none.
     color: str = ""
+    # Added in the last 30 days.
+    is_new: bool = False
+    # The most booked online in the last 60 days (3 bookings at least).
+    popular: bool = False
+
+
+class ServiceOrder(BaseModel):
+    # Every service's id, in the order to show them.
+    ids: Annotated[list[int], Field(min_length=1, max_length=500)]
 
 
 class PublicBusinessRead(BaseModel):
@@ -1680,6 +1690,7 @@ class ExpenseCreate(BaseModel):
     description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
     amount_minor: int = Field(gt=0)
     method: CounterMethod = CounterMethod.CASH
+    fixed: bool = False
 
 
 class ExpenseRead(BaseModel):
@@ -1691,6 +1702,18 @@ class ExpenseRead(BaseModel):
     description: str
     amount_minor: int
     method: CounterMethod
+    fixed: bool = False
+
+
+class FixedCopy(BaseModel):
+    # Any day of the month to copy into; the fixed expenses come from the month before.
+    month: date
+
+
+class FixedCopied(BaseModel):
+    copied: int
+    # Already in that month with the same category, detail and amount.
+    skipped: int
 
 
 class CategoryTotal(BaseModel):

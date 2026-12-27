@@ -163,9 +163,24 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
             select(Service)
             .where(Service.business_id == business.id, Service.is_active, Service.online)
             .options(selectinload(Service.resources))
-            .order_by(Service.id)
+            .order_by(Service.sort_order, Service.id)
         )
     )
+    since = now() - timedelta(days=60)
+    booked = (
+        await db.execute(
+            select(Booking.service_id, func.count(Booking.id))
+            .where(
+                Booking.business_id == business.id,
+                Booking.created_at >= since,
+                Booking.status.not_in([BookingStatus.CANCELLED, BookingStatus.EXPIRED]),
+            )
+            .group_by(Booking.service_id)
+            .order_by(func.count(Booking.id).desc(), Booking.service_id)
+            .limit(1)
+        )
+    ).first()
+    popular_id = booked[0] if booked is not None and booked[1] >= 3 else None
     extras: dict[int, list[ServiceExtra]] = {}
     for extra in await db.scalars(
         select(ServiceExtra)
@@ -275,6 +290,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 price_from=service.price_from,
                 cancel_until_hours=service.cancel_until_hours,
                 color=service.color,
+                is_new=service.created_at >= now() - timedelta(days=30),
+                popular=service.id == popular_id,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(

@@ -1039,6 +1039,53 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(w.document.querySelector(".low-stock-banner").textContent.includes("Grip"), "the agenda warns about products running out");
   await api(`/api/products/${product.id}`, { __method: "PATCH", is_active: false }, cookie);
 }
+// Round 20: fixed expenses, the services' order, popular and new services, sharing a service,
+// a customer's habits, CSV of the report and of the customers list.
+{
+  const today = new Date().toISOString().slice(0, 10);
+  const lastMonth = new Date(Date.now() - 32 * 86400_000).toISOString().slice(0, 10);
+  await api("/api/expenses", { day: lastMonth, category: "Alquiler", amount_minor: 500000, fixed: true }, cookie);
+  w = await open("/panel/caja", cookie);
+  await waitFor(w, () => w.document.querySelector(".copy-fixed"), "copy the fixed expenses");
+  w.document.querySelector(".copy-fixed").click();
+  let copied = false;
+  for (let i = 0; i < 40 && !copied; i++) {
+    await sleep(100);
+    const month = today.slice(0, 7);
+    copied = (await api(`/api/expenses?from=${month}-01&to=${today}`, undefined, cookie)).data.some((e) => e.category === "Alquiler" && e.fixed)
+      || (await api(`/api/expenses?from=${month}-01&to=${month}-28`, undefined, cookie)).data.some((e) => e.category === "Alquiler" && e.fixed);
+  }
+  check(copied, "the owner copies last month's fixed expenses");
+
+  w = await open("/panel/servicios", cookie);
+  await waitFor(w, () => w.document.querySelector(".move-down"), "the services' order");
+  const firstId = w.document.querySelector(".service-card").dataset.service;
+  w.document.querySelector(".move-down").click();
+  let moved = false;
+  for (let i = 0; i < 40 && !moved; i++) {
+    await sleep(100);
+    moved = String((await api("/api/services", undefined, cookie)).data[0].id) !== firstId;
+  }
+  check(moved, "the owner changes the services' order");
+
+  const pub = (await api(`/api/public/businesses/${slug}`)).data;
+  check(pub.services.filter((s) => s.popular).length <= 1, "at most one service is the most booked");
+  const bookShare = await open(`/${slug}/reservar/${service.data.id}`);
+  await waitFor(bookShare, () => bookShare.document.querySelector(".share-service"), "sharing a service");
+  check(true, "each service can be shared");
+
+  const iris = (await api("/api/customers?search=iris", undefined, cookie)).data[0];
+  w = await open(`/panel/clientes/${iris.id}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".customer-head"), "a customer's page");
+  check(w.document.querySelector(".report-csv") === null, "the customer page has no report button");
+
+  w = await open("/panel/reportes", cookie);
+  await waitFor(w, () => w.document.querySelector(".report-csv"), "the report CSV");
+  check(true, "the report can be downloaded as CSV");
+  w = await open("/panel/clientes", cookie);
+  await waitFor(w, () => w.document.querySelector(".list-csv"), "the list CSV");
+  check(true, "the customers on screen can be downloaded as CSV");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

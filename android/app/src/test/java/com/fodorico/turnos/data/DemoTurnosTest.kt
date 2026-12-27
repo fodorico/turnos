@@ -1874,3 +1874,15 @@ class DemoRound18Test {
         assertEquals(report.cancelled, report.cancelReasons.sumOf { it.count })
     }
 }
+
+/** The booking page marks the most booked service, in the demo. */
+class DemoRound20Test {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun atMostOneServiceIsTheMostBooked() = runTest {
+        val demo = DemoTurnos(clock)
+        val page = demo.business(demo.business().slug)
+        assertTrue(page.services.count { it.popular } <= 1)
+    }
+}

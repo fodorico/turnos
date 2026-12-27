@@ -10,6 +10,7 @@ from app.schemas import (
     ResourcePriceItem,
     ResourcePricesUpdate,
     ServiceCreate,
+    ServiceOrder,
     ServiceRead,
     ServiceUpdate,
 )
@@ -49,6 +50,7 @@ def _read(service: Service) -> ServiceRead:
         resource_ids=sorted(resource.id for resource in service.resources),
         questions=[Question.model_validate(item) for item in service.questions],
         capacity=service.capacity,
+        sort_order=service.sort_order,
     )
 
 
@@ -80,9 +82,29 @@ async def list_services(user: CurrentUser, db: DbSession) -> list[ServiceRead]:
         select(Service)
         .where(Service.business_id == user.business_id)
         .options(selectinload(Service.resources))
-        .order_by(Service.id)
+        .order_by(Service.sort_order, Service.id)
     )
     return [_read(service) for service in services]
+
+
+@router.put("/order", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})
+async def order_services(body: ServiceOrder, user: OwnerUser, db: DbSession) -> list[ServiceRead]:
+    """Put the services in the order given, for the booking page and the panel. Every service of
+    the business, once each (422 invalid_order otherwise)."""
+    services = {
+        service.id: service
+        for service in await db.scalars(
+            select(Service)
+            .where(Service.business_id == user.business_id)
+            .options(selectinload(Service.resources))
+        )
+    }
+    if len(body.ids) != len(set(body.ids)) or set(body.ids) != set(services):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_order")
+    for position, service_id in enumerate(body.ids):
+        services[service_id].sort_order = position
+    await db.commit()
+    return [_read(services[service_id]) for service_id in body.ids]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, responses=ERRORS)

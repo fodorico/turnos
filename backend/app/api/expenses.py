@@ -26,6 +26,8 @@ from app.schemas import (
     ErrorRead,
     ExpenseCreate,
     ExpenseRead,
+    FixedCopied,
+    FixedCopy,
     ResultDay,
     ResultsRead,
 )
@@ -65,6 +67,60 @@ async def add_expense(body: ExpenseCreate, user: OwnerUser, db: DbSession) -> Ex
     db.add(expense)
     await db.commit()
     return ExpenseRead.model_validate(expense)
+
+
+@router.post("/api/expenses/copy-fixed", responses={403: {"model": ErrorRead}})
+async def copy_fixed(body: FixedCopy, user: OwnerUser, db: DbSession) -> FixedCopied:
+    """Copy the month before's fixed expenses into `month`, on the same day number (the last day
+    when the month is shorter). One that's already there, same category, detail and amount, is
+    left out, so copying twice adds nothing."""
+    first = body.month.replace(day=1)
+    previous = (first - timedelta(days=1)).replace(day=1)
+    following = (first + timedelta(days=32)).replace(day=1)
+    source = list(
+        await db.scalars(
+            select(Expense)
+            .where(
+                Expense.business_id == user.business_id,
+                Expense.fixed.is_(True),
+                Expense.day >= previous,
+                Expense.day < first,
+            )
+            .order_by(Expense.day, Expense.id)
+        )
+    )
+    there = {
+        (item.category, item.description, item.amount_minor)
+        for item in await db.scalars(
+            select(Expense).where(
+                Expense.business_id == user.business_id,
+                Expense.day >= first,
+                Expense.day < following,
+            )
+        )
+    }
+    last_day = (following - timedelta(days=1)).day
+    copied = 0
+    for item in source:
+        key = (item.category, item.description, item.amount_minor)
+        if key in there:
+            continue
+        there.add(key)
+        db.add(
+            Expense(
+                business_id=user.business_id,
+                day=first.replace(day=min(item.day.day, last_day)),
+                category=item.category,
+                description=item.description,
+                amount_minor=item.amount_minor,
+                method=item.method,
+                fixed=True,
+                created_by=user.id,
+            )
+        )
+        copied += 1
+    await db.commit()
+    return FixedCopied(copied=copied, skipped=len(source) - copied)
 
 
 @router.delete(

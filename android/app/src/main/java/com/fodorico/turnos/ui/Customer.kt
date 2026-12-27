@@ -397,6 +397,8 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         Tag(stringResource(R.string.minutes, service.durationMinutes))
                         if (service.capacity > 1) Tag(stringResource(R.string.class_badge, service.capacity), Tone.BRAND)
                         if (service.newCustomersOnly) Tag(stringResource(R.string.first_visit_badge), Tone.BRAND)
+                        if (service.popular) Tag(stringResource(R.string.service_popular), Tone.OK, modifier = Modifier.testTag("service_popular_${service.id}"))
+                        if (service.isNew) Tag(stringResource(R.string.service_new_badge), Tone.BRAND, modifier = Modifier.testTag("service_new_${service.id}"))
                         if (service.depositMinor > 0) Tag(stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)), Tone.WARN)
                         else Tag(stringResource(R.string.no_deposit))
                         if (soon != null) Tag(soon, Tone.OK, modifier = Modifier.testTag("service_soon_${service.id}"))

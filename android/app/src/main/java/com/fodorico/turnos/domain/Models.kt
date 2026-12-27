@@ -426,6 +426,10 @@ data class PublicService(
     val cancelUntilHours: Int? = null,
     /** Its agenda color as #RRGGBB, drawn on the booking page too; empty is none. */
     val color: String = "",
+    /** Added in the last 30 days. */
+    val isNew: Boolean = false,
+    /** The most booked online in the last 60 days. */
+    val popular: Boolean = false,
 )
 
 /** Finding a service by what the customer types: any word of its name, description or

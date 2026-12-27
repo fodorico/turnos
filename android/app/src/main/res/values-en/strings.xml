@@ -788,4 +788,6 @@
     <string name="report_lead_days">Online bookings are made %1$d days ahead on average</string>
     <string name="report_cancel_reasons">Cancellation reasons</string>
     <string name="report_no_reason">No reason</string>
+    <string name="service_popular">Most booked</string>
+    <string name="service_new_badge">New</string>
 </resources>

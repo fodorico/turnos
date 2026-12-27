@@ -812,4 +812,6 @@
     <string name="report_lead_days">Reservan online con %1$d días de anticipación en promedio</string>
     <string name="report_cancel_reasons">Motivos de cancelación</string>
     <string name="report_no_reason">Sin motivo</string>
+    <string name="service_popular">El más pedido</string>
+    <string name="service_new_badge">Nuevo</string>
 </resources>
