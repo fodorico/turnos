@@ -341,6 +341,13 @@ class _DepositRules(BaseModel):
         return self
 
 
+# Weekdays, Monday 0, each once and in order.
+Weekdays = Annotated[
+    list[Annotated[int, Field(ge=0, le=6)]],
+    Field(max_length=7),
+    AfterValidator(lambda days: sorted(set(days))),
+]
+
 # A group for the service on the booking page; empty for none.
 Category = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
 
@@ -362,6 +369,8 @@ class ServiceCreate(_DepositRules):
     online: bool = True
     # The most online bookings on one day; 0 means no limit.
     daily_limit: int = Field(default=0, ge=0, le=500)
+    # The weekdays it's offered online, Monday 0; empty is every day.
+    weekdays: Weekdays = []
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -385,6 +394,7 @@ class ServiceUpdate(_DepositRules):
     category: Category | None = None
     online: bool | None = None
     daily_limit: int | None = Field(default=None, ge=0, le=500)
+    weekdays: Weekdays | None = None
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -406,6 +416,7 @@ class ServiceRead(BaseModel):
     category: str = ""
     online: bool = True
     daily_limit: int = 0
+    weekdays: list[int] = []
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int
@@ -479,6 +490,8 @@ class PublicServiceRead(BaseModel):
     new_customers_only: bool = False
     # The group it shows under; empty shows it first.
     category: str = ""
+    # The weekdays it's offered, Monday 0; empty is every day.
+    weekdays: list[int] = []
 
 
 class PublicBusinessRead(BaseModel):

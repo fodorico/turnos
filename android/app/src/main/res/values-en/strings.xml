@@ -614,4 +614,8 @@
     <string name="service_daily_limit">Online bookings per day</string>
     <string name="service_daily_limit_hint">Empty has no limit. You can add more from the panel.</string>
     <string name="error_day_full">That day has no more room for this service. Try another day.</string>
+    <string name="service_weekdays">Days booked online</string>
+    <string name="service_weekdays_hint">With no days chosen, it is offered every day you open.</string>
+    <string name="service_offered_on">Booked online on: %1$s.</string>
+    <string name="error_day_not_offered">This service isn\'t offered that day. Try another.</string>
 </resources>

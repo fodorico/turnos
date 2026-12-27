@@ -121,6 +121,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "too_many_no_shows" -> R.string.error_too_many_no_shows
         "too_many_bookings" -> R.string.error_too_many_bookings
         "day_full" -> R.string.error_day_full
+        "day_not_offered" -> R.string.error_day_not_offered
         "new_customers_only" -> R.string.error_new_customers_only
         "policy_not_accepted" -> R.string.error_policy_not_accepted
         "out_of_stock" -> R.string.error_out_of_stock

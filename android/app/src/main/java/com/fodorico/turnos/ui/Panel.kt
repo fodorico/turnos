@@ -839,6 +839,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var buffer by remember { mutableStateOf(service?.bufferMinutes?.toString() ?: "0") }
     var capacity by remember { mutableStateOf(service?.capacity?.toString() ?: "1") }
     var rebook by remember { mutableStateOf(service?.rebookDays?.toString() ?: "0") }
+    var offeredDays by remember { mutableStateOf(service?.weekdays?.toSet().orEmpty()) }
     var dailyLimitText by remember { mutableStateOf(service?.dailyLimit?.takeIf { it > 0 }?.toString().orEmpty()) }
     var firstVisit by remember { mutableStateOf(service?.newCustomersOnly ?: false) }
     var online by remember { mutableStateOf(service?.online ?: true) }
@@ -932,6 +933,18 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.testTag("service_daily_limit"),
                 )
+                Text(stringResource(R.string.service_weekdays), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (0..6).forEach { day ->
+                        FilterChip(
+                            day in offeredDays,
+                            { offeredDays = if (day in offeredDays) offeredDays - day else offeredDays + day },
+                            label = { Text(weekdayName(day)) },
+                            modifier = Modifier.testTag("service_weekday_$day"),
+                        )
+                    }
+                }
+                Text(stringResource(R.string.service_weekdays_hint), style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(
                     price,
                     { price = it },
@@ -1032,6 +1045,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         category = category.trim(),
                         online = online,
                         dailyLimit = dailyLimit ?: return@TextButton,
+                        weekdays = offeredDays.sorted(),
                     )
                     scope.launch {
                         try {
@@ -1070,7 +1084,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
 }
 
 @Composable
-private fun weekdayName(day: Int): String = stringResource(
+internal fun weekdayName(day: Int): String = stringResource(
     when (day) {
         0 -> R.string.weekday_0
         1 -> R.string.weekday_1

@@ -192,6 +192,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 has_price_rules=None in rule_services or service.id in rule_services,
                 new_customers_only=service.new_customers_only,
                 category=service.category,
+                weekdays=list(service.weekdays),
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(
@@ -266,8 +267,9 @@ async def get_availability(
         409: {
             "model": ErrorRead,
             "description": "slot_taken: someone booked it just before; day_full: the service "
-            "takes no more bookings that day; too_many_bookings: the customer already has the "
-            "most upcoming bookings the business allows",
+            "takes no more bookings that day; day_not_offered: not offered that weekday; "
+            "too_many_bookings: the customer already has the most upcoming bookings the "
+            "business allows",
         },
         404: {"model": ErrorRead},
         422: {"model": ErrorRead, "description": "slot_unavailable: not a free time"},

@@ -54,6 +54,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Categorías de servicios:** la página de reservas agrupa los servicios, por ejemplo Cortes y Color.
 - **Servicios solo desde el panel:** no aparecen en la página de reservas; los carga el equipo.
 - **Límite por día:** cada servicio puede tomar un máximo de turnos online por día.
+- **Días por servicio:** cada servicio puede reservarse online solo algunos días de la semana.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

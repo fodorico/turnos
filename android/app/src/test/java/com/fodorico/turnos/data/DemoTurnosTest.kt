@@ -1436,3 +1436,27 @@ class DemoDailyLimitTest {
         assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, day.plusDays(1), null).isNotEmpty())
     }
 }
+
+
+/** A service offered online on some weekdays only. */
+class DemoServiceWeekdaysTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    @Test
+    fun otherDaysHaveNoTimesOnline() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        // Tuesdays and Thursdays.
+        val input = com.fodorico.turnos.domain.ServiceInput(corte.name, corte.description, corte.durationMinutes, corte.priceMinor, corte.depositKind, corte.depositValue, corte.resourceIds, weekdays = listOf(3, 1, 3))
+        assertEquals(listOf(1, 3), demo.updateService(corte.id, input).weekdays)
+        val tuesday = LocalDate.of(2027, 3, 9)
+        val wednesday = tuesday.plusDays(1)
+        assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, tuesday, null).isNotEmpty())
+        assertEquals(emptyList<com.fodorico.turnos.domain.Slot>(), demo.availability(DemoTurnos.SLUG, corte.id, wednesday, null))
+        val refused = runCatching { demo.book(DemoTurnos.SLUG, corte.id, null, wednesday.atTime(10, 0).atZone(zone).toInstant(), ana, "") }.exceptionOrNull()
+        assertEquals("day_not_offered", (refused as TurnosException).code)
+        assertEquals(listOf(1, 3), demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }.weekdays)
+    }
+}

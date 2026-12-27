@@ -840,8 +840,11 @@ async def day_is_full(
     day: date,
     except_booking: int | None = None,
 ) -> bool:
-    """Whether the service already took its daily limit of bookings on that local day: those
-    not cancelled or expired, from the panel too."""
+    """Whether the service takes no more online bookings on that local day: it isn't offered
+    that weekday, or it already took its daily limit (bookings not cancelled or expired, from
+    the panel too)."""
+    if service.weekdays and day.weekday() not in service.weekdays:
+        return True
     if service.daily_limit <= 0:
         return False
     start, end = day_bounds(day, ZoneInfo(business.timezone))
@@ -864,7 +867,10 @@ async def check_daily_limit(
     starts_at: datetime,
     except_booking: int | None = None,
 ) -> None:
-    """409 day_full when the service has no room left that day online."""
+    """409 day_not_offered when the service isn't offered that weekday, day_full when it has
+    no room left online that day."""
     day = starts_at.astimezone(ZoneInfo(business.timezone)).date()
+    if service.weekdays and day.weekday() not in service.weekdays:
+        raise HTTPException(status.HTTP_409_CONFLICT, "day_not_offered")
     if await day_is_full(db, business, service, day, except_booking):
         raise HTTPException(status.HTTP_409_CONFLICT, "day_full")

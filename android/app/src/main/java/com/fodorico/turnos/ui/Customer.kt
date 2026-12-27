@@ -260,6 +260,13 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_total"))
             }
             if (service.hasPriceRules) Text(stringResource(R.string.price_by_time), style = MaterialTheme.typography.bodySmall)
+            if (service.weekdays.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.service_offered_on, service.weekdays.map { weekdayName(it) }.joinToString(", ")),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("book_weekdays"),
+                )
+            }
             if (service.resources.size > 1) {
                 Text(stringResource(R.string.who), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
