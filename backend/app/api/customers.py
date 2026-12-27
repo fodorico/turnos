@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from collections import Counter
 from datetime import timedelta
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
@@ -131,6 +132,7 @@ def _read(row: Any, business: Business) -> CustomerRead:
         document=customer.document,
         emergency_contact=customer.emergency_contact,
         address=customer.address,
+        company=customer.company,
         referral_code=customer.referral_code,
         referrals=referrals or 0,
         referred_by_name=referred_by or "",
@@ -286,6 +288,8 @@ async def export_customers(user: OwnerUser, db: DbSession, tag: str | None = Non
                 "si" if customer.accepts_marketing else "no",
                 customer.document,
                 customer.insurance,
+                customer.company,
+                customer.address,
             )
         )
     header = (
@@ -303,6 +307,8 @@ async def export_customers(user: OwnerUser, db: DbSession, tag: str | None = Non
         "acepta_promociones",
         "dni",
         "obra_social",
+        "empresa",
+        "direccion",
     )
     return csv_response("clientes.csv", header, rows)
 
@@ -462,9 +468,13 @@ async def _detail(db: DbSession, business_id: int, customer_id: int) -> Customer
         .order_by(Booking.starts_at.desc())
         .limit(100)
     )
+    bookings = list(history)
+    came = Counter(b.service.name for b in bookings if b.status == BookingStatus.COMPLETED)
+    read = _read(row, business)
+    read.favorite_service_name = came.most_common(1)[0][0] if came else ""
     return CustomerDetail(
-        **_read(row, business).model_dump(),
-        history=[BookingRead.model_validate(b) for b in history],
+        **read.model_dump(),
+        history=[BookingRead.model_validate(b) for b in bookings],
     )
 
 

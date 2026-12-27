@@ -474,6 +474,7 @@ class ResourceUpdate(BaseModel):
     # The most bookings online in one day; 0 is no limit.
     daily_limit: int | None = Field(default=None, ge=0, le=200)
     weekly_limit: int | None = Field(default=None, ge=0, le=1000)
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     online: bool | None = None
     photo_url: HttpsUrl | None = None
 
@@ -554,6 +555,7 @@ class ResourceRead(BaseModel):
     color: str = ""
     daily_limit: int = 0
     weekly_limit: int = 0
+    phone: str = ""
     online: bool = True
     photo_url: str = ""
 
@@ -659,6 +661,8 @@ class ServiceCreate(_DepositRules):
     returning_only: bool = False
     meeting_url: HttpsUrl = ""
     photo_url: HttpsUrl = ""
+    video_url: HttpsUrl = ""
+    unlisted: bool = False
     max_seats: int = Field(default=0, ge=0, le=500)
     min_days_between: int = Field(default=0, ge=0, le=365)
     featured: bool = False
@@ -731,6 +735,8 @@ class ServiceUpdate(_DepositRules):
     returning_only: bool | None = None
     meeting_url: HttpsUrl | None = None
     photo_url: HttpsUrl | None = None
+    video_url: HttpsUrl | None = None
+    unlisted: bool | None = None
     max_seats: int | None = Field(default=None, ge=0, le=500)
     min_days_between: int | None = Field(default=None, ge=0, le=365)
     featured: bool | None = None
@@ -802,6 +808,8 @@ class ServiceRead(BaseModel):
     returning_only: bool = False
     meeting_url: str = ""
     photo_url: str = ""
+    video_url: str = ""
+    unlisted: bool = False
     max_seats: int = 0
     min_days_between: int = 0
     featured: bool = False
@@ -938,6 +946,8 @@ class PublicServiceRead(BaseModel):
     is_new: bool = False
     # A picture of it, https only; empty is none.
     photo_url: str = ""
+    video_url: str = ""
+    unlisted: bool = False
     # The most people one booking can be for; 0 is up to the capacity.
     max_seats: int = 0
     # Online it starts only between these local times; null is any time.
@@ -1627,6 +1637,9 @@ class CustomerRead(BaseModel):
     document: str = ""
     emergency_contact: str = ""
     address: str = ""
+    company: str = ""
+    # The service they came for most among their last bookings; empty with none.
+    favorite_service_name: str = ""
     referral_code: str = ""
     referred_by_name: str = ""
     # How many new customers came with their code.
@@ -1676,6 +1689,7 @@ class CustomerUpdate(BaseModel):
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] | None
     ) = None
     address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+    company: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
     # Who usually attends them; 0 takes it off.
     preferred_resource_id: int | None = Field(default=None, ge=0)
     # "MM-DD" sets it; an empty string takes it off.
@@ -1993,6 +2007,8 @@ class ReportRead(BaseModel):
     # The most booked weekday and hour pairs, most first, ten at most; cancelled and expired
     # bookings don't count.
     busy_hours: list[BusyHour] = []
+    # Every weekday and hour with bookings, for a grid of the week.
+    hour_grid: list[BusyHour] = []
     # The customers whose attended bookings came to the most, most first, ten at most.
     top_customers: list[TopCustomer] = []
     # The same number of days right before, to compare with.

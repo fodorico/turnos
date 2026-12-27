@@ -459,6 +459,10 @@ data class PublicService(
     val oncePerCustomer: Boolean = false,
     /** The page doesn't say how long it takes. */
     val hideDuration: Boolean = false,
+    /** Left off the page's list: it's booked with its own link. */
+    val unlisted: Boolean = false,
+    /** A video about it, https only; empty is none. */
+    val videoUrl: String = "",
     /** The price before, crossed out as an offer; 0 is none. */
     val wasPriceMinor: Long = 0,
     /** Given by video call: the link comes with the booking. */

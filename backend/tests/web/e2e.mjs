@@ -1640,6 +1640,24 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api(`/api/packages/${pack.data.id}`, { __method: "PATCH", is_active: false }, cookie);
   await api(`/api/products/${coded.data.id}`, { __method: "PATCH", is_active: false }, cookie);
 }
+// Round 43: a service's video and link-only, a professional's phone, a customer's company, the
+// week by day and hour, and reviews with a comment.
+{
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", video_url: "https://video.example.com/x", unlisted: true }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".service-list"), "the service list");
+  check(home.document.querySelector(`[data-service="${service.data.id}"]`) === null, "a link-only service is not on the page's list");
+  const direct = await open(`/${slug}/reservar/${service.data.id}`);
+  await waitFor(direct, () => direct.document.querySelector(".video-link"), "the video link");
+  check(direct.document.querySelector(".video-link").getAttribute("href") === "https://video.example.com/x", "the booking page links the video");
+  w = await open("/panel/servicios", cookie);
+  await waitFor(w, () => w.document.querySelector(".unlisted-tag"), "the link-only tag");
+  w = await open("/panel/resenas", cookie);
+  await waitFor(w, () => w.document.querySelector(".commented-chip"), "the comment chip");
+  w = await open("/panel/reportes", cookie);
+  await waitFor(w, () => w.document.querySelector(".agenda-summary"), "the report");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", video_url: "", unlisted: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

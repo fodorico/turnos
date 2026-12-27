@@ -418,6 +418,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 returning_only=service.returning_only,
                 online_meeting=bool(service.meeting_url),
                 photo_url=service.photo_url,
+                video_url=service.video_url,
+                unlisted=service.unlisted,
                 max_seats=service.max_seats,
                 starts_from=service.starts_from,
                 starts_until=service.starts_until,

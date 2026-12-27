@@ -570,6 +570,8 @@ object TurnosJson {
                 badge = service.optString("badge"),
                 oncePerCustomer = service.optBoolean("once_per_customer"),
                 hideDuration = service.optBoolean("hide_duration"),
+                unlisted = service.optBoolean("unlisted"),
+                videoUrl = service.optString("video_url").takeIf { it.startsWith("https://") }.orEmpty(),
                 wasPriceMinor = service.optLong("was_price_minor"),
                 onlineMeeting = service.optBoolean("online_meeting"),
                 atHome = service.optBoolean("at_home"),

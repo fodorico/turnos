@@ -395,6 +395,8 @@ class Resource(Base):
     daily_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     # The most bookings it takes online in a week, Monday to Sunday; 0 is no limit.
     weekly_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Their phone, for the team to write to them; never shown on the page.
+    phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # Off: only the team books with it, from the panel; the booking page doesn't show it.
     online: Mapped[bool] = mapped_column(default=True, server_default="true")
     # A picture of the professional, as an https address; empty is none.
@@ -548,6 +550,10 @@ class Service(Base):
     starts_until: Mapped[time | None] = mapped_column(Time)
     # A picture of the service for the booking page (https only).
     photo_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # A video about it for the booking page (https only); empty is none.
+    video_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Left off the page's list: it's booked only with its own link.
+    unlisted: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The most people one booking of a group class can be for; 0 is up to the capacity.
     max_seats: Mapped[int] = mapped_column(default=0, server_default="0")
     # Given at the customer's place: booking asks for their address.
@@ -656,6 +662,8 @@ class Customer(Base):
     insurance: Mapped[str] = mapped_column(String(120), default="", server_default="")
     # Where they live, kept from their last booking at their place or typed by the team.
     address: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # The company they come from or bill to; empty is none.
+    company: Mapped[str] = mapped_column(String(120), default="", server_default="")
     # Who to call in an emergency, with their phone, as they wrote it.
     emergency_contact: Mapped[str] = mapped_column(String(160), default="", server_default="")
     # Their code to bring friends: a friend's first booking with it gets the business's percent.
