@@ -9,6 +9,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fodorico.turnos.data.demo.DemoTurnos
 import com.fodorico.turnos.domain.CustomerInput
@@ -370,6 +373,27 @@ class BookingFlowTest {
         compose.onNodeWithTag("faq_0").performScrollTo().performClick()
         compose.waitUntil(5_000) {
             compose.onAllNodes(androidx.compose.ui.test.hasTestTag("faq_answer_shown_0"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun theOwnerBooksSomeoneWhoWalkedIn() {
+        val demo = DemoTurnos(clock)
+        fun inDialog(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_new") > 0 }
+        compose.onNodeWithTag("agenda_new").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Barba") and hasAnyAncestor(isDialog())).fetchSemanticsNodes().isNotEmpty() }
+        inDialog("Barba").performClick()
+        inDialog("Julián").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_now") > 0 }
+        compose.onNodeWithTag("booking_now").performScrollTo().performClick()
+        inDialog("Nombre y apellido").performScrollTo().performTextInput("Leo Paz")
+        inDialog("Teléfono").performScrollTo().performTextInput("1155550044")
+        inDialog("Reservar").performClick()
+        compose.waitUntil(5_000) {
+            runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)) }.any { it.customer.fullName == "Leo Paz" && it.startsAt == clock.instant() }
         }
     }
 

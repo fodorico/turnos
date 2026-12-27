@@ -97,6 +97,8 @@ await shot("05-mis-turnos", "/mis-turnos", { size: "desktop" });
 const shownBooking = (await api(`/api/public/bookings/${token}`)).data;
 const panelDay = new Intl.DateTimeFormat("en-CA", { timeZone: shownBooking.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(shownBooking.starts_at));
 await shot("07-panel-ingreso", "/panel");
+await shot("09-negocios", "/negocios");
+await shot("09-negocios", "/negocios", { size: "desktop" });
 await shot("08-panel", `/panel?dia=${panelDay}`, { session: true });
 await shot("08-panel", `/panel?dia=${panelDay}`, { size: "desktop", session: true });
 await shot("08-panel", `/panel?dia=${panelDay}`, { theme: "dark", session: true });

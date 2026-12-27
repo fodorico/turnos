@@ -82,3 +82,9 @@ async def test_a_shared_link_shows_the_business_and_the_service(client: AsyncCli
     booking_page = (await client.get(f"/{setup['slug']}/reservar/{service['id']}")).text
     assert "<title>Corte · Peluquería Doña Rosa</title>" in booking_page
     assert "<title>Turnos</title>" in (await client.get("/nadie-aca")).text
+
+
+async def test_the_page_for_businesses_is_served(client: AsyncClient) -> None:
+    page = await client.get("/negocios")
+    assert page.status_code == 200
+    assert "Turnos para tu negocio" in page.text

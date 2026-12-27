@@ -17,6 +17,7 @@ RESERVED = frozenset(
         "pagar",
         "mis-turnos",
         "panel",
+        "negocios",
         "admin",
         "docs",
         "redoc",

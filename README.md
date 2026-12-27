@@ -80,6 +80,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Primer turno libre:** cada servicio lo muestra en su tarjeta, y la agenda marca el turno de ahora y el que sigue.
 - **Deshacer:** atendido, ausente o cancelado se puede deshacer unos segundos en el panel.
 - **Panel web:** el negocio maneja la agenda del día desde la computadora en /panel.
+- **Página para negocios:** /negocios explica qué hace Turnos.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

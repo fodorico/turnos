@@ -829,6 +829,19 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                         val slots = rememberLoad(service.id, pickedResource, date, seats, extraIds) {
                             deps.booker.availability(business.slug, service.id, date, pickedResource, seats, extraIds)
                         }
+                        // Someone who walked in: right now, if the resource is free (the server checks).
+                        val today = LocalDate.now(deps.clock.withZone(business.timezone))
+                        if (date == today) {
+                            val nowStart = deps.clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MINUTES).let {
+                                it.minusSeconds((it.epochSecond / 60 % 5) * 60)
+                            }
+                            FilterChip(
+                                slot?.startsAt == nowStart,
+                                { slot = Slot(nowStart, nowStart.plusSeconds(service.durationMinutes * 60L), listOf(pickedResource)) },
+                                label = { Text(stringResource(R.string.walk_in_now, time(nowStart, business.timezone))) },
+                                modifier = Modifier.testTag("booking_now"),
+                            )
+                        }
                         Loading(slots) { SlotChips(it, business.timezone, slot?.startsAt) { picked -> slot = picked } }
                     }
                     OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.full_name)) }, singleLine = true)

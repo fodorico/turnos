@@ -1661,6 +1661,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             announcement = business.announcement,
             brandColor = business.brandColor,
             faq = business.faq,
+            closures = now().let { at ->
+                closures.filter { it.endsAt.isAfter(at) && it.startsAt.isBefore(at.plus(Duration.ofDays(60))) }.sortedBy { it.startsAt }.take(5)
+            },
             openingHours = OpeningHours.join(
                 services.filter { it.active && it.online }.flatMap { it.resourceIds }.distinct()
                     .map(::resource).filter { it.active }.flatMap { it.hours },

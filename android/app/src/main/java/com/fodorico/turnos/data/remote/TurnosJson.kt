@@ -548,6 +548,9 @@ object TurnosJson {
         brandColor = json.optString("brand_color"),
         openingHours = json.optJSONArray("opening_hours")?.map(::hours).orEmpty(),
         faq = faq(json),
+        closures = json.optJSONArray("closures")?.map {
+            Block(0, it.instant("starts_at"), it.instant("ends_at"), it.optString("reason"))
+        }.orEmpty(),
     )
 
     /** /soonest: each service's first free time, leaving out those with none. */
