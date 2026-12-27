@@ -194,6 +194,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 new_customers_only=service.new_customers_only,
                 category=service.category,
                 weekdays=list(service.weekdays),
+                customer_note=service.customer_note,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(

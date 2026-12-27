@@ -36,6 +36,7 @@ const TRANSLATIONS = {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "The business doesn't take online bookings because of earlier no-shows. Contact them directly.",
     "Este servicio no se ofrece ese día. Probá otro.": "This service isn't offered that day. Try another.",
     "Se reserva online: {0}.": "Booked online on: {0}.",
+    "Antes de venir: {0}": "Before you come: {0}",
     "Ese día ya no quedan lugares para este servicio. Probá otro día.": "That day has no more room for this service. Try another day.",
     "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.": "You already have the most bookings this business takes per person. Wait until one has passed or contact them directly.",
     "Este servicio es solo para la primera visita. Elegí otro servicio.": "This service is only for a first visit. Please pick another service.",
@@ -233,6 +234,7 @@ const TRANSLATIONS = {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
     "Este servicio no se ofrece ese día. Probá otro.": "Este serviço não é oferecido nesse dia. Tente outro.",
     "Se reserva online: {0}.": "Reservas online: {0}.",
+    "Antes de venir: {0}": "Antes de vir: {0}",
     "Ese día ya no quedan lugares para este servicio. Probá otro día.": "Esse dia não tem mais vagas para este serviço. Tente outro dia.",
     "Ya tenés el máximo de turnos que este negocio toma por persona. Esperá a que pase uno o escribile directamente.": "Você já tem o máximo de horários que este negócio aceita por pessoa. Espere um passar ou fale direto com ele.",
     "Este servicio es solo para la primera visita. Elegí otro servicio.": "Este serviço é só para a primeira visita. Escolha outro serviço.",
@@ -1015,6 +1017,7 @@ async function bookPage(slug, serviceId) {
         ` ${extra.name} · +${money(extra.price_minor, business.currency)}${extra.minutes ? ` · +${extra.minutes} min` : ""}`))),
     total,
     service.has_price_rules && el("p", { class: "small muted" }, t("El precio cambia según el horario.")),
+    service.customer_note && el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", service.customer_note)),
     service.weekdays && service.weekdays.length > 0 && el("p", { class: "small muted" }, t("Se reserva online: {0}.", weekdayNames(service.weekdays))),
     el("h2", {}, t("¿Cuándo?")),
     picker,
@@ -1087,6 +1090,7 @@ async function bookingPage(token) {
     }, t("Pagar el resto online")));
   }
   if (booking.status === "pending_approval") parts.push(el("p", { class: "notice small" }, t("Te avisamos cuando el negocio acepte tu pedido.")));
+  if (booking.customer_note && ["confirmed", "pending_deposit", "pending_approval"].includes(booking.status)) parts.push(el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", booking.customer_note)));
   if (booking.status === "cancelled" && booking.cancel_reason) parts.push(el("p", { class: "small muted" }, t("Motivo: {0}", booking.cancel_reason)));
   if (booking.status === "confirmed") {
     parts.push(booking.attendance_confirmed_at

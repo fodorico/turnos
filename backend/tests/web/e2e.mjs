@@ -388,6 +388,12 @@ await waitFor(w, () => [...w.document.querySelectorAll("h3.category")].some((h) 
 const heading = [...w.document.querySelectorAll("h3.category")].find((h) => h.textContent === "Clases");
 check(heading.nextElementSibling && heading.nextElementSibling.textContent.includes("Clase de pádel"), "the service shows under its category");
 
+// What the customer should know before coming, on the service's page
+await api(`/api/services/${lesson.data.id}`, { __method: "PATCH", customer_note: "Traé tu paleta." }, cookie);
+w = await open(`/${slug}/reservar/${lesson.data.id}`);
+await waitFor(w, () => text(w).includes("Antes de venir: Traé tu paleta."), "the service's note shows");
+check(true, "the booking page shows what to know before coming");
+
 // Other languages: the header picks it, and the pages and receipt follow
 storage = { ...storage, "turnos.lang": "en" };
 w = await open(`/${slug}`);

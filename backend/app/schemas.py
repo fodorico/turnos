@@ -346,6 +346,9 @@ class _DepositRules(BaseModel):
         return self
 
 
+# What the customer should know before coming.
+CustomerNote = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
 # Weekdays, Monday 0, each once and in order.
 Weekdays = Annotated[
     list[Annotated[int, Field(ge=0, le=6)]],
@@ -376,6 +379,8 @@ class ServiceCreate(_DepositRules):
     daily_limit: int = Field(default=0, ge=0, le=500)
     # The weekdays it's offered online, Monday 0; empty is every day.
     weekdays: Weekdays = []
+    # What the customer should know before coming; goes with the booking and its reminder.
+    customer_note: CustomerNote = ""
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -400,6 +405,7 @@ class ServiceUpdate(_DepositRules):
     online: bool | None = None
     daily_limit: int | None = Field(default=None, ge=0, le=500)
     weekdays: Weekdays | None = None
+    customer_note: CustomerNote | None = None
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -422,6 +428,7 @@ class ServiceRead(BaseModel):
     online: bool = True
     daily_limit: int = 0
     weekdays: list[int] = []
+    customer_note: str = ""
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int
@@ -497,6 +504,8 @@ class PublicServiceRead(BaseModel):
     category: str = ""
     # The weekdays it's offered, Monday 0; empty is every day.
     weekdays: list[int] = []
+    # What to know before coming.
+    customer_note: str = ""
 
 
 class PublicBusinessRead(BaseModel):
@@ -651,6 +660,8 @@ class PublicBookingRead(BaseModel):
     attendance_confirmed_at: datetime | None = None
     # Why it was cancelled, when someone said.
     cancel_reason: str = ""
+    # The service's notes for the customer: what to know before coming.
+    customer_note: str = ""
     seats: int = 1
     discount_minor: int = 0
     gift_card_minor: int = 0

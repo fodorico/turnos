@@ -1481,3 +1481,22 @@ class DemoAnnouncementTest {
         assertEquals("Cerramos el 1 de enero.", demo.business(DemoTurnos.SLUG).announcement)
     }
 }
+
+
+/** What the customer should know before coming, by service. */
+class DemoCustomerNoteTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    @Test
+    fun theNoteGoesWithThePageAndTheBooking() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val input = com.fodorico.turnos.domain.ServiceInput(corte.name, corte.description, corte.durationMinutes, corte.priceMinor, corte.depositKind, corte.depositValue, corte.resourceIds, customerNote = " Vení con el pelo seco. ")
+        assertEquals("Vení con el pelo seco.", demo.updateService(corte.id, input).customerNote)
+        assertEquals("Vení con el pelo seco.", demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }.customerNote)
+        val mine = demo.book(DemoTurnos.SLUG, corte.id, null, LocalDate.of(2027, 3, 2).atTime(10, 0).atZone(zone).toInstant(), ana, "")
+        assertEquals("Vení con el pelo seco.", mine.booking.customerNote)
+    }
+}

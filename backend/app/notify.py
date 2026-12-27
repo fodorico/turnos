@@ -95,6 +95,8 @@ async def schedule_reminder(
         f"{business.name}: {when(business, booking.starts_at)}. Si no podés venir, cancelalo "
         f"o confirmá que venís con el link de tu reserva."
     )
+    if service.customer_note:
+        body += f" Tené en cuenta: {service.customer_note}"
     await queue(db, business, customer, NotificationKind.REMINDER, body, send_at, booking)
 
 

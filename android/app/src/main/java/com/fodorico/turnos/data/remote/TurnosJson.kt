@@ -221,6 +221,7 @@ object TurnosJson {
         online = json.optBoolean("online", true),
         dailyLimit = json.optInt("daily_limit"),
         weekdays = json.optJSONArray("weekdays")?.ints().orEmpty(),
+        customerNote = json.optString("customer_note"),
     )
 
     fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
@@ -241,6 +242,7 @@ object TurnosJson {
         .put("online", input.online)
         .put("daily_limit", input.dailyLimit)
         .put("weekdays", JSONArray(input.weekdays.distinct().sorted()))
+        .put("customer_note", input.customerNote.trim())
 
     fun customerJson(customer: CustomerInput): JSONObject = JSONObject()
         .put("full_name", customer.fullName)
@@ -503,6 +505,7 @@ object TurnosJson {
                 newCustomersOnly = service.optBoolean("new_customers_only"),
                 category = service.optString("category"),
                 weekdays = service.optJSONArray("weekdays")?.ints().orEmpty(),
+                customerNote = service.optString("customer_note"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),
@@ -547,6 +550,7 @@ object TurnosJson {
         changeUntil = json.instant("change_until"),
         attendanceConfirmedAt = json.instantOrNull("attendance_confirmed_at"),
         cancelReason = json.optString("cancel_reason"),
+        customerNote = json.optString("customer_note"),
         reviewRating = if (json.isNull("review_rating") || !json.has("review_rating")) null else json.getInt("review_rating"),
         discountMinor = json.optLong("discount_minor"),
         giftCardMinor = json.optLong("gift_card_minor"),

@@ -620,4 +620,7 @@
     <string name="error_day_not_offered">This service isn\'t offered that day. Try another.</string>
     <string name="announcement_field">Notice on the booking page</string>
     <string name="announcement_hint">For example, holidays or a new address. Empty shows nothing.</string>
+    <string name="service_customer_note">Notes for the customer</string>
+    <string name="service_customer_note_hint">What they should know before coming. It goes with the booking and the reminder.</string>
+    <string name="before_you_come">Before you come: %1$s</string>
 </resources>

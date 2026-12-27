@@ -644,4 +644,7 @@
     <string name="error_day_not_offered">Este servicio no se ofrece ese día. Probá otro.</string>
     <string name="announcement_field">Aviso en la página de reservas</string>
     <string name="announcement_hint">Por ejemplo, vacaciones o una dirección nueva. Vacío no muestra nada.</string>
+    <string name="service_customer_note">Indicaciones para el cliente</string>
+    <string name="service_customer_note_hint">Lo que tiene que saber antes de venir. Va con la reserva y el recordatorio.</string>
+    <string name="before_you_come">Antes de venir: %1$s</string>
 </resources>
