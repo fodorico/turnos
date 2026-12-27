@@ -401,6 +401,9 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         if (service.popular) Tag(stringResource(R.string.service_popular), Tone.OK, modifier = Modifier.testTag("service_popular_${service.id}"))
                         if (service.isNew) Tag(stringResource(R.string.service_new_badge), Tone.BRAND, modifier = Modifier.testTag("service_new_${service.id}"))
                         if (service.wasPriceMinor > service.priceMinor) Tag(stringResource(R.string.service_offer), Tone.OK, modifier = Modifier.testTag("service_offer_${service.id}"))
+                        if (service.onlineMeeting) Tag(stringResource(R.string.service_video), Tone.BRAND, modifier = Modifier.testTag("service_video_${service.id}"))
+                        if (service.atHome) Tag(stringResource(R.string.service_at_home), Tone.BRAND, modifier = Modifier.testTag("service_home_${service.id}"))
+                        if (service.returningOnly) Tag(stringResource(R.string.service_returning))
                         if (service.depositMinor > 0) Tag(stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)), Tone.WARN)
                         else Tag(stringResource(R.string.no_deposit))
                         if (soon != null) Tag(soon, Tone.OK, modifier = Modifier.testTag("service_soon_${service.id}"))
@@ -459,6 +462,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var seats by remember { mutableIntStateOf(1) }
         var promos by remember { mutableStateOf(false) }
         var policyAccepted by remember { mutableStateOf(false) }
+        var address by remember { mutableStateOf("") }
         var payAll by remember { mutableStateOf(false) }
         val isClass = service.capacity > 1
         // Extras the customer adds: more price, and with minutes, longer free times.
@@ -502,6 +506,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             name.isBlank() -> R.string.missing_name
             phone.count { it.isDigit() } < 6 -> R.string.missing_phone
             !answered -> R.string.missing_answers
+            business.requireEmail && email.isBlank() -> R.string.missing_email
+            service.atHome && address.isBlank() -> R.string.missing_address
             business.bookingPolicy.isNotBlank() && !policyAccepted -> R.string.missing_policy
             else -> null
         }
@@ -603,11 +609,23 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             OutlinedTextField(
                 email,
                 { email = it },
-                label = { Text(stringResource(R.string.email_optional)) },
+                label = { Text(stringResource(if (business.requireEmail) R.string.email_required else R.string.email_optional)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (service.atHome) {
+                OutlinedTextField(
+                    address,
+                    { address = it.take(300) },
+                    label = { Text(stringResource(R.string.home_address)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("book_address"),
+                )
+            }
+            if (service.onlineMeeting) {
+                Text(stringResource(R.string.service_video_note), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_video_note"))
+            }
             OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val rememberLabel = stringResource(R.string.remember_me)
@@ -742,7 +760,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }, acceptsMarketing = promos.takeIf { it }),
                                 note.trim(),
                                 answers.map { it.trim() },
-                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted),
+                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address),
                                 seats,
                                 extraIds,
                                 payAll && !usePackage,
@@ -764,7 +782,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     }
                 },
                 enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6 && answered && !sending &&
-                    (business.bookingPolicy.isBlank() || policyAccepted),
+                    (business.bookingPolicy.isBlank() || policyAccepted) &&
+                    (!business.requireEmail || email.isNotBlank()) && (!service.atHome || address.isNotBlank()),
                 modifier = Modifier.fillMaxWidth().testTag("book_submit"),
             ) {
                 Text(

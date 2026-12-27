@@ -432,6 +432,12 @@ data class PublicService(
     val popular: Boolean = false,
     /** The price before, crossed out as an offer; 0 is none. */
     val wasPriceMinor: Long = 0,
+    /** Given by video call: the link comes with the booking. */
+    val onlineMeeting: Boolean = false,
+    /** Given at the customer's place: booking asks their address. */
+    val atHome: Boolean = false,
+    /** Only for customers who already came. */
+    val returningOnly: Boolean = false,
 )
 
 /** Finding a service by what the customer types: any word of its name, description or
@@ -476,6 +482,8 @@ data class PublicBusiness(
     val allowFullPayment: Boolean = false,
     /** Rules the customer accepts when booking; empty asks nothing. */
     val bookingPolicy: String = "",
+    /** Online bookings need an email. */
+    val requireEmail: Boolean = false,
     /** A notice from the business at the top of its page; empty shows none. */
     val announcement: String = "",
     /** The business stopped online bookings for now: its page says so and offers to write instead. */

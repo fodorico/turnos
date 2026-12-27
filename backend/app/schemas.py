@@ -73,6 +73,12 @@ def _phone(value: str) -> str:
 
 
 Phone = Annotated[str, AfterValidator(_phone)]
+# How a customer heard of the business, when its page asks.
+HeardFrom = Literal["", "instagram", "google", "friend", "walked_by", "other"]
+# An https address, or empty for none.
+HttpsUrl = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=300, pattern=r"^(https://\S+)?$")
+]
 
 
 # Auth
@@ -190,6 +196,13 @@ class BusinessRead(BaseModel):
     privacy_policy: str = ""
     reminder_message: str = ""
     same_day_until: time | None = None
+    max_moves: int = 0
+    require_email: bool = False
+    ask_birthday: bool = False
+    ask_heard_from: bool = False
+    tax_id: str = ""
+    cover_url: str = ""
+    cancelled_message: str = ""
 
 
 class BusinessUpdate(BaseModel):
@@ -282,6 +295,15 @@ class BusinessUpdate(BaseModel):
     ) = None
     # Null keeps same-day bookings open all day.
     same_day_until: time | None = None
+    max_moves: int | None = Field(default=None, ge=0, le=20)
+    require_email: bool | None = None
+    ask_birthday: bool | None = None
+    ask_heard_from: bool | None = None
+    tax_id: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
+    cover_url: HttpsUrl | None = None
+    cancelled_message: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+    ) = None
     # Ready messages for WhatsApp; {nombre}, {dia} and {hora} are filled in.
     quick_replies: (
         list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]]
@@ -489,6 +511,9 @@ class ServiceCreate(_DepositRules):
     new_customers_only: bool = False
     color: ServiceColor = ""
     was_price_minor: int = Field(default=0, ge=0)
+    returning_only: bool = False
+    meeting_url: HttpsUrl = ""
+    at_home: bool = False
     category: Category = ""
     # Off: only the team books it, from the panel.
     online: bool = True
@@ -528,6 +553,9 @@ class ServiceUpdate(_DepositRules):
     new_customers_only: bool | None = None
     color: ServiceColor | None = None
     was_price_minor: int | None = Field(default=None, ge=0)
+    returning_only: bool | None = None
+    meeting_url: HttpsUrl | None = None
+    at_home: bool | None = None
     category: Category | None = None
     online: bool | None = None
     daily_limit: int | None = Field(default=None, ge=0, le=500)
@@ -559,6 +587,9 @@ class ServiceRead(BaseModel):
     new_customers_only: bool = False
     color: str = ""
     was_price_minor: int = 0
+    returning_only: bool = False
+    meeting_url: str = ""
+    at_home: bool = False
     category: str = ""
     online: bool = True
     daily_limit: int = 0
@@ -663,6 +694,12 @@ class PublicServiceRead(BaseModel):
     popular: bool = False
     # The price before, to show crossed out as an offer; 0 is none.
     was_price_minor: int = 0
+    # Only for customers who already came once.
+    returning_only: bool = False
+    # Given by video call: the link comes with the booking.
+    online_meeting: bool = False
+    # Given at the customer's place: booking asks their address.
+    at_home: bool = False
 
 
 class ServiceOrder(BaseModel):
@@ -714,6 +751,12 @@ class PublicBusinessRead(BaseModel):
     accepted_methods: list[str] = []
     # The business's own words on how it uses customers' data; empty shows none.
     privacy_policy: str = ""
+    # A picture for the top of the page; empty is none.
+    cover_url: str = ""
+    # What the booking form asks: an email it needs, and optional birthday and how they heard.
+    require_email: bool = False
+    ask_birthday: bool = False
+    ask_heard_from: bool = False
     # When it will be closed soon (the next 60 days), so customers know before looking.
     closures: list[PublicClosureRead] = []
 
@@ -772,6 +815,9 @@ class CustomerIn(BaseModel):
     email: Email | None = None
     # Ticked "send me promotions" when booking. Leaving it out keeps what they said before.
     accepts_marketing: bool | None = None
+    # Their birthday, when the page asks; it's kept only if the business didn't have one.
+    birth_month: int | None = Field(default=None, ge=1, le=12)
+    birth_day: int | None = Field(default=None, ge=1, le=31)
 
 
 class PublicBookingCreate(BaseModel):
@@ -796,6 +842,9 @@ class PublicBookingCreate(BaseModel):
     use_package: bool = False
     # Needed when the business has a booking policy.
     accept_policy: bool = False
+    # Where to go, needed for a service given at the customer's place.
+    address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    heard_from: HeardFrom = ""
     # A field people never see on the page; anything in it is a bot's.
     website: Annotated[str, StringConstraints(max_length=200)] = ""
 
@@ -875,6 +924,11 @@ class PublicBookingRead(BaseModel):
     arrived_at: datetime | None = None
     # Why it was cancelled, when someone said.
     cancel_reason: str = ""
+    # The video call's link, for a service given online, while the booking is active.
+    meeting_url: str = ""
+    customer_address: str = ""
+    # How many more times the customer can move it; null is no limit.
+    moves_left: int | None = None
     # The service's notes for the customer: what to know before coming.
     customer_note: str = ""
     seats: int = 1
@@ -975,6 +1029,9 @@ class BookingRead(BaseModel):
     staff_note: str = ""
     policy_accepted_at: datetime | None = None
     cancel_reason: str = ""
+    customer_address: str = ""
+    heard_from: str = ""
+    move_count: int = 0
     # In the agenda: how many times the customer came before this booking.
     visits_before: int | None = None
 
@@ -1404,6 +1461,8 @@ class ReportRead(BaseModel):
     average_lead_hours: float | None = None
     # Why bookings were cancelled, most first; "" is no reason given.
     cancel_reasons: list[ReasonCount] = []
+    # How customers said they heard of the business, most first, when the page asks.
+    heard_from: list[ReasonCount] = []
     # Products sold at the counter in the period, most revenue first.
     products: list[ProductReport] = []
     # The period's expenses by category, most first.
@@ -1613,6 +1672,7 @@ class ReceiptRead(BaseModel):
     business_name: str
     business_address: str
     business_phone: str
+    business_tax_id: str = ""
     customer_name: str
     customer_phone: str
     service_name: str

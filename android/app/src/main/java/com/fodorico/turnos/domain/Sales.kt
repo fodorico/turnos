@@ -89,6 +89,8 @@ data class BookingCodes(
     val usePackage: Boolean = false,
     /** The customer accepted the business's booking policy. */
     val acceptPolicy: Boolean = false,
+    /** Where to go, for a service given at the customer's place. */
+    val address: String = "",
 )
 
 /** What a booking would cost with the codes given, before booking. */

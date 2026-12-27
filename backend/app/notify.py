@@ -246,6 +246,8 @@ async def booking_changed(
     what = f"{service.name} en {business.name}, {when(business, booking.starts_at)}"
     link = f" Tu reserva: {manage_url(settings, token)}" if token else ""
     own = f" {business.booked_message}" if business.booked_message else ""
+    if service.meeting_url:
+        own += f" Link de la videollamada: {service.meeting_url}"
     now_status = booking.status
     body: tuple[NotificationKind, str] | None = None
 
@@ -297,6 +299,8 @@ async def booking_changed(
                 if by_customer
                 else f"{hello}, el negocio canceló tu turno de {what}."
             )
+            if business.cancelled_message:
+                text += f" {business.cancelled_message}"
             body = (NotificationKind.CANCELLED, text)
     if body is not None:
         await queue(db, business, customer, body[0], body[1], at, booking)

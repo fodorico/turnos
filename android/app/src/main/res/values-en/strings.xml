@@ -798,4 +798,12 @@
         <item quantity="other">Marked %d bookings attended</item>
     </plurals>
     <string name="service_offer">Offer</string>
+    <string name="missing_email">Your email is missing</string>
+    <string name="missing_address">The address is missing</string>
+    <string name="email_required">Email</string>
+    <string name="home_address">Address where we see you</string>
+    <string name="service_video_note">It\'s a video call: the link comes with your booking.</string>
+    <string name="service_video">By video call</string>
+    <string name="service_at_home">At your place</string>
+    <string name="service_returning">For returning customers</string>
 </resources>

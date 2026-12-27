@@ -557,6 +557,9 @@ object TurnosJson {
                 isNew = service.optBoolean("is_new"),
                 popular = service.optBoolean("popular"),
                 wasPriceMinor = service.optLong("was_price_minor"),
+                onlineMeeting = service.optBoolean("online_meeting"),
+                atHome = service.optBoolean("at_home"),
+                returningOnly = service.optBoolean("returning_only"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),
@@ -565,6 +568,7 @@ object TurnosJson {
             PublicReview(it.optString("first_name"), it.getInt("rating"), it.optString("comment"), it.instant("created_at"), it.optString("reply"))
         }.orEmpty(),
         bookingPolicy = json.optString("booking_policy"),
+        requireEmail = json.optBoolean("require_email"),
         announcement = json.optString("announcement"),
         onlinePaused = json.optBoolean("online_paused"),
         onlinePausedUntil = json.dateOrNull("online_paused_until"),
@@ -758,6 +762,7 @@ object TurnosJson {
         if (codes.giftCard.isNotBlank()) body.put("gift_card_code", codes.giftCard.trim())
         if (codes.usePackage) body.put("use_package", true)
         if (codes.acceptPolicy) body.put("accept_policy", true)
+        if (codes.address.isNotBlank()) body.put("address", codes.address.trim())
         return body
     }
 

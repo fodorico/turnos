@@ -108,6 +108,20 @@ class Business(Base):
     # Rules customers accept when booking online (cancellations, arriving late); empty asks
     # nothing.
     booking_policy: Mapped[str] = mapped_column(String(1000), default="", server_default="")
+    # How many times a customer can move a booking with their link; 0 is no limit.
+    max_moves: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Online bookings need an email.
+    require_email: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The page asks the customer's birthday when booking (optional for them).
+    ask_birthday: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The page asks how the customer heard of the business (optional for them).
+    ask_heard_from: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The business's tax number (CUIT, RFC, NIF...), for its receipts; empty shows none.
+    tax_id: Mapped[str] = mapped_column(String(30), default="", server_default="")
+    # A picture for the top of its page, as an https address; empty is none.
+    cover_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # The business's own words added to the message when a booking is cancelled.
+    cancelled_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # A notice at the top of the booking page (holidays, a new address); empty shows none.
     announcement: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # The business's own words after a visit, in place of the default thanks; empty uses it.
@@ -347,6 +361,12 @@ class Service(Base):
     # Only for someone's first visit: online, a customer with an earlier booking that wasn't
     # cancelled or expired can't book it.
     new_customers_only: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Only for customers who already came once (a follow-up, a touch-up).
+    returning_only: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Given online (a video call): the link the customer gets once booked; empty is in person.
+    meeting_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Given at the customer's place: booking asks for their address.
+    at_home: Mapped[bool] = mapped_column(default=False, server_default="false")
     # A color for the agenda, as #RRGGBB; empty uses none.
     # The price before, shown crossed out on the booking page as an offer; 0, or no higher than
     # the price, shows none.
@@ -519,6 +539,12 @@ class Booking(Base):
     staff_note: Mapped[str] = mapped_column(String(1000), default="", server_default="")
     # Why it was cancelled, in the words of whoever cancelled it; empty when nobody said.
     cancel_reason: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    # Where to go, for a service given at the customer's place.
+    customer_address: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # How the customer said they heard of the business, when asked.
+    heard_from: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # How many times the customer moved it with their link.
+    move_count: Mapped[int] = mapped_column(default=0, server_default="0")
     # When the customer accepted the business's booking policy, booking online.
     policy_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The service's questions with the customer's answers: [{"question": …, "answer": …}].

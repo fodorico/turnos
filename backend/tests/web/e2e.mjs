@@ -1159,6 +1159,37 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".year-new"), "the year");
   check(text(w).includes("Clientes nuevos en el año"), "the year counts new customers");
 }
+// Round 23: video calls, at home, returning only, what the form asks, moves, the tax number,
+// the cover and the business's words on cancelling.
+{
+  const online = await api("/api/services", { name: "Clase online", duration_minutes: 30, price_minor: 500000, deposit_kind: "none", deposit_value: 0, resource_ids: [resource.data.id], meeting_url: "https://meet.example.com/xyz", at_home: true }, cookie);
+  check(online.status === 201 && online.data.meeting_url === "https://meet.example.com/xyz", "a service takes a video call link");
+  await api("/api/business", { __method: "PATCH", ask_birthday: true, ask_heard_from: true, max_moves: 2, tax_id: "20-11111111-2", cover_url: "https://example.com/cover.jpg", cancelled_message: "Te esperamos otro día." }, cookie);
+  const page = await open(`/${slug}`);
+  await waitFor(page, () => page.document.querySelector(`[data-service='${online.data.id}']`), "the online service");
+  check(page.document.querySelector(".hero .cover") !== null, "the page shows the business's cover");
+  check(page.document.querySelector(`[data-service='${online.data.id}']`).textContent.includes("Por videollamada"), "the service says it's a video call");
+  const form = await open(`/${slug}/reservar/${online.data.id}`);
+  await waitFor(form, () => form.document.querySelector(".heard-select"), "the booking form");
+  check(form.document.querySelector(".birthday-input") !== null, "the form asks the birthday when the business wants");
+  check(text(form).includes("Dirección donde te atendemos"), "a service at home asks the address");
+  const day = (await api(`/api/public/businesses/${slug}/days?service_id=${online.data.id}&days=30`)).data.days.find((d) => d.free > 0) || null;
+  const when = day ? day.date : new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  const free = (await api(`/api/public/businesses/${slug}/availability?service_id=${online.data.id}&day=${when}`)).data.slots;
+  const made = await api(`/api/public/businesses/${slug}/bookings`, { service_id: online.data.id, starts_at: free[0].starts_at, customer: { full_name: "Lía Mar", phone: "1155550999" }, address: "Calle Falsa 123", heard_from: "google" });
+  check(made.status === 201 && made.data.meeting_url.startsWith("https://") && made.data.moves_left === 2, "the booking brings the video link and how many changes are left");
+  const mine = await open(`/turno/${made.data.manage_token}`);
+  await waitFor(mine, () => mine.document.querySelector(".meeting-link"), "the video link");
+  check(text(mine).includes("Te quedan 2 cambios"), "the customer sees how many changes are left");
+  const receipt = await open(`/turno/${made.data.manage_token}/comprobante`);
+  await waitFor(receipt, () => receipt.document.querySelector(".tax-id") || receipt.document.querySelector(".empty"), "the receipt");
+  check(receipt.document.querySelector(".tax-id") !== null, "the receipt shows the tax number");
+  w = await open(`/panel?dia=${when}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".home-address"), "the address in the agenda");
+  check(text(w).includes("Nos conoció: Google"), "the agenda says how the customer heard of the business");
+  await api(`/api/services/${online.data.id}`, { __method: "PATCH", is_active: false }, cookie);
+  await api("/api/business", { __method: "PATCH", ask_birthday: false, ask_heard_from: false, max_moves: 0, cover_url: "" }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

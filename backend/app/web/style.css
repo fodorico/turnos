@@ -633,3 +633,9 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .privacy-link { text-align: center; margin-top: 1rem; }
 .bulk-preview { min-height: 1.2em; }
 .year-new { margin-top: 0.25rem; }
+
+/* Round 23: cover, video calls, at home. */
+.hero .cover { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--radius, 14px); margin-bottom: 1rem; }
+.meeting-link a { font-weight: 600; }
+.home-address a { word-break: break-word; }
+.moved-tag { opacity: 0.85; }

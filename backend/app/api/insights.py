@@ -1,6 +1,6 @@
 """What the business can learn from its bookings: reports and reviews."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
@@ -415,6 +415,12 @@ async def get_report(
         average_ticket_minor=round(sum(b.price_minor for b in came) / len(came)) if came else None,
         weekdays=weekdays,
         average_lead_hours=round(sum(leads) / len(leads), 1) if leads else None,
+        heard_from=[
+            ReasonCount(reason=reason, count=count)
+            for reason, count in Counter(
+                b.heard_from for b in bookings if b.heard_from
+            ).most_common()
+        ],
         cancel_reasons=[
             ReasonCount(reason=reason, count=count)
             for reason, count in sorted(reasons.items(), key=lambda kv: (-kv[1], kv[0]))
