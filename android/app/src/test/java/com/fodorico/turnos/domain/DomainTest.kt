@@ -357,4 +357,15 @@ class Round17DomainTest {
         assertEquals(1L, BookingHelp.minutesLeft(now.plusSeconds(5), now))
         assertEquals(0L, BookingHelp.minutesLeft(now.minusSeconds(5), now))
     }
+
+    @Test
+    fun aTimeSoonSaysHowLongUntilItStarts() {
+        val now = Instant.parse("2027-03-01T10:00:00Z")
+        assertEquals(40L, BookingHelp.soonMinutes(now.plusSeconds(40 * 60), now))
+        assertNull(BookingHelp.soonMinutes(now.plusSeconds(5 * 3600), now))
+        assertNull(BookingHelp.soonMinutes(now.minusSeconds(60), now))
+        assertTrue(BookingHelp.lacksSurname(" Eva "))
+        assertFalse(BookingHelp.lacksSurname("Eva Ronda"))
+        assertFalse(BookingHelp.lacksSurname(""))
+    }
 }

@@ -729,3 +729,7 @@ body.simple .simple-only { display: block; }
 .other-day { display: inline-flex; gap: 6px; align-items: center; }
 .other-day input { width: auto; }
 .email-fix { margin-top: 4px; }
+.again-card { display: grid; gap: 2px; margin: 10px 0; text-decoration: none; color: inherit; border-left: 4px solid var(--accent); }
+.part-filter { margin: 6px 0; }
+.surname-hint { margin-top: 4px; }
+.book-another { margin-top: 8px; }

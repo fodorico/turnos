@@ -101,6 +101,9 @@ class AppDeps(
     /** Simple mode, switched from the first screen or the business tab. */
     val simpleMode: () -> Boolean = { false },
     val onSimpleModeChange: (Boolean) -> Unit = {},
+    /** The professional chosen last at a business, kept on the phone. */
+    val rememberedResource: (slug: String) -> Int? = { null },
+    val onResourceChosen: (slug: String, id: Int?) -> Unit = { _, _ -> },
     /** Opens the phone's calendar with the booking filled in. */
     val onAddToCalendar: (title: String, starts: java.time.Instant, ends: java.time.Instant, place: String) -> Unit = { _, _, _, _ -> },
     /** "" follows the phone; otherwise "es", "en" or "pt". */
@@ -150,7 +153,7 @@ fun TurnosApp(deps: AppDeps, start: List<Route> = listOf(Route.Start)) {
                     Route.Start -> StartScreen(deps, go)
                     Route.FindBusiness -> FindBusinessScreen(deps, go)
                     is Route.BusinessPage -> BusinessPageScreen(deps, route.slug, go)
-                    is Route.Book -> BookScreen(deps, route.slug, route.serviceId, replace, go)
+                    is Route.Book -> BookScreen(deps, route.slug, route.serviceId, replace, go, back)
                     is Route.MyBooking -> MyBookingScreen(deps, route.token, go)
                     is Route.Pay -> PayScreen(deps, route.reference, back)
                     Route.MyBookings -> MyBookingsScreen(deps, go)

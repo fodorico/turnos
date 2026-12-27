@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
             onDial = { phone -> open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone.filter { it.isDigit() || it == '+' }))) },
             onOpenUrl = { url -> open(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
             onShare = { text -> open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) },
+            rememberedResource = { slug -> settings.resourceFor(slug) },
+            onResourceChosen = { slug, id -> settings.rememberResource(slug, id) },
             onAddToCalendar = { title, starts, ends, place ->
                 open(
                     Intent(Intent.ACTION_INSERT).setData(android.provider.CalendarContract.Events.CONTENT_URI)
