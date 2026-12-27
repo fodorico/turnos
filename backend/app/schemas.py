@@ -559,6 +559,8 @@ class PublicServiceRead(BaseModel):
     # Up to how many hours before the start it can be cancelled or moved, when it isn't the
     # business's.
     cancel_until_hours: int | None = None
+    # Its color in the agenda, as #RRGGBB, which the booking page shows too; empty is none.
+    color: str = ""
 
 
 class PublicBusinessRead(BaseModel):

@@ -5,6 +5,10 @@
 const app = document.getElementById("app");
 const toastBox = document.getElementById("toast");
 const STORE = "turnos.bookings";
+// The customer's details, kept in this browser when they ask for it.
+const ME_KEY = "turnos.me";
+// A booking that is still ahead.
+const ACTIVE = ["confirmed", "pending_deposit", "pending_approval"];
 // Inside another site's page (the widget): no header, and the booking opens in a new tab.
 const EMBED = location.pathname.startsWith("/embed/");
 if (EMBED) document.body.classList.add("embed");
@@ -235,6 +239,49 @@ const TRANSLATIONS = {
     "Claro": "Light",
     "Oscuro": "Dark",
     "Saltar al contenido": "Skip to content",
+    "Preferencias": "Preferences",
+    "o": "or",
+    "Tenés 1 turno guardado en este navegador": "You have 1 booking saved in this browser",
+    "Tenés {0} turnos guardados en este navegador": "You have {0} bookings saved in this browser",
+    "Abierto ahora": "Open now",
+    "Cerrado ahora": "Closed now",
+    "sin seña": "no deposit",
+    "por persona": "per person",
+    "Mapa": "Map",
+    "Reservá online en minutos": "Book online in minutes",
+    "No hay servicios que coincidan.": "No services match.",
+    "Buscar un servicio": "Search for a service",
+    "Categorías": "Categories",
+    "Todos": "All",
+    "Hoy": "Today",
+    "Mañana": "Tomorrow",
+    "Buscando…": "Searching…",
+    "No hay horarios libres en los próximos días.": "There are no free times in the coming days.",
+    "Primer horario libre": "First free time",
+    "Ver el próximo día con lugar": "See the next day with room",
+    "Por la mañana": "Morning",
+    "Por la tarde": "Afternoon",
+    "Por la noche": "Evening",
+    "Revisá el teléfono: tiene pocos números.": "Check the phone number: it has too few digits.",
+    "Revisá el email.": "Check the email.",
+    "Elegí un horario": "Pick a time",
+    "Pasos": "Steps",
+    "Horario": "Time",
+    "Confirmar": "Confirm",
+    "Falta tu nombre": "Your name is missing",
+    "Falta tu teléfono": "Your phone is missing",
+    "Faltan las preguntas del negocio": "The business's questions are missing",
+    "Falta aceptar la política": "Accept the policy to go on",
+    "lo confirma el negocio": "the business confirms it",
+    " Recordar mis datos en este navegador": " Remember my details in this browser",
+    "Así la próxima vez no los escribís de nuevo.": "So next time you don't type them again.",
+    "Reservar un turno": "Book an appointment",
+    "No tenés turnos próximos.": "You have no upcoming bookings.",
+    "Todavía no tenés turnos pasados.": "You have no past bookings yet.",
+    "Próximos ({0})": "Upcoming ({0})",
+    "Pasados ({0})": "Past ({0})",
+    "¡Pedido enviado!": "Request sent!",
+    "¡Turno reservado!": "Booked!",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -424,6 +471,49 @@ const TRANSLATIONS = {
     "Cargando…": "Carregando…",
     "Oscuro": "Escuro",
     "Saltar al contenido": "Pular para o conteúdo",
+    "Preferencias": "Preferências",
+    "o": "ou",
+    "Tenés 1 turno guardado en este navegador": "Você tem 1 horário salvo neste navegador",
+    "Tenés {0} turnos guardados en este navegador": "Você tem {0} horários salvos neste navegador",
+    "Abierto ahora": "Aberto agora",
+    "Cerrado ahora": "Fechado agora",
+    "sin seña": "sem sinal",
+    "por persona": "por pessoa",
+    "Mapa": "Mapa",
+    "Reservá online en minutos": "Agende online em minutos",
+    "No hay servicios que coincidan.": "Nenhum serviço corresponde.",
+    "Buscar un servicio": "Buscar um serviço",
+    "Categorías": "Categorias",
+    "Todos": "Todos",
+    "Hoy": "Hoje",
+    "Mañana": "Amanhã",
+    "Buscando…": "Buscando…",
+    "No hay horarios libres en los próximos días.": "Não há horários livres nos próximos dias.",
+    "Primer horario libre": "Primeiro horário livre",
+    "Ver el próximo día con lugar": "Ver o próximo dia com vaga",
+    "Por la mañana": "Manhã",
+    "Por la tarde": "Tarde",
+    "Por la noche": "Noite",
+    "Revisá el teléfono: tiene pocos números.": "Confira o telefone: tem poucos números.",
+    "Revisá el email.": "Confira o e-mail.",
+    "Elegí un horario": "Escolha um horário",
+    "Pasos": "Etapas",
+    "Horario": "Horário",
+    "Confirmar": "Confirmar",
+    "Falta tu nombre": "Falta seu nome",
+    "Falta tu teléfono": "Falta seu telefone",
+    "Faltan las preguntas del negocio": "Faltam as perguntas do estabelecimento",
+    "Falta aceptar la política": "Falta aceitar a política",
+    "lo confirma el negocio": "o estabelecimento confirma",
+    " Recordar mis datos en este navegador": " Lembrar meus dados neste navegador",
+    "Así la próxima vez no los escribís de nuevo.": "Assim da próxima vez você não digita de novo.",
+    "Reservar un turno": "Agendar um horário",
+    "No tenés turnos próximos.": "Você não tem horários próximos.",
+    "Todavía no tenés turnos pasados.": "Você ainda não tem horários passados.",
+    "Próximos ({0})": "Próximos ({0})",
+    "Pasados ({0})": "Passados ({0})",
+    "¡Pedido enviado!": "Pedido enviado!",
+    "¡Turno reservado!": "Horário agendado!",
   },
 };
 
@@ -553,6 +643,7 @@ function el(tag, attrs = {}, ...children) {
 
 /** Replaces the page; like el(), it skips empty parts (false, null) and flattens lists. */
 function show(...nodes) {
+  document.body.classList.remove("has-bar");
   app.replaceChildren(...nodes.flat(Infinity).filter((node) => node !== null && node !== undefined && node !== false && node !== ""));
   window.scrollTo(0, 0);
   // A screen reader starts reading the new page from its title.
@@ -595,7 +686,14 @@ function setUpHeader() {
     try { localStorage.setItem(THEME_KEY, theme.value); } catch { /* private mode */ }
     applyTheme(theme.value);
   });
-  header.append(el("div", { class: "prefs" }, language, theme));
+  const menu = el("details", { class: "prefs-menu" },
+    el("summary", { "aria-label": t("Preferencias"), title: t("Preferencias") }, icon("settings")),
+    el("div", { class: "prefs" }, el("label", {}, t("Idioma"), language), el("label", {}, t("Tema"), theme)));
+  // A click anywhere else closes the menu.
+  document.addEventListener("click", (event) => {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  });
+  header.append(menu);
 }
 
 function go(path) {
@@ -660,9 +758,9 @@ function saveToken(token) {
   try { localStorage.setItem(STORE, JSON.stringify(tokens)); } catch { /* private mode */ }
 }
 
-function chips(items, selected, onPick) {
-  return el("div", { class: "row" }, items.map(([value, label]) =>
-    el("button", { type: "button", class: "chip", "aria-pressed": String(value === selected), onclick: () => onPick(value) }, label)));
+function chips(items, selected, onPick, cls = "") {
+  return el("div", { class: `row ${cls}`.trim() }, items.map(([value, label, attrs = {}]) =>
+    el("button", { type: "button", class: "chip", "aria-pressed": String(value === selected), ...attrs, onclick: () => onPick(value) }, label)));
 }
 
 function field(label, attrs) {
@@ -674,97 +772,277 @@ function failed(error) {
   show(el("p", {}, message(error)), el("button", { class: "btn secondary", onclick: route }, t("Reintentar")));
 }
 
+function icon(name) {
+  const paths = {
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+    camera: '<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
+    pin: '<path d="M12 22s-7-6.2-7-12a7 7 0 1 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+    qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  };
+  const holder = document.createElement("span");
+  holder.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name] || ""}</svg>`;
+  return holder.firstChild;
+}
+
+function skeleton() {
+  return el("div", { "aria-hidden": "true" },
+    el("div", { class: "skeleton sk-title" }),
+    el("div", { class: "skeleton sk-line" }),
+    el("div", { class: "skeleton sk-line", style: "width: 70%" }),
+    el("div", { class: "skeleton sk-card" }),
+    el("div", { class: "skeleton sk-card" }),
+    el("div", { class: "skeleton sk-card" }));
+}
+
+function initials(name) {
+  return name.split(/\s+/).filter((word) => /\p{L}|\d/u.test(word[0] || "")).slice(0, 2).map((word) => word[0].toUpperCase()).join("") || "·";
+}
+
+function safeColor(value) {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : null;
+}
+
+function nowAt(timeZone) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date()).map((part) => [part.type, part.value]));
+  return { weekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(parts.weekday), time: `${parts.hour}:${parts.minute}` };
+}
+
+function serviceCard(slug, business, service) {
+  const color = safeColor(service.color);
+  return el("button", { class: "card service", style: color ? `--svc: ${color}` : null, onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
+    el("span", { class: "svc-main" },
+      el("span", { class: "svc-name" }, service.name),
+      service.description && el("span", { class: "svc-desc" }, service.description),
+      el("span", { class: "tags" },
+        el("span", { class: "tag" }, `${service.duration_minutes} min`),
+        service.capacity > 1 && el("span", { class: "tag accent" }, t("Clase grupal, hasta {0} personas", service.capacity)),
+        service.new_customers_only && el("span", { class: "tag accent" }, t("Solo para la primera visita")),
+        service.deposit_minor > 0
+          ? el("span", { class: "tag warn" }, t("seña {0}", money(service.deposit_minor, business.currency)))
+          : el("span", { class: "tag" }, t("sin seña")))),
+    el("span", { class: "svc-side" },
+      el("span", { class: "price" }, priceLabel(service, business.currency), service.capacity > 1 ? el("span", { class: "tiny muted", style: "display: block; font-weight: 500" }, t("por persona")) : null),
+      el("span", { class: "go", "aria-hidden": "true" }, `${t("Reservar")} →`)));
+}
+
+function dayChipLabel(isoDay, index, today) {
+  const [y, m, d] = isoDay.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const weekday = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", weekday: "short" }).format(date).replace(".", "");
+  // The date as the full label writes it, without the weekday.
+  const parts = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric" }).formatToParts(date);
+  const kept = parts.map((part) => part.type).reduce((acc, type, i) => (type === "day" || type === "month" ? [...acc, i] : acc), []);
+  const dm = parts.slice(kept[0], kept[kept.length - 1] + 1).map((part) => part.value).join("");
+  const top = isoDay === today ? t("Hoy") : index === 1 && today ? t("Mañana") : weekday;
+  return [el("span", { class: "wd" }, top), el("span", { class: "dm" }, dm)];
+}
+
+function longDay(isoDay) {
+  const [y, m, d] = isoDay.split("-").map(Number);
+  return new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+function partOfDay(iso, timeZone) {
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", hourCycle: "h23" }).format(new Date(iso)));
+  return hour < 12 ? 0 : hour < 19 ? 1 : 2;
+}
+
+function savedMe() {
+  try {
+    const value = JSON.parse(localStorage.getItem(ME_KEY) || "null");
+    return value && typeof value.full_name === "string" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveMe(customer) {
+  try {
+    if (customer) localStorage.setItem(ME_KEY, JSON.stringify({ full_name: customer.full_name, phone: customer.phone, email: customer.email || "" }));
+    else localStorage.removeItem(ME_KEY);
+  } catch { /* private mode */ }
+}
+
+function fromNow(iso) {
+  const minutes = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
+  const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
+  if (Math.abs(minutes) < 60) return rtf.format(minutes, "minute");
+  if (Math.abs(minutes) < 36 * 60) return rtf.format(Math.round(minutes / 60), "hour");
+  return rtf.format(Math.round(minutes / 1440), "day");
+}
+
+function longWhen(iso, timeZone) {
+  return new Intl.DateTimeFormat(LOCALE, { timeZone, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+}
+
 // Pages
 
 function homePage() {
-  const slug = field(t("Link o nombre del negocio"), { placeholder: "peluqueria-dona-rosa", autocomplete: "off" });
-  const token = field(t("O el link de tu turno"), { placeholder: "…/turno/…", autocomplete: "off" });
+  const slug = field(t("Link o nombre del negocio"), { placeholder: "peluqueria-dona-rosa", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
+  const token = field(t("O el link de tu turno"), { placeholder: "…/turno/…", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
+  const openBusiness = () => {
+    const value = slug.input.value.trim().replace(/\/+$/, "").split("/").pop().toLowerCase();
+    if (/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(value)) go(`/${value}`);
+    else toast(t("Ese link no parece de un negocio."));
+  };
+  const openBooking = () => {
+    const text = token.input.value.trim();
+    const value = text.includes("/turno/") ? text.split("/turno/")[1].split(/[?#/]/)[0] : text;
+    if (/^[A-Za-z0-9_-]{16,}$/.test(value)) go(`/turno/${value}`);
+    else toast(t("Ese link no parece de un turno."));
+  };
+  slug.input.addEventListener("keydown", (event) => { if (event.key === "Enter") openBusiness(); });
+  token.input.addEventListener("keydown", (event) => { if (event.key === "Enter") openBooking(); });
+  const saved = savedTokens().length;
   show(
-    el("h1", {}, t("Reservá tu turno")),
-    el("p", { class: "muted" }, t("Pegá el link que te pasó el negocio, o el de un turno que ya reservaste.")),
-    slug.node,
-    el("button", {
-      class: "btn",
-      onclick: () => {
-        const value = slug.input.value.trim().replace(/\/+$/, "").split("/").pop().toLowerCase();
-        if (/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(value)) go(`/${value}`);
-        else toast("Ese link no parece de un negocio.");
-      },
-    }, t("Ver negocio")),
-    token.node,
-    el("button", {
-      class: "btn secondary",
-      onclick: () => {
-        const text = token.input.value.trim();
-        const value = text.includes("/turno/") ? text.split("/turno/")[1].split(/[?#/]/)[0] : text;
-        if (/^[A-Za-z0-9_-]{16,}$/.test(value)) go(`/turno/${value}`);
-        else toast("Ese link no parece de un turno.");
-      },
-    }, t("Ver mi turno")),
+    el("div", { class: "home-hero" },
+      el("div", { class: "mark", "aria-hidden": "true" }),
+      el("h1", {}, t("Reservá tu turno")),
+      el("p", { class: "muted" }, t("Pegá el link que te pasó el negocio, o el de un turno que ya reservaste."))),
+    el("div", { class: "card" },
+      slug.node,
+      el("button", { class: "btn", onclick: openBusiness }, t("Ver negocio"))),
+    el("div", { class: "divider" }, t("o")),
+    el("div", { class: "card" },
+      token.node,
+      el("button", { class: "btn secondary", onclick: openBooking }, t("Ver mi turno"))),
+    saved > 0 && el("p", { class: "small", style: "text-align: center; margin-top: 18px" },
+      el("a", { href: "/mis-turnos" }, saved === 1 ? t("Tenés 1 turno guardado en este navegador") : t("Tenés {0} turnos guardados en este navegador", saved))),
   );
 }
 
 async function myBookingsPage() {
   const tokens = savedTokens();
+  const empty = (text) => el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), el("p", {}, text),
+    el("a", { class: "btn secondary", href: "/" }, t("Reservar un turno")));
   if (!tokens.length) {
-    show(el("h1", {}, t("Mis turnos")), el("p", { class: "muted" }, t("Los turnos que reserves desde este navegador van a aparecer acá.")));
+    show(el("h1", {}, t("Mis turnos")), empty(t("Los turnos que reserves desde este navegador van a aparecer acá.")));
     return;
   }
-  const cards = await Promise.all(tokens.map(async (token) => {
+  const found = (await Promise.all(tokens.map(async (token) => {
     try {
-      const booking = await api(`/api/public/bookings/${encodeURIComponent(token)}`);
-      return el("button", { class: "card", onclick: () => go(`/turno/${token}`) },
-        el("strong", {}, `${booking.service_name} · ${booking.business_name}`),
-        el("div", { class: "small" }, new Date(booking.starts_at).toLocaleString(LOCALE, { dateStyle: "short", timeStyle: "short" })),
-        el("span", { class: "status" }, t(STATUS[booking.status] || booking.status)));
+      return { token, booking: await api(`/api/public/bookings/${encodeURIComponent(token)}`) };
     } catch {
       return null;
     }
-  }));
-  show(el("h1", {}, t("Mis turnos")), cards.filter(Boolean));
+  }))).filter(Boolean);
+  const now = Date.now();
+  const upcoming = found.filter(({ booking }) => ACTIVE.includes(booking.status) && new Date(booking.ends_at || booking.starts_at).getTime() > now)
+    .sort((a, b) => new Date(a.booking.starts_at) - new Date(b.booking.starts_at));
+  const past = found.filter((item) => !upcoming.includes(item))
+    .sort((a, b) => new Date(b.booking.starts_at) - new Date(a.booking.starts_at));
+  const card = ({ token, booking }) => {
+    const at = new Date(booking.starts_at);
+    return el("a", { class: "card booking-card", href: `/turno/${token}` },
+      el("span", { class: "datebox", "aria-hidden": "true" },
+        el("span", { class: "d" }, at.toLocaleDateString(LOCALE, { day: "numeric" })),
+        el("span", { class: "m" }, at.toLocaleDateString(LOCALE, { month: "short" }).replace(".", ""))),
+      el("span", { class: "body" },
+        el("strong", {}, `${booking.service_name} · ${booking.business_name}`),
+        el("span", { class: "small muted", style: "display: block" }, at.toLocaleString(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })),
+        el("span", { class: "row", style: "margin-top: 6px" },
+          el("span", { class: "status", "data-status": booking.status }, t(STATUS[booking.status] || booking.status)),
+          upcoming.some((item) => item.token === token) && el("span", { class: "countdown" }, fromNow(booking.starts_at)))));
+  };
+  const list = el("div", {});
+  const tabs = el("div", { class: "tabs", role: "tablist" });
+  const pick = (which) => {
+    tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === which)));
+    const items = which === "next" ? upcoming : past;
+    list.replaceChildren(items.length ? el("div", {}, items.map(card))
+      : empty(which === "next" ? t("No tenés turnos próximos.") : t("Todavía no tenés turnos pasados.")));
+  };
+  [["next", t("Próximos ({0})", upcoming.length)], ["past", t("Pasados ({0})", past.length)]].forEach(([key, label]) =>
+    tabs.append(el("button", { type: "button", role: "tab", "data-tab": key, onclick: () => pick(key) }, label)));
+  pick(upcoming.length || !past.length ? "next" : "past");
+  show(el("h1", {}, t("Mis turnos")), tabs, list);
 }
 
 async function businessPage(slug) {
   const business = await api(`/api/public/businesses/${encodeURIComponent(slug)}`);
   document.title = `${business.name} · Turnos`;
-  const contact = el("div", { class: "row" },
-    business.whatsapp && el("a", { class: "chip", href: `https://wa.me/${business.whatsapp.replace(/\D/g, "")}`, target: "_blank", rel: "noopener" }, "WhatsApp"),
-    business.phone && el("a", { class: "chip", href: `tel:${business.phone.replace(/[^\d+]/g, "")}` }, t("Llamar")),
-    business.instagram && el("a", { class: "chip", href: `https://instagram.com/${encodeURIComponent(business.instagram.replace(/^@/, ""))}`, target: "_blank", rel: "noopener" }, "Instagram"));
+  const action = (href, iconName, label, extra = {}) => el("a", { class: "action", href, ...extra }, icon(iconName), label);
+  const actions = el("div", { class: "actions no-print" },
+    business.whatsapp && action(`https://wa.me/${business.whatsapp.replace(/\D/g, "")}`, "chat", "WhatsApp", { target: "_blank", rel: "noopener" }),
+    business.phone && action(`tel:${business.phone.replace(/[^\d+]/g, "")}`, "phone", t("Llamar")),
+    business.instagram && action(`https://instagram.com/${encodeURIComponent(business.instagram.replace(/^@/, ""))}`, "camera", "Instagram", { target: "_blank", rel: "noopener" }),
+    business.address && action(mapsUrl(business.address), "pin", t("Mapa"), { target: "_blank", rel: "noopener" }),
+    !EMBED && el("button", { type: "button", class: "action", onclick: () => share(business.name, `${location.origin}/${slug}`) }, icon("share"), t("Compartir")),
+    !EMBED && action(`/${slug}/afiche`, "qr", t("Afiche con QR")));
+  const rated = business.rating_average !== null && business.rating_average !== undefined;
+  const hero = el("section", { class: "hero" },
+    el("div", { class: "top" },
+      el("div", { class: "avatar", "aria-hidden": "true" }, initials(business.name)),
+      el("div", {},
+        el("h1", {}, business.name),
+        rated
+          ? el("p", { class: "rating" }, stars(business.rating_average),
+            el("strong", {}, business.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })),
+            t("({0} reseñas)", business.rating_count))
+          : el("p", { class: "rating" }, t("Reservá online en minutos")))),
+    business.description && el("p", { class: "about" }, business.description),
+    business.address && el("p", { class: "where" }, icon("pin"), business.address),
+    actions,
+    business.opening_hours && business.opening_hours.length > 0 && openingHours(business.opening_hours, business.timezone));
+
+  // With many services, a search box; with several categories, a filter for each.
+  const categories = [...new Set(business.services.map((s) => s.category).filter(Boolean))];
+  const state = { query: "", category: null };
+  const list = el("div", {});
+  const normalize = (value) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const drawList = () => {
+    const query = normalize(state.query.trim());
+    const shown = business.services.filter((s) =>
+      (state.category === null || s.category === state.category)
+      && (!query || normalize(`${s.name} ${s.description} ${s.category}`).includes(query)));
+    list.replaceChildren(...(shown.length
+      ? groupByCategory(shown).flatMap(([category, services]) => [
+        category ? el("h3", { class: "category" }, category) : null,
+        ...services.map((service) => serviceCard(slug, business, service)),
+      ]).filter(Boolean)
+      : [el("div", { class: "empty" }, el("span", { class: "icon", "aria-hidden": "true" }, "🔍"), t("No hay servicios que coincidan."))]));
+  };
+  const search = business.services.length > 5 && el("div", { class: "search" }, icon("search"),
+    el("input", { type: "search", placeholder: t("Buscar un servicio"), "aria-label": t("Buscar un servicio"), oninput: (event) => { state.query = event.target.value; drawList(); } }));
+  const filters = categories.length > 1 && el("div", { class: "filters", role: "group", "aria-label": t("Categorías") },
+    [[null, t("Todos")], ...categories.map((c) => [c, c])].map(([value, label]) => el("button", {
+      type: "button", "aria-pressed": String(value === null),
+      onclick: (event) => {
+        state.category = value;
+        event.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === event.currentTarget)));
+        drawList();
+      },
+    }, label)));
+  drawList();
+
   show(
-    el("h1", {}, business.name),
-    business.announcement && el("p", { class: "notice announcement" }, business.announcement),
-    business.description && el("p", {}, business.description),
-    business.address && el("p", { class: "muted" }, business.address,
-      " · ", el("a", { href: mapsUrl(business.address), target: "_blank", rel: "noopener" }, t("Ver en el mapa"))),
-    contact,
-    business.opening_hours && business.opening_hours.length > 0 && openingHours(business.opening_hours),
-    !EMBED && el("div", { class: "row no-print" },
-      el("button", { type: "button", class: "chip", onclick: () => share(business.name, `${location.origin}/${slug}`) }, t("Compartir")),
-      el("a", { class: "chip", href: `/${slug}/afiche` }, t("Afiche con QR"))),
-    business.rating_average !== null && business.rating_average !== undefined &&
-      el("p", {}, stars(business.rating_average), ` ${business.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ${t("({0} reseñas)", business.rating_count)}`),
+    business.announcement && el("p", { class: "notice warn announcement" }, business.announcement),
+    hero,
     business.requires_approval && el("p", { class: "notice small" }, t("El negocio confirma cada pedido de turno antes de que quede reservado.")),
     business.loyalty_visits > 0 && el("p", { class: "notice small" },
       (business.loyalty_reward ? t("Tarjeta de fidelidad: cada {0} visitas, {1}.", business.loyalty_visits, business.loyalty_reward) : t("Tarjeta de fidelidad: cada {0} visitas tenés un premio.", business.loyalty_visits))),
     el("h2", {}, t("Servicios")),
-    business.services.length === 0 && el("p", { class: "muted" }, t("Este negocio todavía no tiene servicios para reservar.")),
-    groupByCategory(business.services).map(([category, services]) => [
-      category && el("h3", { class: "category" }, category),
-      ...services.map((service) => el("button", { class: "card", onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
-      el("strong", {}, service.name),
-      service.description && el("div", { class: "small muted" }, service.description),
-      service.capacity > 1 && el("div", { class: "small" }, t("Clase grupal, hasta {0} personas", service.capacity)),
-      service.new_customers_only && el("div", { class: "small" }, t("Solo para la primera visita")),
-      el("div", { class: "small" }, `${service.duration_minutes} min · ${priceLabel(service, business.currency)}${service.capacity > 1 ? t(" por persona") : ""}`
-        + (service.deposit_minor > 0 ? t(" · seña {0}", money(service.deposit_minor, business.currency)) : t(" · sin seña"))))),
-    ]).flat(),
+    search, filters,
+    business.services.length === 0
+      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("Este negocio todavía no tiene servicios para reservar."))
+      : list,
     el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
     business.reviews.length > 0 && el("h2", {}, t("Reseñas")),
-    business.reviews.map((review) => el("div", { class: "card" },
-      el("div", {}, stars(review.rating), ` ${review.first_name}`),
-      review.comment && el("div", { class: "small" }, review.comment),
-      review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply))),
+    business.reviews.map((review) => el("div", { class: "card review" },
+      el("div", { class: "avatar sm", "aria-hidden": "true" }, initials(review.first_name)),
+      el("div", { class: "body" },
+        el("div", { class: "who" }, el("span", {}, review.first_name), stars(review.rating)),
+        review.comment && el("div", { class: "small" }, review.comment),
+        review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply)))),
   );
 }
 
@@ -780,14 +1058,18 @@ function mapsUrl(address) {
 }
 
 // When the business attends, Monday to Sunday; a day with no hours reads closed.
-function openingHours(ranges) {
+function openingHours(ranges, timeZone) {
   const hm = (value) => value.slice(0, 5);
+  const now = timeZone ? nowAt(timeZone) : { weekday: -1, time: "" };
+  const today = ranges.filter((r) => r.weekday === now.weekday);
+  const open = today.some((r) => hm(r.starts) <= now.time && now.time < hm(r.ends));
   return el("details", { class: "hours" },
-    el("summary", {}, t("Horario de atención")),
+    el("summary", {}, icon("clock"), t("Horario de atención"),
+      now.weekday >= 0 && el("span", { class: open ? "open-now" : "closed-now" }, open ? t("Abierto ahora") : t("Cerrado ahora"))),
     el("ul", { class: "small" }, [0, 1, 2, 3, 4, 5, 6].map((day) => {
       const own = ranges.filter((r) => r.weekday === day);
-      return el("li", {}, el("strong", {}, weekdayNames([day])), ": ",
-        own.length ? own.map((r) => t("{0} a {1}", hm(r.starts), hm(r.ends))).join(", ") : t("Cerrado"));
+      return el("li", { class: day === now.weekday ? "today" : null }, el("strong", {}, weekdayNames([day])),
+        el("span", {}, own.length ? own.map((r) => t("{0} a {1}", hm(r.starts), hm(r.ends))).join(", ") : t("Cerrado")));
     })));
 }
 
@@ -822,54 +1104,113 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   // The service's own days ahead, when it has them, or the business's.
   const ahead = service.max_days_ahead ?? business.max_days_ahead;
   const days = nextDays(zone, Math.min(ahead + 1, 30));
+  const today = localDay(new Date(), zone);
   const state = { day: initialDay || days[0], resource: null };
   const box = el("div");
-  const resources = service.resources.length > 1
-    ? el("div", {}) : null;
+  const resources = service.resources.length > 1 ? el("div", {}) : null;
+  const query = (day) => {
+    const params = new URLSearchParams({ service_id: service.id, day });
+    if (state.resource !== null) params.set("resource_id", state.resource);
+    if (howMany() > 1) params.set("seats", howMany());
+    extraIds().forEach((id) => params.append("extra_ids", id));
+    return `/api/public/businesses/${encodeURIComponent(business.slug)}/availability?${params}`;
+  };
+  // Answers already fetched, so going back to a day is instant; a change of who or extras
+  // clears them.
+  const cache = new Map();
+  const fetchDay = async (day) => {
+    const url = query(day);
+    if (!cache.has(url)) cache.set(url, api(url).then((data) => data.slots).catch((error) => { cache.delete(url); throw error; }));
+    return cache.get(url);
+  };
   // Only the latest search draws: an earlier one that answers late is dropped.
   let searches = 0;
+  // The first day from `from` on with a free time; it moves there.
+  const firstFree = async (button, from) => {
+    button.disabled = true;
+    const label = button.lastChild.textContent;
+    button.lastChild.textContent = t("Buscando…");
+    try {
+      for (const day of days.slice(days.indexOf(from))) {
+        if ((await fetchDay(day)).length) {
+          state.day = day;
+          onPick(null);
+          render();
+          return;
+        }
+      }
+      toast(t("No hay horarios libres en los próximos días."));
+    } catch (error) {
+      toast(message(error));
+    } finally {
+      button.disabled = false;
+      button.lastChild.textContent = label;
+    }
+  };
   async function render() {
     const search = ++searches;
     if (resources) {
       // The professional chosen, with their few words when they have them.
       const chosen = service.resources.find((r) => r.id === state.resource);
       resources.replaceChildren(...[el("label", {}, t("¿Con quién?")),
-        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }),
+        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => { state.resource = value; cache.clear(); onPick(null); render(); }),
         chosen && chosen.bio ? el("p", { class: "small muted bio" }, chosen.bio) : null].filter(Boolean));
     }
-    const dayChips = chips(days.map((day) => [day, dayLabel(day)]), state.day, (value) => { state.day = value; onPick(null); render(); });
-    box.replaceChildren(dayChips, el("p", { class: "muted small" }, t("Buscando horarios…")));
-    const query = new URLSearchParams({ service_id: service.id, day: state.day });
-    if (state.resource !== null) query.set("resource_id", state.resource);
-    if (howMany() > 1) query.set("seats", howMany());
-    extraIds().forEach((id) => query.append("extra_ids", id));
+    const dayChips = chips(days.map((day, i) => [day, dayChipLabel(day, i, today), { "aria-label": longDay(day), "data-day": day }]), state.day,
+      (value) => { state.day = value; onPick(null); render(); }, "days");
+    const next = el("button", { type: "button", class: "linkbtn" }, icon("bolt"), el("span", {}, t("Primer horario libre")));
+    next.addEventListener("click", () => firstFree(next, state.day));
+    const head = el("div", { class: "daybar" }, el("span", { class: "month" }, longDay(state.day)), next);
+    box.replaceChildren(head, dayChips,
+      el("p", { class: "sr-only", "aria-live": "polite" }, t("Buscando horarios…")),
+      el("div", { class: "sk-slots", "aria-hidden": "true" }, Array.from({ length: 8 }, () => el("span", { class: "skeleton" }))));
+    const pressed = dayChips.querySelector("[aria-pressed=true]");
+    if (pressed && pressed.scrollIntoView) pressed.scrollIntoView({ block: "nearest", inline: "center" });
     try {
-      const { slots } = await api(`/api/public/businesses/${encodeURIComponent(business.slug)}/availability?${query}`);
+      const slots = await fetchDay(state.day);
       if (search !== searches) return;
       if (!slots.length) {
-        box.replaceChildren(dayChips, el("p", { class: "muted" }, t("No hay horarios libres ese día.")));
+        const later = el("button", { type: "button", class: "linkbtn" }, icon("bolt"), el("span", {}, t("Ver el próximo día con lugar")));
+        later.addEventListener("click", () => firstFree(later, days[days.indexOf(state.day) + 1] || state.day));
+        box.replaceChildren(head, dayChips, el("div", { class: "empty" },
+          el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"),
+          el("p", { class: "muted" }, t("No hay horarios libres ese día.")),
+          days.indexOf(state.day) < days.length - 1 && later));
         onPick(null, { empty: true, day: state.day });
         return;
       }
-      let selected = null;
       // With price rules, each time says what it costs.
       const label = (slot) => clock(slot.starts_at, zone)
         + (slot.seats_left !== null && slot.seats_left !== undefined ? (slot.seats_left === 1 ? t(" · 1 lugar") : t(" · {0} lugares", slot.seats_left)) : "")
         + ((service.has_price_rules || ownPrices(service)) && slot.price_minor !== null && slot.price_minor !== undefined ? ` · ${money(slot.price_minor, business.currency)}` : "");
-      const slotRow = () => chips(slots.map((slot) => [slot.starts_at, label(slot)]), selected, (value) => {
-        selected = value;
-        box.lastChild.replaceWith(slotRow());
+      const wide = slots.some((slot) => label(slot).includes("·"));
+      const buttons = [];
+      const pick = (value) => {
+        buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.at === value)));
         onPick({ starts_at: value, resource_id: state.resource }, { day: state.day });
+      };
+      const names = [t("Por la mañana"), t("Por la tarde"), t("Por la noche")];
+      const parts = [0, 1, 2].map((part) => {
+        const own = slots.filter((slot) => partOfDay(slot.starts_at, zone) === part);
+        if (!own.length) return null;
+        return el("div", { class: "part" },
+          el("h4", {}, names[part], el("span", { class: "n" }, `· ${own.length}`)),
+          el("div", { class: `slots${wide ? " wide" : ""}` }, own.map((slot) => {
+            const b = el("button", { type: "button", class: "chip", "aria-pressed": "false", "data-at": slot.starts_at, onclick: () => pick(slot.starts_at) }, label(slot));
+            buttons.push(b);
+            return b;
+          })));
       });
-      box.replaceChildren(dayChips, slotRow());
+      box.replaceChildren(head, dayChips, el("div", { class: "parts" }, parts.filter(Boolean)));
       onPick(null, { day: state.day });
     } catch (error) {
-      if (search === searches) box.replaceChildren(dayChips, el("p", {}, message(error)));
+      if (search === searches) box.replaceChildren(head, dayChips, el("p", {}, message(error)));
     }
   }
   render();
   const node = el("div", {}, resources, box);
-  node.refresh = () => { onPick(null); render(); };
+  node.refresh = () => { cache.clear(); onPick(null); render(); };
+  node.day = () => state.day;
   return node;
 }
 
@@ -877,16 +1218,43 @@ async function bookPage(slug, serviceId) {
   const business = await api(`/api/public/businesses/${encodeURIComponent(slug)}`);
   const service = business.services.find((item) => String(item.id) === String(serviceId));
   if (!service) throw new ApiError(404, "business_not_found");
+  document.title = `${service.name} · ${business.name}`;
   let picked = null;
   let emptyDay = null;
-  const name = field(t("Nombre y apellido"), { autocomplete: "name", required: true });
-  const phone = field(t("Teléfono"), { type: "tel", autocomplete: "tel", inputmode: "tel", required: true });
-  const email = field(t("Email (opcional)"), { type: "email", autocomplete: "email" });
-  const note = field(t("Nota para el negocio (opcional)"), { multiline: true, maxlength: 500 });
+  const me = savedMe();
+  const name = field(t("Nombre y apellido"), { autocomplete: "name", required: true, maxlength: 120, autocapitalize: "words", enterkeyhint: "next" });
+  const phone = field(t("Teléfono"), { type: "tel", autocomplete: "tel", inputmode: "tel", required: true, maxlength: 30, enterkeyhint: "next", placeholder: "11 5555 0000" });
+  const email = field(t("Email (opcional)"), { type: "email", autocomplete: "email", inputmode: "email", maxlength: 200, autocapitalize: "off", spellcheck: "false" });
+  const note = field(t("Nota para el negocio (opcional)"), { multiline: true, maxlength: 500, rows: 3 });
+  if (me) {
+    name.input.value = me.full_name;
+    phone.input.value = me.phone || "";
+    email.input.value = me.email || "";
+  }
+  // A phone with too few digits says so when the customer leaves the field.
+  const phoneError = el("p", { class: "field-error", hidden: true, id: "phone-error" }, t("Revisá el teléfono: tiene pocos números."));
+  phone.node.append(phoneError);
+  phone.input.setAttribute("aria-describedby", "phone-error");
+  const checkPhone = (strict) => {
+    const digits = phone.input.value.replace(/\D/g, "").length;
+    const bad = digits > 0 && digits < 6 && strict;
+    phone.input.setAttribute("aria-invalid", String(bad));
+    phoneError.hidden = !bad;
+  };
+  phone.input.addEventListener("blur", () => checkPhone(true));
+  phone.input.addEventListener("input", () => { if (!phoneError.hidden) checkPhone(true); });
+  const emailError = el("p", { class: "field-error", hidden: true }, t("Revisá el email."));
+  email.node.append(emailError);
+  email.input.addEventListener("blur", () => {
+    const value = email.input.value.trim();
+    const bad = value !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    email.input.setAttribute("aria-invalid", String(bad));
+    emailError.hidden = !bad;
+  });
   const questions = service.questions.map((question) =>
     field(question.required ? `${question.label} *` : question.label, { maxlength: 500, required: question.required }));
-  const coupon = field(t("Cupón de descuento"), { autocomplete: "off", maxlength: 30 });
-  const gift = field(t("Código de gift card"), { autocomplete: "off", maxlength: 30 });
+  const coupon = field(t("Cupón de descuento"), { autocomplete: "off", maxlength: 30, autocapitalize: "characters" });
+  const gift = field(t("Código de gift card"), { autocomplete: "off", maxlength: 30, autocapitalize: "characters" });
   const usePackage = el("input", { type: "checkbox" });
   // Where the business allows it, the customer can pay the whole price now.
   const payAll = el("input", { type: "checkbox" });
@@ -909,6 +1277,8 @@ async function bookPage(slug, serviceId) {
     box: el("input", { type: "checkbox", value: String(extra.id) }),
   }));
   const extraIds = () => addOns.filter((item) => item.box.checked).map((item) => item.extra.id);
+  // What the bar at the bottom says the booking costs: the base price until a quote arrives.
+  let priceNow = null;
   // Only the latest quote draws: one that answers late is dropped.
   let quotes = 0;
   const refreshQuote = async () => {
@@ -918,6 +1288,8 @@ async function bookPage(slug, serviceId) {
     if (!given.coupon_code && !given.gift_card_code && seats() === 1 && !extraIds().length && !timed && !payAll.checked) {
       summary.hidden = true;
       total.hidden = true;
+      priceNow = null;
+      update();
       return;
     }
     try {
@@ -931,6 +1303,8 @@ async function bookPage(slug, serviceId) {
         ...(payAll.checked ? { pay_in_full: true } : {}),
       });
       if (asked !== quotes) return;
+      priceNow = quote;
+      update();
       if (!given.coupon_code && !given.gift_card_code) {
         total.textContent = t("Total {0}", money(quote.price_minor, business.currency)) + (seats() > 1 ? t(" para {0} personas", seats()) : "")
           + (quote.rule_name ? ` (${quote.rule_name})` : "")
@@ -965,6 +1339,7 @@ async function bookPage(slug, serviceId) {
   const submit = el("button", { class: "btn", type: "submit", disabled: true }, t("Reservar"));
   const waitlist = el("button", { class: "btn secondary", type: "button", hidden: true }, t("Avisame si se libera un horario"));
   const promos = el("input", { type: "checkbox" });
+  const remember = el("input", { type: "checkbox", checked: me ? true : null });
   const policy = el("input", { type: "checkbox", id: "accept-policy" });
   const customer = () => ({
     full_name: name.input.value.trim(),
@@ -974,10 +1349,30 @@ async function bookPage(slug, serviceId) {
   });
   const ready = () => customer().full_name && customer().phone.replace(/\D/g, "").length >= 6;
   const answered = () => service.questions.every((q, i) => !q.required || questions[i].input.value.trim());
+  // The bar at the bottom: the time chosen and what's still missing, or what it costs.
+  const barTitle = el("strong", {}, t("Elegí un horario"));
+  const barLine = el("span", {}, `${service.name} · ${priceLabel(service, business.currency)}`);
+  const steps = el("ol", { class: "steps", "aria-label": t("Pasos") },
+    [t("Horario"), t("Tus datos"), t("Confirmar")].map((label) => el("li", {}, label)));
   const update = () => {
-    submit.disabled = !(picked && ready() && answered() && (!business.booking_policy || policy.checked));
+    const missing = !picked ? t("Elegí un horario")
+      : !customer().full_name ? t("Falta tu nombre")
+        : customer().phone.replace(/\D/g, "").length < 6 ? t("Falta tu teléfono")
+          : !answered() ? t("Faltan las preguntas del negocio")
+            : business.booking_policy && !policy.checked ? t("Falta aceptar la política") : null;
+    submit.disabled = missing !== null;
     waitlist.hidden = !emptyDay;
     waitlist.disabled = !ready();
+    barTitle.textContent = picked ? `${dayLabel(picker.day())} · ${clock(picked.starts_at, business.timezone)}` : t("Elegí un horario");
+    const price = priceNow ? money(priceNow.price_minor, business.currency) : priceLabel(service, business.currency);
+    const pay = priceNow ? (priceNow.to_pay_minor ?? priceNow.deposit_minor) : service.deposit_minor * seats();
+    barLine.textContent = missing && picked ? missing
+      : business.requires_approval ? `${price} · ${t("lo confirma el negocio")}`
+        : pay > 0 ? `${price} · ${t("pagás ahora {0}", money(pay, business.currency))}` : `${price} · ${t("sin seña")}`;
+    const done = [!!picked, !!picked && ready() && answered(), false];
+    steps.querySelectorAll("li").forEach((li, i) => {
+      li.className = done[i] ? "done" : (i === 0 || done[i - 1]) && !done[i] ? "current" : "";
+    });
   };
   const picker = slotPicker(business, service, (slot, info = {}) => {
     picked = slot;
@@ -994,18 +1389,26 @@ async function bookPage(slug, serviceId) {
     refreshQuote();
   });
   waitlist.addEventListener("click", async () => {
+    waitlist.classList.add("busy");
     try {
       await api(`/api/public/businesses/${encodeURIComponent(slug)}/waitlist`, { service_id: service.id, day: emptyDay, customer: customer() });
       toast(t("Listo, te avisamos si se libera un horario de {0} el {1}.", service.name, dayLabel(emptyDay)));
     } catch (error) {
       toast(message(error));
+    } finally {
+      waitlist.classList.remove("busy");
     }
   });
+  let sending = false;
   const form = el("form", {
+    novalidate: true,
     onsubmit: async (event) => {
       event.preventDefault();
-      if (!picked) return;
+      // One booking per press: a second press while the first is on its way does nothing.
+      if (!picked || sending) return;
+      sending = true;
       submit.disabled = true;
+      submit.classList.add("busy");
       try {
         const created = await api(`/api/public/businesses/${encodeURIComponent(slug)}/bookings`, {
           service_id: service.id,
@@ -1022,50 +1425,70 @@ async function bookPage(slug, serviceId) {
           ...(business.booking_policy ? { accept_policy: policy.checked } : {}),
         });
         saveToken(created.manage_token);
+        saveMe(remember.checked ? customer() : null);
         if (EMBED) embedDone(created, business);
         else if (created.checkout_url) location.assign(created.checkout_url);
-        else go(`/turno/${created.manage_token}`);
+        else go(`/turno/${created.manage_token}?nuevo=1`);
       } catch (error) {
         toast(message(error));
+        submit.classList.remove("busy");
         update();
+      } finally {
+        sending = false;
       }
     },
     oninput: update,
+    onchange: update,
   },
-    el("h2", {}, t("Tus datos")),
-    name.node, phone.node, email.node, note.node,
-    questions.map((q) => q.node),
-    el("label", { class: "check small" }, promos, t(" Quiero recibir novedades y promociones de {0}", business.name)),
-    canPayAll && el("label", { class: "check" }, payAll, t(" Pagar el total ahora")),
-    extras,
-    business.booking_policy && el("div", { class: "notice small" },
-      el("strong", {}, t("Política de {0}", business.name)),
-      el("p", { class: "pre" }, business.booking_policy),
-      el("label", { class: "check" }, policy, t(" Leí y acepto la política del negocio"))),
-    business.requires_approval
-      ? el("p", { class: "small muted" }, t("El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga."))
-      : service.deposit_minor > 0 && el("p", { class: "small muted" }, t("Para confirmar el turno pagás una seña de {0}. Te guardamos el horario mientras pagás.", money(service.deposit_minor, business.currency))),
-    submit, waitlist);
+    el("section", { class: "section" },
+      el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "2"), t("Tus datos")),
+      el("div", { class: "grid-2" }, name.node, phone.node),
+      email.node, note.node,
+      questions.map((q) => q.node),
+      el("label", { class: "check small" }, promos, t(" Quiero recibir novedades y promociones de {0}", business.name))),
+    el("section", { class: "section" },
+      el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "3"), t("Confirmar")),
+      canPayAll && el("label", { class: "check" }, payAll, t(" Pagar el total ahora")),
+      extras,
+      business.booking_policy && el("div", { class: "notice small" },
+        el("strong", {}, t("Política de {0}", business.name)),
+        el("p", { class: "pre" }, business.booking_policy),
+        el("label", { class: "check" }, policy, t(" Leí y acepto la política del negocio"))),
+      business.requires_approval
+        ? el("p", { class: "small muted" }, t("El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga."))
+        : service.deposit_minor > 0 && el("p", { class: "small muted" }, t("Para confirmar el turno pagás una seña de {0}. Te guardamos el horario mientras pagás.", money(service.deposit_minor, business.currency))),
+      waitlist,
+      // Last of the form's boxes, after the ones the customer fills in.
+      el("label", { class: "check small" }, remember, el("span", {}, t(" Recordar mis datos en este navegador"),
+        el("span", { class: "field-hint", style: "display: block" }, t("Así la próxima vez no los escribís de nuevo."))))),
+    el("div", { class: "bookbar" }, el("div", { class: "bookbar-inner" }, el("div", { class: "info", "aria-live": "polite" }, barTitle, barLine), submit)));
+  update();
   show(
-    el("p", {}, el("a", { href: base(slug) }, `← ${business.name}`)),
+    el("a", { class: "back", href: base(slug) }, `← ${business.name}`),
     el("h1", {}, service.name),
-    el("p", { class: "muted" }, `${service.duration_minutes} min · ${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`),
+    el("p", { class: "meta" }, `${service.duration_minutes} min · ${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`),
+    service.description && el("p", { class: "small muted" }, service.description),
     service.cancel_until_hours !== null && service.cancel_until_hours !== undefined &&
       el("p", { class: "small muted cancel-rule" }, t("Este servicio se cancela o cambia hasta {0} h antes.", service.cancel_until_hours)),
-    isClass && el("h2", {}, t("¿Cuántas personas?")),
-    isClass && seatsBox,
-    addOns.length > 0 && el("h2", {}, t("¿Querés agregar algo?")),
-    addOns.length > 0 && el("div", { class: "stack" }, addOns.map(({ extra, box }) =>
-      el("label", { class: "check" }, box,
-        ` ${extra.name} · +${money(extra.price_minor, business.currency)}${extra.minutes ? ` · +${extra.minutes} min` : ""}`))),
-    total,
-    service.has_price_rules && el("p", { class: "small muted" }, t("El precio cambia según el horario.")),
+    steps,
     service.customer_note && el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", service.customer_note)),
-    service.weekdays && service.weekdays.length > 0 && el("p", { class: "small muted" }, t("Se reserva online: {0}.", weekdayNames(service.weekdays))),
-    el("h2", {}, t("¿Cuándo?")),
-    picker,
+    (isClass || addOns.length > 0) && el("section", { class: "section" },
+      isClass && el("h2", {}, t("¿Cuántas personas?")),
+      isClass && seatsBox,
+      addOns.length > 0 && el("h2", {}, t("¿Querés agregar algo?")),
+      addOns.length > 0 && el("div", { class: "stack" }, addOns.map(({ extra, box }) =>
+        el("label", { class: "option" }, box,
+          ` ${extra.name} · +${money(extra.price_minor, business.currency)}${extra.minutes ? ` · +${extra.minutes} min` : ""}`))),
+      total),
+    el("section", { class: "section" },
+      el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "1"), t("¿Cuándo?")),
+      service.has_price_rules && el("p", { class: "small muted" }, t("El precio cambia según el horario.")),
+      service.weekdays && service.weekdays.length > 0 && el("p", { class: "small muted" }, t("Se reserva online: {0}.", weekdayNames(service.weekdays))),
+      !isClass && addOns.length === 0 && total,
+      picker),
     form,
   );
+  document.body.classList.add("has-bar");
 }
 
 async function bookingPage(token) {
@@ -1073,42 +1496,55 @@ async function bookingPage(token) {
   const business = await api(`/api/public/businesses/${encodeURIComponent(booking.business_slug)}`);
   saveToken(token);
   const zone = business.timezone;
+  const fresh = new URLSearchParams(location.search).has("nuevo");
   const reload = () => bookingPage(token).catch(failed);
-  const act = (path, body) => async () => {
+  const act = (path, body) => async (event) => {
+    const button = event && event.currentTarget;
+    if (button) button.classList.add("busy");
     try {
       await api(`/api/public/bookings/${encodeURIComponent(token)}/${path}`, body);
       await reload();
     } catch (error) {
       toast(message(error));
+    } finally {
+      if (button) button.classList.remove("busy");
     }
   };
+  const active = ACTIVE.includes(booking.status);
+  const upcoming = active && new Date(booking.starts_at).getTime() > Date.now();
+  const cur = booking.currency;
+  const row = (text) => el("div", {}, el("span", {}, text));
   const parts = [
+    fresh && active && el("div", { class: "success" },
+      el("div", { class: "check-mark", "aria-hidden": "true" }, icon("check")),
+      el("p", { class: "muted" }, booking.status === "pending_approval" ? t("¡Pedido enviado!") : t("¡Turno reservado!"))),
     el("h1", {}, booking.business_name),
-    el("div", { class: "card" },
+    el("div", { class: "card ticket" },
+      el("div", { class: "row", style: "justify-content: space-between" },
+        el("span", { class: "status", "data-status": booking.status }, t(STATUS[booking.status] || booking.status)),
+        upcoming && el("span", { class: "countdown" }, icon("clock"), fromNow(booking.starts_at))),
+      el("div", { class: "when-big" }, longWhen(booking.starts_at, zone)),
       el("strong", {}, booking.service_name),
-      el("div", {}, `${when(booking.starts_at, zone)} · ${booking.resource_name}`),
-      el("div", { class: "small muted" }, booking.customer_name + (booking.seats > 1 ? t(" · {0} personas", booking.seats) : "")),
-      el("p", {}, el("span", { class: "status", "data-status": booking.status }, t(STATUS[booking.status] || booking.status))),
-      booking.deposit_minor > 0 && el("div", { class: "small" },
-        t("Seña {0}", money(booking.deposit_minor, booking.currency)) + (booking.deposit_paid ? t(" · pagada") : "")),
-      (booking.extras || []).length > 0 && el("div", { class: "small" },
-        t("Con {0}", booking.extras.map((extra) => extra.name).join(", "))),
-      el("div", { class: "small" }, t("Precio {0}", money(booking.price_minor, booking.currency))),
-      booking.discount_minor > 0 && el("div", { class: "small" }, t("Descuento {0}", money(booking.discount_minor, booking.currency))),
-      booking.gift_card_minor > 0 && el("div", { class: "small" }, t("Pagado con gift card {0}", money(booking.gift_card_minor, booking.currency))),
-      booking.paid_with_package && el("div", { class: "small" }, t("Usaste una sesión de tu bono")),
-      booking.loyalty_visits > 0 && el("div", { class: "small" },
-        booking.loyalty_stamps >= booking.loyalty_visits
-          ? t("¡Completaste tu tarjeta de fidelidad!") + (booking.loyalty_reward ? t(" Tu premio: {0}.", booking.loyalty_reward) : "")
-          : t("Tarjeta de fidelidad: {0} de {1} visitas", booking.loyalty_stamps, booking.loyalty_visits)),
-      booking.refund_due && el("div", { class: "small" }, t("El negocio te tiene que devolver la seña.")),
-    ),
+      el("div", { class: "small muted" }, `${booking.resource_name} · ${booking.customer_name}` + (booking.seats > 1 ? t(" · {0} personas", booking.seats) : "")),
+      el("div", { class: "rows small" },
+        row(t("Precio {0}", money(booking.price_minor, cur))),
+        booking.deposit_minor > 0 && row(t("Seña {0}", money(booking.deposit_minor, cur)) + (booking.deposit_paid ? t(" · pagada") : "")),
+        (booking.extras || []).length > 0 && row(t("Con {0}", booking.extras.map((extra) => extra.name).join(", "))),
+        booking.discount_minor > 0 && row(t("Descuento {0}", money(booking.discount_minor, cur))),
+        booking.gift_card_minor > 0 && row(t("Pagado con gift card {0}", money(booking.gift_card_minor, cur))),
+        booking.paid_with_package && row(t("Usaste una sesión de tu bono")),
+        booking.loyalty_visits > 0 && row(
+          booking.loyalty_stamps >= booking.loyalty_visits
+            ? t("¡Completaste tu tarjeta de fidelidad!") + (booking.loyalty_reward ? t(" Tu premio: {0}.", booking.loyalty_reward) : "")
+            : t("Tarjeta de fidelidad: {0} de {1} visitas", booking.loyalty_stamps, booking.loyalty_visits)),
+        booking.refund_due && row(t("El negocio te tiene que devolver la seña.")))),
   ];
   if (booking.status === "pending_deposit" && !booking.deposit_paid) {
-    if (booking.hold_expires_at) parts.push(el("p", { class: "small" }, t("Te guardamos el horario hasta las {0}.", clock(booking.hold_expires_at, zone))));
+    if (booking.hold_expires_at) parts.push(el("p", { class: "notice warn small" }, t("Te guardamos el horario hasta las {0}.", clock(booking.hold_expires_at, zone))));
     parts.push(el("button", {
       class: "btn",
-      onclick: async () => {
+      onclick: async (event) => {
+        event.currentTarget.classList.add("busy");
         try {
           const url = booking.checkout_url || (await api(`/api/public/bookings/${encodeURIComponent(token)}/pay`, {})).checkout_url;
           if (url) location.assign(url);
@@ -1119,7 +1555,7 @@ async function bookingPage(token) {
     }, booking.checkout_url ? t("Pagar la seña") : t("Intentar el pago de nuevo")));
   }
   if (booking.can_pay_rest) {
-    parts.push(el("p", { class: "small" }, t("Falta pagar {0}.", money(booking.rest_due_minor, booking.currency))));
+    parts.push(el("p", { class: "small" }, t("Falta pagar {0}.", money(booking.rest_due_minor, cur))));
     parts.push(el("button", {
       class: "btn secondary",
       onclick: async () => {
@@ -1133,7 +1569,7 @@ async function bookingPage(token) {
     }, t("Pagar el resto online")));
   }
   if (booking.status === "pending_approval") parts.push(el("p", { class: "notice small" }, t("Te avisamos cuando el negocio acepte tu pedido.")));
-  if (booking.customer_note && ["confirmed", "pending_deposit", "pending_approval"].includes(booking.status)) parts.push(el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", booking.customer_note)));
+  if (booking.customer_note && active) parts.push(el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", booking.customer_note)));
   if (booking.status === "cancelled" && booking.cancel_reason) parts.push(el("p", { class: "small muted" }, t("Motivo: {0}", booking.cancel_reason)));
   if (booking.status === "confirmed") {
     parts.push(booking.attendance_confirmed_at
@@ -1141,35 +1577,38 @@ async function bookingPage(token) {
       : el("button", { class: "btn", onclick: act("attend", {}) }, t("Confirmar que voy")));
   }
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload));
-  if (["confirmed", "pending_deposit", "pending_approval"].includes(booking.status)) {
+  if (active) {
     parts.push(calendarLinks(token, booking, business));
     if (business.address) {
-      parts.push(el("p", { class: "small" }, business.address, " · ",
+      parts.push(el("p", { class: "small where" }, business.address, " · ",
         el("a", { class: "directions", href: mapsUrl(business.address), target: "_blank", rel: "noopener" }, t("Cómo llegar"))));
     }
   }
-  parts.push(el("p", {}, el("a", { href: `/turno/${token}/comprobante` }, t("Ver comprobante"))));
   if (booking.can_change) {
     parts.push(
       el("p", { class: "small muted" }, t("Podés cambiarlo o cancelarlo hasta el {0}.", when(booking.change_until, zone))),
-      el("button", { class: "btn secondary", onclick: () => movePage(token, booking, business) }, t("Cambiar día u hora")),
-      el("button", {
-        class: "btn danger",
-        onclick: () => {
-          const warning = booking.deposit_paid ? t(" El negocio te devuelve la seña.") : "";
-          if (!confirm(t("¿Cancelar tu turno de {0}?", booking.service_name) + warning)) return;
-          const reason = (prompt(t("Si querés, contale al negocio por qué cancelás.")) || "").trim().slice(0, 200);
-          act("cancel", reason ? { reason } : {})();
-        },
-      }, t("Cancelar turno")),
+      el("div", { class: "btn-row" },
+        el("button", { class: "btn secondary", onclick: () => movePage(token, booking, business) }, t("Cambiar día u hora")),
+        el("button", {
+          class: "btn danger",
+          onclick: (event) => {
+            const warning = booking.deposit_paid ? t(" El negocio te devuelve la seña.") : "";
+            if (!confirm(t("¿Cancelar tu turno de {0}?", booking.service_name) + warning)) return;
+            const reason = (prompt(t("Si querés, contale al negocio por qué cancelás.")) || "").trim().slice(0, 200);
+            act("cancel", reason ? { reason } : {})(event);
+          },
+        }, t("Cancelar turno"))),
     );
   }
   parts.push(
     el("button", { class: "btn secondary", onclick: reload }, t("Actualizar")),
+    el("p", { class: "row small", style: "justify-content: space-between; margin-top: 16px" },
+      el("a", { href: `/turno/${token}/comprobante` }, t("Ver comprobante")),
+      el("a", { href: `/${booking.business_slug}` }, t("Ver {0}", booking.business_name))),
     el("p", { class: "small muted" }, t("Guardá este link: con él ves, cambiás o cancelás tu turno.")),
-    el("p", {}, el("a", { href: `/${booking.business_slug}` }, t("Ver {0}", booking.business_name))),
   );
   show(...parts);
+  if (fresh) history.replaceState(null, "", location.pathname);
 }
 
 function reviewBox(token, given, done) {
@@ -1203,7 +1642,7 @@ function embedDone(created, business) {
     el("div", { class: "card" },
       el("strong", {}, created.service_name),
       el("div", {}, when(created.starts_at, business.timezone)),
-      el("p", {}, el("span", { class: "status" }, t(STATUS[created.status] || created.status)))),
+      el("p", {}, el("span", { class: "status", "data-status": created.status }, t(STATUS[created.status] || created.status)))),
     created.checkout_url
       ? el("a", { class: "btn", href: created.checkout_url, target: "_blank", rel: "noopener" }, t("Pagar la seña"))
       : null,
@@ -1220,7 +1659,7 @@ function calendarLinks(token, booking, business) {
   google.searchParams.set("dates", `${fmt(booking.starts_at)}/${fmt(booking.ends_at)}`);
   if (business.address) google.searchParams.set("location", business.address);
   return el("div", { class: "row" },
-    el("a", { class: "chip", href: `/api/public/bookings/${encodeURIComponent(token)}/calendar.ics`, download: "turno.ics", target: "_self" }, t("Agregar a mi calendario")),
+    el("a", { class: "chip", href: `/api/public/bookings/${encodeURIComponent(token)}/calendar.ics`, download: "turno.ics", target: "_self" }, icon("calendar"), t("Agregar a mi calendario")),
     el("a", { class: "chip", href: google.toString(), target: "_blank", rel: "noopener" }, "Google Calendar"));
 }
 
@@ -1280,28 +1719,31 @@ async function posterPage(slug) {
 function movePage(token, booking, business) {
   const service = business.services.find((item) => item.id === booking.service_id);
   if (!service) {
-    toast("Este servicio ya no se puede reservar online. Escribile al negocio.");
+    toast(t("Este servicio ya no se puede reservar online. Escribile al negocio."));
     return;
   }
   let picked = null;
   const save = el("button", { class: "btn", disabled: true }, t("Pasar el turno a este horario"));
   save.addEventListener("click", async () => {
-    if (!picked) return;
+    if (!picked || save.classList.contains("busy")) return;
+    save.classList.add("busy");
     try {
       await api(`/api/public/bookings/${encodeURIComponent(token)}/move`, {
         starts_at: picked.starts_at,
         ...(picked.resource_id !== null && picked.resource_id !== undefined ? { resource_id: picked.resource_id } : {}),
       });
-      toast("Listo, cambiamos tu turno.");
+      toast(t("Listo, cambiamos tu turno."));
       bookingPage(token).catch(failed);
     } catch (error) {
       toast(message(error));
+      save.classList.remove("busy");
     }
   });
   show(
+    el("button", { type: "button", class: "back linkbtn", onclick: () => bookingPage(token).catch(failed) }, `← ${t("Volver")}`),
     el("h1", {}, t("Cambiar turno")),
     el("p", { class: "muted" }, t("{0} · ahora: {1}", booking.service_name, when(booking.starts_at, business.timezone))),
-    slotPicker(business, service, (slot) => { picked = slot; save.disabled = !slot; }, { seats: booking.seats || 1 }),
+    el("section", { class: "section" }, slotPicker(business, service, (slot) => { picked = slot; save.disabled = !slot; }, { seats: booking.seats || 1 })),
     save,
     el("button", { class: "btn secondary", onclick: () => bookingPage(token).catch(failed) }, t("Volver")),
   );
@@ -1346,7 +1788,19 @@ async function payPage(reference) {
 
 const SLUG = "[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])";
 
+// While a page loads, a thin bar at the top, and soft shapes if it takes a moment.
 async function route() {
+  document.body.classList.add("busy");
+  const slow = setTimeout(() => app.replaceChildren(skeleton()), 250);
+  try {
+    await routeTo();
+  } finally {
+    clearTimeout(slow);
+    document.body.classList.remove("busy");
+  }
+}
+
+async function routeTo() {
   const path = decodeURIComponent(location.pathname).replace(/\/+$/, "") || "/";
   let match;
   try {

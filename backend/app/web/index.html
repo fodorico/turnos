@@ -13,7 +13,7 @@
 <body>
   <a class="skip" href="#app">Saltar al contenido</a>
   <header><a href="/" class="brand">Turnos</a><a href="/mis-turnos" class="mine">Mis turnos</a></header>
-  <main id="app" tabindex="-1"><p class="muted">Cargando…</p></main>
+  <main id="app" tabindex="-1"><div aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-card"></div><div class="skeleton sk-card"></div></div><p class="sr-only">Cargando…</p></main>
   <div id="toast" role="status" hidden></div>
   <script type="module" src="/static/app.js"></script>
 </body>

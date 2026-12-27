@@ -75,11 +75,18 @@ for (const theme of ["light", "dark"]) {
   await shot("01-inicio", "/", { theme });
   await shot("02-negocio", `/${slug}`, { theme });
   await shot("03-reservar", `/${slug}/reservar/${corte.id}`, { theme, before: pickDay });
+  await shot("03b-reservar-elegido", `/${slug}/reservar/${corte.id}`, { theme, before: async (page) => {
+    await pickDay(page);
+    await page.locator(".slots .chip").nth(3).click();
+    await page.locator("form input").nth(0).fill("Ana Gómez");
+    await page.waitForTimeout(300);
+  } });
   await shot("04-turno", `/turno/${token}`, { theme });
   await shot("05-mis-turnos", "/mis-turnos", { theme });
   await shot("06-comprobante", `/turno/${token}/comprobante`, { theme });
 }
 await shot("02-negocio", `/${slug}`, { size: "desktop" });
 await shot("03-reservar", `/${slug}/reservar/${corte.id}`, { size: "desktop", before: pickDay });
+await shot("05-mis-turnos", "/mis-turnos", { size: "desktop" });
 await browser.close();
 console.log(`screenshots in ${OUT}`);
