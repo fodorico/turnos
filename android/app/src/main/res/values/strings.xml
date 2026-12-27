@@ -671,4 +671,6 @@
     <string name="month_goal_field">Meta de ingresos del mes</string>
     <string name="month_goal_hint">Lo que querés cobrar en el mes por turnos atendidos. Vacío no pone meta.</string>
     <string name="report_month_goal">Meta del mes: %1$s de %2$s (%3$d %%)</string>
+    <string name="report_by_category">Por categoría</string>
+    <string name="report_no_category">Sin categoría</string>
 </resources>

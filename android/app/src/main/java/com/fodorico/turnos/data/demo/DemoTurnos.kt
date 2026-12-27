@@ -1443,6 +1443,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 )
             }
         }
+        val serviceRows = inRange.groupBy { it.serviceId }.map { (serviceId, items) ->
+            val done = items.filter { it.status == BookingStatus.COMPLETED }
+            ServiceReport(serviceId, service(serviceId).name, items.size, done.size, done.sumOf { it.priceMinor })
+        }.sortedWith(compareByDescending<ServiceReport> { it.revenueMinor }.thenByDescending { it.bookings })
         val firstVisit = bookings.groupBy { it.booking.customer.id }.mapValues { (_, items) -> items.minOf { it.booking.startsAt } }
         val periodReviews = reviews.filter { !it.createdAt.isBefore(start) && it.createdAt.isBefore(end) }
         Report(
@@ -1462,10 +1466,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             newCustomers = firstVisit.values.count { !it.isBefore(start) && it.isBefore(end) },
             ratingAverage = periodReviews.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),
             reviews = periodReviews.size,
-            services = inRange.groupBy { it.serviceId }.map { (serviceId, items) ->
-                val done = items.filter { it.status == BookingStatus.COMPLETED }
-                ServiceReport(serviceId, service(serviceId).name, items.size, done.size, done.sumOf { it.priceMinor })
-            }.sortedWith(compareByDescending<ServiceReport> { it.revenueMinor }.thenByDescending { it.bookings }),
+            services = serviceRows,
+            categories = com.fodorico.turnos.domain.CategoryReport.of(serviceRows) { id -> service(id).category },
             resources = resourceRows,
             busyHours = BusyHours.of(inRange, zone),
             topCustomers = com.fodorico.turnos.domain.TopCustomers.of(inRange),

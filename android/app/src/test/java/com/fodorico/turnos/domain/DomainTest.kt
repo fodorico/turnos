@@ -219,4 +219,20 @@ class ReceiptsTest {
         assertEquals("https://www.google.com/maps/search/?api=1&query=Av.%20Corrientes%201234%2C%20CABA", Contact.mapsUrl(" Av. Corrientes 1234, CABA "))
         assertNull(Contact.mapsUrl("  "))
     }
+
+    @Test
+    fun servicesAddUpByCategory() {
+        val rows = listOf(
+            ServiceReport(1, "Corte", 3, 2, 200),
+            ServiceReport(2, "Color", 1, 1, 500),
+            ServiceReport(3, "Brushing", 2, 2, 100),
+            ServiceReport(4, "Otro", 1, 0, 0),
+        )
+        val names = mapOf(1 to "Cortes", 2 to "Color", 3 to "Cortes", 4 to "")
+        assertEquals(
+            listOf(CategoryReport("Color", 1, 1, 500), CategoryReport("Cortes", 5, 4, 300), CategoryReport("", 1, 0, 0)),
+            CategoryReport.of(rows) { names.getValue(it) },
+        )
+        assertEquals(emptyList<CategoryReport>(), CategoryReport.of(rows) { "" })
+    }
 }

@@ -616,6 +616,20 @@ data class Review(
 
 data class ServiceReport(val serviceId: Int, val name: String, val bookings: Int, val completed: Int, val revenueMinor: Long)
 
+/** The services of one category together; an empty category is those without one. */
+data class CategoryReport(val category: String, val bookings: Int, val completed: Int, val revenueMinor: Long) {
+    companion object {
+        /** The service rows added up by each service's category, most revenue first; none when
+         *  no service in them has a category. */
+        fun of(rows: List<ServiceReport>, category: (Int) -> String): List<CategoryReport> {
+            if (rows.none { category(it.serviceId).isNotBlank() }) return emptyList()
+            return rows.groupBy { category(it.serviceId).trim() }
+                .map { (name, items) -> CategoryReport(name, items.sumOf { it.bookings }, items.sumOf { it.completed }, items.sumOf { it.revenueMinor }) }
+                .sortedWith(compareByDescending<CategoryReport> { it.revenueMinor }.thenByDescending { it.bookings })
+        }
+    }
+}
+
 data class ResourceReport(
     val resourceId: Int,
     val name: String,
@@ -657,6 +671,8 @@ data class Report(
     val previous: PeriodTotals? = null,
     /** The month of the last day against the monthly goal; null when there's no goal. */
     val monthGoal: MonthGoal? = null,
+    /** The services by their category, most revenue first; empty when no service has one. */
+    val categories: List<CategoryReport> = emptyList(),
 )
 
 /** A month's attended revenue against the business's goal. */
