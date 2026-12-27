@@ -91,10 +91,11 @@ private fun priceLine(price: Long, deposit: Long, currency: String, noDeposit: S
     if (deposit > 0) format(Money.format(price, currency), Money.format(deposit, currency)) else "${Money.format(price, currency)} · $noDeposit"
 
 @Composable
-private fun priceText(price: Long, deposit: Long, currency: String): String {
+private fun priceText(price: Long, deposit: Long, currency: String, from: Boolean = false): String {
     val noDeposit = stringResource(R.string.no_deposit)
     val template = stringResource(R.string.price_and_deposit)
-    return priceLine(price, deposit, currency, noDeposit) { a, b -> String.format(template, a, b) }
+    val line = priceLine(price, deposit, currency, noDeposit) { a, b -> String.format(template, a, b) }
+    return if (from) stringResource(R.string.price_from, line) else line
 }
 
 @Composable
@@ -201,7 +202,7 @@ private fun ServiceCard(service: PublicService, currency: String, onClick: () ->
             if (service.capacity > 1) Text(stringResource(R.string.class_badge, service.capacity), style = MaterialTheme.typography.bodySmall)
             if (service.newCustomersOnly) Text(stringResource(R.string.first_visit_badge), style = MaterialTheme.typography.bodySmall)
             Text(
-                stringResource(R.string.minutes, service.durationMinutes) + " · " + priceText(service.priceMinor, service.depositMinor, currency),
+                stringResource(R.string.minutes, service.durationMinutes) + " · " + priceText(service.priceMinor, service.depositMinor, currency, service.priceFrom),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -258,7 +259,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             Text(
                 stringResource(R.string.minutes, service.durationMinutes) + " · " +
                     if (isClass) stringResource(R.string.per_person, Money.format(service.priceMinor, business.currency))
-                    else priceText(service.priceMinor, service.depositMinor, business.currency),
+                    else priceText(service.priceMinor, service.depositMinor, business.currency, service.priceFrom),
             )
             if (isClass) SeatsPicker(service.capacity, seats) { seats = it; slot = null }
             if (service.extras.isNotEmpty()) {

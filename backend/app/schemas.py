@@ -398,6 +398,8 @@ class ServiceCreate(_DepositRules):
     min_notice_minutes: MinNotice | None = None
     # How many days ahead it can be booked online; null uses the business's.
     max_days_ahead: MaxDaysAhead | None = None
+    # The price is where it starts; the booking page shows it as "desde".
+    price_from: bool = False
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -427,6 +429,7 @@ class ServiceUpdate(_DepositRules):
     min_notice_minutes: MinNotice | None = None
     # Sent as null, the service goes back to the business's days.
     max_days_ahead: MaxDaysAhead | None = None
+    price_from: bool | None = None
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -452,6 +455,7 @@ class ServiceRead(BaseModel):
     customer_note: str = ""
     min_notice_minutes: int | None = None
     max_days_ahead: int | None = None
+    price_from: bool = False
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int
@@ -533,6 +537,8 @@ class PublicServiceRead(BaseModel):
     customer_note: str = ""
     # How many days ahead it can be booked, when it isn't the business's.
     max_days_ahead: int | None = None
+    # The price is where it starts: the final one depends on the work.
+    price_from: bool = False
 
 
 class PublicBusinessRead(BaseModel):

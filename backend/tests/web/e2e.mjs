@@ -393,6 +393,13 @@ await waitFor(w, () => [...w.document.querySelectorAll("button")].filter((b) => 
 await waitFor(w, () => [...w.document.querySelectorAll("button")].some((b) => /^\d\d:\d\d · \$\s30\.000/.test(b.textContent)), "the times with them say their price");
 check(true, "the times with the professional say their price");
 
+// A price that's where it starts
+await api(`/api/services/${lesson.data.id}`, { __method: "PATCH", price_from: true }, cookie);
+w = await open(`/${slug}/reservar/${lesson.data.id}`);
+await waitFor(w, () => /60 min · desde \$\s20\.000/.test(text(w)), "the price shows where it starts");
+check(true, "the booking page says the price is where it starts");
+await api(`/api/services/${lesson.data.id}`, { __method: "PATCH", price_from: false }, cookie);
+
 // Services grouped by category on the business page
 await api(`/api/services/${lesson.data.id}`, { __method: "PATCH", category: "Clases" }, cookie);
 w = await open(`/${slug}`);

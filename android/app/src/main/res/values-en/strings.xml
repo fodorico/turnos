@@ -637,4 +637,6 @@
     <string name="opening_hours">Opening hours</string>
     <string name="opening_closed">Closed</string>
     <string name="directions">Directions</string>
+    <string name="price_from">From %1$s</string>
+    <string name="service_price_from">The price is a starting price (depends on the work)</string>
 </resources>
