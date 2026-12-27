@@ -703,7 +703,7 @@ class BookingFlowTest {
 
         compose.onNodeWithTag("start_panel").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") > 0 }
-        compose.onNodeWithTag("agenda_only_${julian.id}").performClick()
+        compose.onNodeWithTag("agenda_only_${julian.id}").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") == 0 }
         compose.onNodeWithText("Bruno Díaz").assertExists()
     }
