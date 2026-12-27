@@ -830,4 +830,6 @@
     <string name="service_video">Por videollamada</string>
     <string name="service_at_home">A domicilio</string>
     <string name="service_returning">Para quienes ya vinieron</string>
+    <string name="service_needs_approval">Lo confirma el negocio</string>
+    <string name="service_deposit_first_only">Sin seña si ya viniste</string>
 </resources>

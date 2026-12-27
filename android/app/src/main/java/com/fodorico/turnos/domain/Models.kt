@@ -438,6 +438,10 @@ data class PublicService(
     val atHome: Boolean = false,
     /** Only for customers who already came. */
     val returningOnly: Boolean = false,
+    /** The business accepts each booking before it's taken. */
+    val requiresApproval: Boolean = false,
+    /** Customers who already came book it without a deposit. */
+    val depositFirstVisitOnly: Boolean = false,
 )
 
 /** Finding a service by what the customer types: any word of its name, description or

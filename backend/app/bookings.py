@@ -530,6 +530,7 @@ async def create_online_booking(
     pricing: Pricing | None = None,
     pay_in_full: bool = False,
     must_pay_deposit: bool = False,
+    came_before: bool = False,
 ) -> tuple[Booking, str, Payment | None]:
     """A booking from the public page: confirmed at once when nothing is left to pay (no
     deposit, a trusted customer, a package session, or a gift card that covers it), otherwise
@@ -553,8 +554,10 @@ async def create_online_booking(
         deposit = price
     elif must_pay_deposit:
         deposit = service.deposit_minor(price, seats) or price // 2
+    elif customer.trusted or (service.deposit_first_visit_only and came_before):
+        deposit = 0
     else:
-        deposit = 0 if customer.trusted else service.deposit_minor(price, seats)
+        deposit = service.deposit_minor(price, seats)
     from_card = min(credits.gift_card.balance_minor, deposit) if credits.gift_card else 0
     owed = deposit - from_card
     if credits.coupon:
@@ -565,7 +568,7 @@ async def create_online_booking(
         credits.gift_card.balance_minor -= from_card
     starts_at = starts_at.astimezone(UTC)
     ends_at = starts_at + timedelta(minutes=service.duration_minutes + pricing.extra_minutes)
-    if business.requires_approval:
+    if business.requires_approval or service.requires_approval:
         status_ = BookingStatus.PENDING_APPROVAL
     else:
         status_ = BookingStatus.PENDING_DEPOSIT if owed else BookingStatus.CONFIRMED
@@ -761,6 +764,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         meeting_url=service.meeting_url if booking.status in ACTIVE_STATUSES else "",
         customer_address=booking.customer_address,
         moves_left=max(0, business.max_moves - booking.move_count) if business.max_moves else None,
+        refund_if_cancelled=booking.deposit_paid and refund_on_cancel(business, booking, at),
         customer_note=service.customer_note,
         discount_minor=booking.discount_minor,
         gift_card_minor=booking.gift_card_minor,
@@ -879,21 +883,30 @@ async def check_booking_limit(
         raise HTTPException(status.HTTP_409_CONFLICT, "too_many_bookings")
 
 
+async def came_before(db: AsyncSession, customer: Customer) -> bool:
+    """Whether the customer has an attended booking at the business."""
+    came = await db.scalar(
+        select(Booking.id)
+        .where(Booking.customer_id == customer.id, Booking.status == BookingStatus.COMPLETED)
+        .limit(1)
+    )
+    return came is not None
+
+
+def refund_on_cancel(business: Business, booking: Booking, at: datetime) -> bool:
+    """Whether a customer cancelling at `at` gets the paid deposit back: always, unless the
+    business keeps it from that many hours before the start."""
+    if business.refund_until_hours <= 0:
+        return True
+    return at <= booking.starts_at - timedelta(hours=business.refund_until_hours)
+
+
 async def check_first_visit(db: AsyncSession, service: Service, customer: Customer) -> None:
     """403 new_customers_only when the service is for a first visit and the customer already
     has a booking at the business that wasn't cancelled or expired; 403 returning_only when it's
     for customers who came before and they never came (no attended booking)."""
-    if service.returning_only:
-        came = await db.scalar(
-            select(Booking.id)
-            .where(
-                Booking.customer_id == customer.id,
-                Booking.status == BookingStatus.COMPLETED,
-            )
-            .limit(1)
-        )
-        if came is None:
-            raise HTTPException(status.HTTP_403_FORBIDDEN, "returning_only")
+    if service.returning_only and not await came_before(db, customer):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "returning_only")
     if not service.new_customers_only or customer.id is None:
         return
     earlier = await db.scalar(

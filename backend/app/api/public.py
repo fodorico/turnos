@@ -19,6 +19,7 @@ from app.bookings import (
     active_resource_ids,
     answers_for,
     bookable_service,
+    came_before,
     can_change,
     can_pay_rest,
     check_booking_limit,
@@ -33,6 +34,7 @@ from app.bookings import (
     now,
     pick_resource,
     public_view,
+    refund_on_cancel,
     rest_due,
     save_booking,
     start_checkout,
@@ -53,6 +55,7 @@ from app.models import (
     GiftCard,
     NoShowRule,
     PriceRule,
+    Resource,
     Review,
     Service,
     ServiceExtra,
@@ -76,6 +79,8 @@ from app.schemas import (
     AvailabilityRead,
     BookingMove,
     CancelBody,
+    CheckedIn,
+    CheckIn,
     ErrorRead,
     ExtraRead,
     FaqItem,
@@ -235,6 +240,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         accepted_methods=list(business.accepted_methods),
         privacy_policy=business.privacy_policy,
         cover_url=business.cover_url,
+        door_check_in=business.door_check_in,
         require_email=business.require_email,
         ask_birthday=business.ask_birthday,
         ask_heard_from=business.ask_heard_from,
@@ -304,6 +310,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 returning_only=service.returning_only,
                 online_meeting=bool(service.meeting_url),
                 at_home=service.at_home,
+                requires_approval=service.requires_approval,
+                deposit_first_visit_only=service.deposit_first_visit_only,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(
@@ -566,6 +574,7 @@ async def create_booking(
         pricing,
         pay_in_full=body.pay_in_full and not body.use_package,
         must_pay_deposit=rule == NoShowRule.DEPOSIT,
+        came_before=await came_before(db, customer),
     )
     if business.booking_policy:
         booking.policy_accepted_at = at
@@ -680,7 +689,7 @@ async def cancel_my_booking(
     booking.cancelled_by = CancelledBy.CUSTOMER
     booking.cancel_reason = body.reason if body else ""
     booking.hold_expires_at = None
-    booking.refund_due = booking.deposit_paid
+    booking.refund_due = booking.deposit_paid and refund_on_cancel(business, booking, at)
     await booking_changed(db, settings, booking, before, at, by_customer=True)
     await db.commit()
     return await public_view(db, booking, at)
@@ -775,6 +784,58 @@ async def arrive(token: str, db: DbSession) -> PublicBookingRead:
             booking.attendance_confirmed_at = at
     await db.commit()
     return await public_view(db, booking, at)
+
+
+@router.post(
+    "/businesses/{slug}/check-in",
+    responses={
+        404: {"model": ErrorRead, "description": "not_found, or no_booking_now for that phone"},
+        429: {"model": ErrorRead},
+    },
+)
+async def check_in(
+    slug: str, body: CheckIn, db: DbSession, settings: AppSettings, request: Request
+) -> CheckedIn:
+    """A customer at the door types their phone: their confirmed booking from half an hour
+    before its time until it ends is marked arrived, for the team's agenda. Only for a business
+    that turned on the screen at the door. It answers with the first name and the booking, so a
+    wrong number shows nobody else's details beyond a first name."""
+    _guard(request, settings, body.website)
+    at = now()
+    business = await _business(db, slug)
+    if not business.door_check_in:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    customer = await db.scalar(
+        select(Customer).where(Customer.business_id == business.id, Customer.phone == body.phone)
+    )
+    booking = None
+    if customer is not None:
+        booking = await db.scalar(
+            select(Booking)
+            .where(
+                Booking.customer_id == customer.id,
+                Booking.status == BookingStatus.CONFIRMED,
+                Booking.starts_at <= at + ARRIVE_EARLY,
+                Booking.ends_at >= at,
+            )
+            .order_by(Booking.starts_at)
+            .limit(1)
+        )
+    if customer is None or booking is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "no_booking_now")
+    if booking.arrived_at is None:
+        booking.arrived_at = at
+        if booking.attendance_confirmed_at is None:
+            booking.attendance_confirmed_at = at
+    service = await db.get_one(Service, booking.service_id)
+    resource = await db.get_one(Resource, booking.resource_id)
+    await db.commit()
+    return CheckedIn(
+        first_name=customer.full_name.split()[0] if customer.full_name.split() else "",
+        starts_at=booking.starts_at,
+        service_name=service.name,
+        resource_name=resource.name,
+    )
 
 
 @router.post(

@@ -235,6 +235,12 @@ async def privacy(slug: str) -> HTMLResponse:
     return _page()
 
 
+@router.get("/{slug}/llegue")
+async def door(slug: str) -> HTMLResponse:
+    """The screen at the door, where customers say they arrived."""
+    return _page()
+
+
 @router.get("/{slug}/gift-card")
 async def gift_card_balance(slug: str) -> HTMLResponse:
     """Where whoever has a gift card's code sees what it has left."""
