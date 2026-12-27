@@ -92,6 +92,7 @@ from app.schemas import (
     ReceiptRead,
     ReviewCreate,
     SlotRead,
+    SoonestRead,
     WaitlistCreate,
     WaitlistJoined,
 )
@@ -307,6 +308,33 @@ async def get_next_free(
             return NextFreeRead(date=day, slots=found.slots)
         day += timedelta(days=1)
     return NextFreeRead(date=None, slots=[])
+
+
+@router.get("/businesses/{slug}/soonest", responses=NOT_FOUND)
+async def get_soonest(slug: str, db: DbSession) -> list[SoonestRead]:
+    """For each service customers book online, its first free time in the next two weeks (or
+    up to the last day it can be booked), or none; the business page shows them on its cards."""
+    business = await _business(db, slug)
+    services = list(
+        await db.scalars(
+            select(Service)
+            .where(Service.business_id == business.id, Service.is_active, Service.online)
+            .options(selectinload(Service.resources))
+            .order_by(Service.id)
+        )
+    )
+    at = now()
+    today = at.astimezone(ZoneInfo(business.timezone)).date()
+    found: list[SoonestRead] = []
+    for service in services[:30]:
+        last = min(window(business, at, service).last_day, today + timedelta(days=13))
+        day, first = today, None
+        while day <= last and first is None:
+            times = await _free_times(db, business, service, day, None, 1, [])
+            first = times.slots[0].starts_at if times.slots else None
+            day += timedelta(days=1)
+        found.append(SoonestRead(service_id=service.id, starts_at=first))
+    return found
 
 
 @router.get("/businesses/{slug}/days", responses=NOT_FOUND)

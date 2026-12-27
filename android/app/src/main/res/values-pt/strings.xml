@@ -694,4 +694,8 @@
     <string name="brand_color_hint">Aparece na sua página e no app dos clientes.</string>
     <string name="brand_color_none">O do Turnos</string>
     <string name="error_too_many_requests">Muitos pedidos seguidos. Espere alguns minutos e tente de novo.</string>
+    <string name="soon_today">Hoje %1$s</string>
+    <string name="soon_tomorrow">Amanhã %1$s</string>
+    <string name="agenda_now">Agora</string>
+    <string name="agenda_next">Próximo</string>
 </resources>

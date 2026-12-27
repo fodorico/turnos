@@ -146,6 +146,9 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
         var query by remember { mutableStateOf("") }
         var category by remember { mutableStateOf<String?>(null) }
         val categories = business.services.map { it.category }.filter { it.isNotEmpty() }.distinct()
+        // Each service's first free time, on its card.
+        val soonLoad = rememberLoad(slug, "soonest") { runCatching { deps.booker.soonest(slug) }.getOrDefault(emptyMap()) }
+        val soon = (soonLoad.state as? Load.Ready)?.value.orEmpty()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (business.announcement.isNotBlank()) {
                 Card(
@@ -209,7 +212,7 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
             Categories.group(shown) { it.category }.forEach { (name, services) ->
                 if (name.isNotEmpty()) GroupLabel(name, modifier = Modifier.padding(top = 8.dp).testTag("category_$name"))
                 services.forEach { service ->
-                    ServiceCard(service, business.currency) { go(Route.Book(slug, service.id)) }
+                    ServiceCard(service, business.currency, soon[service.id]?.let { soonText(it, business.timezone, deps.clock) }) { go(Route.Book(slug, service.id)) }
                 }
             }
             Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -324,7 +327,7 @@ private fun OpeningHoursBlock(hours: List<HoursRange>, zone: ZoneId, clock: Cloc
 }
 
 @Composable
-private fun ServiceCard(service: PublicService, currency: String, onClick: () -> Unit) {
+private fun ServiceCard(service: PublicService, currency: String, soon: String? = null, onClick: () -> Unit) {
     val stripe = ServiceColors.argb(service.color)?.let { Color(it) }
     BorderCard(onClick = onClick, padding = 0.dp, modifier = Modifier.fillMaxWidth().testTag("service_${service.id}")) {
         // The service's color as a thin line on the left, drawn behind so the card sizes to its text.
@@ -341,6 +344,7 @@ private fun ServiceCard(service: PublicService, currency: String, onClick: () ->
                         if (service.newCustomersOnly) Tag(stringResource(R.string.first_visit_badge), Tone.BRAND)
                         if (service.depositMinor > 0) Tag(stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)), Tone.WARN)
                         else Tag(stringResource(R.string.no_deposit))
+                        if (soon != null) Tag(soon, Tone.OK, modifier = Modifier.testTag("service_soon_${service.id}"))
                     }
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -707,6 +711,19 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         }
         }
     } }
+}
+
+/** When a first free time is, short: "Hoy 15:30", "Mañana 9:00", "jue 4 · 9:00". */
+@Composable
+private fun soonText(at: java.time.Instant, zone: ZoneId, clock: Clock): String {
+    val day = at.atZone(zone).toLocalDate()
+    val today = LocalDate.now(clock.withZone(zone))
+    val hm = time(at, zone)
+    return when (day) {
+        today -> stringResource(R.string.soon_today, hm)
+        today.plusDays(1) -> stringResource(R.string.soon_tomorrow, hm)
+        else -> "${shortDay(day)} · $hm"
+    }
 }
 
 /** How long until a booking, in words ("en 3 días", "mañana"), or null once it's past. */

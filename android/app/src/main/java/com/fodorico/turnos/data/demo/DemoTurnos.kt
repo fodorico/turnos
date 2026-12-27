@@ -1681,6 +1681,16 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         )
     }
 
+    override suspend fun soonest(slug: String): Map<Int, Instant> {
+        val page = business(slug)
+        val today = LocalDate.now(clock.withZone(page.timezone))
+        return page.services.mapNotNull { service ->
+            (0L..13L).asSequence().map { today.plusDays(it) }
+                .firstNotNullOfOrNull { day -> availability(slug, service.id, day, null).firstOrNull()?.startsAt }
+                ?.let { service.id to it }
+        }.toMap()
+    }
+
     override suspend fun availability(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int, extraIds: List<Int>): List<Slot> = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()

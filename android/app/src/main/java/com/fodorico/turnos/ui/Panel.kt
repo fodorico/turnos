@@ -394,7 +394,21 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                         modifier = Modifier.testTag("agenda_share"),
                     ) { Text(stringResource(R.string.agenda_share)) }
                 }
-                bookings.forEach { booking -> BookingCard(booking, business) { open = booking } }
+                // On today's agenda, the booking going on now and the one that follows.
+                val now = deps.clock.instant()
+                val live = bookings.filter { it.status.active }
+                val current = live.firstOrNull { it.startsAt <= now && now < it.endsAt }
+                val following = live.filter { it.startsAt > now }.minByOrNull { it.startsAt }
+                val nowLabel = stringResource(R.string.agenda_now)
+                val nextLabel = stringResource(R.string.agenda_next)
+                bookings.forEach { booking ->
+                    val badge = when (booking.id) {
+                        current?.id -> nowLabel
+                        following?.id -> nextLabel
+                        else -> null
+                    }
+                    BookingCard(booking, business, badge) { open = booking }
+                }
             }
             // Room for the button over the list.
             Box(Modifier.padding(36.dp))
@@ -424,7 +438,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
 }
 
 @Composable
-private fun BookingCard(booking: Booking, business: Business, onClick: () -> Unit) {
+private fun BookingCard(booking: Booking, business: Business, badge: String? = null, onClick: () -> Unit) {
     val zone = business.timezone
     Card(
         onClick = onClick,
@@ -439,6 +453,7 @@ private fun BookingCard(booking: Booking, business: Business, onClick: () -> Uni
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${time(booking.startsAt, zone)} – ${time(booking.endsAt, zone)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                badge?.let { Tag(it, Tone.BRAND, modifier = Modifier.padding(end = 6.dp).testTag("booking_badge_${booking.id}")) }
                 StatusBadge(booking.status)
             }
             Text(booking.customer.fullName, style = MaterialTheme.typography.bodyLarge)
