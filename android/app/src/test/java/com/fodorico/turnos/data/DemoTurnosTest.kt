@@ -1802,3 +1802,25 @@ class DemoOnlinePauseTest {
         assertEquals(false, demo.business(DemoTurnos.SLUG).onlinePaused)
     }
 }
+
+/** The day's note and a notice to everyone booked that day, in the demo. */
+class DemoDayToolsTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theTeamKeepsADayNoteAndTellsEveryoneBooked() = runTest {
+        val demo = DemoTurnos(clock)
+        val day = LocalDate.of(2027, 3, 1)
+        assertEquals("", demo.dayNote(day))
+        demo.saveDayNote(day, "  Cubre Rosa ")
+        assertEquals("Cubre Rosa", demo.dayNote(day))
+        demo.saveDayNote(day, "")
+        assertEquals("", demo.dayNote(day))
+        val booked = demo.bookings(day).filter { it.status.active }.map { it.customer.id }.distinct().size
+        assertTrue(booked > 0)
+        assertEquals(booked, demo.sendDayNotice(day, "Vamos 20 minutos atrasados"))
+        assertEquals(booked, demo.messages().count { it.kind == "notice" })
+        val empty = runCatching { demo.sendDayNotice(LocalDate.of(2027, 6, 1), "Vamos atrasados") }.exceptionOrNull()
+        assertEquals("no_recipients", (empty as TurnosException).code)
+    }
+}

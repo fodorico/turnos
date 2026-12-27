@@ -90,6 +90,8 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Negocio, productos y promos en la web:** datos, reglas, productos, ventas, cupones, gift cards, campañas, horarios especiales y actividad.
 - **Servicios en la web:** crear y editar servicios, preguntas, extras, bonos y precios por horario.
 - **Clientes en la web:** cumpleaños, los que no vienen, importar y bajar en CSV.
+- **Herramientas del día:** nota para el equipo, aviso a todos, bloquear un rato, cancelar el día y horarios libres para compartir.
+- **Link de cada profesional:** su página muestra lo que da y la reserva arranca con él.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

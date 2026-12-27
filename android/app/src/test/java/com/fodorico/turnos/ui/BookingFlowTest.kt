@@ -703,7 +703,7 @@ class BookingFlowTest {
 
         compose.onNodeWithTag("start_panel").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") > 0 }
-        compose.onNodeWithTag("agenda_only_${julian.id}").performClick()
+        compose.onNodeWithTag("agenda_only_${julian.id}").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") == 0 }
         compose.onNodeWithText("Bruno Díaz").assertExists()
     }
@@ -843,6 +843,24 @@ class BookingFlowTest {
         compose.onNodeWithText("Corte").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("no toma reservas online", substring = true) > 1 }
         compose.onAllNodesWithTagCount("book_submit").let { assertEquals(0, it) }
+    }
+
+    @Test
+    fun theTeamWritesTheDayNoteAndTellsEveryoneBooked() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("day_tools") > 0 }
+        compose.onNodeWithTag("day_note_edit").performClick()
+        compose.onNodeWithTag("day_note_field").performTextInput("Cubre Rosa")
+        compose.onNodeWithTag("day_note_save").performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.dayNote(java.time.LocalDate.of(2027, 3, 1)) } == "Cubre Rosa" }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Cubre Rosa") > 0 }
+        compose.onNodeWithTag("day_notice_open").performClick()
+        compose.onNodeWithTag("day_notice_field").performTextInput("Vamos 20 minutos atrasados")
+        compose.onNodeWithTag("day_notice_send").performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.messages() }.any { it.kind == "notice" } }
     }
 }
 

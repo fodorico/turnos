@@ -88,6 +88,15 @@ interface Panel {
     /** Bookings starting on [day] in the business's local time, earliest first. */
     suspend fun bookings(day: LocalDate): List<Booking>
 
+    /** The team's note for the day; empty when there's none. */
+    suspend fun dayNote(day: LocalDate): String
+
+    /** Saves the day's note; an empty one takes it down. */
+    suspend fun saveDayNote(day: LocalDate, body: String): String
+
+    /** A message now to each customer booked that day (simulated); how many it reached. */
+    suspend fun sendDayNotice(day: LocalDate, body: String): Int
+
     /** Bookings of customers whose name, phone or email holds the text: upcoming first, then past. */
     suspend fun searchBookings(text: String): List<Booking>
 

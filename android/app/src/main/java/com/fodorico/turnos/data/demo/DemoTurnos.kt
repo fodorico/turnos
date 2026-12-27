@@ -1087,6 +1087,32 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         (upcoming + past).take(50)
     }
 
+    private val dayNotes = mutableMapOf<LocalDate, String>()
+
+    override suspend fun dayNote(day: LocalDate): String = mutex.withLock { dayNotes[day].orEmpty() }
+
+    override suspend fun saveDayNote(day: LocalDate, body: String): String = mutex.withLock {
+        val text = body.trim()
+        if (text.length > 500) fail(422, "invalid")
+        if (text.isEmpty()) dayNotes.remove(day) else dayNotes[day] = text
+        text
+    }
+
+    override suspend fun sendDayNotice(day: LocalDate, body: String): Int = mutex.withLock {
+        val text = body.trim()
+        if (text.length !in 5..500) fail(422, "invalid")
+        expireHolds()
+        val from = day.atStartOfDay(zone).toInstant()
+        val to = day.plusDays(1).atStartOfDay(zone).toInstant()
+        val booked = bookings.map { current(it.booking) }
+            .filter { it.status.active && !it.startsAt.isBefore(from) && it.startsAt.isBefore(to) }
+            .distinctBy { it.customer.id }
+        if (booked.isEmpty()) fail(422, "no_recipients")
+        val at = now()
+        booked.forEach { queue("notice", it.customer, "Hola ${it.customer.fullName.substringBefore(' ')}, un aviso de ${business.name}: $text", at, it.id) }
+        booked.size
+    }
+
     override suspend fun bookings(day: LocalDate): List<Booking> = mutex.withLock {
         expireHolds()
         val from = day.atStartOfDay(zone).toInstant()

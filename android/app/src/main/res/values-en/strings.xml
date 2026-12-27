@@ -751,4 +751,21 @@
     </plurals>
     <string name="online_paused_until_hint">Paused until %1$s: then they open by themselves. You can still add bookings from the app.</string>
     <string name="online_paused_until_page">%1$s isn\'t taking online bookings until %2$s. Message or call them to book.</string>
+    <string name="day_note_empty">No note for the team today.</string>
+    <string name="day_note_edit">Day note</string>
+    <string name="day_note_title">Note for the team</string>
+    <string name="day_note_field">Who covers, a delivery, a reminder</string>
+    <string name="day_note_saved">Note saved</string>
+    <string name="day_note_removed">Note removed</string>
+    <string name="day_notice_open">Tell everyone</string>
+    <string name="day_notice_title">A notice to everyone that day</string>
+    <string name="day_notice_hint">Each customer booked this day gets it. Simulated.</string>
+    <string name="day_notice_field">Message, e.g. We\'re running 20 minutes late</string>
+    <string name="day_notice_send">Send</string>
+    <string name="day_notice_nobody">Nobody is booked this day.</string>
+    <plurals name="day_notice_sent">
+        <item quantity="one">Notice sent to %d customer (simulated)</item>
+        <item quantity="many">Notice sent to %d customers (simulated)</item>
+        <item quantity="other">Notice sent to %d customers (simulated)</item>
+    </plurals>
 </resources>

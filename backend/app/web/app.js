@@ -836,6 +836,53 @@ const TRANSLATIONS = {
     "{0} sesiones": "{0} sessions",
     "¡Feliz cumpleaños, {0}! Te saluda {1}.": "Happy birthday, {0}! From {1}.",
     "¿Tenés alguna alergia?": "Any allergies?",
+    " Cerrar el día para que nadie reserve": " Close the day so nobody books",
+    "1 turno cancelado": "1 booking cancelled",
+    "1 turno online nuevo desde tu última visita": "1 new online booking since your last visit",
+    "Almuerzo, trámite...": "Lunch, an errand...",
+    "Avisar a todos": "Tell everyone",
+    "Aviso a todos los del día": "A notice to everyone that day",
+    "Aviso enviado a 1 cliente (simulado)": "Notice sent to 1 customer (simulated)",
+    "Aviso enviado a {0} clientes (simulado)": "Notice sent to {0} customers (simulated)",
+    "Aviso para los clientes del día": "Notice for the day's customers",
+    "Bloquear": "Block",
+    "Bloquear un rato": "Block a while",
+    "Cancela cada turno activo, avisa a los clientes y marca las señas pagadas para devolver.": "Cancels each active booking, tells the customers and marks paid deposits to give back.",
+    "Cancelar el día": "Cancel the day",
+    "Cancelar todo el día": "Cancel the whole day",
+    "Compartir los horarios libres": "Share the free times",
+    "Confirmar los de mañana": "Confirm tomorrow's",
+    "Corte de luz, enfermedad...": "Power cut, illness...",
+    "En una lista": "In one list",
+    "Enviar a todos": "Send to everyone",
+    "Guardada": "Saved",
+    "Hola {0}, te esperamos mañana a las {1} para {2} en {3}. ¿Confirmás?": "Hi {0}, we're expecting you tomorrow at {1} for {2} at {3}. Can you confirm?",
+    "Horarios libres": "Free times",
+    "Le llega a cada cliente con turno este día. Simulado.": "Each customer booked this day gets it. Simulated.",
+    "Link de {0}": "{0}'s link",
+    "Los de mañana sin confirmar": "Tomorrow's not yet confirmed",
+    "Motivo (lo ven los clientes)": "Reason (customers see it)",
+    "No hay servicios online.": "No online services.",
+    "No quedan horarios libres para ese servicio este día.": "No free times left for that service this day.",
+    "Nota del día": "Note for the day",
+    "Nota del día para el equipo: quién cubre, una entrega...": "Note for the team: who covers, a delivery...",
+    "Nota quitada": "Note removed",
+    "Pedir confirmación": "Ask to confirm",
+    "Profesional": "Professional",
+    "Rato bloqueado": "Time blocked",
+    "Sin nota": "No note",
+    "Sin turnos.": "No bookings.",
+    "Tiene nota del día": "Has a note",
+    "Todos los de mañana ya confirmaron, o no hay turnos.": "Everyone tomorrow already confirmed, or there are no bookings.",
+    "Turnos con {0}": "Bookings with {0}",
+    "Turnos con {0}.": "Bookings with {0}.",
+    "Vamos 20 minutos atrasados, perdón.": "We're running 20 minutes late, sorry.",
+    "Ver todos los profesionales": "See all professionals",
+    "{0} me quedan lugares para {1}: {2}. Reservá en {3}": "{0} I still have spots for {1}: {2}. Book at {3}",
+    "{0} turnos cancelados": "{0} bookings cancelled",
+    "{0} turnos online nuevos desde tu última visita": "{0} new online bookings since your last visit",
+    "¿Cancelar todos los turnos del {0}? A cada cliente le llega el aviso (simulado).": "Cancel every booking on {0}? Each customer gets the notice (simulated).",
+    "Aviso del día": "Notice for the day",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -1623,6 +1670,53 @@ const TRANSLATIONS = {
     "{0} sesiones": "{0} sessões",
     "¡Feliz cumpleaños, {0}! Te saluda {1}.": "Feliz aniversário, {0}! Um abraço de {1}.",
     "¿Tenés alguna alergia?": "Tem alguma alergia?",
+    " Cerrar el día para que nadie reserve": " Fechar o dia para ninguém agendar",
+    "1 turno cancelado": "1 horário cancelado",
+    "1 turno online nuevo desde tu última visita": "1 horário online novo desde sua última visita",
+    "Almuerzo, trámite...": "Almoço, um compromisso...",
+    "Avisar a todos": "Avisar todos",
+    "Aviso a todos los del día": "Aviso para todos do dia",
+    "Aviso enviado a 1 cliente (simulado)": "Aviso enviado a 1 cliente (simulado)",
+    "Aviso enviado a {0} clientes (simulado)": "Aviso enviado a {0} clientes (simulado)",
+    "Aviso para los clientes del día": "Aviso para os clientes do dia",
+    "Bloquear": "Bloquear",
+    "Bloquear un rato": "Bloquear um período",
+    "Cancela cada turno activo, avisa a los clientes y marca las señas pagadas para devolver.": "Cancela cada horário ativo, avisa os clientes e marca os sinais pagos para devolver.",
+    "Cancelar el día": "Cancelar o dia",
+    "Cancelar todo el día": "Cancelar o dia todo",
+    "Compartir los horarios libres": "Compartilhar os horários livres",
+    "Confirmar los de mañana": "Confirmar os de amanhã",
+    "Corte de luz, enfermedad...": "Falta de luz, doença...",
+    "En una lista": "Em uma lista",
+    "Enviar a todos": "Enviar para todos",
+    "Guardada": "Salva",
+    "Hola {0}, te esperamos mañana a las {1} para {2} en {3}. ¿Confirmás?": "Oi {0}, te esperamos amanhã às {1} para {2} em {3}. Confirma?",
+    "Horarios libres": "Horários livres",
+    "Le llega a cada cliente con turno este día. Simulado.": "Chega a cada cliente com horário neste dia. Simulado.",
+    "Link de {0}": "Link de {0}",
+    "Los de mañana sin confirmar": "Os de amanhã sem confirmar",
+    "Motivo (lo ven los clientes)": "Motivo (os clientes veem)",
+    "No hay servicios online.": "Não há serviços online.",
+    "No quedan horarios libres para ese servicio este día.": "Não restam horários livres para esse serviço neste dia.",
+    "Nota del día": "Nota do dia",
+    "Nota del día para el equipo: quién cubre, una entrega...": "Nota do dia para a equipe: quem cobre, uma entrega...",
+    "Nota quitada": "Nota removida",
+    "Pedir confirmación": "Pedir confirmação",
+    "Profesional": "Profissional",
+    "Rato bloqueado": "Período bloqueado",
+    "Sin nota": "Sem nota",
+    "Sin turnos.": "Sem horários.",
+    "Tiene nota del día": "Tem nota do dia",
+    "Todos los de mañana ya confirmaron, o no hay turnos.": "Todos de amanhã já confirmaram, ou não há horários.",
+    "Turnos con {0}": "Horários com {0}",
+    "Turnos con {0}.": "Horários com {0}.",
+    "Vamos 20 minutos atrasados, perdón.": "Estamos 20 minutos atrasados, desculpe.",
+    "Ver todos los profesionales": "Ver todos os profissionais",
+    "{0} me quedan lugares para {1}: {2}. Reservá en {3}": "{0} ainda tenho vagas para {1}: {2}. Agende em {3}",
+    "{0} turnos cancelados": "{0} horários cancelados",
+    "{0} turnos online nuevos desde tu última visita": "{0} horários online novos desde sua última visita",
+    "¿Cancelar todos los turnos del {0}? A cada cliente le llega el aviso (simulado).": "Cancelar todos os horários de {0}? Cada cliente recebe o aviso (simulado).",
+    "Aviso del día": "Aviso do dia",
   },
 };
 
@@ -1684,7 +1778,7 @@ const KINDS = {
   booked: "Turno reservado", requested: "Pedido de turno", confirmed: "Turno confirmado", deposit_requested: "Pedido de seña",
   reminder: "Recordatorio", moved: "Turno cambiado", cancelled: "Turno cancelado", rejected: "Pedido rechazado",
   waitlist: "Lugar libre", review_request: "Pedido de reseña", loyalty: "Fidelidad", campaign: "Campaña",
-  rebook: "Invitación a volver", birthday: "Cumpleaños", deposit_reminder: "Aviso de seña",
+  rebook: "Invitación a volver", birthday: "Cumpleaños", deposit_reminder: "Aviso de seña", notice: "Aviso del día",
 };
 const STATUSES = { scheduled: "Programado", sent: "Enviado", cancelled: "Reemplazado", skipped: "No se mandó" };
 // What the team did, and the booking states, for the activity page.
@@ -2038,10 +2132,10 @@ function nowAt(timeZone) {
   return { weekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(parts.weekday), time: `${parts.hour}:${parts.minute}` };
 }
 
-function serviceCard(slug, business, service) {
+function serviceCard(slug, business, service, suffix = "") {
   const color = safeColor(service.color);
   const ahead = () => prefetchSlots(business, service);
-  return el("button", { class: "card service", "data-service": service.id, style: color ? `--svc: ${color}` : null, onpointerenter: ahead, onfocus: ahead, ontouchstart: ahead, onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
+  return el("button", { class: "card service", "data-service": service.id, style: color ? `--svc: ${color}` : null, onpointerenter: ahead, onfocus: ahead, ontouchstart: ahead, onclick: () => go(`${base(slug)}/reservar/${service.id}${suffix}`) },
     el("span", { class: "svc-main" },
       el("span", { class: "svc-name" }, service.name),
       service.description && el("span", { class: "svc-desc" }, service.description),
@@ -2156,13 +2250,23 @@ async function panelPage() {
   let seenDay = null;
   const found = el("div", { class: "agenda-list found", hidden: true });
   const adding = el("div", { class: "no-print" });
+  const owner = me.role === "owner";
+  const [resources, services] = await Promise.all([api("/api/resources"), api("/api/services")]);
+  const tools = el("div", { class: "no-print" });
+  const banner = el("div");
+  const several = resources.filter((r) => r.is_active).length > 1;
+  let columns = several && localStorage.getItem("turnos.panel.columns") === "1";
   // The week around the day: how many bookings each day has, one tap to open it.
   const drawWeek = async () => {
     const start = shiftDay(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
     const days = [0, 1, 2, 3, 4, 5, 6].map((n) => shiftDay(start, n));
     const from = new Date(`${shiftDay(start, -1)}T00:00:00Z`).toISOString();
     const to = new Date(`${shiftDay(start, 8)}T00:00:00Z`).toISOString();
-    const all = await api(`/api/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    const [all, notes] = await Promise.all([
+      api(`/api/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+      api(`/api/days/notes?from=${days[0]}&to=${days[6]}`).catch(() => []),
+    ]);
+    const noted = new Set(notes.map((n) => n.day));
     const counts = {};
     all.filter((b) => !["cancelled", "expired"].includes(b.status)).forEach((b) => {
       const d = localDay(new Date(b.starts_at), zone);
@@ -2170,7 +2274,8 @@ async function panelPage() {
     });
     const today = localDay(new Date(), zone);
     week.replaceChildren(...days.map((d) => el("button", {
-      class: `week-day${d === day ? " on" : ""}${d === today ? " today" : ""}`,
+      class: `week-day${d === day ? " on" : ""}${d === today ? " today" : ""}${noted.has(d) ? " has-note" : ""}`,
+      title: noted.has(d) ? t("Tiene nota del día") : null,
       "aria-pressed": String(d === day),
       onclick: () => goDay(d),
     }, el("span", { class: "wd" }, dayLabel(d).split(/[\s,]+/)[0]), el("strong", {}, String(Number(d.slice(8)))),
@@ -2178,6 +2283,10 @@ async function panelPage() {
   };
   const draw = async () => {
     drawWeek().catch(() => {});
+    if (!tools.dataset.day || tools.dataset.day !== day) {
+      tools.dataset.day = day;
+      tools.replaceChildren(dayTools(day, business, owner, resources, services, () => draw().catch(failed)));
+    }
     const label = longDay(day);
     title.textContent = label.charAt(0).toUpperCase() + label.slice(1);
     // Two days around the asked one, kept to the day in the business's own time zone.
@@ -2203,8 +2312,10 @@ async function panelPage() {
       el("div", { class: "stat" }, el("strong", {}, String(counted.length)), el("span", {}, t("turnos"))),
       el("div", { class: "stat" }, el("strong", {}, String(bookings.filter((b) => b.status === "completed").length)), el("span", {}, t("atendidos"))),
       el("div", { class: "stat" }, el("strong", {}, money(income, business.currency)), el("span", {}, t("del día"))));
+    const card = (b) => panelCard(b, zone, b === current ? t("Ahora") : b === following ? t("Sigue") : null, draw, business.name);
+    list.classList.toggle("by-columns", columns);
     list.replaceChildren(...(bookings.length
-      ? bookings.map((b) => panelCard(b, zone, b === current ? t("Ahora") : b === following ? t("Sigue") : null, draw, business.name))
+      ? (columns ? [agendaColumns(bookings, resources, card)] : bookings.map(card))
       : [el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("No hay turnos este día."))]));
   };
   const goDay = (next) => {
@@ -2253,15 +2364,24 @@ async function panelPage() {
       el("button", { class: "btn secondary small-btn", "aria-label": t("Día siguiente"), onclick: () => goDay(shiftDay(day, 1)) }, "›"),
       el("input", { type: "date", class: "day-pick", value: day, "aria-label": t("Elegir día"), onchange: (event) => event.target.value && goDay(event.target.value) }),
       el("button", { class: "btn secondary small-btn", onclick: () => window.print() }, t("Imprimir el día")),
+      several && el("button", { class: "btn secondary small-btn columns-toggle", "aria-pressed": String(columns), onclick: (event) => {
+        columns = !columns;
+        localStorage.setItem("turnos.panel.columns", columns ? "1" : "0");
+        event.currentTarget.setAttribute("aria-pressed", String(columns));
+        event.currentTarget.textContent = columns ? t("En una lista") : t("Por profesional");
+        draw().catch(failed);
+      } }, columns ? t("En una lista") : t("Por profesional")),
       el("button", { class: "btn small-btn new-booking-open", onclick: async () => {
         if (adding.firstChild) return adding.replaceChildren();
         const form = await newBookingForm(business.slug, zone, day, () => { adding.replaceChildren(); draw().catch(failed); });
         if (form) adding.replaceChildren(form);
       } }, t("Nuevo turno"))),
     adding,
+    banner,
     week,
     title,
     summary,
+    tools,
     list,
     el("p", { class: "small muted" }, t("Los horarios son los de {0}.", zone.split("/").pop().replace(/_/g, " "))),
     el("p", { class: "small muted keys no-print" }, t("Atajos: ← y → cambian el día, T vuelve a hoy, N carga un turno.")),
@@ -2279,6 +2399,7 @@ async function panelPage() {
     event.preventDefault();
   };
   await draw();
+  newSinceBanner(business, goDay).then((node) => { if (node) banner.replaceChildren(node); }).catch(() => {});
   // New online bookings and arrivals show up by themselves while the page is open.
   const timer = setInterval(() => {
     if (!document.body.contains(list)) return clearInterval(timer);
@@ -3164,7 +3285,8 @@ async function panelTeamPage() {
     const section = el("section", { class: "card settings-block team-member", "data-resource": resource.id },
       el("div", { class: "row between" },
         el("h2", {}, resource.name),
-        !resource.is_active && el("span", { class: "tag warn" }, t("No toma turnos"))),
+        !resource.is_active && el("span", { class: "tag warn" }, t("No toma turnos")),
+        el("button", { class: "btn secondary small-btn pro-share", type: "button", onclick: () => share(t("Turnos con {0}", resource.name), `${location.origin}/${business.slug}?con=${resource.id}`) }, t("Link de {0}", resource.name))),
       owner && el("details", { class: "edit-block" },
         el("summary", {}, t("Datos y presentación")),
         el("div", { class: "grid-2" }, el("label", {}, t("Nombre"), name), el("label", {}, t("Rol"), kind)),
@@ -3872,6 +3994,150 @@ function importBlock() {
       el("a", { class: "btn secondary small-btn", href: "/api/customers/export.csv", target: "_blank", rel: "noopener" }, t("Bajar clientes (CSV)"))));
 }
 
+function dayTools(day, business, owner, resources, services, redraw) {
+  const zone = business.timezone;
+  const today = localDay(new Date(), zone);
+  const panel = el("div", { class: "day-tool-panel" });
+  const open = (node) => { panel.replaceChildren(node); node.querySelector("input, textarea, select")?.focus(); };
+  // The team's note for the day.
+  const note = el("textarea", { rows: 2, maxlength: 500, placeholder: t("Nota del día para el equipo: quién cubre, una entrega..."), "aria-label": t("Nota del día") });
+  const noteState = el("span", { class: "small muted" });
+  api(`/api/days/notes?from=${day}&to=${day}`).then((notes) => { note.value = notes[0] ? notes[0].body : ""; }).catch(() => {});
+  const saveNote = el("button", { class: "btn secondary small-btn", type: "button", onclick: () => busyDo(saveNote, async () => {
+    await api(`/api/days/${day}/note`, { body: note.value.trim() }, "PUT");
+    noteState.textContent = note.value.trim() ? t("Guardada") : t("Sin nota");
+  }, note.value.trim() ? t("Nota guardada") : t("Nota quitada")) }, t("Guardar nota"));
+  // A message to everyone booked that day.
+  const noticeForm = () => {
+    const text = el("textarea", { rows: 2, maxlength: 500, placeholder: t("Vamos 20 minutos atrasados, perdón."), "aria-label": t("Aviso para los clientes del día") });
+    const send = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+      if (text.value.trim().length < 5) return toast(t("Escribí el mensaje."));
+      let sent = null;
+      await busyDo(send, async () => { sent = await api(`/api/days/${day}/notice`, { body: text.value.trim() }); });
+      if (sent) { toast(sent.recipients === 1 ? t("Aviso enviado a 1 cliente (simulado)") : t("Aviso enviado a {0} clientes (simulado)", sent.recipients)); panel.replaceChildren(); }
+    } }, t("Enviar a todos"));
+    return el("div", { class: "card day-tool notice-tool" }, el("strong", {}, t("Aviso a todos los del día")), el("p", { class: "small muted" }, t("Le llega a cada cliente con turno este día. Simulado.")), text, el("div", { class: "agenda-actions" }, send));
+  };
+  // A while nobody can book with one professional: a meeting, a doctor's visit.
+  const blockForm = () => {
+    const who = el("select", { "aria-label": t("Profesional") }, resources.filter((r) => r.is_active).map((r) => el("option", { value: String(r.id) }, r.name)));
+    const from = el("input", { type: "time", value: "13:00", "aria-label": t("Desde") });
+    const to = el("input", { type: "time", value: "14:00", "aria-label": t("Hasta") });
+    const reason = el("input", { maxlength: 120, placeholder: t("Almuerzo, trámite..."), "aria-label": t("Motivo") });
+    const save = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+      if (!from.value || !to.value || from.value >= to.value) return toast(t("Cada horario tiene que empezar antes de terminar."));
+      if (await busyDo(save, () => api(`/api/resources/${who.value}/time-off`, { starts_at: zonedInstant(day, from.value, zone), ends_at: zonedInstant(day, to.value, zone), reason: reason.value.trim() }), t("Rato bloqueado"))) panel.replaceChildren();
+    } }, t("Bloquear"));
+    return el("div", { class: "card day-tool block-tool" }, el("strong", {}, t("Bloquear un rato")),
+      el("div", { class: "grid-3" }, el("label", {}, t("Profesional"), who), el("label", {}, t("Desde"), from), el("label", {}, t("Hasta"), to)),
+      el("label", {}, t("Motivo"), reason), el("div", { class: "agenda-actions" }, save));
+  };
+  // The day's free times of one service, as a message to share on WhatsApp or Instagram.
+  const freeForm = () => {
+    const online = services.filter((s) => s.is_active && s.online);
+    const which = el("select", { "aria-label": t("Servicio") }, online.map((s) => el("option", { value: String(s.id) }, s.name)));
+    const preview = el("p", { class: "small pre free-preview" });
+    let text = "";
+    const load = async () => {
+      const service = online.find((s) => String(s.id) === which.value);
+      if (!service) return;
+      const result = await api(`/api/public/businesses/${encodeURIComponent(business.slug)}/availability?service_id=${service.id}&day=${day}`);
+      const times = [...new Set(result.slots.map((slot) => clock(slot.starts_at, zone)))];
+      const when = day === today ? t("Hoy") : capital(longDay(day));
+      text = times.length
+        ? t("{0} me quedan lugares para {1}: {2}. Reservá en {3}", when, service.name, times.slice(0, 12).join(", "), `${location.origin}/${business.slug}/reservar/${service.id}`)
+        : "";
+      preview.textContent = text || t("No quedan horarios libres para ese servicio este día.");
+      shareButton.disabled = !text;
+    };
+    which.addEventListener("change", () => load().catch(failed));
+    const shareButton = el("button", { class: "btn small-btn", type: "button", disabled: true, onclick: () => share(business.name, text) }, t("Compartir"));
+    load().catch(() => {});
+    return el("div", { class: "card day-tool free-tool" }, el("strong", {}, t("Compartir los horarios libres")),
+      online.length ? el("label", {}, t("Servicio"), which) : el("p", { class: "small muted" }, t("No hay servicios online.")),
+      preview, el("div", { class: "agenda-actions" }, shareButton));
+  };
+  // Tomorrow's customers who haven't said they're coming, with a WhatsApp message each.
+  const confirmList = async () => {
+    const tomorrow = shiftDay(day, 1);
+    const from = new Date(`${shiftDay(tomorrow, -1)}T00:00:00Z`).toISOString();
+    const to = new Date(`${shiftDay(tomorrow, 2)}T00:00:00Z`).toISOString();
+    const all = await api(`/api/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    const waiting = all.filter((b) => localDay(new Date(b.starts_at), zone) === tomorrow && ACTIVE.includes(b.status) && !b.attendance_confirmed_at)
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    const rows = waiting.map((b) => {
+      const digits = (b.customer.phone || "").replace(/\D/g, "");
+      const text = t("Hola {0}, te esperamos mañana a las {1} para {2} en {3}. ¿Confirmás?", b.customer.full_name.split(" ")[0], clock(b.starts_at, zone), b.service.name, business.name);
+      return el("li", { class: "card cash-item confirm-item" },
+        el("strong", {}, clock(b.starts_at, zone)),
+        el("span", {}, `${b.customer.full_name} · ${b.service.name}`),
+        el("span"),
+        digits.length >= 8 ? el("a", { class: "btn secondary small-btn", href: `https://wa.me/${digits}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" }, t("Pedir confirmación")) : el("span"));
+    });
+    open(el("div", { class: "card day-tool confirm-tool" }, el("strong", {}, t("Los de mañana sin confirmar")),
+      rows.length ? el("ul", { class: "cash-list" }, rows) : el("p", { class: "small muted" }, t("Todos los de mañana ya confirmaron, o no hay turnos."))));
+  };
+  // Cancelling the whole day: every customer hears it and the day closes.
+  const cancelForm = () => {
+    const reason = el("input", { maxlength: 200, placeholder: t("Corte de luz, enfermedad..."), "aria-label": t("Motivo") });
+    const close = el("input", { type: "checkbox" });
+    close.checked = true;
+    const go = el("button", { class: "btn danger small-btn", type: "button", onclick: async () => {
+      if (!window.confirm(t("¿Cancelar todos los turnos del {0}? A cada cliente le llega el aviso (simulado).", longDay(day)))) return;
+      let done = null;
+      await busyDo(go, async () => { done = await api(`/api/days/${day}/cancel`, { reason: reason.value.trim(), close: close.checked }); });
+      if (!done) return;
+      toast(done.cancelled === 1 ? t("1 turno cancelado") : t("{0} turnos cancelados", done.cancelled));
+      panel.replaceChildren();
+      redraw();
+    } }, t("Cancelar el día"));
+    return el("div", { class: "card day-tool cancel-tool" }, el("strong", {}, t("Cancelar todo el día")),
+      el("p", { class: "small muted" }, t("Cancela cada turno activo, avisa a los clientes y marca las señas pagadas para devolver.")),
+      el("label", {}, t("Motivo (lo ven los clientes)"), reason),
+      el("label", { class: "check small" }, close, t(" Cerrar el día para que nadie reserve")),
+      el("div", { class: "agenda-actions" }, go));
+  };
+  const tool = (label, action, cls = "") => el("button", { class: `btn secondary small-btn ${cls}`, type: "button", onclick: action }, label);
+  return el("section", { class: "day-tools no-print" },
+    el("div", { class: "day-note" }, note, el("div", { class: "agenda-actions" }, saveNote, noteState)),
+    el("div", { class: "agenda-actions tool-row" },
+      tool(t("Avisar a todos"), () => open(noticeForm()), "notice-open"),
+      tool(t("Bloquear un rato"), () => open(blockForm()), "block-open"),
+      tool(t("Horarios libres"), () => open(freeForm()), "free-open"),
+      day === today && tool(t("Confirmar los de mañana"), () => confirmList().catch(failed), "confirm-open"),
+      owner && day >= today && tool(t("Cancelar el día"), () => open(cancelForm()), "cancel-open")),
+    panel);
+}
+
+async function newSinceBanner(business, goDay) {
+  const key = `turnos.seen.${business.id}`;
+  const last = Number(localStorage.getItem(key)) || 0;
+  localStorage.setItem(key, String(Date.now()));
+  if (!last) return null;
+  const from = new Date(Date.now() - 86400_000).toISOString();
+  const to = new Date(Date.now() + 61 * 86400_000).toISOString();
+  const all = await api(`/api/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+  const fresh = all.filter((b) => b.source === "online" && ACTIVE.includes(b.status) && new Date(b.created_at).getTime() > last)
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  if (fresh.length === 0) return null;
+  const zone = business.timezone;
+  return el("section", { class: "card new-since no-print" },
+    el("strong", {}, fresh.length === 1 ? t("1 turno online nuevo desde tu última visita") : t("{0} turnos online nuevos desde tu última visita", fresh.length)),
+    el("ul", { class: "new-since-list" }, fresh.slice(0, 6).map((b) => el("li", {},
+      el("button", { class: "link", type: "button", onclick: () => goDay(localDay(new Date(b.starts_at), zone)) },
+        `${capital(dayLabel(localDay(new Date(b.starts_at), zone)))} ${clock(b.starts_at, zone)} · ${b.customer.full_name} · ${b.service.name}`)))));
+}
+
+function agendaColumns(bookings, resources, card) {
+  const used = resources.filter((r) => r.is_active || bookings.some((b) => b.resource.id === r.id));
+  return el("div", { class: "agenda-columns", style: `--cols: ${Math.max(1, used.length)}` }, used.map((r) => {
+    const own = bookings.filter((b) => b.resource.id === r.id);
+    return el("div", { class: "agenda-column", "data-resource": r.id },
+      el("h3", { class: "category" }, `${r.name} · ${own.filter((b) => !["cancelled", "expired"].includes(b.status)).length}`),
+      ...(own.length ? own.map(card) : [el("p", { class: "small muted" }, t("Sin turnos."))]));
+  }));
+}
+
 // Pages
 
 function homePage() {
@@ -4007,16 +4273,20 @@ async function businessPage(slug) {
   const categories = [...new Set(business.services.map((s) => s.category).filter(Boolean))];
   const state = { query: "", category: null };
   const list = el("div", { class: "service-list" });
+  // A professional's own link (?con=id) shows only what they give, and books with them.
+  const conId = Number(new URLSearchParams(location.search).get("con")) || null;
+  const pro = conId && business.services.flatMap((s) => s.resources).find((r) => r.id === conId);
   const normalize = (value) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const drawList = () => {
     const query = normalize(state.query.trim());
     const shown = business.services.filter((s) =>
-      (state.category === null || s.category === state.category)
+      (!pro || s.resources.some((r) => r.id === pro.id))
+      && (state.category === null || s.category === state.category)
       && (!query || normalize(`${s.name} ${s.description} ${s.category}`).includes(query)));
     list.replaceChildren(...(shown.length
       ? groupByCategory(shown).flatMap(([category, services]) => [
         category ? el("h3", { class: "category" }, category) : null,
-        ...services.map((service) => serviceCard(slug, business, service)),
+        ...services.map((service) => serviceCard(slug, business, service, pro ? `?con=${pro.id}` : "")),
       ]).filter(Boolean)
       : [el("div", { class: "empty" }, el("span", { class: "icon", "aria-hidden": "true" }, "🔍"), t("No hay servicios que coincidan."))]));
   };
@@ -4042,6 +4312,7 @@ async function businessPage(slug) {
     business.loyalty_visits > 0 && el("p", { class: "notice small" },
       (business.loyalty_reward ? t("Tarjeta de fidelidad: cada {0} visitas, {1}.", business.loyalty_visits, business.loyalty_reward) : t("Tarjeta de fidelidad: cada {0} visitas tenés un premio.", business.loyalty_visits))),
     el("h2", {}, t("Servicios")),
+    pro && el("p", { class: "notice small pro-link" }, t("Turnos con {0}.", pro.name), " ", el("a", { href: base(slug) }, t("Ver todos los profesionales"))),
     search, filters,
     business.services.length === 0
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("Este negocio todavía no tiene servicios para reservar."))
@@ -4130,7 +4401,9 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   const ahead = service.max_days_ahead ?? business.max_days_ahead;
   const days = nextDays(zone, Math.min(ahead + 1, 30));
   const today = localDay(new Date(), zone);
-  const state = { day: initialDay || days[0], resource: null };
+  // A professional's own link (?con=id) starts with them chosen.
+  const wanted = Number(new URLSearchParams(location.search).get("con"));
+  const state = { day: initialDay || days[0], resource: service.resources.some((r) => r.id === wanted) ? wanted : null };
   // Once the customer picks a day, the picker never moves it by itself.
   let userPicked = !!initialDay;
   // How many times each day has: full days read faded, nearly full ones get a dot, and when the

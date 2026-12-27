@@ -823,6 +823,82 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".away-chip").getAttribute("aria-pressed") === "true" && w.document.querySelector(".customer-list p"), "the customers who haven't come");
   check(true, "the panel lists the customers who haven't come in a while");
 }
+// Round 16: a day's note, notice, blocks, free times, tomorrow's confirmations, cancelling a day,
+// new online bookings, columns per professional and a professional's link.
+{
+  const day = new Date(Date.now() + 9 * 86400_000).toISOString().slice(0, 10);
+  const slotsDay = (await api(`/api/public/businesses/${slug}/availability?service_id=${service.data.id}&day=${day}`)).data.slots;
+  const booked = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: slotsDay[20].starts_at, customer: { full_name: "Nora Paz", phone: "1155550888" }, answers: ["Medio"] });
+  check(booked.status === 201, "a booking on the day to cancel");
+  w = await open(`/panel?dia=${day}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".day-tools textarea"), "the day's tools");
+  const tools = w.document.querySelector(".day-tools");
+  tools.querySelector(".day-note textarea").value = "Cubre Pedro";
+  [...tools.querySelectorAll("button")].find((b) => b.textContent === "Guardar nota").click();
+  let noted = false;
+  for (let i = 0; i < 40 && !noted; i++) {
+    await sleep(100);
+    noted = (await api(`/api/days/notes?from=${day}&to=${day}`, undefined, cookie)).data.some((n) => n.body === "Cubre Pedro");
+  }
+  check(noted, "the team writes the day's note");
+  tools.querySelector(".notice-open").click();
+  const notice = tools.querySelector(".notice-tool textarea");
+  notice.value = "Vamos 15 minutos atrasados.";
+  [...tools.querySelectorAll(".notice-tool button")].find((b) => b.textContent === "Enviar a todos").click();
+  let told = false;
+  for (let i = 0; i < 40 && !told; i++) {
+    await sleep(100);
+    told = (await api("/api/notifications", undefined, cookie)).data.some((n) => n.kind === "notice" && n.body.includes("Vamos 15 minutos atrasados."));
+  }
+  check(told, "the team tells everyone booked that day");
+  tools.querySelector(".block-open").click();
+  [...tools.querySelectorAll(".block-tool button")].find((b) => b.textContent === "Bloquear").click();
+  let blocked = false;
+  for (let i = 0; i < 40 && !blocked; i++) {
+    await sleep(100);
+    blocked = (await api(`/api/resources/${resource.data.id}/time-off`, undefined, cookie)).data.some((o) => o.starts_at.startsWith(day) || new Date(o.starts_at).toISOString().slice(0, 10) === day);
+  }
+  check(blocked, "the team blocks a while from the agenda");
+  tools.querySelector(".free-open").click();
+  await waitFor(w, () => tools.querySelector(".free-preview") && tools.querySelector(".free-preview").textContent.includes("me quedan lugares"), "the free times to share");
+  check(tools.querySelector(".free-preview").textContent.includes(`/${slug}/reservar/`), "the free times come with the booking link");
+  tools.querySelector(".cancel-open").click();
+  tools.querySelector(".cancel-tool input").value = "Corte de luz";
+  [...tools.querySelectorAll(".cancel-tool button")].find((b) => b.textContent === "Cancelar el día").click();
+  let cancelled = false;
+  for (let i = 0; i < 40 && !cancelled; i++) {
+    await sleep(100);
+    cancelled = (await api(`/api/bookings/search?q=Nora`, undefined, cookie)).data.every((b) => b.status === "cancelled");
+  }
+  check(cancelled, "the owner cancels the whole day");
+  check((await api("/api/business/closures", undefined, cookie)).data.some((c) => c.reason === "Corte de luz"), "cancelling the day closes it");
+}
+{
+  // Seen a while ago: the next visit lists the online bookings made since.
+  storage[`turnos.seen.${(await api("/api/business", undefined, cookie)).data.id}`] = String(Date.now() - 1000);
+  const later = new Date(Date.now() + 12 * 86400_000).toISOString().slice(0, 10);
+  const free = (await api(`/api/public/businesses/${slug}/availability?service_id=${service.data.id}&day=${later}`)).data.slots;
+  await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[5].starts_at, customer: { full_name: "Iris Sol", phone: "1155550777" }, answers: ["Alto"] });
+  w = await open("/panel", cookie);
+  await waitFor(w, () => w.document.querySelector(".new-since"), "the new online bookings");
+  check(w.document.querySelector(".new-since").textContent.includes("Iris Sol"), "the panel lists online bookings made since the last visit");
+  await waitFor(w, () => w.document.querySelector(".columns-toggle"), "the columns toggle");
+  w.document.querySelector(".columns-toggle").click();
+  await waitFor(w, () => w.document.querySelector(".agenda-columns") || w.document.querySelector(".agenda-list .empty"), "the agenda by professional");
+  check(w.localStorage.getItem("turnos.panel.columns") === "1", "the agenda shows one column per professional");
+  delete storage[`turnos.seen.${(await api("/api/business", undefined, cookie)).data.id}`];
+}
+{
+  const court2 = (await api("/api/resources", undefined, cookie)).data.find((r) => r.id !== resource.data.id && r.is_active);
+  const lessonService = (await api(`/api/public/businesses/${slug}`)).data.services.find((s) => s.resources.some((r) => r.id === court2.id));
+  const page = await open(`/${slug}?con=${court2.id}`);
+  await waitFor(page, () => page.document.querySelector(".pro-link"), "a professional's page");
+  const shownServices = [...page.document.querySelectorAll(".service")].map((n) => Number(n.dataset.service));
+  check(shownServices.length > 0 && shownServices.includes(lessonService.id) && !shownServices.includes(service.data.id), "a professional's link shows only what they give");
+  const bookPro = await open(`/${slug}/reservar/${lessonService.id}?con=${court2.id}`);
+  await waitFor(bookPro, () => [...bookPro.document.querySelectorAll(".chip[aria-pressed='true']")].some((c) => c.textContent.startsWith(court2.name)), "the professional chosen");
+  check(true, "booking from a professional's link starts with them chosen");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

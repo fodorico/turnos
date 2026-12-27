@@ -1653,3 +1653,39 @@ class CashDayRead(BaseModel):
     # Income without tips, minus the day's expenses.
     net_minor: int = 0
     expenses: list[ExpenseRead] = []
+
+
+# A day of the agenda
+
+
+class DayNoteUpdate(BaseModel):
+    # Empty takes the note down.
+    body: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class DayNoteRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    day: date
+    body: str
+
+
+class DayNotice(BaseModel):
+    """A message to everyone booked on the day: "Vamos 20 minutos atrasados"."""
+
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)]
+
+
+class DayNoticeSent(BaseModel):
+    recipients: int
+
+
+class DayCancel(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    # Also close the day, so nobody books it online again.
+    close: bool = True
+
+
+class DayCancelled(BaseModel):
+    cancelled: int
+    closed: bool

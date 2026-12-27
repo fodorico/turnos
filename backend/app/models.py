@@ -132,6 +132,23 @@ class Business(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class DayNote(Base):
+    """A note for the team on one local day of the agenda: who covers, a delivery, a reminder."""
+
+    __tablename__ = "day_notes"
+    __table_args__ = (UniqueConstraint("business_id", "day"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    day: Mapped[date] = mapped_column(Date)
+    body: Mapped[str] = mapped_column(String(500))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class Closure(Base):
     """A stretch the whole business is closed (a holiday, vacations): nothing can be booked."""
 
@@ -576,6 +593,8 @@ class NotificationKind(StrEnum):
     REBOOK = "rebook"
     BIRTHDAY = "birthday"
     DEPOSIT_REMINDER = "deposit_reminder"
+    # A message from the business to everyone booked on one day (a delay, a change).
+    NOTICE = "notice"
 
 
 class Notification(Base):
