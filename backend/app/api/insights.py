@@ -231,6 +231,24 @@ async def get_report(
     total_working = sum(row.working_minutes for row in resource_rows)
     total_booked = sum(row.booked_minutes for row in resource_rows)
 
+    came_ids = {b.customer_id for b in came}
+    returning = 0
+    if came_ids:
+        returning = len(
+            set(
+                await db.scalars(
+                    select(Booking.customer_id)
+                    .where(
+                        Booking.business_id == business.id,
+                        Booking.customer_id.in_(came_ids),
+                        Booking.status == BookingStatus.COMPLETED,
+                        Booking.starts_at < start,
+                    )
+                    .distinct()
+                )
+            )
+        )
+
     first_visits = (
         select(Booking.customer_id, func.min(Booking.starts_at).label("first"))
         .where(Booking.business_id == business.id)
@@ -315,6 +333,8 @@ async def get_report(
         previous=previous,
         month_goal=month_goal,
         categories=categories,
+        customers_came=len(came_ids),
+        returning_customers=returning,
     )
 
 

@@ -673,7 +673,13 @@ data class Report(
     val monthGoal: MonthGoal? = null,
     /** The services by their category, most revenue first; empty when no service has one. */
     val categories: List<CategoryReport> = emptyList(),
-)
+    /** Customers with an attended booking in the period, and how many of them had come before. */
+    val customersCame: Int = 0,
+    val returningCustomers: Int = 0,
+) {
+    /** The share of the customers who came that had come before; null when nobody came. */
+    val returnRate: Double? get() = if (customersCame == 0) null else returningCustomers.toDouble() / customersCame
+}
 
 /** A month's attended revenue against the business's goal. */
 data class MonthGoal(val month: java.time.LocalDate, val goalMinor: Long, val revenueMinor: Long) {

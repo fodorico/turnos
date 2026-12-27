@@ -649,4 +649,5 @@
     <string name="report_month_goal">Month goal: %1$s of %2$s (%3$d %%)</string>
     <string name="report_by_category">By category</string>
     <string name="report_no_category">No category</string>
+    <string name="report_returning">Came back: %1$d of %2$d customers attended (%3$s)</string>
 </resources>
