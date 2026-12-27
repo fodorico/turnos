@@ -1539,6 +1539,22 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api("/api/business", { __method: "PATCH", transfer_info: "" }, cookie);
   await api(`/api/services/${service.data.id}`, { __method: "PATCH", price_note: "", commission_percent: 0 }, cookie);
 }
+// Round 36: birthday discount, message after booking, reviews toggle, specialties, request
+// expiry, contact preference and block reason, next booking, cancellations by who.
+{
+  await api("/api/business", { __method: "PATCH", birthday_percent: 10, show_reviews: false, success_message: "Gracias por venir" }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".birthday-promo"), "the birthday promo");
+  check(text(home).includes("mes de cumpleaños") && !home.document.querySelector(".review"), "the page offers the birthday discount and hides reviews");
+  const page = await api(`/api/public/businesses/${slug}`);
+  check(page.data.success_message === "Gracias por venir" && page.data.rating_count === 0, "the page carries the message after booking and no stars");
+  const report = await api(`/api/reports?from=2026-01-01&to=2026-12-31`, undefined, cookie);
+  check(typeof report.data.cancelled_by_customer === "number", "the report counts who cancelled");
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block"), "the rules");
+  check(text(w).includes("Horas para aprobar un pedido") && text(w).includes("Mostrar las reseñas en mi página"), "the rules have request expiry and the reviews toggle");
+  await api("/api/business", { __method: "PATCH", birthday_percent: 0, show_reviews: true, success_message: "" }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

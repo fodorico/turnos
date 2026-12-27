@@ -389,7 +389,15 @@ data class Slot(
 )
 
 /** `priceMinor`: what the service costs with this professional, when it's their own price. */
-data class PublicResource(val id: Int, val name: String, val kind: String, val priceMinor: Long? = null, val bio: String = "")
+data class PublicResource(
+    val id: Int,
+    val name: String,
+    val kind: String,
+    val priceMinor: Long? = null,
+    val bio: String = "",
+    /** What they do best, as the business wrote it. */
+    val specialties: List<String> = emptyList(),
+)
 
 /** What a service costs with one professional. */
 data class ResourcePrice(val resourceId: Int, val priceMinor: Long)
@@ -544,6 +552,10 @@ data class PublicBusiness(
     val askEmergency: Boolean = false,
     /** Coupons the business shows on its page for anyone to use. */
     val promos: List<Promo> = emptyList(),
+    /** A customer's first booking in their birthday month takes this percent off; 0 is none. */
+    val birthdayPercent: Int = 0,
+    /** The business's words right after someone books; empty shows none. */
+    val successMessage: String = "",
 )
 
 /** A coupon shown on the business's page: [percent] says whether [value] is a percent or money. */

@@ -215,6 +215,14 @@ class Business(Base):
     announcement: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # The business's own words after a visit, in place of the default thanks; empty uses it.
     thanks_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # The business's words on the page right after someone books; empty shows none.
+    success_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Reviews show on the business's page; off keeps them for the business only.
+    show_reviews: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # Online bookings waiting for approval longer than this many hours expire; 0 waits forever.
+    approval_expiry_hours: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A customer's first online booking in their birthday month takes this percent off; 0 none.
+    birthday_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # What the business aims to take in a month from attended bookings, in minor units; 0 is none.
     monthly_goal_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # While on, customers can't book online; the business still books from the app.
@@ -380,6 +388,10 @@ class Resource(Base):
     commission_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # A few words about the professional for the booking page ("10 años cortando").
     bio: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # What they do best, shown as tags on the booking page (up to five).
+    specialties: Mapped[list[str]] = mapped_column(
+        ARRAY(String(30)), default=list, server_default="{}"
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -596,6 +608,10 @@ class Customer(Base):
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(30)), default=list)
     # Blocked customers can't book online; trusted ones book without a deposit.
     blocked: Mapped[bool] = mapped_column(default=False)
+    # Why they were blocked, for the team only.
+    blocked_reason: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    # How they'd rather be reached: whatsapp, llamada, email or sms; empty is any.
+    contact_preference: Mapped[str] = mapped_column(String(10), default="", server_default="")
     trusted: Mapped[bool] = mapped_column(default=False)
     # They said yes to promotions (ticking the box when booking, or telling the business);
     # campaigns only go to them.

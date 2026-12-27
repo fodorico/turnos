@@ -236,6 +236,10 @@ class BusinessRead(BaseModel):
     tax_percent: float = 0
     transfer_info: str = ""
     trusted_skip_approval: bool = False
+    success_message: str = ""
+    show_reviews: bool = True
+    approval_expiry_hours: int = 0
+    birthday_percent: int = 0
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
 
@@ -386,6 +390,12 @@ class BusinessUpdate(BaseModel):
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
     ) = None
     trusted_skip_approval: bool | None = None
+    success_message: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+    ) = None
+    show_reviews: bool | None = None
+    approval_expiry_hours: int | None = Field(default=None, ge=0, le=24 * 14)
+    birthday_percent: int | None = Field(default=None, ge=0, le=100)
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     expense_budget_minor: int | None = Field(default=None, ge=0)
     tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
@@ -414,6 +424,10 @@ class ResourceCreate(BaseModel):
     kind: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     commission_percent: int = Field(default=0, ge=0, le=100)
     bio: Bio = ""
+    specialties: Annotated[
+        list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]],
+        Field(max_length=5),
+    ] = []
 
 
 class ResourceUpdate(BaseModel):
@@ -422,6 +436,17 @@ class ResourceUpdate(BaseModel):
     is_active: bool | None = None
     commission_percent: int | None = Field(default=None, ge=0, le=100)
     bio: Bio | None = None
+    specialties: (
+        Annotated[
+            list[
+                Annotated[
+                    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)
+                ]
+            ],
+            Field(max_length=5),
+        ]
+        | None
+    ) = None
     # #RRGGBB, or empty to take it off.
     color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
     # The most bookings online in one day; 0 is no limit.
@@ -502,6 +527,7 @@ class ResourceRead(BaseModel):
     commission_percent: int = 0
     hours: list[HoursRange] = []
     bio: str = ""
+    specialties: list[str] = []
     color: str = ""
     daily_limit: int = 0
     online: bool = True
@@ -792,6 +818,7 @@ class PublicResourceRead(BaseModel):
     price_minor: int | None = None
     # A few words about the professional.
     bio: str = ""
+    specialties: list[str] = []
     photo_url: str = ""
     # Away (time off of a day or more) until this day, included; null when they're working.
     away_until: date | None = None
@@ -984,6 +1011,10 @@ class PublicBusinessRead(BaseModel):
     referral_percent: int = 0
     # How to pay by transfer, as the business wrote it.
     transfer_info: str = ""
+    # The business's words right after someone books.
+    success_message: str = ""
+    # A customer's first booking in their birthday month takes this percent off.
+    birthday_percent: int = 0
     # Online bookings starting within these hours cost this percent less; 0 hours is none.
     last_minute_hours: int = 0
     last_minute_percent: int = 0
@@ -1502,6 +1533,10 @@ class CustomerRead(BaseModel):
     alert: str = ""
     tags: list[str]
     blocked: bool
+    blocked_reason: str = ""
+    contact_preference: str = ""
+    # Their next booking that's still on, if any.
+    next_booking_at: datetime | None = None
     trusted: bool
     bookings: int
     completed: int
@@ -1542,6 +1577,10 @@ class CustomerUpdate(BaseModel):
     alert: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
     tags: Annotated[list[Tag], Field(max_length=10)] | None = None
     blocked: bool | None = None
+    blocked_reason: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
+    ) = None
+    contact_preference: Literal["", "whatsapp", "llamada", "email", "sms"] | None = None
     trusted: bool | None = None
     # The customer told the business they want (or don't want) promotions.
     accepts_marketing: bool | None = None
@@ -1901,6 +1940,9 @@ class ReportRead(BaseModel):
     # What coupons, the full-payment discount and changed prices took off bookings that weren't
     # cancelled or expired.
     discounts_minor: int = 0
+    # Cancellations in the period by who cancelled.
+    cancelled_by_customer: int = 0
+    cancelled_by_business: int = 0
     # New customers in the period who came with someone's referral code.
     referrals: int = 0
     # Attended revenue from customers on their first visit, and from those who came before.

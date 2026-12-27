@@ -55,7 +55,7 @@ from app.schemas import (
 router = APIRouter(prefix="/api/customers", tags=["customers"])
 
 
-def _stats() -> Select[Customer, int, int, int, int, Any, Any, Any, Any, Any]:
+def _stats() -> Select[Customer, int, int, int, int, Any, Any, Any, Any, Any, Any]:
     completed = Booking.status == BookingStatus.COMPLETED
     friend = aliased(Customer)
     referrer = aliased(Customer)
@@ -83,6 +83,14 @@ def _stats() -> Select[Customer, int, int, int, int, Any, Any, Any, Any, Any]:
             func.min(case((completed, Booking.starts_at))),
             referrals,
             referred_by,
+            func.min(
+                case(
+                    (
+                        and_(Booking.status.in_(ACTIVE_STATUSES), Booking.starts_at > func.now()),
+                        Booking.starts_at,
+                    )
+                )
+            ),
         )
         .outerjoin(Booking, Booking.customer_id == Customer.id)
         .group_by(Customer.id)
@@ -111,6 +119,7 @@ def _read(row: Any, business: Business) -> CustomerRead:
         first_visit,
         referrals,
         referred_by,
+        next_booking,
     ) = row
     stamps, ready = card(business, completed, customer.rewards_used)
     return CustomerRead(
@@ -125,6 +134,9 @@ def _read(row: Any, business: Business) -> CustomerRead:
         referred_by_name=referred_by or "",
         preferred_resource_id=customer.preferred_resource_id,
         credit_minor=customer.credit_minor,
+        blocked_reason=customer.blocked_reason,
+        contact_preference=customer.contact_preference,
+        next_booking_at=next_booking,
         loyalty_stamps=stamps,
         reward_ready=ready,
         id=customer.id,

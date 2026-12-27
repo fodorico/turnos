@@ -8,13 +8,14 @@ from zoneinfo import ZoneInfo
 
 import segno
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, literal, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app import ics
 from app.api.deps import Payments
 from app.auth import AppSettings, DbSession
+from app.availability import day_bounds
 from app.bookings import (
     active_resource_ids,
     answers_for,
@@ -229,7 +230,12 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
             )
         )
     )
-    visible = (Review.business_id == business.id) & Review.hidden.is_(False)
+    # Off, the page shows no reviews or stars.
+    visible = (
+        (Review.business_id == business.id)
+        & Review.hidden.is_(False)
+        & literal(business.show_reviews)
+    )
     average, count = (
         await db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(visible))
     ).one()
@@ -298,6 +304,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         ask_emergency=business.ask_emergency,
         referral_percent=business.referral_percent,
         transfer_info=business.transfer_info,
+        success_message=business.success_message,
+        birthday_percent=business.birthday_percent,
         promos=[
             PublicPromo(
                 code=coupon.code,
@@ -423,6 +431,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                         kind=resource.kind,
                         price_minor=own_prices.get((service.id, resource.id)),
                         bio=resource.bio,
+                        specialties=resource.specialties,
                         photo_url=resource.photo_url,
                         away_until=away.get(resource.id),
                     )
@@ -734,7 +743,10 @@ async def create_booking(
         pay_in_full=body.pay_in_full and not body.use_package,
         must_pay_deposit=rule == NoShowRule.DEPOSIT,
         came_before=await came_before(db, customer),
-        referral_percent=business.referral_percent if referrer else 0,
+        referral_percent=max(
+            business.referral_percent if referrer else 0,
+            await birthday_percent_for(db, business, customer, body.starts_at),
+        ),
     )
     if referrer:
         customer.referred_by_id = referrer.id
@@ -762,6 +774,33 @@ async def create_booking(
         manage_url=manage_url(settings, token),
         manage_token=token,
     )
+
+
+async def birthday_percent_for(
+    db: DbSession, business: Business, customer: Customer, starts_at: datetime
+) -> int:
+    """The business's birthday percent when the booking falls in the customer's birthday month
+    and it's their first booking that month (not cancelled or expired); 0 otherwise."""
+    if business.birthday_percent <= 0 or not customer.birth_month:
+        return 0
+    local = starts_at.astimezone(ZoneInfo(business.timezone))
+    if local.month != customer.birth_month:
+        return 0
+    first = local.date().replace(day=1)
+    last = (first + timedelta(days=32)).replace(day=1)
+    start, _ = day_bounds(first, ZoneInfo(business.timezone))
+    end, _ = day_bounds(last, ZoneInfo(business.timezone))
+    other = await db.scalar(
+        select(Booking.id)
+        .where(
+            Booking.customer_id == customer.id,
+            Booking.starts_at >= start,
+            Booking.starts_at < end,
+            Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+        )
+        .limit(1)
+    )
+    return 0 if other else business.birthday_percent
 
 
 async def referrer_for(
@@ -1391,7 +1430,11 @@ async def public_reviews(
 ) -> PublicReviewsPage:
     """Every visible review of the business, newest first, 20 at a time."""
     business = await _business(db, slug)
-    visible = (Review.business_id == business.id) & Review.hidden.is_(False)
+    visible = (
+        (Review.business_id == business.id)
+        & Review.hidden.is_(False)
+        & literal(business.show_reviews)
+    )
     average, count = (
         await db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(visible))
     ).one()
