@@ -427,6 +427,8 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         Tag(stringResource(R.string.minutes, service.durationMinutes))
                         if (service.capacity > 1) Tag(stringResource(R.string.class_badge, service.capacity), Tone.BRAND)
                         if (service.newCustomersOnly) Tag(stringResource(R.string.first_visit_badge), Tone.BRAND)
+                        if (service.requiresServiceName.isNotBlank()) Tag(stringResource(R.string.service_needs_previous, service.requiresServiceName), Tone.WARN)
+                        if (service.priceNote.isNotBlank()) Tag(service.priceNote)
                         if (service.onlyTag.isNotBlank()) Tag(stringResource(R.string.service_only_tag, service.onlyTag), Tone.WARN)
                         if (service.minSeats > 1) Tag(stringResource(R.string.service_min_seats, service.minSeats), Tone.PLAIN)
                         if (service.featured) Tag(stringResource(R.string.service_featured), Tone.BRAND, modifier = Modifier.testTag("service_featured_${service.id}"))
@@ -1026,6 +1028,31 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                     else stringResource(R.string.loyalty_card, booking.loyaltyStamps, booking.loyaltyVisits),
                     modifier = Modifier.testTag("booking_loyalty"),
                 )
+            }
+            if (booking.creditMinor > 0) Text(stringResource(R.string.booking_credit, Money.format(booking.creditMinor, booking.currency)))
+            if (booking.transferInfo.isNotBlank()) {
+                Text(stringResource(R.string.booking_transfer, booking.transferInfo), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("booking_transfer"))
+            }
+            booking.proposedStartsAt?.let { proposed ->
+                Card(modifier = Modifier.fillMaxWidth().testTag("booking_proposal")) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.booking_proposal, dayAndTime(proposed, zone)))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(true to R.string.proposal_accept, false to R.string.proposal_decline).forEach { (accept, label) ->
+                                OutlinedButton(onClick = {
+                                    scope.launch {
+                                        try {
+                                            deps.booker.answerProposal(token, accept)
+                                            loaded.reload()
+                                        } catch (e: Exception) {
+                                            snackbar.showSnackbar(errorMessage(context, e))
+                                        }
+                                    }
+                                }) { Text(stringResource(label)) }
+                            }
+                        }
+                    }
+                }
             }
             if (booking.referralCode.isNotBlank() && booking.referralPercent > 0) {
                 Text(

@@ -1480,6 +1480,39 @@ const TRANSLATIONS = {
     "Para socios o alumnos: online solo lo reservan los clientes con esa etiqueta. Vacío es cualquiera.": "For members or students: online, only customers with that tag can book it. Empty is anyone.",
     "Este servicio es solo para clientes del negocio con acceso. Escribile al negocio.": "This service is only for the business's customers with access. Write to the business.",
     "Es un lugar en una clase grupal: cambiá la duración del servicio.": "It's a place in a group class: change the service's length.",
+    "Pagado con saldo a favor {0}": "Paid with credit {0}",
+    "El negocio te propone otro horario:": "The business proposes another time:",
+    "Me sirve": "Works for me",
+    "Prefiero el mío": "I'll keep mine",
+    "Para pagar por transferencia: ": "To pay by transfer: ",
+    "Antes hay que hacer {0}": "Requires {0} first",
+    "Antes tiene que haber hecho": "Must have done before",
+    "Nada": "Nothing",
+    "Comisión de este servicio (%)": "This service's commission (%)",
+    "por sesión": "per session",
+    "Aclaración del precio": "Price note",
+    "Online solo lo reservan quienes ya vinieron a ese servicio, como una evaluación antes del tratamiento.": "Online, only those who already came to that service can book it, like an assessment before a treatment.",
+    "Para el profesional que lo da. 0 usa la comisión del profesional.": "For the professional who gives it. 0 uses the professional's commission.",
+    " · {0} atendiendo": " · {0} attending",
+    "Bajar CSV": "Download CSV",
+    "Para este servicio primero tenés que haber hecho el anterior que pide el negocio.": "For this service you first need to have done the one the business asks for.",
+    "Ya no hay un horario propuesto para este turno.": "There's no proposed time for this booking anymore.",
+    "Elegí un horario que todavía no pasó.": "Pick a time that hasn't passed yet.",
+    "Otro horario para proponer": "Another time to propose",
+    "Elegí el día y la hora.": "Pick the day and time.",
+    "Le propusimos el horario (simulado)": "We proposed the time (simulated)",
+    "Proponer otro horario": "Propose another time",
+    "Propuesto: {0}, esperando respuesta": "Proposed: {0}, waiting for an answer",
+    "Pagado con saldo a favor: {0}": "Paid with credit: {0}",
+    "Alias: estudio.sol · Titular: Ana Gómez": "Account: studio.sol · Holder: Ana Gómez",
+    "Datos para transferir": "Transfer details",
+    " Con aprobación, los clientes de confianza reservan sin esperar": " With approval on, trusted customers book without waiting",
+    "Los ve el cliente en su turno mientras le queda algo por pagar.": "The customer sees them on their booking while something is left to pay.",
+    "Saldo a favor: {0}": "Credit: {0}",
+    "¿Cuánto sumás al saldo a favor? Negativo para descontar.": "How much do you add to their credit? Negative to take off.",
+    "Motivo (queda en las notas, opcional):": "Reason (goes in the notes, optional):",
+    "Saldo actualizado": "Credit updated",
+    "Saldo a favor": "Credit",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -2911,6 +2944,39 @@ const TRANSLATIONS = {
     "Para socios o alumnos: online solo lo reservan los clientes con esa etiqueta. Vacío es cualquiera.": "Para sócios ou alunos: online só reservam os clientes com essa etiqueta. Vazio é qualquer um.",
     "Este servicio es solo para clientes del negocio con acceso. Escribile al negocio.": "Este serviço é só para clientes do negócio com acesso. Escreva ao negócio.",
     "Es un lugar en una clase grupal: cambiá la duración del servicio.": "É uma vaga numa aula em grupo: altere a duração do serviço.",
+    "Pagado con saldo a favor {0}": "Pago com saldo a favor {0}",
+    "El negocio te propone otro horario:": "O negócio propõe outro horário:",
+    "Me sirve": "Serve para mim",
+    "Prefiero el mío": "Prefiro o meu",
+    "Para pagar por transferencia: ": "Para pagar por transferência: ",
+    "Antes hay que hacer {0}": "Antes é preciso fazer {0}",
+    "Antes tiene que haber hecho": "Antes precisa ter feito",
+    "Nada": "Nada",
+    "Comisión de este servicio (%)": "Comissão deste serviço (%)",
+    "por sesión": "por sessão",
+    "Aclaración del precio": "Observação do preço",
+    "Online solo lo reservan quienes ya vinieron a ese servicio, como una evaluación antes del tratamiento.": "Online só reservam quem já fez esse serviço, como uma avaliação antes do tratamento.",
+    "Para el profesional que lo da. 0 usa la comisión del profesional.": "Para o profissional que atende. 0 usa a comissão do profissional.",
+    " · {0} atendiendo": " · {0} atendendo",
+    "Bajar CSV": "Baixar CSV",
+    "Para este servicio primero tenés que haber hecho el anterior que pide el negocio.": "Para este serviço você precisa ter feito antes o que o negócio pede.",
+    "Ya no hay un horario propuesto para este turno.": "Não há mais um horário proposto para este horário.",
+    "Elegí un horario que todavía no pasó.": "Escolha um horário que ainda não passou.",
+    "Otro horario para proponer": "Outro horário para propor",
+    "Elegí el día y la hora.": "Escolha o dia e a hora.",
+    "Le propusimos el horario (simulado)": "Propusemos o horário (simulado)",
+    "Proponer otro horario": "Propor outro horário",
+    "Propuesto: {0}, esperando respuesta": "Proposto: {0}, aguardando resposta",
+    "Pagado con saldo a favor: {0}": "Pago com saldo a favor: {0}",
+    "Alias: estudio.sol · Titular: Ana Gómez": "Chave Pix: estudio.sol · Titular: Ana Gómez",
+    "Datos para transferir": "Dados para transferência",
+    " Con aprobación, los clientes de confianza reservan sin esperar": " Com aprovação, clientes de confiança reservam sem esperar",
+    "Los ve el cliente en su turno mientras le queda algo por pagar.": "O cliente vê no horário enquanto falta algo a pagar.",
+    "Saldo a favor: {0}": "Saldo a favor: {0}",
+    "¿Cuánto sumás al saldo a favor? Negativo para descontar.": "Quanto você soma ao saldo a favor? Negativo para descontar.",
+    "Motivo (queda en las notas, opcional):": "Motivo (fica nas notas, opcional):",
+    "Saldo actualizado": "Saldo atualizado",
+    "Saldo a favor": "Saldo a favor",
   },
 };
 
@@ -2951,6 +3017,9 @@ const ERRORS = {
   week_limit: "Ya tenés los turnos de este servicio que se pueden reservar esa semana.",
   reason_required: "El negocio pide el motivo para cancelar.",
   below_paid: "No puede quedar por debajo de lo que ya se pagó online.",
+  needs_previous: "Para este servicio primero tenés que haber hecho el anterior que pide el negocio.",
+  no_proposal: "Ya no hay un horario propuesto para este turno.",
+  past_time: "Elegí un horario que todavía no pasó.",
   members_only: "Este servicio es solo para clientes del negocio con acceso. Escribile al negocio.",
   group_class: "Es un lugar en una clase grupal: cambiá la duración del servicio.",
   too_soon: "Todavía no pasaron los días que este servicio necesita desde tu último turno.",
@@ -3382,6 +3451,7 @@ function serviceCard(slug, business, service, suffix = "") {
         service.featured && el("span", { class: "tag accent featured-tag" }, t("Recomendado")),
         service.only_tag && el("span", { class: "tag warn members-tag" }, t("Solo {0}", service.only_tag)),
         service.min_seats > 1 && el("span", { class: "tag min-seats" }, t("Se dicta con {0} o más", service.min_seats)),
+        service.requires_service_name && el("span", { class: "tag warn needs-previous" }, t("Antes hay que hacer {0}", service.requires_service_name)),
         service.popular && el("span", { class: "tag ok popular-tag" }, t("El más pedido")),
         service.is_new && el("span", { class: "tag accent new-tag" }, t("Nuevo")),
         service.was_price_minor > 0 && el("span", { class: "tag ok offer-tag" }, t("Oferta")),
@@ -3398,7 +3468,7 @@ function serviceCard(slug, business, service, suffix = "") {
     el("span", { class: "svc-side" },
       el("span", { class: "price" },
         service.was_price_minor > 0 && el("s", { class: "was-price" }, money(service.was_price_minor, business.currency)),
-        priceLabel(service, business.currency), service.capacity > 1 ? el("small", { class: "per" }, t("por persona")) : null),
+        priceLabel(service, business.currency), service.price_note ? el("small", { class: "per" }, service.price_note) : service.capacity > 1 ? el("small", { class: "per" }, t("por persona")) : null),
       el("span", { class: "go", "aria-hidden": "true" }, `${t("Reservar")} →`)));
 }
 
@@ -3479,6 +3549,7 @@ function shiftDay(isoDay, days) {
 
 let panelKeys = null;
 let PANEL_OWNER = false;
+let PANEL_ZONE = "America/Argentina/Buenos_Aires";
 document.addEventListener("keydown", (event) => { if (panelKeys) panelKeys(event); });
 
 async function panelPage() {
@@ -3505,6 +3576,7 @@ async function panelPage() {
   const adding = el("div", { class: "no-print" });
   const owner = me.role === "owner";
   PANEL_OWNER = owner;
+  PANEL_ZONE = zone;
   const [resources, services] = await Promise.all([api("/api/resources"), api("/api/services")]);
   const tools = el("div", { class: "no-print" });
   const banner = el("div");
@@ -4015,7 +4087,8 @@ async function panelCustomersPage() {
     };
     const rename = el("button", { class: "btn secondary small-btn", type: "button", onclick: () => name.value.trim() && name.value.trim() !== tag && run(rename, name.value.trim()) }, t("Renombrar"));
     const remove = el("button", { class: "btn danger small-btn", type: "button", onclick: () => window.confirm(t("¿Quitar la etiqueta {0} de todos los clientes?", tag)) && run(remove, "") }, t("Quitar a todos"));
-    return [el("div", { class: "row tag-editor" }, name, rename, remove)];
+    const csv = el("a", { class: "btn secondary small-btn", href: `/api/customers/export.csv?tag=${encodeURIComponent(tag)}`, download: "" }, t("Bajar CSV"));
+    return [el("div", { class: "row tag-editor" }, name, rename, remove, csv)];
   };
   const [all, birthdays] = await Promise.all([api("/api/customers"), api("/api/customers/birthdays?days=30")]);
   const tags = [...new Set(all.flatMap((c) => c.tags))].sort();
@@ -4136,7 +4209,7 @@ async function panelReportsPage() {
     reportTable(t("Por obra social"), (report.insurances || []).map((r) => [r.reason, t("{0} clientes", r.count)])),
     reportTable(t("Gastos por categoría"), (report.expense_categories || []).map((c) => [c.category, money(c.amount_minor, report.currency)])),
     reportTable(t("Cobros por medio de pago"), (report.methods || []).map((m) => [capital(t(METHODS[m.method] || m.method)), t("{0} cobros", m.count), money(m.amount_minor, report.currency) + (m.tip_minor ? t(" + {0} de propina", money(m.tip_minor, report.currency)) : "")])),
-    reportTable(t("Por profesional"), (report.resources || []).map((r) => [r.name, t("{0} turnos", r.bookings) + (r.no_shows ? t(" · {0} no vinieron", r.no_shows) : ""), r.occupancy === null ? "–" : `${Math.round(r.occupancy * 100)}%`, money(r.revenue_minor, report.currency),
+    reportTable(t("Por profesional"), (report.resources || []).map((r) => [r.name, t("{0} turnos", r.bookings) + (r.no_shows ? t(" · {0} no vinieron", r.no_shows) : ""), r.occupancy === null ? "–" : `${Math.round(r.occupancy * 100)}%`, money(r.revenue_minor, report.currency) + (r.attended_minutes ? t(" · {0} atendiendo", hoursText(r.attended_minutes)) : ""),
       r.rating_average === null || r.rating_average === undefined ? "–" : `${r.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ★ (${r.reviews})`])),
     report.top_customers.length > 0 && el("h2", {}, t("Mejores clientes")),
     report.top_customers.length > 0 && el("div", { class: "card table-card" }, el("table", {},
@@ -4384,10 +4457,18 @@ function bookingDetails(booking, owner = false) {
     if (!Number.isFinite(minutes) || minutes < 5 || minutes > 1440) return toast(t("Entre 5 y 1440 minutos."));
     busyDo(changeLength, () => api(`/api/bookings/${booking.id}/duration`, { minutes }, "PUT"), t("Duración cambiada"));
   } }, t("Cambiar duración"));
+  const proposeAt = el("input", { type: "datetime-local", "aria-label": t("Otro horario para proponer") });
+  const propose = ACTIVE.includes(booking.status) && el("button", { class: "btn secondary small-btn propose-time", type: "button", onclick: () => {
+    if (!proposeAt.value) return toast(t("Elegí el día y la hora."));
+    const [isoDay, hhmm] = proposeAt.value.split("T");
+    busyDo(propose, () => api(`/api/bookings/${booking.id}/propose`, { starts_at: zonedInstant(isoDay, hhmm, PANEL_ZONE) }), t("Le propusimos el horario (simulado)"));
+  } }, t("Proponer otro horario"));
   const lines = [
     booking.code && el("li", {}, t("Código: "), el("span", { class: "booking-code" }, booking.code)),
     booking.customer.document && el("li", {}, t("DNI: {0}", booking.customer.document)),
     booking.customer.emergency_contact && el("li", {}, t("Emergencia: {0}", booking.customer.emergency_contact)),
+    booking.proposed_starts_at && el("li", { class: "proposed" }, t("Propuesto: {0}, esperando respuesta", longWhen(booking.proposed_starts_at, PANEL_ZONE))),
+    booking.credit_minor > 0 && el("li", {}, t("Pagado con saldo a favor: {0}", money(booking.credit_minor, currency))),
     el("li", {}, t("Precio: {0}", money(booking.price_minor + (booking.adjustment_minor || 0), currency))),
     booking.deposit_minor > 0 && el("li", {}, booking.deposit_paid ? t("Seña pagada: {0}", money(booking.deposit_minor, currency)) : t("Seña: {0}", money(booking.deposit_minor, currency))),
     booking.counter_paid_minor > 0 && el("li", {}, t("Cobrado en el local: {0}", money(booking.counter_paid_minor, currency))),
@@ -4415,7 +4496,8 @@ function bookingDetails(booking, owner = false) {
     saveLabels,
     el("label", {}, t("Nota interna (no la ve el cliente)"), note),
     chips,
-    el("div", { class: "btn-row" }, save, resend, changePrice, changeLength));
+    el("div", { class: "btn-row" }, save, resend, changePrice, changeLength),
+    propose && el("div", { class: "row propose-row" }, proposeAt, propose));
 }
 
 function customerEditor(customer, onSaved) {
@@ -5030,6 +5112,10 @@ function businessRulesBlock(business, saved) {
   askInvoice.checked = Boolean(business.ask_invoice);
   const askEmergency = el("input", { type: "checkbox" });
   askEmergency.checked = Boolean(business.ask_emergency);
+  const skipTrusted = el("input", { type: "checkbox" });
+  skipTrusted.checked = Boolean(business.trusted_skip_approval);
+  const transferInfo = el("textarea", { rows: 2, maxlength: 300, placeholder: t("Alias: estudio.sol · Titular: Ana Gómez"), "aria-label": t("Datos para transferir") });
+  transferInfo.value = business.transfer_info || "";
   const autoDone = el("input", { type: "checkbox" });
   autoDone.checked = Boolean(business.auto_complete);
   const referral = el("input", { type: "number", min: 0, max: 100, step: "1", value: String(business.referral_percent || 0), "aria-label": t("Descuento por invitar") });
@@ -5089,7 +5175,7 @@ function businessRulesBlock(business, saved) {
         booking_code: code.value.trim(), ask_insurance: askInsurance.checked,
         ask_document: askDocument.checked, last_minute_hours: Math.round(lh), last_minute_percent: Math.round(lp),
         monthly_limit: Math.round(mc), no_show_limit: Math.round(ns), no_show_rule: noShowRule.value,
-        late_cancels_count: lateCount.checked, full_payment_discount_percent: Math.round(fo), late_tolerance_minutes: Math.round(tl), ask_invoice: askInvoice.checked, ask_emergency: askEmergency.checked, auto_complete: autoDone.checked, referral_percent: Math.max(0, Math.min(100, Math.round(Number(referral.value) || 0))), tax_percent: Math.max(0, Math.min(50, Number(tax.value) || 0)), message_signature: signature.value.trim(), quiet_from: Number(quietFrom.value), quiet_until: Number(quietUntil.value), hide_resource_choice: hidePick.checked, cancel_reason_required: needReason.checked,
+        late_cancels_count: lateCount.checked, full_payment_discount_percent: Math.round(fo), late_tolerance_minutes: Math.round(tl), ask_invoice: askInvoice.checked, ask_emergency: askEmergency.checked, auto_complete: autoDone.checked, trusted_skip_approval: skipTrusted.checked, transfer_info: transferInfo.value.trim(), referral_percent: Math.max(0, Math.min(100, Math.round(Number(referral.value) || 0))), tax_percent: Math.max(0, Math.min(50, Number(tax.value) || 0)), message_signature: signature.value.trim(), quiet_from: Number(quietFrom.value), quiet_until: Number(quietUntil.value), hide_resource_choice: hidePick.checked, cancel_reason_required: needReason.checked,
       }, "PATCH"));
     }, t("Reglas guardadas"));
   } }, t("Guardar reglas"));
@@ -5129,6 +5215,8 @@ function businessRulesBlock(business, saved) {
     el("label", { class: "check small" }, askInvoice, t(" Ofrecer pedir factura con CUIT al reservar")),
     el("label", { class: "check small" }, askEmergency, t(" Pedir un contacto de emergencia al reservar (opcional)")),
     el("label", { class: "check small" }, autoDone, t(" Marcar como atendidos solos los turnos confirmados que ya terminaron")),
+    el("label", { class: "check small" }, skipTrusted, t(" Con aprobación, los clientes de confianza reservan sin esperar")),
+    row(t("Datos para transferir"), transferInfo, t("Los ve el cliente en su turno mientras le queda algo por pagar.")),
     row(t("Descuento por invitar (%)"), referral, t("Cada cliente tiene un código para invitar amigos: el primer turno del amigo tiene este descuento. 0 lo apaga.")),
     row(t("IVA incluido en los precios (%)"), tax, t("Se muestra aparte en el comprobante. 0 no muestra nada.")),
     row(t("Firma de los mensajes"), signature, t("Va al final de cada mensaje que le llega al cliente.")),
@@ -5450,7 +5538,7 @@ function pausedText(business) {
     : t("Por ahora {0} no toma reservas online. Escribile o llamá para pedir un turno.", business.name);
 }
 
-function serviceForm(service, resources, cur, done) {
+function serviceForm(service, resources, cur, done, services = []) {
   const s = service || { name: "", description: "", duration_minutes: 30, buffer_minutes: 0, category: "", color: "", price_minor: 0, deposit_kind: "none", deposit_value: 0, online: true, capacity: 1, resource_ids: resources.filter((r) => r.is_active).map((r) => r.id).slice(0, 1), questions: [], customer_note: "" };
   const name = el("input", { maxlength: 80, value: s.name, "aria-label": t("Nombre del servicio") });
   const description = el("textarea", { rows: 2, maxlength: 500, "aria-label": t("Descripción") });
@@ -5477,6 +5565,10 @@ function serviceForm(service, resources, cur, done) {
   const onlineSeats = el("input", { type: "number", min: 0, max: 500, step: "1", value: String(s.online_capacity || 0), "aria-label": t("Lugares online") });
   const minSeats = el("input", { type: "number", min: 0, max: 500, step: "1", value: String(s.min_seats || 0), "aria-label": t("Mínimo para dictarla") });
   const onlyTag = el("input", { maxlength: 30, value: s.only_tag || "", placeholder: t("socio"), "aria-label": t("Solo clientes con la etiqueta") });
+  const needs = el("select", { "aria-label": t("Antes tiene que haber hecho") }, el("option", { value: "0" }, t("Nada")),
+    services.filter((x) => !service || x.id !== service.id).map((x) => el("option", { value: String(x.id), selected: x.id === s.requires_service_id }, x.name)));
+  const ownCommission = el("input", { type: "number", min: 0, max: 100, step: "1", value: String(s.commission_percent || 0), "aria-label": t("Comisión de este servicio (%)") });
+  const priceNote = el("input", { maxlength: 40, value: s.price_note || "", placeholder: t("por sesión"), "aria-label": t("Aclaración del precio") });
   const meeting = el("input", { type: "url", maxlength: 300, value: s.meeting_url || "", placeholder: "https://meet.google.com/...", "aria-label": t("Link de videollamada") });
   const photo = el("input", { type: "url", maxlength: 300, value: s.photo_url || "", placeholder: "https://...", "aria-label": t("Foto del servicio") });
   const maxSeats = el("input", { type: "number", min: 0, max: 500, step: "1", value: String(s.max_seats || 0), "aria-label": t("Personas por reserva") });
@@ -5555,6 +5647,8 @@ function serviceForm(service, resources, cur, done) {
       meeting_url: meeting.value.trim(), at_home: atHome.checked, returning_only: returning.checked,
       featured: featured.checked, online_capacity: Math.max(0, Math.round(Number(onlineSeats.value) || 0)),
       min_seats: Math.max(0, Math.round(Number(minSeats.value) || 0)), only_tag: onlyTag.value.trim(),
+      ...(service ? { requires_service_id: Number(needs.value) } : Number(needs.value) ? { requires_service_id: Number(needs.value) } : {}),
+      commission_percent: Math.max(0, Math.min(100, Math.round(Number(ownCommission.value) || 0))), price_note: priceNote.value.trim(),
       photo_url: photo.value.trim(), max_seats: Math.max(0, Math.round(Number(maxSeats.value) || 0)),
       min_days_between: Math.max(0, Math.round(Number(gapDays.value) || 0)),
       arrive_early_minutes: Math.min(120, Math.max(0, Math.round(Number(arriveEarly.value) || 0))),
@@ -5574,6 +5668,9 @@ function serviceForm(service, resources, cur, done) {
     el("label", {}, t("Descripción"), description),
     el("div", { class: "grid-2" }, el("label", {}, t("Duración (minutos)"), duration), el("label", {}, t("Pausa después (minutos)"), buffer)),
     el("div", { class: "grid-2" }, el("label", {}, t("Precio"), price), el("label", {}, t("Personas a la vez"), capacity)),
+    el("label", {}, t("Aclaración del precio"), priceNote),
+    services.length > 0 && el("label", {}, t("Antes tiene que haber hecho"), needs, el("small", { class: "field-hint block" }, t("Online solo lo reservan quienes ya vinieron a ese servicio, como una evaluación antes del tratamiento."))),
+    el("label", {}, t("Comisión de este servicio (%)"), ownCommission, el("small", { class: "field-hint block" }, t("Para el profesional que lo da. 0 usa la comisión del profesional."))),
     el("label", {}, t("Mínimo para dictarla"), minSeats, el("small", { class: "field-hint block" }, t("Una clase grupal se dicta con al menos esta cantidad; la página lo avisa. 0 no dice nada."))),
     el("label", {}, t("Solo clientes con la etiqueta"), onlyTag, el("small", { class: "field-hint block" }, t("Para socios o alumnos: online solo lo reservan los clientes con esa etiqueta. Vacío es cualquiera."))),
     el("label", {}, t("Lugares online"), onlineSeats, el("small", { class: "field-hint block" }, t("En una clase grupal, cuántos del cupo se reservan online; el resto lo das vos. 0 es todo el cupo."))),
@@ -5670,7 +5767,7 @@ async function panelServicesPage() {
       !s.is_active && el("span", { class: "tag warn" }, t("Apagado")),
       s.capacity > 1 && el("span", { class: "tag accent" }, t("Hasta {0} personas", s.capacity)),
       el("span", { class: "tag" }, s.resource_ids.map((id) => names.get(id)).filter(Boolean).join(", "))),
-    owner && el("details", { class: "edit-block" }, el("summary", {}, t("Editar")), serviceForm(s, resources, cur, () => route())),
+    owner && el("details", { class: "edit-block" }, el("summary", {}, t("Editar")), serviceForm(s, resources, cur, () => route(), services)),
     extrasBlock(s, cur, owner),
     owner && el("div", { class: "agenda-actions" },
       services.length > 1 && el("button", { class: "btn secondary small-btn move-up", type: "button", "aria-label": t("Subir {0}", s.name), disabled: services[0] === s, onclick: (event) => move(event.currentTarget, s, -1) }, "↑"),
@@ -5686,7 +5783,7 @@ async function panelServicesPage() {
     panelTabs("servicios", owner),
     owner && el("details", { class: "card settings-block new-service" },
       el("summary", {}, el("strong", {}, t("Nuevo servicio"))),
-      serviceForm(null, resources, cur, () => route())),
+      serviceForm(null, resources, cur, () => route(), services)),
     owner && services.length > 0 && bulkPriceBlock(services, cur),
     services.length === 0
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "✂️"), t("Todavía no hay servicios."))
@@ -6307,6 +6404,7 @@ async function panelCustomerPage(id) {
         c.insurance && el("span", { class: "tag" }, c.insurance),
         c.document && el("span", { class: "tag" }, t("DNI: {0}", c.document)),
         c.emergency_contact && el("span", { class: "tag warn" }, t("Emergencia: {0}", c.emergency_contact)),
+        c.credit_minor > 0 && el("span", { class: "tag ok credit-tag" }, t("Saldo a favor: {0}", money(c.credit_minor, business.currency))),
         c.referrals > 0 && el("span", { class: "tag ok" }, c.referrals === 1 ? t("Trajo 1 cliente") : t("Trajo {0} clientes", c.referrals)),
         c.referred_by_name && el("span", { class: "tag" }, t("Lo invitó {0}", c.referred_by_name)),
         c.first_visit && el("span", { class: "tag ok client-since" }, t("Cliente desde {0}", longDay(localDay(new Date(c.first_visit), business.timezone)))),
@@ -6314,7 +6412,15 @@ async function panelCustomerPage(id) {
       el("div", { class: "agenda-actions no-print" },
         el("a", { class: "btn secondary small-btn", href: `tel:${c.phone.replace(/[^\d+]/g, "")}` }, t("Llamar")),
         digits.length >= 8 && el("a", { class: "btn secondary small-btn", href: `https://wa.me/${digits}`, target: "_blank", rel: "noopener" }, "WhatsApp"),
-        el("button", { class: "btn secondary small-btn", type: "button", onclick: () => { if (!editBox.firstChild) editBox.append(customerEditor(c, () => route())); } }, t("Editar"))),
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: () => { if (!editBox.firstChild) editBox.append(customerEditor(c, () => route())); } }, t("Editar")),
+        el("button", { class: "btn secondary small-btn add-credit", type: "button", onclick: async (event) => {
+          const typed = window.prompt(t("¿Cuánto sumás al saldo a favor? Negativo para descontar."), "");
+          if (typed === null || !typed.trim()) return;
+          const amount = Math.round(Number(typed.replace(",", ".")) * 100);
+          if (!Number.isFinite(amount) || amount === 0) return toast(t("Revisá el monto."));
+          const reason = window.prompt(t("Motivo (queda en las notas, opcional):"), "") || "";
+          if (await busyDo(event.currentTarget, () => api(`/api/customers/${c.id}/credit`, { amount_minor: amount, reason: reason.trim() }), t("Saldo actualizado"))) route();
+        } }, t("Saldo a favor"))),
       editBox),
     el("div", { class: "agenda-summary report" },
       stat(String(c.completed), t("vino")),
@@ -7672,6 +7778,7 @@ async function bookingPage(token) {
         booking.deposit_minor > 0 && row(t("Seña {0}", money(booking.deposit_minor, cur)) + (booking.deposit_paid ? t(" · pagada") : "")),
         (booking.extras || []).length > 0 && row(t("Con {0}", booking.extras.map((extra) => extra.name).join(", "))),
         booking.discount_minor > 0 && row(t("Descuento {0}", money(booking.discount_minor, cur))),
+        booking.credit_minor > 0 && row(t("Pagado con saldo a favor {0}", money(booking.credit_minor, cur))),
         booking.gift_card_minor > 0 && row(t("Pagado con gift card {0}", money(booking.gift_card_minor, cur))),
         booking.paid_with_package && row(t("Usaste una sesión de tu bono")),
         booking.loyalty_visits > 0 && row(
@@ -7682,6 +7789,14 @@ async function bookingPage(token) {
   ];
   if (booking.status === "pending_deposit" && !booking.deposit_paid) {
     if (booking.hold_expires_at) parts.push(el("p", { class: "notice warn small" }, t("Te guardamos el horario hasta las {0}.", clock(booking.hold_expires_at, zone))));
+    if (booking.proposed_starts_at) {
+      parts.push(el("div", { class: "card proposal" },
+        el("p", {}, el("strong", {}, t("El negocio te propone otro horario:")), " ", longWhen(booking.proposed_starts_at, zone)),
+        el("div", { class: "btn-row" },
+          el("button", { class: "btn", onclick: act("proposal", { accept: true }) }, t("Me sirve")),
+          el("button", { class: "btn secondary", onclick: act("proposal", { accept: false }) }, t("Prefiero el mío")))));
+    }
+    if (booking.transfer_info) parts.push(el("p", { class: "notice small transfer-info pre" }, el("strong", {}, t("Para pagar por transferencia: ")), booking.transfer_info));
     parts.push(el("button", {
       class: "btn",
       onclick: async (event) => {

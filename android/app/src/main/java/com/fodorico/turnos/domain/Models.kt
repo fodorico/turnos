@@ -441,6 +441,10 @@ data class PublicService(
     val minSeats: Int = 0,
     /** Only customers with this tag can book it online; empty is anyone. */
     val onlyTag: String = "",
+    /** Online, only customers who did this other service before can book it. */
+    val requiresServiceName: String = "",
+    /** A few words next to the price, like "por sesión". */
+    val priceNote: String = "",
     /** The price before, crossed out as an offer; 0 is none. */
     val wasPriceMinor: Long = 0,
     /** Given by video call: the link comes with the booking. */
@@ -626,6 +630,12 @@ data class MyBooking(
      *  gives none. */
     val referralCode: String = "",
     val referralPercent: Int = 0,
+    /** How to pay by transfer, while something is left to pay; empty shows nothing. */
+    val transferInfo: String = "",
+    /** What their credit at the business paid. */
+    val creditMinor: Long = 0,
+    /** A new time the business proposed, waiting for their answer. */
+    val proposedStartsAt: Instant? = null,
     val extras: List<BookedExtra> = emptyList(),
     val adjustmentMinor: Long = 0,
     /** They chose to pay the whole price online: [depositMinor] is the price. */

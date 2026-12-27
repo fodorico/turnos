@@ -47,6 +47,9 @@ def _read(service: Service) -> ServiceRead:
         online_capacity=service.online_capacity,
         min_seats=service.min_seats,
         only_tag=service.only_tag,
+        requires_service_id=service.requires_service_id,
+        commission_percent=service.commission_percent,
+        price_note=service.price_note,
         arrive_early_minutes=service.arrive_early_minutes,
         followup_days=service.followup_days,
         followup_message=service.followup_message,
@@ -177,6 +180,8 @@ async def order_services(body: ServiceOrder, user: OwnerUser, db: DbSession) -> 
 async def create_service(body: ServiceCreate, user: OwnerUser, db: DbSession) -> ServiceRead:
     """What customers book, how long it takes, its price and the deposit it asks for."""
     resources = await _resources(db, user.business_id, body.resource_ids)
+    if body.requires_service_id:
+        await _owned(db, user.business_id, body.requires_service_id)
     service = Service(
         business_id=user.business_id,
         resources=resources,
@@ -206,6 +211,9 @@ COPIED = (
     "online_capacity",
     "min_seats",
     "only_tag",
+    "requires_service_id",
+    "commission_percent",
+    "price_note",
     "arrive_early_minutes",
     "followup_days",
     "followup_message",
@@ -337,6 +345,11 @@ async def update_service(
         if field in body.model_fields_set:
             setattr(service, field, getattr(body, field))
             changes.pop(field, None)
+    if "requires_service_id" in changes:
+        needed = changes.pop("requires_service_id")
+        if needed and needed != service.id:
+            await _owned(db, user.business_id, needed)
+        service.requires_service_id = needed if needed and needed != service.id else None
     if "resource_ids" in changes:
         service.resources = await _resources(db, user.business_id, changes.pop("resource_ids"))
     if "questions" in changes:

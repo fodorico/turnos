@@ -164,6 +164,11 @@ class Business(Base):
     auto_complete: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Prices include this tax (IVA), shown apart on the receipt; 0 shows nothing.
     tax_percent: Mapped[float] = mapped_column(Float, default=0, server_default="0")
+    # How to pay by bank transfer (alias, CBU, holder), as the business wrote it; shown with
+    # what's left to pay. Empty shows nothing.
+    transfer_info: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # With approval on, trusted customers' online bookings are confirmed without waiting.
+    trusted_skip_approval: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Paying the whole price online takes this percent off; 0 gives nothing.
     full_payment_discount_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # How late a customer can arrive and still be seen, said on the page; 0 says nothing.
@@ -478,6 +483,15 @@ class Service(Base):
     min_seats: Mapped[int] = mapped_column(default=0, server_default="0")
     # Only customers with this tag can book it online (members, students); empty is anyone.
     only_tag: Mapped[str] = mapped_column(String(30), default="", server_default="")
+    # Online, only customers who already attended this other service can book it (a first
+    # evaluation before the treatment).
+    requires_service_id: Mapped[int | None] = mapped_column(
+        ForeignKey("services.id", ondelete="SET NULL")
+    )
+    # The professional's commission for this service; 0 uses the professional's own.
+    commission_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A few words next to the price, like "por sesión" or "por persona".
+    price_note: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # Customers are asked to arrive this many minutes before; 0 says nothing.
     arrive_early_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
     # The same customer books it again only this many days after their last one; 0 is any time.
@@ -603,6 +617,9 @@ class Customer(Base):
     preferred_resource_id: Mapped[int | None] = mapped_column(
         ForeignKey("resources.id", ondelete="SET NULL")
     )
+    # Money in their favor at the business (a refund kept, a courtesy): it pays deposits online
+    # first.
+    credit_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # Their ID number (DNI), when the business asks for it.
     document: Mapped[str] = mapped_column(String(20), default="", server_default="")
     marketing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -748,6 +765,10 @@ class Booking(Base):
         ForeignKey("gift_cards.id", ondelete="SET NULL")
     )
     gift_card_minor: Mapped[int] = mapped_column(BigInteger, default=0)
+    # What the customer's credit at the business paid of the deposit.
+    credit_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # A new time the business proposed; the customer accepts or declines it from their link.
+    proposed_starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Bookings made together as a weekly series ("turno fijo") share this id.
     series_id: Mapped[str | None] = mapped_column(String(32), index=True)
     # When the customer said, with their link, that they're coming.
