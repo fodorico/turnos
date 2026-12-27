@@ -25,6 +25,7 @@ from app.bookings import (
     check_booking_limit,
     check_daily_limit,
     check_first_visit,
+    check_one_per_day,
     class_slots,
     create_online_booking,
     customer_for,
@@ -74,7 +75,14 @@ from app.pricing import (
     rules_for,
 )
 from app.receipts import receipt
-from app.sales import Credits, find_coupon, find_gift_card, normalize_code, usable_package
+from app.sales import (
+    Credits,
+    check_coupon_for,
+    find_coupon,
+    find_gift_card,
+    normalize_code,
+    usable_package,
+)
 from app.schemas import (
     AvailabilityRead,
     BookingMove,
@@ -241,6 +249,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         privacy_policy=business.privacy_policy,
         cover_url=business.cover_url,
         door_check_in=business.door_check_in,
+        cancel_reasons=list(business.cancel_reasons),
         require_email=business.require_email,
         ask_birthday=business.ask_birthday,
         ask_heard_from=business.ask_heard_from,
@@ -312,6 +321,9 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 at_home=service.at_home,
                 requires_approval=service.requires_approval,
                 deposit_first_visit_only=service.deposit_first_visit_only,
+                note_hint=service.note_hint,
+                note_required=service.note_required,
+                asks_attendee=service.asks_attendee,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(
@@ -524,6 +536,8 @@ async def create_booking(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "email_required")
     if service.at_home and not body.address:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "address_required")
+    if service.note_required and not body.note:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "note_required")
     chosen = await chosen_extras(db, service, body.extra_ids)
     pricing = await price_at(db, business, service, body.starts_at, chosen, body.resource_id)
     resource_id = await pick_resource(
@@ -545,6 +559,8 @@ async def create_booking(
     await check_booking_limit(db, business, customer, at)
     await check_first_visit(db, service, customer)
     await check_daily_limit(db, business, service, body.starts_at)
+    if business.one_per_day:
+        await check_one_per_day(db, business, customer, body.starts_at)
     answers = answers_for(service, body.answers)
     credits = Credits(
         coupon=await find_coupon(db, business, body.coupon_code, service, at)
@@ -557,6 +573,8 @@ async def create_booking(
     )
     if body.use_package and credits.package is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "no_package")
+    if credits.coupon is not None:
+        await check_coupon_for(db, credits.coupon, customer)
     booking, token, payment = await create_online_booking(
         db,
         settings,
@@ -580,6 +598,7 @@ async def create_booking(
         booking.policy_accepted_at = at
     booking.customer_address = body.address if service.at_home else ""
     booking.heard_from = body.heard_from if business.ask_heard_from else ""
+    booking.attendee_name = body.attendee_name if service.asks_attendee else ""
     if body.customer.birth_month and business.birthday_greeting:
         await schedule_birthday(db, business, customer, at)
     await booking_changed(db, settings, booking, None, at, token=token)

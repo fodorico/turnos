@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
     Booking,
+    BookingStatus,
     Business,
     Coupon,
     Customer,
@@ -55,6 +56,28 @@ async def find_coupon(
     ):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_coupon")
     return coupon
+
+
+async def check_coupon_for(db: AsyncSession, coupon: Coupon, customer: Customer) -> None:
+    """422 coupon_used when the coupon is once per customer and the customer already used it;
+    422 coupon_first_visit when it's for a first booking and the customer has one."""
+    if not coupon.once_per_customer and not coupon.first_visit_only:
+        return
+    lasting = Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED))
+    if coupon.once_per_customer:
+        used = await db.scalar(
+            select(Booking.id)
+            .where(Booking.customer_id == customer.id, Booking.coupon_code == coupon.code, lasting)
+            .limit(1)
+        )
+        if used is not None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "coupon_used")
+    if coupon.first_visit_only:
+        earlier = await db.scalar(
+            select(Booking.id).where(Booking.customer_id == customer.id, lasting).limit(1)
+        )
+        if earlier is not None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "coupon_first_visit")
 
 
 async def find_gift_card(db: AsyncSession, business: Business, code: str, at: datetime) -> GiftCard:

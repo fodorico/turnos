@@ -763,6 +763,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         cancel_reason=booking.cancel_reason,
         meeting_url=service.meeting_url if booking.status in ACTIVE_STATUSES else "",
         customer_address=booking.customer_address,
+        attendee_name=booking.attendee_name,
         moves_left=max(0, business.max_moves - booking.move_count) if business.max_moves else None,
         refund_if_cancelled=booking.deposit_paid and refund_on_cancel(business, booking, at),
         customer_note=service.customer_note,
@@ -899,6 +900,27 @@ def refund_on_cancel(business: Business, booking: Booking, at: datetime) -> bool
     if business.refund_until_hours <= 0:
         return True
     return at <= booking.starts_at - timedelta(hours=business.refund_until_hours)
+
+
+async def check_one_per_day(
+    db: AsyncSession, business: Business, customer: Customer, starts_at: datetime
+) -> None:
+    """409 one_per_day when the customer already has a booking that local day (not cancelled or
+    expired)."""
+    day = starts_at.astimezone(ZoneInfo(business.timezone)).date()
+    start, end = day_bounds(day, ZoneInfo(business.timezone))
+    taken = await db.scalar(
+        select(Booking.id)
+        .where(
+            Booking.customer_id == customer.id,
+            Booking.starts_at >= start,
+            Booking.starts_at < end,
+            Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+        )
+        .limit(1)
+    )
+    if taken is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "one_per_day")
 
 
 async def check_first_visit(db: AsyncSession, service: Service, customer: Customer) -> None:

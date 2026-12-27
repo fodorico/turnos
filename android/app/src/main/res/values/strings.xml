@@ -832,4 +832,7 @@
     <string name="service_returning">Para quienes ya vinieron</string>
     <string name="service_needs_approval">Lo confirma el negocio</string>
     <string name="service_deposit_first_only">Sin seña si ya viniste</string>
+    <string name="missing_note">Falta la nota</string>
+    <string name="attendee_optional">¿Para quién es? (opcional)</string>
+    <string name="note_required_label">Nota para el negocio</string>
 </resources>

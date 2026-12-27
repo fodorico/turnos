@@ -207,6 +207,10 @@ class BusinessRead(BaseModel):
     welcome_message: str = ""
     refund_until_hours: int = 0
     door_check_in: bool = False
+    one_per_day: bool = False
+    frequent_visits: int = 0
+    tip_percents: list[int] = []
+    cancel_reasons: list[str] = []
 
 
 class BusinessUpdate(BaseModel):
@@ -317,6 +321,15 @@ class BusinessUpdate(BaseModel):
     ) = None
     refund_until_hours: int | None = Field(default=None, ge=0, le=24 * 30)
     door_check_in: bool | None = None
+    one_per_day: bool | None = None
+    frequent_visits: int | None = Field(default=None, ge=0, le=500)
+    tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
+        default=None, max_length=5
+    )
+    cancel_reasons: (
+        list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]]
+        | None
+    ) = Field(default=None, max_length=8)
     # Ready messages for WhatsApp; {nombre}, {dia} and {hora} are filled in.
     quick_replies: (
         list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]]
@@ -529,6 +542,9 @@ class ServiceCreate(_DepositRules):
     at_home: bool = False
     requires_approval: bool = False
     deposit_first_visit_only: bool = False
+    note_hint: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    note_required: bool = False
+    asks_attendee: bool = False
     category: Category = ""
     # Off: only the team books it, from the panel.
     online: bool = True
@@ -573,6 +589,11 @@ class ServiceUpdate(_DepositRules):
     at_home: bool | None = None
     requires_approval: bool | None = None
     deposit_first_visit_only: bool | None = None
+    note_hint: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = (
+        None
+    )
+    note_required: bool | None = None
+    asks_attendee: bool | None = None
     category: Category | None = None
     online: bool | None = None
     daily_limit: int | None = Field(default=None, ge=0, le=500)
@@ -609,6 +630,9 @@ class ServiceRead(BaseModel):
     at_home: bool = False
     requires_approval: bool = False
     deposit_first_visit_only: bool = False
+    note_hint: str = ""
+    note_required: bool = False
+    asks_attendee: bool = False
     category: str = ""
     online: bool = True
     daily_limit: int = 0
@@ -723,6 +747,11 @@ class PublicServiceRead(BaseModel):
     requires_approval: bool = False
     # Customers who already came book it without a deposit.
     deposit_first_visit_only: bool = False
+    # What the form says to write in the note, and whether it's needed.
+    note_hint: str = ""
+    note_required: bool = False
+    # Asks who it's for, when it isn't the one booking.
+    asks_attendee: bool = False
 
 
 class ServiceOrder(BaseModel):
@@ -778,6 +807,8 @@ class PublicBusinessRead(BaseModel):
     cover_url: str = ""
     # Customers say they arrived from a screen at the door.
     door_check_in: bool = False
+    # Reasons to pick from when cancelling; empty asks in their own words.
+    cancel_reasons: list[str] = []
     # What the booking form asks: an email it needs, and optional birthday and how they heard.
     require_email: bool = False
     ask_birthday: bool = False
@@ -870,6 +901,8 @@ class PublicBookingCreate(BaseModel):
     # Where to go, needed for a service given at the customer's place.
     address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
     heard_from: HeardFrom = ""
+    # Who it's for, for a service that asks.
+    attendee_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
     # A field people never see on the page; anything in it is a bot's.
     website: Annotated[str, StringConstraints(max_length=200)] = ""
 
@@ -952,6 +985,7 @@ class PublicBookingRead(BaseModel):
     # The video call's link, for a service given online, while the booking is active.
     meeting_url: str = ""
     customer_address: str = ""
+    attendee_name: str = ""
     # How many more times the customer can move it; null is no limit.
     moves_left: int | None = None
     # Whether cancelling now gives the paid deposit back.
@@ -1059,6 +1093,9 @@ class BookingRead(BaseModel):
     customer_address: str = ""
     heard_from: str = ""
     move_count: int = 0
+    attendee_name: str = ""
+    # What's left to pay of the price, in the agenda's list.
+    rest_due_minor: int = 0
     # In the agenda: how many times the customer came before this booking.
     visits_before: int | None = None
 
@@ -1550,6 +1587,8 @@ class CouponCreate(BaseModel):
     service_ids: Annotated[list[int], Field(max_length=200)] = []
     max_uses: int | None = Field(default=None, gt=0)
     valid_until: date | None = None
+    once_per_customer: bool = False
+    first_visit_only: bool = False
 
     @model_validator(mode="after")
     def _percent_up_to_100(self) -> CouponCreate:
@@ -1570,6 +1609,8 @@ class CouponRead(BaseModel):
     uses: int
     valid_until: date | None
     is_active: bool
+    once_per_customer: bool = False
+    first_visit_only: bool = False
 
 
 class ActiveUpdate(BaseModel):

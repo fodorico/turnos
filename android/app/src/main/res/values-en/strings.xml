@@ -808,4 +808,7 @@
     <string name="service_returning">For returning customers</string>
     <string name="service_needs_approval">The business confirms it</string>
     <string name="service_deposit_first_only">No deposit if you came before</string>
+    <string name="missing_note">The note is missing</string>
+    <string name="attendee_optional">Who is it for? (optional)</string>
+    <string name="note_required_label">Note for the business</string>
 </resources>
