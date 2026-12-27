@@ -1,0 +1,84 @@
+name: Screenshots
+
+# Pictures of the booking web in a real browser, phone and desktop, light and dark, to look at the
+# design. Each branch's set goes to the `shots` branch under its own folder, so it can be opened on
+# GitHub without downloading anything.
+on:
+  push:
+    branches: ["**", "!shots"]
+    paths: ["backend/app/web/**", "backend/tests/web/shots.mjs", ".github/workflows/shots.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U app" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://app:app@localhost:5432/app
+      PUBLIC_WEB_URL: http://127.0.0.1:8000
+      PUBLIC_API_URL: http://127.0.0.1:8000
+      COOKIE_SECURE: "false"
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run alembic upgrade head
+      - name: Install Playwright with Chromium
+        working-directory: backend/tests/web
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.66.1
+          npx playwright install --with-deps chromium
+      - name: Start the server
+        run: |
+          uv run uvicorn app.main:app --port 8000 > /tmp/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/health && exit 0; sleep 1; done
+          cat /tmp/server.log
+          exit 1
+      - run: node shots.mjs
+        working-directory: backend/tests/web
+        env:
+          BASE: http://127.0.0.1:8000
+          OUT: /tmp/shots
+      - if: failure()
+        run: cat /tmp/server.log
+      - name: Put them on the shots branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          cd /tmp
+          git clone --quiet --depth 1 --branch shots "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store \
+            || { git init --quiet store && cd store && git checkout --quiet --orphan shots && cd ..; }
+          cd store
+          git remote get-url origin >/dev/null 2>&1 || git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          rm -rf "$BRANCH/web" && mkdir -p "$BRANCH/web" && cp /tmp/shots/*.png "$BRANCH/web/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit --quiet -m "Screenshots of $BRANCH at ${GITHUB_SHA::7}" || exit 0
+          for i in 1 2 3 4 5; do
+            git push --quiet origin shots && exit 0
+            git pull --quiet --rebase origin shots || true
+            sleep 3
+          done
+          exit 1
