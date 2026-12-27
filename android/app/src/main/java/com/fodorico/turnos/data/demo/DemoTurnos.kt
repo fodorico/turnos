@@ -220,7 +220,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val week = (0..5).flatMap { day ->
             listOf(HoursRange(day, LocalTime.of(9, 0), LocalTime.of(13, 0)), HoursRange(day, LocalTime.of(15, 0), LocalTime.of(19, 0)))
         }
-        resources += Resource(id(), "Rosa", "Peluquera", hours = week)
+        resources += Resource(id(), "Rosa", "Peluquera", hours = week, bio = "Colorista, más de diez años en el barrio.")
         resources += Resource(id(), "Julián", "Barbero", hours = week)
         val all = resources.map { it.id }
         services += Service(id(), "Corte", "Lavado, corte y peinado", 30, 1_200_000, DepositKind.PERCENT, 30, true, all)
@@ -1509,6 +1509,12 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         resources[index].copy(commissionPercent = percent).also { resources[index] = it }
     }
 
+    override suspend fun setResourceBio(id: Int, bio: String): Resource = mutex.withLock {
+        val index = resources.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "resource_not_found")
+        if (bio.trim().length > 300) fail(422, "validation")
+        resources[index].copy(bio = bio.trim()).also { resources[index] = it }
+    }
+
     override suspend fun calendarUrl(): String = mutex.withLock { "demo://agenda-$calendarVersion.ics" }
 
     override suspend fun rotateCalendar(): String = mutex.withLock {
@@ -1621,7 +1627,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     bufferMinutes = service.bufferMinutes,
                     priceMinor = service.priceMinor,
                     depositMinor = service.depositMinor,
-                    resources = service.resourceIds.map(::resource).filter { it.active }.map { PublicResource(it.id, it.name, it.kind, resourcePrices[service.id to it.id]) },
+                    resources = service.resourceIds.map(::resource).filter { it.active }.map { PublicResource(it.id, it.name, it.kind, resourcePrices[service.id to it.id], it.bio) },
                     questions = service.questions,
                     capacity = service.capacity,
                     extras = extras.filter { it.serviceId == service.id && it.active },

@@ -421,6 +421,9 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun setResourceCommission(id: Int, percent: Int): Resource =
         TurnosJson.resource(api.patch("/api/resources/$id", JSONObject().put("commission_percent", percent), token) as JSONObject)
 
+    override suspend fun setResourceBio(id: Int, bio: String): Resource =
+        TurnosJson.resource(api.patch("/api/resources/$id", JSONObject().put("bio", bio.trim()), token) as JSONObject)
+
     override suspend fun calendarUrl(): String = (api.get("/api/business/calendar", token) as JSONObject).getString("url")
 
     override suspend fun rotateCalendar(): String = (api.post("/api/business/calendar/rotate", token = token) as JSONObject).getString("url")

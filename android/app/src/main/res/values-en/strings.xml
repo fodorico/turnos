@@ -630,4 +630,8 @@
     <string name="report_previous">Previous period: %1$s and %2$d bookings. Revenue %3$s, bookings %4$s.</string>
     <string name="service_days_ahead">Days ahead to book</string>
     <string name="service_days_ahead_hint">How many days ahead it can be booked online. Empty uses the business setting.</string>
+    <string name="resource_bio_button">About</string>
+    <string name="resource_bio_title">About %1$s</string>
+    <string name="resource_bio_field">A few words for the page</string>
+    <string name="resource_bio_hint">Shows on the booking page when this professional is chosen.</string>
 </resources>

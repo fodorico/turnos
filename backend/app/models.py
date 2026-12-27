@@ -199,6 +199,8 @@ class Resource(Base):
     is_active: Mapped[bool] = mapped_column(default=True)
     # The share of what it earns (bookings attended) that goes to the professional, in percent.
     commission_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A few words about the professional for the booking page ("10 años cortando").
+    bio: Mapped[str] = mapped_column(String(300), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

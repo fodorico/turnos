@@ -654,4 +654,8 @@
     <string name="report_previous">Período anterior: %1$s y %2$d turnos. Ingresos %3$s, turnos %4$s.</string>
     <string name="service_days_ahead">Días para reservar</string>
     <string name="service_days_ahead_hint">Hasta cuántos días antes se reserva online. Vacío usa los del negocio.</string>
+    <string name="resource_bio_button">Presentación</string>
+    <string name="resource_bio_title">Presentación de %1$s</string>
+    <string name="resource_bio_field">Unas palabras para la página</string>
+    <string name="resource_bio_hint">Se ve en la página de reservas al elegir este profesional.</string>
 </resources>

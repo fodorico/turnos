@@ -198,10 +198,15 @@ class BusinessUpdate(BaseModel):
 # Resources
 
 
+# A few words about a professional for the booking page.
+Bio = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+
+
 class ResourceCreate(BaseModel):
     name: ShortName
     kind: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     commission_percent: int = Field(default=0, ge=0, le=100)
+    bio: Bio = ""
 
 
 class ResourceUpdate(BaseModel):
@@ -209,6 +214,7 @@ class ResourceUpdate(BaseModel):
     kind: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     is_active: bool | None = None
     commission_percent: int | None = Field(default=None, ge=0, le=100)
+    bio: Bio | None = None
 
 
 class HoursRange(BaseModel):
@@ -282,6 +288,7 @@ class ResourceRead(BaseModel):
     is_active: bool
     commission_percent: int = 0
     hours: list[HoursRange] = []
+    bio: str = ""
 
 
 class TimeOffCreate(BaseModel):
@@ -464,6 +471,8 @@ class PublicResourceRead(BaseModel):
     kind: str
     # In a service: what it costs with this professional, when it's their own price.
     price_minor: int | None = None
+    # A few words about the professional.
+    bio: str = ""
 
 
 class ResourcePriceItem(BaseModel):

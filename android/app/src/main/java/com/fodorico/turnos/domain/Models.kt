@@ -165,6 +165,8 @@ data class Resource(
     val hours: List<HoursRange> = emptyList(),
     /** The professional's share of what their attended bookings earn, in percent. */
     val commissionPercent: Int = 0,
+    /** A few words about them for the booking page. */
+    val bio: String = "",
 )
 
 data class Service(
@@ -354,7 +356,7 @@ data class Slot(
 )
 
 /** `priceMinor`: what the service costs with this professional, when it's their own price. */
-data class PublicResource(val id: Int, val name: String, val kind: String, val priceMinor: Long? = null)
+data class PublicResource(val id: Int, val name: String, val kind: String, val priceMinor: Long? = null, val bio: String = "")
 
 /** What a service costs with one professional. */
 data class ResourcePrice(val resourceId: Int, val priceMinor: Long)

@@ -61,6 +61,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Anticipación por servicio:** un servicio puede pedir reservarse con más tiempo que el resto.
 - **Comparar con antes:** los reportes muestran el período anterior y cuánto cambiaron ingresos y turnos.
 - **Días por servicio para reservar:** cada servicio puede tener su propio máximo de días hacia adelante para reservar online; vacío usa el del negocio.
+- **Presentación del profesional:** unas palabras sobre cada profesional, que el cliente ve en la web y la app al elegirlo.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

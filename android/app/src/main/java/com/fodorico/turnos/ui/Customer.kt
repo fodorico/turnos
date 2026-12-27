@@ -294,6 +294,9 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                         )
                     }
                 }
+                service.resources.firstOrNull { it.id == resourceId }?.bio?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_resource_bio"))
+                }
             }
             Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium)
             DayChips(today, minOf((service.maxDaysAhead ?: business.maxDaysAhead) + 1, 30), date) { date = it; slot = null }

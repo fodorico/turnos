@@ -199,6 +199,7 @@ object TurnosJson {
         active = json.getBoolean("is_active"),
         hours = json.optJSONArray("hours")?.map(::hours).orEmpty(),
         commissionPercent = json.optInt("commission_percent"),
+        bio = json.optString("bio"),
     )
 
     fun service(json: JSONObject) = Service(
@@ -500,6 +501,7 @@ object TurnosJson {
                         it.getString("name"),
                         it.getString("kind"),
                         if (it.isNull("price_minor") || !it.has("price_minor")) null else it.getLong("price_minor"),
+                        it.optString("bio"),
                     )
                 },
                 questions = questions(service.optJSONArray("questions")),

@@ -795,8 +795,11 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   async function render() {
     const search = ++searches;
     if (resources) {
-      resources.replaceChildren(el("label", {}, t("¿Con quién?")),
-        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }));
+      // The professional chosen, with their few words when they have them.
+      const chosen = service.resources.find((r) => r.id === state.resource);
+      resources.replaceChildren(...[el("label", {}, t("¿Con quién?")),
+        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }),
+        chosen && chosen.bio ? el("p", { class: "small muted bio" }, chosen.bio) : null].filter(Boolean));
     }
     const dayChips = chips(days.map((day) => [day, dayLabel(day)]), state.day, (value) => { state.day = value; onPick(null); render(); });
     box.replaceChildren(dayChips, el("p", { class: "muted small" }, t("Buscando horarios…")));
