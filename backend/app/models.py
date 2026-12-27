@@ -230,6 +230,11 @@ class Business(Base):
     first_visit_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # The page doesn't show the address (a home studio); customers get it once booked.
     hide_address: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The most online bookings a customer can make in a week, Monday to Sunday; 0 is no limit.
+    weekly_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A tag the customer gets by themselves after that many attended visits; empty is none.
+    auto_tag: Mapped[str] = mapped_column(String(30), default="", server_default="")
+    auto_tag_visits: Mapped[int] = mapped_column(default=0, server_default="0")
     # The most bookings going on at the same time across the business (a small space); 0 is
     # no limit.
     max_parallel: Mapped[int] = mapped_column(default=0, server_default="0")
@@ -686,6 +691,8 @@ class Customer(Base):
     company: Mapped[str] = mapped_column(String(120), default="", server_default="")
     # Kept but out of the way: left off the list unless asked for.
     archived: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # A note for the customer themselves, shown on all their bookings; empty is none.
+    public_note: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # Who to call in an emergency, with their phone, as they wrote it.
     emergency_contact: Mapped[str] = mapped_column(String(160), default="", server_default="")
     # Their code to bring friends: a friend's first booking with it gets the business's percent.
@@ -811,6 +818,8 @@ class Booking(Base):
     # The team's own labels on the booking (first session, check-up, bring the X-ray).
     labels: Mapped[list[str]] = mapped_column(ARRAY(String(30)), default=list, server_default="{}")
     # Marked by the team to keep an eye on (a first visit, a tricky case).
+    # Who on the team booked it from the panel, by name; empty for online bookings.
+    created_by_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
     flagged: Mapped[bool] = mapped_column(default=False, server_default="false")
     # A short code to tell the business over the phone or at the door; not secret.
     code: Mapped[str] = mapped_column(String(8), default=lambda: booking_code(), server_default="")
@@ -1051,6 +1060,8 @@ class Coupon(Base):
     valid_from: Mapped[date | None] = mapped_column(Date)
     # For a percentage: the most it takes off, in minor units; 0 is no cap.
     max_discount_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # How many times one customer can use it; 0 is no limit.
+    max_uses_per_customer: Mapped[int] = mapped_column(default=0, server_default="0")
     # The weekdays of the booking it's good for, Monday 0; empty is every day.
     weekdays: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list, server_default="{}")
     # Only customers with this tag can use it (members, a campaign's list); empty is anyone.

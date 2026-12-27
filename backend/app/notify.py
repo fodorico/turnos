@@ -340,6 +340,16 @@ async def booking_changed(
     body: tuple[NotificationKind, str] | None = None
     if now_status == BookingStatus.CANCELLED and before != now_status:
         booking.cancelled_at = at
+    if (
+        now_status == BookingStatus.COMPLETED
+        and before != now_status
+        and business.auto_tag
+        and business.auto_tag_visits > 0
+        and business.auto_tag not in customer.tags
+        and await completed_visits(db, customer) >= business.auto_tag_visits
+    ):
+        # A regular gets the business's tag by themselves.
+        customer.tags = [*customer.tags, business.auto_tag]
     if before is None and business.welcome_message:
         earlier = await db.scalar(
             select(func.count(Booking.id)).where(

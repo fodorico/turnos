@@ -80,6 +80,16 @@ async def check_coupon_for(db: AsyncSession, coupon: Coupon, customer: Customer)
     coupon_tag when it's for customers with a tag they don't have."""
     if coupon.only_tag and coupon.only_tag not in customer.tags:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "coupon_tag")
+    if coupon.max_uses_per_customer > 0:
+        times = await db.scalar(
+            select(func.count(Booking.id)).where(
+                Booking.customer_id == customer.id,
+                Booking.coupon_code == coupon.code,
+                Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+            )
+        )
+        if (times or 0) >= coupon.max_uses_per_customer:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "coupon_used")
     if not coupon.once_per_customer and not coupon.first_visit_only:
         return
     lasting = Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED))

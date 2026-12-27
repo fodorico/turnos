@@ -135,6 +135,7 @@ def _read(row: Any, business: Business) -> CustomerRead:
         address=customer.address,
         company=customer.company,
         archived=customer.archived,
+        public_note=customer.public_note,
         referral_code=customer.referral_code,
         referrals=referrals or 0,
         referred_by_name=referred_by or "",

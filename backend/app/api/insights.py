@@ -320,6 +320,7 @@ async def get_report(
                 if attended_minutes
                 else None,
                 goal_minor=resource.monthly_goal_minor,
+                new_customers=sum(1 for b in attended if b.id in first_ids),
                 average_ticket_minor=round(earned / len(attended)) if attended else None,
                 customers=len({b.customer_id for b in attended}),
                 rating_average=(
@@ -446,6 +447,41 @@ async def get_report(
         no_shows=sum(1 for b in before if b.status == BookingStatus.NO_SHOW),
         cancelled=sum(1 for b in before if b.status == BookingStatus.CANCELLED),
         revenue_minor=sum(b.price_minor for b in before if b.status == BookingStatus.COMPLETED),
+    )
+    try:
+        year_from, year_to = (
+            from_day.replace(year=from_day.year - 1),
+            to_day.replace(year=to_day.year - 1),
+        )
+    except ValueError:
+        # February 29th has no day a year before; the 28th stands in.
+        year_from = (from_day - timedelta(days=1)).replace(year=from_day.year - 1)
+        year_to = (to_day - timedelta(days=1)).replace(year=to_day.year - 1)
+    year_start, _ = day_bounds(year_from, tz)
+    _, year_end = day_bounds(year_to, tz)
+    a_year_before = list(
+        await db.scalars(
+            select(Booking).where(
+                Booking.business_id == business.id,
+                Booking.starts_at >= year_start,
+                Booking.starts_at < year_end,
+            )
+        )
+    )
+    year_ago = (
+        PeriodTotals(
+            from_day=year_from,
+            to_day=year_to,
+            bookings=len(a_year_before),
+            completed=sum(1 for b in a_year_before if b.status == BookingStatus.COMPLETED),
+            no_shows=sum(1 for b in a_year_before if b.status == BookingStatus.NO_SHOW),
+            cancelled=sum(1 for b in a_year_before if b.status == BookingStatus.CANCELLED),
+            revenue_minor=sum(
+                b.price_minor for b in a_year_before if b.status == BookingStatus.COMPLETED
+            ),
+        )
+        if a_year_before
+        else None
     )
     month_goal = None
     if business.monthly_goal_minor > 0:
@@ -625,6 +661,9 @@ async def get_report(
         ],
         top_customers=top_customers,
         previous=previous,
+        year_ago=year_ago,
+        online_revenue_minor=sum(b.price_minor for b in came if b.source == BookingSource.ONLINE),
+        panel_revenue_minor=sum(b.price_minor for b in came if b.source != BookingSource.ONLINE),
         month_goal=month_goal,
         expense_budget=expense_budget,
         categories=categories,

@@ -123,6 +123,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Descuento de bienvenida y qué incluye:** tope en cupones, bienvenida para clientes nuevos, seña que no se devuelve, qué incluye cada servicio, fechas por profesional, categorías de productos, reportes por categoría y etiqueta, sugerencias de etiquetas y lista de espera por parte del día (v0.109.0).
 - **Turnos a la vez y metas por profesional:** máximo de turnos a la vez, meta e ingresos por hora por profesional, clientes que repiten, hace cuántos días vino, palabras ocultas de búsqueda, clientes archivados, reseñas ordenadas y estrellas por profesional (v0.110.0).
 - **Gift cards por servicio y dirección oculta:** gift cards para algunos servicios, dirección solo para quien reserva, código y plazo de cancelación en el recordatorio, cumpleaños en la agenda, ingresos por día, clientes nuevos por servicio, ventas por código, orden por cumpleaños y consulta por WhatsApp (v0.111.0).
+- **Etiqueta automática y nota para el cliente:** límite semanal por persona, etiqueta automática por visitas, nota para el cliente, usos por cliente en cupones, quién cargó cada turno, comparación con el año anterior, ingresos online y del panel y clientes nuevos por profesional (v0.112.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

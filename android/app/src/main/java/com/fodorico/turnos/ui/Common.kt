@@ -159,6 +159,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "service_once" -> R.string.error_service_once
         "coupon_not_started" -> R.string.error_coupon_not_started
         "gift_card_service" -> R.string.error_gift_card_service
+        "business_week_limit" -> R.string.error_business_week_limit
         "service_upcoming" -> R.string.error_service_upcoming
         "no_proposal" -> R.string.error_no_proposal
         "reason_required" -> R.string.error_reason_required

@@ -682,6 +682,7 @@ object TurnosJson {
         timezone = json.stringOrNull("timezone")?.let { runCatching { java.time.ZoneId.of(it) }.getOrNull() },
         cancelReason = json.optString("cancel_reason"),
         customerNote = json.optString("customer_note"),
+        customerPublicNote = json.optString("customer_public_note"),
         reviewRating = if (json.isNull("review_rating") || !json.has("review_rating")) null else json.getInt("review_rating"),
         discountMinor = json.optLong("discount_minor"),
         giftCardMinor = json.optLong("gift_card_minor"),

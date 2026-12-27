@@ -1180,6 +1180,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             if (booking.customerNote.isNotBlank() && booking.status.active) {
                 Text(stringResource(R.string.before_you_come, booking.customerNote), modifier = Modifier.testTag("my_customer_note"))
             }
+            if (booking.customerPublicNote.isNotBlank() && booking.status.active) {
+                Text(booking.customerPublicNote, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("my_public_note"))
+            }
             if (booking.status == BookingStatus.COMPLETED) {
                 ReviewBlock(deps, token, booking.reviewRating, onDone = loaded.reload)
                 val google = booking.googleReviewUrl

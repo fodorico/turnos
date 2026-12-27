@@ -901,4 +901,5 @@
     <string name="service_includes">Incluye: %1$s</string>
     <string name="service_kept_deposit">La seña no se devuelve si cancelás.</string>
     <string name="error_gift_card_service">Esta gift card es para otros servicios del negocio.</string>
+    <string name="error_business_week_limit">Ya tenés los turnos online que el negocio toma por persona esa semana.</string>
 </resources>
