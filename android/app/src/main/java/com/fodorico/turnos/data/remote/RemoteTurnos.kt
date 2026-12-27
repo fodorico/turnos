@@ -74,6 +74,14 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         return TurnosJson.slots(api.get(path) as JSONObject)
     }
 
+    override suspend fun freeDays(slug: String, serviceId: Int, from: LocalDate, count: Int, resourceId: Int?, seats: Int, extraIds: List<Int>): Map<LocalDate, Int> {
+        val resource = resourceId?.let { "&resource_id=$it" }.orEmpty()
+        val people = if (seats > 1) "&seats=$seats" else ""
+        val extras = extraIds.joinToString("") { "&extra_ids=$it" }
+        val path = "/api/public/businesses/${encode(slug)}/days?service_id=$serviceId&from_day=$from&days=${count.coerceIn(1, 31)}$resource$people$extras"
+        return TurnosJson.freeDays(api.get(path) as JSONObject)
+    }
+
     override suspend fun book(
         slug: String,
         serviceId: Int,

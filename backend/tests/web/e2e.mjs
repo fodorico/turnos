@@ -152,6 +152,8 @@ const closeEnd = new Date(new Date(closeStart).getTime() + 86400_000).toISOStrin
 await api("/api/business/closures", { starts_at: closeStart, ends_at: closeEnd }, cookie);
 w = await open(`/${slug}/reservar/${service.data.id}`);
 await waitFor(w, () => w.document.querySelectorAll(".chip").length > 3 && !text(w).includes("Buscando"), "slots again");
+await waitFor(w, () => w.document.querySelector(`.days .chip.full[data-day="${later}"]`), "the closed day reads full");
+check(true, "a day with nothing free reads full in the calendar");
 const dayChips = [...w.document.querySelectorAll(".chip")].filter((c) => !/^\d\d:\d\d$/.test(c.textContent.trim()));
 dayChips[3].click();
 await waitFor(w, () => text(w).includes("No hay horarios libres"), "empty day");

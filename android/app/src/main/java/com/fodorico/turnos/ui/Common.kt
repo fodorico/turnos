@@ -4,6 +4,7 @@ package com.fodorico.turnos.ui
 
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -219,7 +220,7 @@ fun DayBar(date: LocalDate, onChange: (LocalDate) -> Unit, first: LocalDate? = n
 /** The next [count] days from [from] in a row that scrolls sideways: the weekday (or today,
  * tomorrow) over the day of the month. The chosen one stays in view. */
 @Composable
-fun DayChips(from: LocalDate, count: Int, selected: LocalDate, onSelect: (LocalDate) -> Unit) {
+fun DayChips(from: LocalDate, count: Int, selected: LocalDate, full: Set<LocalDate> = emptySet(), onSelect: (LocalDate) -> Unit) {
     val days = (0 until count).map { from.plusDays(it.toLong()) }
     val state = rememberLazyListState()
     LaunchedEffect(selected) {
@@ -228,9 +229,12 @@ fun DayChips(from: LocalDate, count: Int, selected: LocalDate, onSelect: (LocalD
     }
     val todayLabel = stringResource(R.string.today)
     val tomorrowLabel = stringResource(R.string.tomorrow)
+    val fullLabel = stringResource(R.string.day_full)
     LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
         items(days) { date ->
             val chosen = date == selected
+            // A day with nothing free reads faded and says so; it still opens, for the waitlist.
+            val none = date in full && !chosen
             val top = when (date) {
                 from -> todayLabel
                 from.plusDays(1) -> tomorrowLabel
@@ -243,7 +247,7 @@ fun DayChips(from: LocalDate, count: Int, selected: LocalDate, onSelect: (LocalD
                 color = if (chosen) colors.primary else colors.surfaceContainerHighest,
                 contentColor = if (chosen) colors.onPrimary else colors.onSurface,
                 border = if (chosen) null else BorderStroke(1.dp, colors.outlineVariant),
-                modifier = Modifier.widthIn(min = 58.dp).semantics { this.selected = chosen }.testTag("day_$date"),
+                modifier = Modifier.widthIn(min = 58.dp).alpha(if (none) 0.45f else 1f).semantics { this.selected = chosen }.testTag("day_$date"),
             ) {
                 Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
@@ -254,7 +258,7 @@ fun DayChips(from: LocalDate, count: Int, selected: LocalDate, onSelect: (LocalD
                     )
                     Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge)
                     Text(
-                        DateTimeFormatter.ofPattern("MMM", appLocale()).format(date).trimEnd('.'),
+                        if (date in full) fullLabel else DateTimeFormatter.ofPattern("MMM", appLocale()).format(date).trimEnd('.'),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (chosen) colors.onPrimary.copy(alpha = 0.85f) else colors.onSurfaceVariant,
                     )

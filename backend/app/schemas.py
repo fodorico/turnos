@@ -613,6 +613,16 @@ class AvailabilityRead(BaseModel):
     slots: list[SlotRead]
 
 
+class FreeDayRead(BaseModel):
+    date: date
+    # How many start times are free that day.
+    free: int
+
+
+class FreeDaysRead(BaseModel):
+    days: list[FreeDayRead]
+
+
 class NextFreeRead(BaseModel):
     """The first day with a free time and its times; no day when none has one."""
 

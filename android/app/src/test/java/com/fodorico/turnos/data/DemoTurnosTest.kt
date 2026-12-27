@@ -32,6 +32,15 @@ class DemoTurnosTest {
     private fun at(hour: Int, minute: Int = 0): Instant = tomorrow.atTime(hour, minute).atZone(zone).toInstant()
 
     @Test
+    fun eachDaySaysHowManyTimesAreFree() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.business(DemoTurnos.SLUG).services.first { it.name == "Corte" }
+        val days = demo.freeDays(DemoTurnos.SLUG, corte.id, tomorrow, 3, null)
+        assertEquals(listOf(tomorrow, tomorrow.plusDays(1), tomorrow.plusDays(2)), days.keys.toList())
+        assertEquals(demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null).size, days.getValue(tomorrow))
+    }
+
+    @Test
     fun aDepositHoldsTheTimeUntilItIsPaid() = runTest {
         val demo = DemoTurnos(clock)
         val corte = demo.business(DemoTurnos.SLUG).services.first { it.name == "Corte" }

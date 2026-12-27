@@ -536,6 +536,11 @@ object TurnosJson {
         openingHours = json.optJSONArray("opening_hours")?.map(::hours).orEmpty(),
     )
 
+    /** /days: how many free times each day has. */
+    fun freeDays(json: JSONObject): Map<LocalDate, Int> = json.getJSONArray("days").map {
+        LocalDate.parse(it.getString("date")) to it.getInt("free")
+    }.toMap()
+
     fun slots(json: JSONObject): List<Slot> = json.getJSONArray("slots").map {
         Slot(
             it.instant("starts_at"),

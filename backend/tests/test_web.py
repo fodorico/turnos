@@ -69,3 +69,16 @@ async def test_the_service_worker_keeps_this_version(client: AsyncClient) -> Non
     assert "javascript" in worker.headers["content-type"]
     assert worker.headers["cache-control"] == "no-cache"
     assert f'const VERSION = "{version}";' in worker.text
+
+
+async def test_a_shared_link_shows_the_business_and_the_service(client: AsyncClient) -> None:
+    """WhatsApp and the like read the page's title and description for the link's preview."""
+    setup = await set_up_business(client)
+    await client.patch("/api/business", json={"description": "Cortes <y> color"})
+    page = (await client.get(f"/{setup['slug']}")).text
+    assert "<title>Peluquería Doña Rosa · Turnos</title>" in page
+    assert '<meta property="og:description" content="Cortes &lt;y&gt; color">' in page
+    service = setup["service"]
+    booking_page = (await client.get(f"/{setup['slug']}/reservar/{service['id']}")).text
+    assert "<title>Corte · Peluquería Doña Rosa</title>" in booking_page
+    assert "<title>Turnos</title>" in (await client.get("/nadie-aca")).text
