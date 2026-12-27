@@ -197,6 +197,9 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun saveFaq(items: List<FaqItem>): Business =
         TurnosJson.business(api.patch("/api/business", JSONObject().put("faq", TurnosJson.faqJson(items)), token) as JSONObject).also { cached = it }
 
+    override suspend fun setOnlinePaused(paused: Boolean): Business =
+        TurnosJson.business(api.patch("/api/business", JSONObject().put("online_paused", paused), token) as JSONObject).also { cached = it }
+
     override suspend fun closures(): List<Block> = TurnosJson.blocks(api.get("/api/business/closures", token) as JSONArray)
 
     override suspend fun addClosure(startsAt: Instant, endsAt: Instant, reason: String): Block =

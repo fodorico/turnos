@@ -149,7 +149,24 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
         // Each service's first free time, on its card.
         val soonLoad = rememberLoad(slug, "soonest") { runCatching { deps.booker.soonest(slug) }.getOrDefault(emptyMap()) }
         val soon = (soonLoad.state as? Load.Ready)?.value.orEmpty()
+        val pausedSnackbar = LocalSnackbar.current
+        val pausedScope = rememberCoroutineScope()
+        val pausedText = stringResource(R.string.online_paused_page, business.name)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (business.onlinePaused) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ),
+                    modifier = Modifier.fillMaxWidth().testTag("business_paused"),
+                ) {
+                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                        Icon(Icons.Filled.Info, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Text(pausedText, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
             business.closures.forEach { closure ->
                 Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().testTag("business_closure")) {
                     Text(closureText(closure, business.timezone), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
@@ -217,7 +234,10 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
             Categories.group(shown) { it.category }.forEach { (name, services) ->
                 if (name.isNotEmpty()) GroupLabel(name, modifier = Modifier.padding(top = 8.dp).testTag("category_$name"))
                 services.forEach { service ->
-                    ServiceCard(service, business.currency, soon[service.id]?.let { soonText(it, business.timezone, deps.clock) }) { go(Route.Book(slug, service.id)) }
+                    ServiceCard(service, business.currency, soon[service.id]?.takeIf { !business.onlinePaused }?.let { soonText(it, business.timezone, deps.clock) }) {
+                        // While paused, a tap says so instead of opening a booking that can't go through.
+                        if (business.onlinePaused) pausedScope.launch { pausedSnackbar.showSnackbar(pausedText) } else go(Route.Book(slug, service.id))
+                    }
                 }
             }
             Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

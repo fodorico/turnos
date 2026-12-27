@@ -129,6 +129,7 @@ object TurnosJson {
         .put("max_active_bookings", settings.maxActiveBookings)
         .put("booking_policy", settings.bookingPolicy)
         .put("announcement", settings.announcement)
+        .put("online_paused", settings.onlinePaused)
         .put("thanks_message", settings.thanksMessage.trim())
         .put("monthly_goal_minor", settings.monthlyGoalMinor)
         .put("no_show_rule", settings.noShowRule.wire)
@@ -177,6 +178,7 @@ object TurnosJson {
         maxActiveBookings = json.optInt("max_active_bookings"),
         bookingPolicy = json.optString("booking_policy"),
         announcement = json.optString("announcement"),
+        onlinePaused = json.optBoolean("online_paused"),
         thanksMessage = json.optString("thanks_message"),
         monthlyGoalMinor = json.optLong("monthly_goal_minor"),
         birthdayGreeting = json.optBoolean("birthday_greeting"),
@@ -545,6 +547,7 @@ object TurnosJson {
         }.orEmpty(),
         bookingPolicy = json.optString("booking_policy"),
         announcement = json.optString("announcement"),
+        onlinePaused = json.optBoolean("online_paused"),
         brandColor = json.optString("brand_color"),
         openingHours = json.optJSONArray("opening_hours")?.map(::hours).orEmpty(),
         faq = faq(json),

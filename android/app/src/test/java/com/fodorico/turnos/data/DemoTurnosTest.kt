@@ -1781,3 +1781,24 @@ class DemoClosuresOnThePageTest {
         assertEquals(listOf("Vacaciones"), closures.map { it.reason })
     }
 }
+
+/** Online bookings paused for a while, in the demo: the page says so and booking waits. */
+class DemoOnlinePauseTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun pausedBusinessTakesNoOnlineBookingsUntilOpenedAgain() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val day = LocalDate.of(2027, 3, 3)
+        val slots = demo.availability(DemoTurnos.SLUG, barba.id, day, null)
+        assertTrue(demo.setOnlinePaused(true).onlinePaused)
+        assertTrue(demo.business(DemoTurnos.SLUG).onlinePaused)
+        val lia = CustomerInput("Lía Sur", "1155550777")
+        val refused = runCatching { demo.book(DemoTurnos.SLUG, barba.id, null, slots[0].startsAt, lia, "") }.exceptionOrNull()
+        assertEquals("online_paused", (refused as TurnosException).code)
+        demo.setOnlinePaused(false)
+        demo.book(DemoTurnos.SLUG, barba.id, null, slots[0].startsAt, lia, "")
+        assertEquals(false, demo.business(DemoTurnos.SLUG).onlinePaused)
+    }
+}

@@ -254,3 +254,34 @@ class ReceiptsTest {
         assertFalse(ServiceSearch.matches(service, "barba"))
     }
 }
+
+class TodaySummaryTest {
+    private val now = Instant.parse("2027-03-01T14:00:00Z")
+
+    private fun booking(id: Int, hour: Int, status: BookingStatus) = Booking(
+        id, status, 1, "Corte", 1, "Rosa", Customer(id, "Cliente $id", "1155550000", null),
+        Instant.parse("2027-03-01T%02d:00:00Z".format(hour)), Instant.parse("2027-03-01T%02d:00:00Z".format(hour + 1)),
+        100_000, 0, "ARS", false, false, null, "", null, true,
+    )
+
+    @Test
+    fun countsWhatsStillOnAndSaysWhoComesNext() {
+        val summary = TodaySummary.of(
+            listOf(
+                booking(1, 12, BookingStatus.COMPLETED),
+                booking(2, 13, BookingStatus.CANCELLED),
+                booking(3, 16, BookingStatus.CONFIRMED),
+                booking(4, 15, BookingStatus.PENDING_DEPOSIT),
+                booking(5, 11, BookingStatus.NO_SHOW),
+            ),
+            now,
+        )
+        assertEquals(3, summary.count)
+        assertEquals(4, summary.next?.id)
+    }
+
+    @Test
+    fun nobodyNextOnceTheDayIsDone() {
+        assertNull(TodaySummary.of(listOf(booking(1, 9, BookingStatus.COMPLETED)), now).next)
+    }
+}

@@ -156,6 +156,7 @@ class BusinessRead(BaseModel):
     announcement: str = ""
     thanks_message: str = ""
     monthly_goal_minor: int = 0
+    online_paused: bool = False
     birthday_greeting: bool = False
     birthday_message: str = ""
     brand_color: str = ""
@@ -203,6 +204,8 @@ class BusinessUpdate(BaseModel):
     ) = None
     # What it aims to take in a month from attended bookings; 0 sets none.
     monthly_goal_minor: int | None = Field(default=None, ge=0, le=10**13)
+    # Stops online bookings for a while (holidays, a full week); the app still books.
+    online_paused: bool | None = None
     birthday_greeting: bool | None = None
     # {nombre} becomes the customer's name; empty uses the default greeting.
     birthday_message: (
@@ -605,6 +608,7 @@ class PublicBusinessRead(BaseModel):
     booking_policy: str = ""
     # A notice from the business at the top of the page; empty shows none.
     announcement: str = ""
+    online_paused: bool = False
     # The business's own color for its page, #RRGGBB; empty uses Turnos's.
     brand_color: str = ""
     # Questions customers ask, with the business's answers.

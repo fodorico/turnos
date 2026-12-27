@@ -135,6 +135,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "nothing_due" -> R.string.error_nothing_due
         "too_many_no_shows" -> R.string.error_too_many_no_shows
         "too_many_bookings" -> R.string.error_too_many_bookings
+        "online_paused" -> R.string.error_online_paused
         "day_full" -> R.string.error_day_full
         "day_not_offered" -> R.string.error_day_not_offered
         "new_customers_only" -> R.string.error_new_customers_only

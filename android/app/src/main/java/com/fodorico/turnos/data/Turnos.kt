@@ -62,6 +62,9 @@ interface Panel {
     /** The questions and answers on the business's page, in order (at most 15). */
     suspend fun saveFaq(items: List<FaqItem>): Business
 
+    /** Stops online bookings for a while, or opens them again. */
+    suspend fun setOnlinePaused(paused: Boolean): Business
+
     /** Stretches the whole business is closed, earliest first. */
     suspend fun closures(): List<Block>
 

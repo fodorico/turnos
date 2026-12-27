@@ -203,6 +203,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         allow_full_payment=business.allow_full_payment,
         booking_policy=business.booking_policy,
         announcement=business.announcement,
+        online_paused=business.online_paused,
         brand_color=business.brand_color,
         faq=[FaqItem.model_validate(item) for item in business.faq],
         closures=[
@@ -433,7 +434,7 @@ async def _free_times(
             "description": "slot_taken: someone booked it just before; day_full: the service "
             "takes no more bookings that day; day_not_offered: not offered that weekday; "
             "too_many_bookings: the customer already has the most upcoming bookings the "
-            "business allows",
+            "business allows; online_paused: the business stopped online bookings for now",
         },
         404: {"model": ErrorRead},
         422: {"model": ErrorRead, "description": "slot_unavailable: not a free time"},
@@ -453,6 +454,8 @@ async def create_booking(
     _guard(request, settings, body.website)
     at = now()
     business = await _business(db, slug)
+    if business.online_paused:
+        raise HTTPException(status.HTTP_409_CONFLICT, "online_paused")
     service = await bookable_service(db, business, body.service_id)
     await expire_holds(db, at)
     if body.seats > 1 and service.capacity <= 1:

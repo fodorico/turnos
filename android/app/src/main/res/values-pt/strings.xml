@@ -731,4 +731,22 @@
     <string name="shortcut_my_bookings">Meus horários</string>
     <string name="shortcut_my_bookings_long">Meus horários</string>
     <string name="agenda_arrived_now">%1$s chegou</string>
+    <string name="online_bookings">Agendamentos online</string>
+    <string name="online_open_hint">Abertas: os clientes agendam sozinhos pela sua página.</string>
+    <string name="online_paused_hint">Pausadas: sua página avisa e ninguém pode agendar online. Você continua lançando horários pelo app.</string>
+    <string name="online_opened">Agendamentos online abertos</string>
+    <string name="online_paused">Agendamentos online pausados</string>
+    <string name="online_paused_page">Por enquanto %1$s não aceita agendamentos online. Escreva ou ligue para marcar.</string>
+    <string name="error_online_paused">Por enquanto este negócio não aceita agendamentos online. Escreva ou ligue para marcar.</string>
+    <string name="widget_name">Horários de hoje</string>
+    <string name="widget_description">Quantos horários você tem hoje e quem é o próximo.</string>
+    <string name="widget_next">Próximo: %1$s %2$s</string>
+    <string name="widget_none">Ninguém mais hoje</string>
+    <string name="widget_open">Seu dia</string>
+    <string name="widget_open_hint">Abra a agenda para ver hoje</string>
+    <plurals name="widget_count">
+        <item quantity="one">%d horário hoje</item>
+        <item quantity="many">%d horários hoje</item>
+        <item quantity="other">%d horários hoje</item>
+    </plurals>
 </resources>

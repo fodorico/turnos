@@ -249,6 +249,31 @@ async def panel_business() -> HTMLResponse:
     return _page()
 
 
+@router.get("/panel/caja")
+async def panel_cash() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/espera")
+async def panel_waitlist() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/equipo")
+async def panel_team() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/mensajes")
+async def panel_messages() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/resenas")
+async def panel_reviews() -> HTMLResponse:
+    return _page()
+
+
 @router.get("/negocios")
 async def for_businesses() -> HTMLResponse:
     """What Turnos does, for business owners."""
