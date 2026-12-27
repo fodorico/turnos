@@ -118,3 +118,4 @@ Cuarta ronda:
 - [x] Tanda 53 (v0.55.0): días para reservar propios por servicio; vacío usa los del negocio.
 - [x] Tanda 54 (v0.56.0): presentación de cada profesional, que se ve en la página de reservas al elegirlo.
 - [x] Tanda 55 (v0.57.0): horario de atención en la página de reservas, armado con los horarios de quienes dan sus servicios.
+- [x] Tanda 56 (v0.58.0): cómo llegar: el turno del cliente, en la web y la app, abre el mapa con la dirección del negocio; la app también lo ofrece en su página.
