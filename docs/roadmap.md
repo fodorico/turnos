@@ -110,3 +110,4 @@ Cuarta ronda:
 - [x] Tanda 45 (v0.47.0): servicios solo desde el panel; no aparecen en la página de reservas y los carga el equipo.
 - [x] Tanda 46 (v0.48.0): límite de turnos online por día para cada servicio; el panel puede cargar más.
 - [x] Tanda 47 (v0.49.0): días de la semana en que cada servicio se reserva online; el panel lo carga cualquier día.
+- [x] Tanda 48 (v0.50.0): aviso del negocio arriba de la página de reservas, en la web y la app.

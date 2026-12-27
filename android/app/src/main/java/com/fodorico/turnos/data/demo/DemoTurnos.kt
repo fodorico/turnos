@@ -984,6 +984,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             noShowRule = settings.noShowRule,
             maxActiveBookings = settings.maxActiveBookings.coerceIn(0, 50),
             bookingPolicy = settings.bookingPolicy.trim().take(1000),
+            announcement = settings.announcement.trim().take(300),
             birthdayGreeting = settings.birthdayGreeting,
             birthdayMessage = settings.birthdayMessage.trim().take(300),
         )
@@ -1596,6 +1597,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             requiresApproval = business.requiresApproval,
             allowFullPayment = business.allowFullPayment,
             bookingPolicy = business.bookingPolicy,
+            announcement = business.announcement,
             services = services.filter { it.active && it.online }.map { service ->
                 PublicService(
                     id = service.id,

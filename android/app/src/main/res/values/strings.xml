@@ -642,4 +642,6 @@
     <string name="service_weekdays_hint">Sin días elegidos, se ofrece todos los días que abrís.</string>
     <string name="service_offered_on">Se reserva online: %1$s.</string>
     <string name="error_day_not_offered">Este servicio no se ofrece ese día. Probá otro.</string>
+    <string name="announcement_field">Aviso en la página de reservas</string>
+    <string name="announcement_hint">Por ejemplo, vacaciones o una dirección nueva. Vacío no muestra nada.</string>
 </resources>

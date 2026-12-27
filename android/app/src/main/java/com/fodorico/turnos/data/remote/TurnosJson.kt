@@ -127,6 +127,7 @@ object TurnosJson {
         .put("no_show_limit", settings.noShowLimit)
         .put("max_active_bookings", settings.maxActiveBookings)
         .put("booking_policy", settings.bookingPolicy)
+        .put("announcement", settings.announcement)
         .put("no_show_rule", settings.noShowRule.wire)
         .put("birthday_greeting", settings.birthdayGreeting)
         .put("birthday_message", settings.birthdayMessage)
@@ -171,6 +172,7 @@ object TurnosJson {
         noShowRule = NoShowRule.from(json.optString("no_show_rule")),
         maxActiveBookings = json.optInt("max_active_bookings"),
         bookingPolicy = json.optString("booking_policy"),
+        announcement = json.optString("announcement"),
         birthdayGreeting = json.optBoolean("birthday_greeting"),
         birthdayMessage = json.optString("birthday_message"),
     )
@@ -509,6 +511,7 @@ object TurnosJson {
             PublicReview(it.optString("first_name"), it.getInt("rating"), it.optString("comment"), it.instant("created_at"), it.optString("reply"))
         }.orEmpty(),
         bookingPolicy = json.optString("booking_policy"),
+        announcement = json.optString("announcement"),
     )
 
     fun slots(json: JSONObject): List<Slot> = json.getJSONArray("slots").map {

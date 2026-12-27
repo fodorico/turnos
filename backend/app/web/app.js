@@ -719,6 +719,7 @@ async function businessPage(slug) {
     business.instagram && el("a", { class: "chip", href: `https://instagram.com/${encodeURIComponent(business.instagram.replace(/^@/, ""))}`, target: "_blank", rel: "noopener" }, "Instagram"));
   show(
     el("h1", {}, business.name),
+    business.announcement && el("p", { class: "notice announcement" }, business.announcement),
     business.description && el("p", {}, business.description),
     business.address && el("p", { class: "muted" }, business.address,
       " · ", el("a", { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.address)}`, target: "_blank", rel: "noopener" }, t("Ver en el mapa"))),
