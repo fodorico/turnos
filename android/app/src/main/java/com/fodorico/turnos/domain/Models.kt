@@ -604,7 +604,22 @@ data class Report(
     val resources: List<ResourceReport>,
     /** The most booked weekday and hour pairs, most first. */
     val busyHours: List<BusyHour> = emptyList(),
+    /** The customers whose attended bookings came to the most, most first. */
+    val topCustomers: List<TopCustomer> = emptyList(),
 )
+
+/** A customer by what their attended bookings in the period came to. */
+data class TopCustomer(val customerId: Int, val name: String, val visits: Int, val spentMinor: Long)
+
+object TopCustomers {
+    /** The ten customers whose attended bookings came to the most. */
+    fun of(bookings: List<Booking>): List<TopCustomer> = bookings
+        .filter { it.status == BookingStatus.COMPLETED }
+        .groupBy { it.customer.id }
+        .map { (id, items) -> TopCustomer(id, items.first().customer.fullName, items.size, items.sumOf { it.priceMinor }) }
+        .sortedWith(compareByDescending<TopCustomer> { it.spentMinor }.thenByDescending { it.visits }.thenBy { it.customerId })
+        .take(10)
+}
 
 /** A weekday (0 is Monday) and hour in the business's time zone, with how many bookings start then. */
 data class BusyHour(val weekday: Int, val hour: Int, val bookings: Int)

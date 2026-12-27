@@ -1051,6 +1051,15 @@ class ResourceReport(BaseModel):
     commission_minor: int = 0
 
 
+class TopCustomer(BaseModel):
+    """A customer by what their attended bookings in the period came to."""
+
+    customer_id: int
+    name: str
+    visits: int
+    spent_minor: int
+
+
 class BusyHour(BaseModel):
     # 0 is Monday, in the business's time zone.
     weekday: int
@@ -1100,6 +1109,8 @@ class ReportRead(BaseModel):
     # The most booked weekday and hour pairs, most first, ten at most; cancelled and expired
     # bookings don't count.
     busy_hours: list[BusyHour] = []
+    # The customers whose attended bookings came to the most, most first, ten at most.
+    top_customers: list[TopCustomer] = []
 
 
 # Team and calendar

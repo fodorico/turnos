@@ -742,6 +742,9 @@ object TurnosJson {
         busyHours = (json.optJSONArray("busy_hours") ?: org.json.JSONArray()).map {
             BusyHour(it.getInt("weekday"), it.getInt("hour"), it.getInt("bookings"))
         },
+        topCustomers = (json.optJSONArray("top_customers") ?: org.json.JSONArray()).map {
+            com.fodorico.turnos.domain.TopCustomer(it.getInt("customer_id"), it.getString("name"), it.getInt("visits"), it.getLong("spent_minor"))
+        },
     )
 
     fun activity(json: JSONObject) = ActivityEntry(

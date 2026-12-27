@@ -30,6 +30,7 @@ from app.schemas import (
     ReviewRead,
     ReviewUpdate,
     ServiceReport,
+    TopCustomer,
 )
 
 router = APIRouter(tags=["insights"])
@@ -101,6 +102,29 @@ async def get_report(
         for (weekday, hour), count in sorted(
             busy.items(), key=lambda item: (-item[1], item[0][0], item[0][1])
         )[:10]
+    ]
+
+    spent: dict[int, list[int]] = defaultdict(lambda: [0, 0])
+    for booking in came:
+        spent[booking.customer_id][0] += 1
+        spent[booking.customer_id][1] += booking.price_minor
+    best = sorted(spent.items(), key=lambda item: (-item[1][1], -item[1][0], item[0]))[:10]
+    names: dict[int, str] = {}
+    if best:
+        rows = await db.execute(
+            select(Customer.id, Customer.full_name).where(
+                Customer.id.in_([customer_id for customer_id, _ in best])
+            )
+        )
+        names = {customer_id: name for customer_id, name in rows}
+    top_customers = [
+        TopCustomer(
+            customer_id=customer_id,
+            name=names.get(customer_id, ""),
+            visits=visits,
+            spent_minor=amount,
+        )
+        for customer_id, (visits, amount) in best
     ]
 
     services = {
@@ -223,6 +247,7 @@ async def get_report(
         services=service_rows,
         resources=resource_rows,
         busy_hours=busy_hours,
+        top_customers=top_customers,
     )
 
 

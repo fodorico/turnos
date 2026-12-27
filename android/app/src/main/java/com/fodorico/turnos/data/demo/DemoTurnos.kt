@@ -1459,6 +1459,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             }.sortedWith(compareByDescending<ServiceReport> { it.revenueMinor }.thenByDescending { it.bookings }),
             resources = resourceRows,
             busyHours = BusyHours.of(inRange, zone),
+            topCustomers = com.fodorico.turnos.domain.TopCustomers.of(inRange),
         )
     }
 
