@@ -632,6 +632,8 @@ function el(tag, attrs = {}, ...children) {
     if (value === undefined || value === null || value === false) continue;
     if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
     else if (key === "class") node.className = value;
+    // Through the style object: the page's rules don't let markup carry inline styles.
+    else if (key === "style") node.style.cssText = String(value);
     else node.setAttribute(key, value === true ? "" : String(value));
   }
   for (const child of children.flat(Infinity)) {
@@ -788,7 +790,7 @@ function icon(name) {
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   };
   const holder = document.createElement("span");
-  holder.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name] || ""}</svg>`;
+  holder.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="ico">${paths[name] || ""}</svg>`;
   return holder.firstChild;
 }
 
@@ -830,7 +832,7 @@ function serviceCard(slug, business, service) {
           ? el("span", { class: "tag warn" }, t("seña {0}", money(service.deposit_minor, business.currency)))
           : el("span", { class: "tag" }, t("sin seña")))),
     el("span", { class: "svc-side" },
-      el("span", { class: "price" }, priceLabel(service, business.currency), service.capacity > 1 ? el("span", { class: "tiny muted", style: "display: block; font-weight: 500" }, t("por persona")) : null),
+      el("span", { class: "price" }, priceLabel(service, business.currency), service.capacity > 1 ? el("small", { class: "per" }, t("por persona")) : null),
       el("span", { class: "go", "aria-hidden": "true" }, `${t("Reservar")} →`)));
 }
 
@@ -1460,7 +1462,7 @@ async function bookPage(slug, serviceId) {
       waitlist,
       // Last of the form's boxes, after the ones the customer fills in.
       el("label", { class: "check small" }, remember, el("span", {}, t(" Recordar mis datos en este navegador"),
-        el("span", { class: "field-hint", style: "display: block" }, t("Así la próxima vez no los escribís de nuevo."))))),
+        el("small", { class: "field-hint block" }, t("Así la próxima vez no los escribís de nuevo."))))),
     el("div", { class: "bookbar" }, el("div", { class: "bookbar-inner" }, el("div", { class: "info", "aria-live": "polite" }, barTitle, barLine), submit)));
   update();
   show(
