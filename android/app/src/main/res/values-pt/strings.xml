@@ -933,4 +933,18 @@
     <string name="again_title">O último que você agendou</string>
     <string name="again_with">%1$s com %2$s</string>
     <string name="again_book">Agendar de novo</string>
+    <string name="copy">Copiar</string>
+    <string name="day_few">Poucos</string>
+    <string name="book_asap">O quanto antes</string>
+    <string name="step_numbered">%1$d. %2$s</string>
+    <string name="switch_service">Trocar de serviço</string>
+    <string name="book_for_other">É para outra pessoa</string>
+    <string name="recap_rest">No local: %1$s</string>
+    <string name="recap_cancel_until">Você pode cancelar ou mudar até %1$s às %2$s.</string>
+    <string name="recap_cancel_closed">Já não dá para cancelar online: falta pouco para o horário.</string>
+    <string name="booking_tell_business">Avisar pelo WhatsApp</string>
+    <string name="booking_tell_text">Olá, agendei %1$s para %2$s.</string>
+    <string name="booking_tell_code">Código %1$s.</string>
+    <string name="booking_code_label">Código do horário: %1$s</string>
+    <string name="booking_code_copied">Código copiado</string>
 </resources>
