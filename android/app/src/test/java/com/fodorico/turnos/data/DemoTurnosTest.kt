@@ -1542,6 +1542,21 @@ class DemoServiceNoticeTest {
         demo.updateService(corte.id, input.copy(minNoticeMinutes = null))
         assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, tomorrow, null).isNotEmpty())
     }
+
+    @Test
+    fun itsOwnDaysAheadEndTheCalendarSooner() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val inTen = LocalDate.of(2027, 3, 11)
+        assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, inTen, null).isNotEmpty())
+        val input = com.fodorico.turnos.domain.ServiceInput(corte.name, corte.description, corte.durationMinutes, corte.priceMinor, corte.depositKind, corte.depositValue, corte.resourceIds, maxDaysAhead = 5)
+        assertEquals(5, demo.updateService(corte.id, input).maxDaysAhead)
+        assertEquals(5, demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }.maxDaysAhead)
+        assertEquals(emptyList<com.fodorico.turnos.domain.Slot>(), demo.availability(DemoTurnos.SLUG, corte.id, inTen, null))
+        assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, LocalDate.of(2027, 3, 4), null).isNotEmpty())
+        demo.updateService(corte.id, input.copy(maxDaysAhead = null))
+        assertEquals(true, demo.availability(DemoTurnos.SLUG, corte.id, inTen, null).isNotEmpty())
+    }
 }
 
 

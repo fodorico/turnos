@@ -841,6 +841,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var rebook by remember { mutableStateOf(service?.rebookDays?.toString() ?: "0") }
     var offeredDays by remember { mutableStateOf(service?.weekdays?.toSet().orEmpty()) }
     var noticeHours by remember { mutableStateOf(service?.minNoticeMinutes?.let { (it / 60).toString() }.orEmpty()) }
+    var daysAheadText by remember { mutableStateOf(service?.maxDaysAhead?.toString().orEmpty()) }
     var dailyLimitText by remember { mutableStateOf(service?.dailyLimit?.takeIf { it > 0 }?.toString().orEmpty()) }
     var firstVisit by remember { mutableStateOf(service?.newCustomersOnly ?: false) }
     var online by remember { mutableStateOf(service?.online ?: true) }
@@ -871,6 +872,8 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     val dailyLimit = dailyLimitText.ifBlank { "0" }.toIntOrNull()?.takeIf { it in 0..500 }
     val serviceNotice = noticeHours.takeIf { it.isNotBlank() }?.toIntOrNull()?.takeIf { it in 0..720 }
     val noticeValid = noticeHours.isBlank() || serviceNotice != null
+    val serviceDays = daysAheadText.takeIf { it.isNotBlank() }?.toIntOrNull()?.takeIf { it in 1..365 }
+    val daysValid = daysAheadText.isBlank() || serviceDays != null
     val priceMinor = Money.parse(price, currency)
     val depositValue = when (kind) {
         DepositKind.NONE -> 0L
@@ -953,6 +956,16 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     isError = !noticeValid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.testTag("service_notice"),
+                )
+                OutlinedTextField(
+                    daysAheadText,
+                    { daysAheadText = it.filter(Char::isDigit).take(3) },
+                    label = { Text(stringResource(R.string.service_days_ahead)) },
+                    supportingText = { Text(stringResource(R.string.service_days_ahead_hint)) },
+                    singleLine = true,
+                    isError = !daysValid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.testTag("service_days_ahead"),
                 )
                 Text(stringResource(R.string.service_weekdays), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1069,6 +1082,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         weekdays = offeredDays.sorted(),
                         customerNote = customerNote.trim(),
                         minNoticeMinutes = if (noticeValid) serviceNotice?.let { it * 60 } else return@TextButton,
+                        maxDaysAhead = if (daysValid) serviceDays else return@TextButton,
                     )
                     scope.launch {
                         try {

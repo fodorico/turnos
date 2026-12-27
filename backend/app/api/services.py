@@ -38,6 +38,7 @@ def _read(service: Service) -> ServiceRead:
         weekdays=list(service.weekdays),
         customer_note=service.customer_note,
         min_notice_minutes=service.min_notice_minutes,
+        max_days_ahead=service.max_days_ahead,
         price_minor=service.price_minor,
         deposit_kind=service.deposit_kind,
         deposit_value=service.deposit_value,
@@ -111,6 +112,7 @@ COPIED = (
     "weekdays",
     "customer_note",
     "min_notice_minutes",
+    "max_days_ahead",
     "price_minor",
     "deposit_kind",
     "deposit_value",
@@ -208,6 +210,9 @@ async def update_service(
     if "min_notice_minutes" in body.model_fields_set:
         service.min_notice_minutes = body.min_notice_minutes
         changes.pop("min_notice_minutes", None)
+    if "max_days_ahead" in body.model_fields_set:
+        service.max_days_ahead = body.max_days_ahead
+        changes.pop("max_days_ahead", None)
     if "resource_ids" in changes:
         service.resources = await _resources(db, user.business_id, changes.pop("resource_ids"))
     if "questions" in changes:

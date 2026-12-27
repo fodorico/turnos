@@ -223,6 +223,7 @@ object TurnosJson {
         weekdays = json.optJSONArray("weekdays")?.ints().orEmpty(),
         customerNote = json.optString("customer_note"),
         minNoticeMinutes = if (json.isNull("min_notice_minutes") || !json.has("min_notice_minutes")) null else json.getInt("min_notice_minutes"),
+        maxDaysAhead = if (json.isNull("max_days_ahead") || !json.has("max_days_ahead")) null else json.getInt("max_days_ahead"),
     )
 
     fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
@@ -245,6 +246,7 @@ object TurnosJson {
         .put("weekdays", JSONArray(input.weekdays.distinct().sorted()))
         .put("customer_note", input.customerNote.trim())
         .put("min_notice_minutes", input.minNoticeMinutes ?: JSONObject.NULL)
+        .put("max_days_ahead", input.maxDaysAhead ?: JSONObject.NULL)
 
     fun customerJson(customer: CustomerInput): JSONObject = JSONObject()
         .put("full_name", customer.fullName)
@@ -508,6 +510,7 @@ object TurnosJson {
                 category = service.optString("category"),
                 weekdays = service.optJSONArray("weekdays")?.ints().orEmpty(),
                 customerNote = service.optString("customer_note"),
+                maxDaysAhead = if (service.isNull("max_days_ahead") || !service.has("max_days_ahead")) null else service.getInt("max_days_ahead"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),

@@ -305,6 +305,8 @@ class Service(Base):
     customer_note: Mapped[str] = mapped_column(String(500), default="", server_default="")
     # How long ahead it has to be booked online, in minutes; null uses the business's.
     min_notice_minutes: Mapped[int | None] = mapped_column()
+    # How many days ahead it can be booked online; null uses the business's.
+    max_days_ahead: Mapped[int | None] = mapped_column()
     price_minor: Mapped[int] = mapped_column(BigInteger)
     deposit_kind: Mapped[DepositKind] = mapped_column(
         _enum(DepositKind, 10), default=DepositKind.NONE
