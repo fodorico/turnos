@@ -247,6 +247,9 @@ class BusinessRead(BaseModel):
     first_visit_percent: int = 0
     max_parallel: int = 0
     hide_address: bool = False
+    weekly_limit: int = 0
+    auto_tag: str = ""
+    auto_tag_visits: int = 0
     returning_skip_approval: bool = False
     map_in_reminder: bool = False
     approval_expiry_hours: int = 0
@@ -423,6 +426,9 @@ class BusinessUpdate(BaseModel):
     first_visit_percent: int | None = Field(default=None, ge=0, le=100)
     max_parallel: int | None = Field(default=None, ge=0, le=100)
     hide_address: bool | None = None
+    weekly_limit: int | None = Field(default=None, ge=0, le=50)
+    auto_tag: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
+    auto_tag_visits: int | None = Field(default=None, ge=0, le=500)
     map_in_reminder: bool | None = None
     approval_expiry_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     birthday_percent: int | None = Field(default=None, ge=0, le=100)
@@ -1360,6 +1366,8 @@ class PublicBookingRead(BaseModel):
     code: str = ""
     # Where the business is; shown once booked, also when its page hides it.
     business_address: str = ""
+    # What the business wants this customer to know, on all their bookings.
+    customer_public_note: str = ""
     # After a good review: where to leave one on Google too.
     google_review_url: str = ""
     # Come this many minutes before the time.
@@ -1464,6 +1472,8 @@ class BookingRead(BaseModel):
     rest_due_minor: int = 0
     # In the agenda: how many times the customer came before this booking.
     visits_before: int | None = None
+    # Who on the team booked it from the panel; empty for online bookings.
+    created_by_name: str = ""
 
 
 class StaffNoteUpdate(BaseModel):
@@ -1676,6 +1686,7 @@ class CustomerRead(BaseModel):
     address: str = ""
     company: str = ""
     archived: bool = False
+    public_note: str = ""
     # The service they came for most among their last bookings; empty with none.
     favorite_service_name: str = ""
     referral_code: str = ""
@@ -1729,6 +1740,9 @@ class CustomerUpdate(BaseModel):
     address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
     company: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
     archived: bool | None = None
+    public_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = (
+        None
+    )
     # Who usually attends them; 0 takes it off.
     preferred_resource_id: int | None = Field(default=None, ge=0)
     # "MM-DD" sets it; an empty string takes it off.
@@ -1939,6 +1953,8 @@ class ResourceReport(BaseModel):
     revenue_per_hour_minor: int | None = None
     # Its own goal for the month, when it has one; 0 is none.
     goal_minor: int = 0
+    # Customers whose first attended visit ever was with them, in the period.
+    new_customers: int = 0
 
 
 class PeriodTotals(BaseModel):
@@ -2086,6 +2102,11 @@ class ReportRead(BaseModel):
     weekdays: list[int] = []
     # What the attended bookings earned on each weekday, Monday first.
     weekday_revenue: list[int] = []
+    # The same days a year before, to compare with.
+    year_ago: PeriodTotals | None = None
+    # What the attended bookings earned by where they were booked.
+    online_revenue_minor: int = 0
+    panel_revenue_minor: int = 0
     # How far ahead online bookings were made, on average, in hours; null with none.
     average_lead_hours: float | None = None
     # Why bookings were cancelled, most first; "" is no reason given.
@@ -2178,6 +2199,8 @@ class CouponCreate(BaseModel):
     valid_from: date | None = None
     # For a percentage: the most it takes off; 0 is no cap.
     max_discount_minor: int = Field(default=0, ge=0)
+    # How many times one customer can use it; 0 is no limit.
+    max_uses_per_customer: int = Field(default=0, ge=0, le=100)
     once_per_customer: bool = False
     first_visit_only: bool = False
     min_price_minor: int = Field(default=0, ge=0)
@@ -2205,6 +2228,7 @@ class CouponRead(BaseModel):
     valid_until: date | None
     valid_from: date | None = None
     max_discount_minor: int = 0
+    max_uses_per_customer: int = 0
     is_active: bool
     once_per_customer: bool = False
     first_visit_only: bool = False

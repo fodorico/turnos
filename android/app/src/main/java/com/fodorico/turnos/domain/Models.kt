@@ -657,6 +657,8 @@ data class MyBooking(
     val cancelReason: String = "",
     /** The service's notes for the customer: what to know before coming. */
     val customerNote: String = "",
+    /** The business's note for this customer, on all their bookings. */
+    val customerPublicNote: String = "",
     /** Their stars, once they reviewed it. */
     val reviewRating: Int? = null,
     val discountMinor: Long = 0,

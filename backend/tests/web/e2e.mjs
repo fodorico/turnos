@@ -1715,6 +1715,20 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => text(w).includes("Crear gift card"), "the gift cards");
   await api("/api/business", { __method: "PATCH", hide_address: false, address: before.address || "" }, cookie);
 }
+// Round 47: a weekly limit per customer, an automatic tag, a note for the customer, uses per
+// customer, who booked it and the same days a year before.
+{
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block"), "the rules");
+  check(text(w).includes("Turnos online por persona en la semana") && text(w).includes("Etiqueta automática"), "the rules have the weekly limit and the automatic tag");
+  const twice = await api("/api/coupons", { code: "DOSE2E", kind: "percent", value: 5, max_uses_per_customer: 2 }, cookie);
+  check(twice.status === 201 && twice.data.max_uses_per_customer === 2, "a coupon can be used a few times per customer");
+  w = await open("/panel/clientes", cookie);
+  await waitFor(w, () => w.document.querySelector(".alert-chip"), "the alert chip");
+  const report = await api("/api/reports?from=2026-01-01&to=2026-12-31", undefined, cookie);
+  check("online_revenue_minor" in report.data && "year_ago" in report.data, "the report has the revenue by source and a year before");
+  await api(`/api/coupons/${twice.data.id}`, { __method: "PATCH", is_active: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

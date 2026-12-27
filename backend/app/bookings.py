@@ -923,6 +923,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         meeting_url=service.meeting_url if booking.status in ACTIVE_STATUSES else "",
         customer_address=booking.customer_address,
         business_address=business.address,
+        customer_public_note=customer.public_note,
         attendee_name=booking.attendee_name,
         note=booking.note,
         late_minutes=booking.late_minutes,
@@ -1152,6 +1153,21 @@ async def check_online_caps(
         )
         if (booked or 0) >= service.max_per_week:
             raise HTTPException(status.HTTP_409_CONFLICT, "week_limit")
+    if business.weekly_limit > 0:
+        monday = day - timedelta(days=day.weekday())
+        start, _ = day_bounds(monday, tz)
+        end, _ = day_bounds(monday + timedelta(days=7), tz)
+        booked = await db.scalar(
+            select(func.count(Booking.id)).where(
+                Booking.customer_id == customer.id,
+                Booking.source == BookingSource.ONLINE,
+                Booking.starts_at >= start,
+                Booking.starts_at < end,
+                lasting,
+            )
+        )
+        if (booked or 0) >= business.weekly_limit:
+            raise HTTPException(status.HTTP_409_CONFLICT, "business_week_limit")
     if business.monthly_limit > 0:
         first = day.replace(day=1)
         start, _ = day_bounds(first, tz)

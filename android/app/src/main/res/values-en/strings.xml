@@ -877,4 +877,5 @@
     <string name="service_includes">Includes: %1$s</string>
     <string name="service_kept_deposit">The deposit isn\'t returned if you cancel.</string>
     <string name="error_gift_card_service">This gift card is for other services of the business.</string>
+    <string name="error_business_week_limit">You already have the online bookings the business takes per person that week.</string>
 </resources>
