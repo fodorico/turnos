@@ -539,6 +539,11 @@ object TurnosJson {
         openingHours = json.optJSONArray("opening_hours")?.map(::hours).orEmpty(),
     )
 
+    /** /soonest: each service's first free time, leaving out those with none. */
+    fun soonest(json: JSONArray): Map<Int, Instant> = json.map { it }
+        .filter { !it.isNull("starts_at") }
+        .associate { it.getInt("service_id") to Instant.parse(it.getString("starts_at")) }
+
     /** /days: how many free times each day has. */
     fun freeDays(json: JSONObject): Map<LocalDate, Int> = json.getJSONArray("days").map {
         LocalDate.parse(it.getString("date")) to it.getInt("free")

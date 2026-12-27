@@ -718,4 +718,8 @@
     <string name="brand_color_hint">Se ve en tu página y en la app de tus clientes.</string>
     <string name="brand_color_none">El de Turnos</string>
     <string name="error_too_many_requests">Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.</string>
+    <string name="soon_today">Hoy %1$s</string>
+    <string name="soon_tomorrow">Mañana %1$s</string>
+    <string name="agenda_now">Ahora</string>
+    <string name="agenda_next">Sigue</string>
 </resources>

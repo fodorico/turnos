@@ -67,6 +67,24 @@ class BookingFlowTest {
     )
 
     @Test
+    fun theAgendaMarksTheNextBookingAndCardsTheFirstFreeTime() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_summary") > 0 }
+        compose.onNodeWithText("Sigue", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun eachServiceCardSaysItsFirstFreeTime() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasText("Hoy 09:00"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     fun remembersTheCustomersDetailsWhenAsked() {
         val demo = DemoTurnos(clock)
         val customers = mutableListOf<CustomerInput?>()

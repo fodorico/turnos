@@ -71,3 +71,15 @@ async def test_each_day_says_how_many_times_are_free(
     # Open 9 to 13 with a 60-minute service: starts every 15 minutes from 9:00 to 12:00.
     assert [d["free"] for d in days] == [0, 13, 13]
     assert days[0]["date"] == str(day)
+
+
+async def test_each_service_says_its_first_free_time(
+    client: AsyncClient, other_client: AsyncClient
+) -> None:
+    setup = await set_up_business(client)
+    response = await other_client.get(f"/api/public/businesses/{setup['slug']}/soonest")
+    assert response.status_code == 200, response.text
+    [soonest] = response.json()
+    assert soonest["service_id"] == setup["service"]["id"]
+    first = datetime.fromisoformat(soonest["starts_at"])
+    assert first > datetime.now(first.tzinfo)

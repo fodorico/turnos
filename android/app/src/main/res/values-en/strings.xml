@@ -694,4 +694,8 @@
     <string name="brand_color_hint">It shows on your page and in your customers\' app.</string>
     <string name="brand_color_none">Turnos\'s own</string>
     <string name="error_too_many_requests">Too many requests in a row. Wait a few minutes and try again.</string>
+    <string name="soon_today">Today %1$s</string>
+    <string name="soon_tomorrow">Tomorrow %1$s</string>
+    <string name="agenda_now">Now</string>
+    <string name="agenda_next">Next</string>
 </resources>

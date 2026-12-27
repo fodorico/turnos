@@ -74,6 +74,9 @@ class RemoteBooker(private val api: ApiClient) : Booker {
         return TurnosJson.slots(api.get(path) as JSONObject)
     }
 
+    override suspend fun soonest(slug: String): Map<Int, Instant> =
+        TurnosJson.soonest(api.get("/api/public/businesses/${encode(slug)}/soonest") as JSONArray)
+
     override suspend fun freeDays(slug: String, serviceId: Int, from: LocalDate, count: Int, resourceId: Int?, seats: Int, extraIds: List<Int>): Map<LocalDate, Int> {
         val resource = resourceId?.let { "&resource_id=$it" }.orEmpty()
         val people = if (seats > 1) "&seats=$seats" else ""

@@ -618,6 +618,12 @@ class AvailabilityRead(BaseModel):
     slots: list[SlotRead]
 
 
+class SoonestRead(BaseModel):
+    service_id: int
+    # Its first free time soon, or none.
+    starts_at: datetime | None
+
+
 class FreeDayRead(BaseModel):
     date: date
     # How many start times are free that day.

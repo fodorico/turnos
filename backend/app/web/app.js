@@ -292,6 +292,8 @@ const TRANSLATIONS = {
     "Reservar de nuevo": "Book again",
     "No pudimos tomar la reserva. Probá de nuevo.": "We couldn't take the booking. Try again.",
     "Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.": "Too many requests in a row. Wait a few minutes and try again.",
+    "Hoy {0}": "Today {0}",
+    "Mañana {0}": "Tomorrow {0}",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -534,6 +536,8 @@ const TRANSLATIONS = {
     "Reservar de nuevo": "Agendar de novo",
     "No pudimos tomar la reserva. Probá de nuevo.": "Não conseguimos fazer o agendamento. Tente de novo.",
     "Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.": "Muitos pedidos seguidos. Espere alguns minutos e tente de novo.",
+    "Hoy {0}": "Hoje {0}",
+    "Mañana {0}": "Amanhã {0}",
   },
 };
 
@@ -872,6 +876,17 @@ function applyBrand(color) {
   root.setProperty("--accent-ink", `color-mix(in srgb, ${brand} 70%, #000)`);
 }
 
+/** When a first free time is, short: "hoy 15:30", "mañana 9:00", "jue 9:00". */
+function soonLabel(iso, timeZone) {
+  const day = localDay(new Date(iso), timeZone);
+  const today = localDay(new Date(), timeZone);
+  const tomorrow = localDay(new Date(Date.now() + 86400_000), timeZone);
+  const hm = clock(iso, timeZone);
+  if (day === today) return t("Hoy {0}", hm);
+  if (day === tomorrow) return t("Mañana {0}", hm);
+  return `${dayLabel(day)} ${hm}`;
+}
+
 function initials(name) {
   return name.split(/\s+/).filter((word) => /\p{L}|\d/u.test(word[0] || "")).slice(0, 2).map((word) => word[0].toUpperCase()).join("") || "·";
 }
@@ -889,7 +904,7 @@ function nowAt(timeZone) {
 function serviceCard(slug, business, service) {
   const color = safeColor(service.color);
   const ahead = () => prefetchSlots(business, service);
-  return el("button", { class: "card service", style: color ? `--svc: ${color}` : null, onpointerenter: ahead, onfocus: ahead, ontouchstart: ahead, onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
+  return el("button", { class: "card service", "data-service": service.id, style: color ? `--svc: ${color}` : null, onpointerenter: ahead, onfocus: ahead, ontouchstart: ahead, onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
     el("span", { class: "svc-main" },
       el("span", { class: "svc-name" }, service.name),
       service.description && el("span", { class: "svc-desc" }, service.description),
@@ -899,7 +914,8 @@ function serviceCard(slug, business, service) {
         service.new_customers_only && el("span", { class: "tag accent" }, t("Solo para la primera visita")),
         service.deposit_minor > 0
           ? el("span", { class: "tag warn" }, t("seña {0}", money(service.deposit_minor, business.currency)))
-          : el("span", { class: "tag" }, t("sin seña")))),
+          : el("span", { class: "tag" }, t("sin seña")),
+        el("span", { class: "tag accent soon", hidden: true }))),
     el("span", { class: "svc-side" },
       el("span", { class: "price" }, priceLabel(service, business.currency), service.capacity > 1 ? el("small", { class: "per" }, t("por persona")) : null),
       el("span", { class: "go", "aria-hidden": "true" }, `${t("Reservar")} →`)));
@@ -1129,6 +1145,15 @@ async function businessPage(slug) {
         review.comment && el("div", { class: "small" }, review.comment),
         review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply)))),
   );
+  // Each service's first free time, on its card, when the server says it.
+  keptApi(`${businessUrl(slug)}/soonest`).then((list) => {
+    list.forEach(({ service_id: id, starts_at: at }) => {
+      const tag = app.querySelector(`.service[data-service="${id}"] .soon`);
+      if (!tag || !at) return;
+      tag.textContent = soonLabel(at, business.timezone);
+      tag.hidden = false;
+    });
+  }).catch(() => {});
 }
 
 // The service's price; "desde" when it's where the price starts.

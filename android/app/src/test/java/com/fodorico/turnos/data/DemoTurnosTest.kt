@@ -32,6 +32,16 @@ class DemoTurnosTest {
     private fun at(hour: Int, minute: Int = 0): Instant = tomorrow.atTime(hour, minute).atZone(zone).toInstant()
 
     @Test
+    fun eachServiceSaysItsFirstFreeTime() = runTest {
+        val demo = DemoTurnos(clock)
+        val page = demo.business(DemoTurnos.SLUG)
+        val soonest = demo.soonest(DemoTurnos.SLUG)
+        val corte = page.services.first { it.name == "Corte" }
+        val today = LocalDate.of(2027, 3, 1)
+        assertEquals(demo.availability(DemoTurnos.SLUG, corte.id, today, null).first().startsAt, soonest.getValue(corte.id))
+    }
+
+    @Test
     fun eachDaySaysHowManyTimesAreFree() = runTest {
         val demo = DemoTurnos(clock)
         val corte = demo.business(DemoTurnos.SLUG).services.first { it.name == "Corte" }

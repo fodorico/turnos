@@ -56,6 +56,8 @@ await waitFor(w, () => text(w).includes("Hora de pádel"), "business page");
 check(text(w).includes("seña $") || text(w).includes("seña"), "business page lists the service with its deposit");
 const hours = w.document.querySelector("details.hours");
 check(hours && hours.querySelectorAll("li").length === 7 && hours.textContent.includes("00:00 a 23:45"), "the business page shows its opening hours");
+await waitFor(w, () => { const soon = w.document.querySelector(".service .soon"); return soon && !soon.hidden; }, "the first free time on the card");
+check(/^(Hoy|Mañana) \d\d:\d\d$|\d\d:\d\d$/.test(w.document.querySelector(".service .soon").textContent), "each service says its first free time");
 
 // Booking
 w = await open(`/${slug}/reservar/${service.data.id}`);

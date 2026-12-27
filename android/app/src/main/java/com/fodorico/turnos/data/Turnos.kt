@@ -328,6 +328,9 @@ interface Booker {
     ): Map<LocalDate, Int> = (0 until count).map { from.plusDays(it.toLong()) }
         .associateWith { availability(slug, serviceId, it, resourceId, seats, extraIds).size }
 
+    /** Each service's first free time soon, by service id; a service with none is left out. */
+    suspend fun soonest(slug: String): Map<Int, Instant> = emptyMap()
+
     /** [answers] go one per question of the service, in order. */
     suspend fun book(
         slug: String,
