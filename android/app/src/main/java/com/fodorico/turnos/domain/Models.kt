@@ -437,6 +437,10 @@ data class PublicService(
     val popular: Boolean = false,
     /** The business recommends it: it comes first on the page. */
     val featured: Boolean = false,
+    /** A group class goes ahead with at least this many; 0 says nothing. */
+    val minSeats: Int = 0,
+    /** Only customers with this tag can book it online; empty is anyone. */
+    val onlyTag: String = "",
     /** The price before, crossed out as an offer; 0 is none. */
     val wasPriceMinor: Long = 0,
     /** Given by video call: the link comes with the booking. */
@@ -618,6 +622,10 @@ data class MyBooking(
     val loyaltyStamps: Int = 0,
     val loyaltyVisits: Int = 0,
     val loyaltyReward: String = "",
+    /** Their code to invite friends, and the percent a friend gets; empty when the business
+     *  gives none. */
+    val referralCode: String = "",
+    val referralPercent: Int = 0,
     val extras: List<BookedExtra> = emptyList(),
     val adjustmentMinor: Long = 0,
     /** They chose to pay the whole price online: [depositMinor] is the price. */

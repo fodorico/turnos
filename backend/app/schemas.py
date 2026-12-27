@@ -231,6 +231,9 @@ class BusinessRead(BaseModel):
     message_signature: str = ""
     quiet_from: int = 0
     quiet_until: int = 0
+    referral_percent: int = 0
+    auto_complete: bool = False
+    tax_percent: float = 0
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
 
@@ -374,6 +377,9 @@ class BusinessUpdate(BaseModel):
     ) = None
     quiet_from: int | None = Field(default=None, ge=0, le=23)
     quiet_until: int | None = Field(default=None, ge=0, le=23)
+    referral_percent: int | None = Field(default=None, ge=0, le=100)
+    auto_complete: bool | None = None
+    tax_percent: float | None = Field(default=None, ge=0, le=50)
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     expense_budget_minor: int | None = Field(default=None, ge=0)
     tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
@@ -601,6 +607,8 @@ class ServiceCreate(_DepositRules):
     min_days_between: int = Field(default=0, ge=0, le=365)
     featured: bool = False
     online_capacity: int = Field(default=0, ge=0, le=500)
+    min_seats: int = Field(default=0, ge=0, le=500)
+    only_tag: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
     arrive_early_minutes: int = Field(default=0, ge=0, le=120)
     followup_days: int = Field(default=0, ge=0, le=365)
     followup_message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
@@ -661,6 +669,8 @@ class ServiceUpdate(_DepositRules):
     min_days_between: int | None = Field(default=None, ge=0, le=365)
     featured: bool | None = None
     online_capacity: int | None = Field(default=None, ge=0, le=500)
+    min_seats: int | None = Field(default=None, ge=0, le=500)
+    only_tag: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
     arrive_early_minutes: int | None = Field(default=None, ge=0, le=120)
     followup_days: int | None = Field(default=None, ge=0, le=365)
     followup_message: (
@@ -717,6 +727,8 @@ class ServiceRead(BaseModel):
     min_days_between: int = 0
     featured: bool = False
     online_capacity: int = 0
+    min_seats: int = 0
+    only_tag: str = ""
     arrive_early_minutes: int = 0
     followup_days: int = 0
     followup_message: str = ""
@@ -845,6 +857,10 @@ class PublicServiceRead(BaseModel):
     arrive_early_minutes: int = 0
     # Recommended by the business; it shows first.
     featured: bool = False
+    # A group class goes ahead with at least this many people.
+    min_seats: int = 0
+    # Only customers the business tagged so can book it (members).
+    only_tag: str = ""
     # The most booked online in the last 60 days (3 bookings at least).
     popular: bool = False
     # The price before, to show crossed out as an offer; 0 is none.
@@ -943,6 +959,8 @@ class PublicBusinessRead(BaseModel):
     ask_emergency: bool = False
     # Coupons the business shows to everyone.
     promos: list[PublicPromo] = []
+    # A new customer booking with a friend's code gets this percent off; 0 is no referrals.
+    referral_percent: int = 0
     # Online bookings starting within these hours cost this percent less; 0 hours is none.
     last_minute_hours: int = 0
     last_minute_percent: int = 0
@@ -1048,6 +1066,8 @@ class PublicBookingCreate(BaseModel):
     insurance: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
     # Who to call in an emergency, where the business asks.
     emergency_contact: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
+    # A friend's referral code, from a ?amigo= link.
+    referral_code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=8)] = ""
     # The tax ID (CUIT) for an invoice, where the business offers it.
     invoice_tax_id: Annotated[
         str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9-]{0,20}$")
@@ -1122,6 +1142,9 @@ class PublicBookingRead(BaseModel):
     price_minor: int
     deposit_minor: int
     currency: str
+    # The customer's code to bring friends, while the business gives a percent for it.
+    referral_code: str = ""
+    referral_percent: int = 0
     deposit_paid: bool
     refund_due: bool
     # Until when a pending booking keeps its time without the deposit.
@@ -1305,6 +1328,16 @@ class TodoRead(BaseModel):
     created_at: datetime
 
 
+class DurationChange(BaseModel):
+    """How long one booking takes now (it ran over, it'll be shorter)."""
+
+    minutes: int = Field(ge=5, le=24 * 60)
+
+
+class CompletedCount(BaseModel):
+    completed: int
+
+
 class PublicPromo(BaseModel):
     code: str
     kind: CouponKind
@@ -1435,6 +1468,11 @@ class CustomerRead(BaseModel):
     insurance: str = ""
     document: str = ""
     emergency_contact: str = ""
+    referral_code: str = ""
+    referred_by_name: str = ""
+    # How many new customers came with their code.
+    referrals: int = 0
+    preferred_resource_id: int | None = None
     # Stamps on their loyalty card, and whether a reward waits to be given.
     loyalty_stamps: int = 0
     reward_ready: bool = False
@@ -1470,6 +1508,8 @@ class CustomerUpdate(BaseModel):
     emergency_contact: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] | None
     ) = None
+    # Who usually attends them; 0 takes it off.
+    preferred_resource_id: int | None = Field(default=None, ge=0)
     # "MM-DD" sets it; an empty string takes it off.
     birthday: Annotated[str, StringConstraints(pattern=r"^(\d{2}-\d{2})?$")] | None = None
 
@@ -1811,6 +1851,11 @@ class ReportRead(BaseModel):
     # What coupons, the full-payment discount and changed prices took off bookings that weren't
     # cancelled or expired.
     discounts_minor: int = 0
+    # New customers in the period who came with someone's referral code.
+    referrals: int = 0
+    # Attended revenue from customers on their first visit, and from those who came before.
+    first_visit_revenue_minor: int = 0
+    returning_revenue_minor: int = 0
     gift_cards_sold_minor: int = 0
     gift_cards_used_minor: int = 0
     packages_sold: int = 0
@@ -2040,6 +2085,9 @@ class ReceiptRead(BaseModel):
     business_address: str
     business_phone: str
     business_tax_id: str = ""
+    # The tax the price includes (IVA), when the business sets one.
+    tax_percent: float = 0
+    tax_minor: int = 0
     # The booking's short code, to tell the business.
     code: str = ""
     customer_name: str

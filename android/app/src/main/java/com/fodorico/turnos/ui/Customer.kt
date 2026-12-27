@@ -427,6 +427,8 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         Tag(stringResource(R.string.minutes, service.durationMinutes))
                         if (service.capacity > 1) Tag(stringResource(R.string.class_badge, service.capacity), Tone.BRAND)
                         if (service.newCustomersOnly) Tag(stringResource(R.string.first_visit_badge), Tone.BRAND)
+                        if (service.onlyTag.isNotBlank()) Tag(stringResource(R.string.service_only_tag, service.onlyTag), Tone.WARN)
+                        if (service.minSeats > 1) Tag(stringResource(R.string.service_min_seats, service.minSeats), Tone.PLAIN)
                         if (service.featured) Tag(stringResource(R.string.service_featured), Tone.BRAND, modifier = Modifier.testTag("service_featured_${service.id}"))
                         if (service.popular) Tag(stringResource(R.string.service_popular), Tone.OK, modifier = Modifier.testTag("service_popular_${service.id}"))
                         if (service.isNew) Tag(stringResource(R.string.service_new_badge), Tone.BRAND, modifier = Modifier.testTag("service_new_${service.id}"))
@@ -1023,6 +1025,13 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                         booking.loyaltyReward.takeIf { it.isNotBlank() }?.let { " $it." }.orEmpty()
                     else stringResource(R.string.loyalty_card, booking.loyaltyStamps, booking.loyaltyVisits),
                     modifier = Modifier.testTag("booking_loyalty"),
+                )
+            }
+            if (booking.referralCode.isNotBlank() && booking.referralPercent > 0) {
+                Text(
+                    stringResource(R.string.referral_invite, booking.referralCode, booking.referralPercent),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("booking_referral"),
                 )
             }
             if (booking.status == BookingStatus.PENDING_APPROVAL) Text(stringResource(R.string.booking_waiting_approval))

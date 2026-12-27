@@ -288,6 +288,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         late_tolerance_minutes=business.late_tolerance_minutes,
         ask_invoice=business.ask_invoice,
         ask_emergency=business.ask_emergency,
+        referral_percent=business.referral_percent,
         promos=[
             PublicPromo(
                 code=coupon.code,
@@ -392,6 +393,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 starts_until=service.starts_until,
                 arrive_early_minutes=service.arrive_early_minutes,
                 featured=service.featured,
+                min_seats=service.min_seats,
+                only_tag=service.only_tag,
                 at_home=service.at_home,
                 requires_approval=service.requires_approval,
                 deposit_first_visit_only=service.deposit_first_visit_only,
@@ -631,17 +634,38 @@ async def create_booking(
     pricing = await price_at(
         db, business, service, body.starts_at, chosen, body.resource_id, online_at=at
     )
-    resource_id = await pick_resource(
-        db,
-        business,
-        service,
-        body.starts_at,
-        None if business.hide_resource_choice else body.resource_id,
-        at,
-        seats=body.seats,
-        extra_minutes=pricing.extra_minutes,
-    )
     customer = await customer_for(db, business, body.customer)
+    if service.only_tag and service.only_tag not in customer.tags:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "members_only")
+    asked = None if business.hide_resource_choice else body.resource_id
+    resource_id = None
+    if asked is None and customer.preferred_resource_id:
+        # Their usual professional when free at that time; anyone free otherwise.
+        try:
+            resource_id = await pick_resource(
+                db,
+                business,
+                service,
+                body.starts_at,
+                customer.preferred_resource_id,
+                at,
+                seats=body.seats,
+                extra_minutes=pricing.extra_minutes,
+            )
+        except HTTPException:
+            resource_id = None
+    if resource_id is None:
+        resource_id = await pick_resource(
+            db,
+            business,
+            service,
+            body.starts_at,
+            asked,
+            at,
+            seats=body.seats,
+            extra_minutes=pricing.extra_minutes,
+        )
+    referrer = await referrer_for(db, business, customer, body.referral_code)
     if customer.blocked:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "customer_blocked")
     rule = await no_show_rule_for(db, business, customer)
@@ -689,7 +713,10 @@ async def create_booking(
         pay_in_full=body.pay_in_full and not body.use_package,
         must_pay_deposit=rule == NoShowRule.DEPOSIT,
         came_before=await came_before(db, customer),
+        referral_percent=business.referral_percent if referrer else 0,
     )
+    if referrer:
+        customer.referred_by_id = referrer.id
     if business.booking_policy:
         booking.policy_accepted_at = at
     booking.customer_address = body.address if service.at_home else ""
@@ -713,6 +740,26 @@ async def create_booking(
         checkout_url=payment.checkout_url if payment else None,
         manage_url=manage_url(settings, token),
         manage_token=token,
+    )
+
+
+async def referrer_for(
+    db: DbSession, business: Business, customer: Customer, code: str
+) -> Customer | None:
+    """Who referred a customer booking for the first time with a friend's code, when the
+    business gives referrals and the code is another customer's; None otherwise."""
+    if not code or business.referral_percent <= 0 or customer.referred_by_id is not None:
+        return None
+    if await db.scalar(select(Booking.id).where(Booking.customer_id == customer.id).limit(1)):
+        return None
+    return await db.scalar(
+        select(Customer)
+        .where(
+            Customer.business_id == business.id,
+            func.upper(Customer.referral_code) == code.upper(),
+            Customer.id != customer.id,
+        )
+        .limit(1)
     )
 
 

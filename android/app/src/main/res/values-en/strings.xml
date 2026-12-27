@@ -849,4 +849,8 @@
     <string name="emergency_field">Emergency contact (name and phone, optional)</string>
     <string name="service_featured">Recommended</string>
     <string name="promo_line">Promo: use code %1$s for %2$s off</string>
+    <string name="service_only_tag">%1$s only</string>
+    <string name="service_min_seats">Goes ahead with %1$d or more</string>
+    <string name="referral_invite">Invite a friend with your code %1$s: they get %2$d%% off their first booking.</string>
+    <string name="error_members_only">This service is only for the business\'s customers with access. Write to the business.</string>
 </resources>

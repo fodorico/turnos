@@ -74,6 +74,11 @@ async def receipt(db: AsyncSession, booking: Booking, at: datetime) -> ReceiptRe
         business_address=business.address,
         business_phone=business.phone,
         business_tax_id=business.tax_id,
+        tax_percent=business.tax_percent,
+        # The tax inside a price that includes it: price - price / (1 + rate).
+        tax_minor=round(booking.price_minor * business.tax_percent / (100 + business.tax_percent))
+        if business.tax_percent > 0
+        else 0,
         code=booking.code,
         customer_name=customer.full_name,
         customer_phone=customer.phone,

@@ -569,6 +569,7 @@ async def create_online_booking(
     pay_in_full: bool = False,
     must_pay_deposit: bool = False,
     came_before: bool = False,
+    referral_percent: int = 0,
 ) -> tuple[Booking, str, Payment | None]:
     """A booking from the public page: confirmed at once when nothing is left to pay (no
     deposit, a trusted customer, a package session, or a gift card that covers it), otherwise
@@ -585,6 +586,8 @@ async def create_online_booking(
     key = await take_seats(db, service, resource_id, starts_at, seats, at)
     full_price = pricing.per_person_minor * seats
     discount = credits.coupon.discount(full_price) if credits.coupon else 0
+    if referral_percent > 0:
+        discount += ((full_price - discount) * referral_percent + 50) // 100
     if pay_in_full and credits.package is None:
         discount += full_payment_discount(business, full_price - discount)
     price = full_price - discount
@@ -785,6 +788,8 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         loyalty_stamps=stamps,
         loyalty_visits=business.loyalty_visits,
         loyalty_reward=business.loyalty_reward,
+        referral_code=customer.referral_code if business.referral_percent > 0 else "",
+        referral_percent=business.referral_percent,
         timezone=business.timezone,
         business_name=business.name,
         business_slug=business.slug,

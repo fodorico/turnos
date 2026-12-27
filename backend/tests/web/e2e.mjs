@@ -1503,6 +1503,24 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api(`/api/services/${service.data.id}`, { __method: "PATCH", featured: false }, cookie);
   await api("/api/business", { __method: "PATCH", ask_emergency: false, message_signature: "", quiet_from: 0, quiet_until: 0 }, cookie);
 }
+// Round 34: referrals, members-only services, class minimum, usual professional, tax on the
+// receipt, longer bookings, marking past bookings attended, and copying a booking's details.
+{
+  await api("/api/business", { __method: "PATCH", referral_percent: 15, tax_percent: 21 }, cookie);
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", min_seats: 3 }, cookie);
+  const home = await open(`/${slug}?amigo=ABCDEF`);
+  await waitFor(home, () => home.document.querySelector(".referral-note"), "the referral note");
+  check(text(home).includes("15%") && text(home).includes("Se dicta con 3 o más"), "a friend's link shows the discount and the class minimum");
+  const report = await api(`/api/reports?from=2026-01-01&to=2026-12-31`, undefined, cookie);
+  check(typeof report.data.referrals === "number" && typeof report.data.returning_revenue_minor === "number", "the report counts referrals and returning revenue");
+  const done = await api("/api/bookings/complete-past", {}, cookie);
+  check(done.status === 200 && typeof done.data.completed === "number", "past bookings can be marked attended at once");
+  w = await open("/panel", cookie);
+  await waitFor(w, () => w.document.querySelector(".complete-past"), "the agenda tools");
+  check(text(w).includes("Marcar atendidos los que pasaron"), "the agenda offers to mark past bookings attended");
+  await api("/api/business", { __method: "PATCH", referral_percent: 0, tax_percent: 0 }, cookie);
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", min_seats: 0 }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

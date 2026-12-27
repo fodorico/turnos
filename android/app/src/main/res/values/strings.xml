@@ -873,4 +873,8 @@
     <string name="emergency_field">Contacto de emergencia (nombre y teléfono, opcional)</string>
     <string name="service_featured">Recomendado</string>
     <string name="promo_line">Promo: usá el código %1$s y tenés %2$s de descuento</string>
+    <string name="service_only_tag">Solo %1$s</string>
+    <string name="service_min_seats">Se dicta con %1$d o más</string>
+    <string name="referral_invite">Invitá a un amigo con tu código %1$s: tiene %2$d%% de descuento en su primer turno.</string>
+    <string name="error_members_only">Este servicio es solo para clientes del negocio con acceso. Escribile al negocio.</string>
 </resources>
