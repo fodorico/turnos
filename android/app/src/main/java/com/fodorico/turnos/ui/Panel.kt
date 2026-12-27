@@ -1597,6 +1597,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
     var maxActive by remember { mutableStateOf(business.maxActiveBookings.toString()) }
     var policy by remember { mutableStateOf(business.bookingPolicy) }
     var announcement by remember { mutableStateOf(business.announcement) }
+    var thanks by remember { mutableStateOf(business.thanksMessage) }
     var birthdayGreeting by remember { mutableStateOf(business.birthdayGreeting) }
     var birthdayMessage by remember { mutableStateOf(business.birthdayMessage) }
     val context = LocalContext.current
@@ -1683,6 +1684,13 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                     supportingText = { Text(stringResource(R.string.announcement_hint)) },
                     modifier = Modifier.fillMaxWidth().testTag("business_announcement_field"),
                 )
+                OutlinedTextField(
+                    thanks,
+                    { thanks = it.take(300) },
+                    label = { Text(stringResource(R.string.thanks_field)) },
+                    supportingText = { Text(stringResource(R.string.thanks_hint)) },
+                    modifier = Modifier.fillMaxWidth().testTag("business_thanks_field"),
+                )
                 Text(stringResource(R.string.max_active_title), style = MaterialTheme.typography.labelLarge)
                 field(maxActive, { maxActive = it }, R.string.max_active, digits = true)
                 Text(stringResource(R.string.birthday_title), style = MaterialTheme.typography.labelLarge)
@@ -1726,6 +1734,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         maxActiveBookings = values[8],
                         bookingPolicy = policy.trim(),
                         announcement = announcement.trim(),
+                        thanksMessage = thanks.trim(),
                     )
                     scope.launch {
                         try {

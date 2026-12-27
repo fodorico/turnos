@@ -84,6 +84,8 @@ data class Business(
     val bookingPolicy: String = "",
     /** A notice at the top of the booking page; empty shows none. */
     val announcement: String = "",
+    /** The business's own words after a visit, in place of the default thanks; empty uses it. */
+    val thanksMessage: String = "",
     /** A greeting on customers' birthdays, to those who accept promotions; an empty message uses the default. */
     val birthdayGreeting: Boolean = false,
     val birthdayMessage: String = "",
@@ -133,6 +135,7 @@ data class BusinessSettings(
     val maxActiveBookings: Int = 0,
     val bookingPolicy: String = "",
     val announcement: String = "",
+    val thanksMessage: String = "",
 )
 
 /** One range of a resource's hours on one date. */

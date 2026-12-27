@@ -128,6 +128,7 @@ object TurnosJson {
         .put("max_active_bookings", settings.maxActiveBookings)
         .put("booking_policy", settings.bookingPolicy)
         .put("announcement", settings.announcement)
+        .put("thanks_message", settings.thanksMessage.trim())
         .put("no_show_rule", settings.noShowRule.wire)
         .put("birthday_greeting", settings.birthdayGreeting)
         .put("birthday_message", settings.birthdayMessage)
@@ -173,6 +174,7 @@ object TurnosJson {
         maxActiveBookings = json.optInt("max_active_bookings"),
         bookingPolicy = json.optString("booking_policy"),
         announcement = json.optString("announcement"),
+        thanksMessage = json.optString("thanks_message"),
         birthdayGreeting = json.optBoolean("birthday_greeting"),
         birthdayMessage = json.optString("birthday_message"),
     )

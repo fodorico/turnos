@@ -666,4 +666,6 @@
     <string name="service_cancel_rule">Este servicio se cancela o cambia hasta %1$d h antes.</string>
     <string name="service_cancel_until">Cancelar hasta, en horas antes</string>
     <string name="service_cancel_until_hint">Hasta cuántas horas antes el cliente cancela o cambia este servicio. Vacío usa lo del negocio.</string>
+    <string name="thanks_field">Mensaje después del turno</string>
+    <string name="thanks_hint">Va al cliente cuando el turno queda atendido, antes del pedido de reseña. Vacío usa el agradecimiento de siempre.</string>
 </resources>

@@ -904,7 +904,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                 "deposit_requested" to "$hello, el negocio aceptó tu turno de $what. Para confirmarlo falta la seña." +
                     checkoutUrl?.let { " Pagá la seña acá: $it" }.orEmpty()
             now == BookingStatus.COMPLETED ->
-                "review_request" to "$hello, gracias por venir a ${business.name}. ¿Cómo te fue? Podés dejar tu reseña con el link de tu reserva."
+                "review_request" to "$hello, ${business.thanksMessage.ifBlank { "gracias por venir a ${business.name}." }} ¿Cómo te fue? Podés dejar tu reseña con el link de tu reserva."
             now == BookingStatus.CANCELLED && before == BookingStatus.PENDING_APPROVAL ->
                 "rejected" to "$hello, el negocio no pudo tomar tu turno de $what. Podés elegir otro horario en $WEB/${business.slug}"
             now == BookingStatus.CANCELLED ->
@@ -993,6 +993,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             maxActiveBookings = settings.maxActiveBookings.coerceIn(0, 50),
             bookingPolicy = settings.bookingPolicy.trim().take(1000),
             announcement = settings.announcement.trim().take(300),
+            thanksMessage = settings.thanksMessage.trim().take(300),
             birthdayGreeting = settings.birthdayGreeting,
             birthdayMessage = settings.birthdayMessage.trim().take(300),
         )

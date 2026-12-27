@@ -149,6 +149,7 @@ class BusinessRead(BaseModel):
     max_active_bookings: int = 0
     booking_policy: str = ""
     announcement: str = ""
+    thanks_message: str = ""
     birthday_greeting: bool = False
     birthday_message: str = ""
 
@@ -186,6 +187,10 @@ class BusinessUpdate(BaseModel):
     ) = None
     # A notice at the top of the booking page; empty shows none.
     announcement: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+    ) = None
+    # The business's own words after a visit, in place of the default thanks; empty uses it.
+    thanks_message: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
     ) = None
     birthday_greeting: bool | None = None
