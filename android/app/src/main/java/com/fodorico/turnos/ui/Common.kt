@@ -155,6 +155,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "too_soon" -> R.string.error_too_soon
         "members_only" -> R.string.error_members_only
         "needs_previous" -> R.string.error_needs_previous
+        "coupon_tag" -> R.string.error_coupon_tag
         "no_proposal" -> R.string.error_no_proposal
         "reason_required" -> R.string.error_reason_required
         "document_required" -> R.string.error_document_required

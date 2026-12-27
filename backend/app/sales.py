@@ -74,7 +74,10 @@ def check_coupon_terms(
 
 async def check_coupon_for(db: AsyncSession, coupon: Coupon, customer: Customer) -> None:
     """422 coupon_used when the coupon is once per customer and the customer already used it;
-    422 coupon_first_visit when it's for a first booking and the customer has one."""
+    422 coupon_first_visit when it's for a first booking and the customer has one; 422
+    coupon_tag when it's for customers with a tag they don't have."""
+    if coupon.only_tag and coupon.only_tag not in customer.tags:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "coupon_tag")
     if not coupon.once_per_customer and not coupon.first_visit_only:
         return
     lasting = Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED))

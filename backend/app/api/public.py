@@ -415,6 +415,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 only_tag=service.only_tag,
                 requires_service_name=names.get(service.requires_service_id or 0, ""),
                 price_note=service.price_note,
+                badge=service.badge,
                 at_home=service.at_home,
                 requires_approval=service.requires_approval,
                 deposit_first_visit_only=service.deposit_first_visit_only,

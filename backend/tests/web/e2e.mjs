@@ -1570,6 +1570,25 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(text(w).includes("Etiquetar esta lista"), "a customer list can be tagged at once");
   await api("/api/business", { __method: "PATCH", show_team: true }, cookie);
 }
+// Round 39: a service's own tag and reminder hours, quick notes, marked bookings, coupons for a
+// tag, returning customers without approval, map in the reminder, ticket per professional.
+{
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", badge: "-15%", reminder_hours: 3 }, cookie);
+  await api("/api/business", { __method: "PATCH", quick_notes: ["Trajo estudios"], map_in_reminder: true }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".own-badge"), "the service tag");
+  check(text(home).includes("-15%"), "the page shows the service's own tag");
+  const coupon = await api("/api/coupons", { code: "SOLOSOCIOS", kind: "percent", value: 5, only_tag: "socio" }, cookie);
+  check(coupon.status === 201 && coupon.data.only_tag === "socio", "a coupon can be for one tag only");
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block"), "the rules");
+  check(text(w).includes("Notas rápidas") && text(w).includes("Sumar el mapa al recordatorio"), "the rules have quick notes and the map");
+  const report = await api(`/api/reports?from=2026-01-01&to=2026-12-31`, undefined, cookie);
+  check(report.data.resources.every((r) => "average_ticket_minor" in r && "customers" in r), "each professional has a ticket and customers");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", badge: "", reminder_hours: 0 }, cookie);
+  await api("/api/business", { __method: "PATCH", quick_notes: [], map_in_reminder: false }, cookie);
+  await api(`/api/coupons/${coupon.data.id}`, { __method: "PATCH", is_active: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

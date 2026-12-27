@@ -632,7 +632,8 @@ async def create_online_booking(
     starts_at = starts_at.astimezone(UTC)
     ends_at = starts_at + timedelta(minutes=service.duration_minutes + pricing.extra_minutes)
     if (business.requires_approval or service.requires_approval) and not (
-        business.trusted_skip_approval and customer.trusted
+        (business.trusted_skip_approval and customer.trusted)
+        or (business.returning_skip_approval and came_before)
     ):
         status_ = BookingStatus.PENDING_APPROVAL
     else:

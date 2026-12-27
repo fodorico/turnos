@@ -453,6 +453,8 @@ data class PublicService(
     val requiresServiceName: String = "",
     /** A few words next to the price, like "por sesión". */
     val priceNote: String = "",
+    /** The business's own short tag for it, like "-20%". */
+    val badge: String = "",
     /** The price before, crossed out as an offer; 0 is none. */
     val wasPriceMinor: Long = 0,
     /** Given by video call: the link comes with the booking. */

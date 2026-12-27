@@ -115,6 +115,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Cumpleaños y especialidades:** descuento de cumpleaños, mensaje después de reservar, reseñas visibles u ocultas, especialidades por profesional, pedidos que se vencen, motivo de bloqueo, contacto preferido y próximo turno del cliente (v0.101.0).
 - **Códigos de un uso y servicio sugerido:** muchos códigos de un solo uso con su CSV, etiquetar una lista de clientes, clientes con turno próximo, faltas por servicio, ofrecer otro servicio después de reservar, ocultar el equipo, cómo le gusta que lo llamen e imprimir su ficha (v0.102.0).
 - **Saludo con el nombre preferido:** los mensajes saludan como le gusta al cliente y se bajan los códigos de un uso sin usar (v0.103.0).
+- **Marcar turnos y notas rápidas:** etiqueta propia por servicio, recordatorio por servicio, notas rápidas, turnos marcados con filtro, cupones por etiqueta, clientes que vuelven sin aprobación, mapa en el recordatorio y ticket por profesional (v0.104.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

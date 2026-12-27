@@ -221,6 +221,14 @@ class Business(Base):
     show_reviews: Mapped[bool] = mapped_column(default=True, server_default="true")
     # The team section shows on the business's page; off hides it.
     show_team: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # Short phrases the team adds to a booking's note with one tap ("Trajo estudios").
+    quick_notes: Mapped[list[str]] = mapped_column(
+        ARRAY(String(60)), default=list, server_default="{}"
+    )
+    # With approval on, customers who already came book without waiting for it.
+    returning_skip_approval: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Reminders end with a map link to the business's address.
+    map_in_reminder: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Online bookings waiting for approval longer than this many hours expire; 0 waits forever.
     approval_expiry_hours: Mapped[int] = mapped_column(default=0, server_default="0")
     # A customer's first online booking in their birthday month takes this percent off; 0 none.
@@ -510,6 +518,10 @@ class Service(Base):
     commission_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # A few words next to the price, like "por sesión" or "por persona".
     price_note: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # A short tag of the business's own on the page, like "-20%" or "Nuevo"; empty is none.
+    badge: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    # Hours before its bookings that the reminder goes out; 0 uses the business's.
+    reminder_hours: Mapped[int] = mapped_column(default=0, server_default="0")
     # Customers are asked to arrive this many minutes before; 0 says nothing.
     arrive_early_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
     # The same customer books it again only this many days after their last one; 0 is any time.
@@ -752,6 +764,8 @@ class Booking(Base):
     invoice_tax_id: Mapped[str] = mapped_column(String(20), default="", server_default="")
     # The team's own labels on the booking (first session, check-up, bring the X-ray).
     labels: Mapped[list[str]] = mapped_column(ARRAY(String(30)), default=list, server_default="{}")
+    # Marked by the team to keep an eye on (a first visit, a tricky case).
+    flagged: Mapped[bool] = mapped_column(default=False, server_default="false")
     # A short code to tell the business over the phone or at the door; not secret.
     code: Mapped[str] = mapped_column(String(8), default=lambda: booking_code(), server_default="")
     # The customer said they're running this many minutes late, and when they said it.
@@ -987,6 +1001,8 @@ class Coupon(Base):
     min_price_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # The weekdays of the booking it's good for, Monday 0; empty is every day.
     weekdays: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list, server_default="{}")
+    # Only customers with this tag can use it (members, a campaign's list); empty is anyone.
+    only_tag: Mapped[str] = mapped_column(String(30), default="", server_default="")
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
