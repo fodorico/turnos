@@ -652,6 +652,7 @@ object TurnosJson {
         canPayRest = json.optBoolean("can_pay_rest"),
         restCheckoutUrl = json.stringOrNull("rest_checkout_url"),
         code = json.optString("code"),
+        googleReviewUrl = json.optString("google_review_url"),
     )
 
     fun receipt(json: JSONObject) = Receipt(

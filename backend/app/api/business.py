@@ -54,6 +54,8 @@ async def update_business(body: BusinessUpdate, user: OwnerUser, db: DbSession) 
             raise HTTPException(status.HTTP_409_CONFLICT, "slug_taken")
     if "accepted_methods" in changes:
         changes["accepted_methods"] = list(dict.fromkeys(changes["accepted_methods"]))
+    if "gallery" in changes:
+        changes["gallery"] = list(dict.fromkeys(url for url in changes["gallery"] if url))
     if "tiktok" in changes:
         changes["tiktok"] = changes["tiktok"].lstrip("@")
     for field, value in changes.items():

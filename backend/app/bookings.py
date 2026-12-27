@@ -778,6 +778,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         paid_in_full=booking.paid_in_full,
         review_rating=await db.scalar(select(Review.rating).where(Review.booking_id == booking.id)),
         code=booking.code,
+        google_review_url=business.google_review_url,
         messages_off=customer.no_messages,
     )
 

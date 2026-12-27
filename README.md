@@ -105,6 +105,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Pantalla de sala:** /panel/pantalla en una tele con los próximos turnos del día y solo el nombre de pila.
 - **Página privada y obra social:** un código para reservar (se puede pasar en el link con ?codigo=) y la obra social del cliente al reservar.
 - **Último momento y código del turno:** descuento para turnos online que empiezan pronto, DNI al reservar, tope mensual por persona y un código corto en cada turno para buscarlo en el panel.
+- **Fotos, equipo y reseñas en Google:** la página muestra fotos del lugar y el equipo, destaca una reseña y ofrece dejarla en Google; cupones con mínimo, días y link propio.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

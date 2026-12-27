@@ -81,6 +81,7 @@ from app.receipts import receipt
 from app.sales import (
     Credits,
     check_coupon_for,
+    check_coupon_terms,
     find_coupon,
     find_gift_card,
     normalize_code,
@@ -225,7 +226,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
             select(Review, Customer.full_name)
             .join(Customer, Customer.id == Review.customer_id)
             .where(visible)
-            .order_by(Review.created_at.desc())
+            .order_by(Review.pinned.desc(), Review.created_at.desc())
             .limit(10)
         )
     ).all()
@@ -276,6 +277,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         needs_code=bool(business.booking_code),
         ask_insurance=business.ask_insurance,
         ask_document=business.ask_document,
+        gallery=list(business.gallery),
+        no_slots_message=business.no_slots_message,
         last_minute_hours=business.last_minute_hours if business.last_minute_percent else 0,
         last_minute_percent=business.last_minute_percent if business.last_minute_hours else 0,
         require_email=business.require_email,
@@ -316,6 +319,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 created_at=review.created_at,
                 reply=review.reply,
                 replied_at=review.replied_at,
+                pinned=review.pinned,
             )
             for review, name in latest
         ],
@@ -623,6 +627,9 @@ async def create_booking(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "no_package")
     if credits.coupon is not None:
         await check_coupon_for(db, credits.coupon, customer)
+        check_coupon_terms(
+            credits.coupon, business, pricing.per_person_minor * body.seats, body.starts_at
+        )
     booking, token, payment = await create_online_booking(
         db,
         settings,
@@ -696,6 +703,8 @@ async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
     if body.pay_in_full and not business.allow_full_payment:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "full_payment_off")
     full_price = pricing.per_person_minor * body.seats
+    if coupon is not None:
+        check_coupon_terms(coupon, business, full_price, body.starts_at)
     discount = coupon.discount(full_price) if coupon else 0
     price = full_price - discount
     deposit = price if body.pay_in_full else service.deposit_minor(price, body.seats)
@@ -1211,7 +1220,7 @@ async def public_reviews(
             select(Review, Customer.full_name)
             .join(Customer, Customer.id == Review.customer_id)
             .where(visible)
-            .order_by(Review.created_at.desc(), Review.id.desc())
+            .order_by(Review.pinned.desc(), Review.created_at.desc(), Review.id.desc())
             .offset(offset)
             .limit(21)
         )
@@ -1227,6 +1236,7 @@ async def public_reviews(
                 created_at=review.created_at,
                 reply=review.reply,
                 replied_at=review.replied_at,
+                pinned=review.pinned,
             )
             for review, name in rows[:20]
         ],

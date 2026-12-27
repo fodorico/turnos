@@ -585,6 +585,7 @@ async def list_reviews(user: CurrentUser, db: DbSession) -> list[ReviewRead]:
             created_at=review.created_at,
             reply=review.reply,
             replied_at=review.replied_at,
+            pinned=review.pinned,
         )
         for review, name, service_name in rows.all()
     ]
@@ -596,8 +597,8 @@ async def list_reviews(user: CurrentUser, db: DbSession) -> list[ReviewRead]:
 async def update_review(
     review_id: int, body: ReviewUpdate, user: OwnerUser, db: DbSession
 ) -> list[ReviewRead]:
-    """Hide a review from the booking page or show it again, and answer it publicly. Returns the
-    list."""
+    """Hide a review from the booking page or show it again, pin it to show first, and answer
+    it publicly. Returns the list."""
     review = await db.scalar(
         select(Review).where(Review.id == review_id, Review.business_id == user.business_id)
     )
@@ -605,6 +606,8 @@ async def update_review(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "review_not_found")
     if body.hidden is not None:
         review.hidden = body.hidden
+    if body.pinned is not None:
+        review.pinned = body.pinned
     if body.reply is not None and body.reply != review.reply:
         review.reply = body.reply
         review.replied_at = datetime.now(UTC) if body.reply else None

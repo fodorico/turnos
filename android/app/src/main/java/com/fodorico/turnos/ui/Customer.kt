@@ -1015,6 +1015,12 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             }
             if (booking.status == BookingStatus.COMPLETED) {
                 ReviewBlock(deps, token, booking.reviewRating, onDone = loaded.reload)
+                val google = booking.googleReviewUrl
+                if ((booking.reviewRating ?: 0) >= 4 && google.startsWith("https://")) {
+                    OutlinedButton(onClick = { deps.onOpenUrl(google) }, modifier = Modifier.testTag("google_review")) {
+                        Text(stringResource(R.string.google_review))
+                    }
+                }
             }
             // From half an hour before until it ends, the customer tells the team they're there.
             val nowAt = deps.clock.instant()

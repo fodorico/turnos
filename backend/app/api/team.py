@@ -124,8 +124,9 @@ async def rotate_calendar(user: OwnerUser, db: DbSession, settings: AppSettings)
 
 
 @router.get("/api/calendar/{token}.ics", responses={404: {"model": ErrorRead}})
-async def calendar_feed(token: str, db: DbSession) -> Response:
-    """The agenda from 30 days back to 180 ahead: active and attended bookings."""
+async def calendar_feed(token: str, db: DbSession, profesional: int | None = None) -> Response:
+    """The agenda from 30 days back to 180 ahead: active and attended bookings; with
+    `profesional`, only that professional's."""
     business = await db.scalar(select(Business).where(Business.calendar_token == token))
     if business is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "calendar_not_found")
@@ -140,6 +141,7 @@ async def calendar_feed(token: str, db: DbSession) -> Response:
             Booking.starts_at >= at - timedelta(days=30),
             Booking.starts_at < at + timedelta(days=180),
             Booking.status.in_((*ACTIVE_STATUSES, BookingStatus.COMPLETED)),
+            *([Booking.resource_id == profesional] if profesional is not None else []),
         )
         .order_by(Booking.starts_at)
     )

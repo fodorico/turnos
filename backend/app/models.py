@@ -148,6 +148,14 @@ class Business(Base):
     last_minute_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # The most online bookings one customer can have in a calendar month; 0 is no limit.
     monthly_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Pictures of the place for its page, https links, at most 6.
+    gallery: Mapped[list[str]] = mapped_column(
+        ARRAY(String(300)), default=list, server_default="{}"
+    )
+    # What the booking page says when a day or the coming weeks have no free time.
+    no_slots_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Where customers who liked it can also review it on Google (https).
+    google_review_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # The most bookings it takes online in one day, all services; 0 is no limit.
     daily_online_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     # The review request goes out this many hours after the visit; 0 at once.
@@ -808,6 +816,8 @@ class Review(Base):
     hidden: Mapped[bool] = mapped_column(default=False)
     # The business's public answer; empty when it hasn't answered.
     reply: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    # Shown first on the booking page.
+    pinned: Mapped[bool] = mapped_column(default=False, server_default="false")
     replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -844,6 +854,10 @@ class Coupon(Base):
     once_per_customer: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Only for a customer's first booking.
     first_visit_only: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The booking's price must reach this to use it; 0 is any price.
+    min_price_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # The weekdays of the booking it's good for, Monday 0; empty is every day.
+    weekdays: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list, server_default="{}")
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

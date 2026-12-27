@@ -1372,6 +1372,35 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api("/api/business", { __method: "PATCH", last_minute_hours: 0, last_minute_percent: 0, ask_document: false }, cookie);
   await api(`/api/services/${service.data.id}`, { __method: "PATCH", photo_url: "" }, cookie);
 }
+// Round 29: pinned review, gallery, team, coupon in the link, no-slots text, coupon terms, Google
+// review link, calendar per professional, remembered professional.
+{
+  await api("/api/business", { __method: "PATCH", gallery: ["https://example.com/a.jpg", "https://example.com/b.jpg"], no_slots_message: "Escribinos y te buscamos lugar", google_review_url: "https://g.page/r/x/review" }, cookie);
+  const home = await open(`/${slug}?cupon=PROMO10`);
+  await waitFor(home, () => home.document.querySelector(".gallery"), "the gallery");
+  check(home.document.querySelectorAll(".gallery img").length === 2, "the page shows the place's photos");
+  check(home.sessionStorage.getItem(`turnos.coupon.${slug}`) === "PROMO10", "a link keeps its coupon");
+  const coupon = await api("/api/coupons", { code: "FINDE", kind: "percent", value: 10, weekdays: [5, 6], min_price_minor: 100 }, cookie);
+  check(coupon.status === 201 && coupon.data.weekdays.join() === "5,6", "a coupon has weekdays and a minimum");
+  const form = await open(`/${slug}/reservar/${service.data.id}?cupon=finde`);
+  await waitFor(form, () => form.document.querySelector("details.extras"), "the booking form");
+  check(form.document.querySelector("details.extras").open && [...form.document.querySelectorAll("details.extras input")][0].value === "FINDE", "the link's coupon is filled in");
+  w = await open("/panel/promos", cookie);
+  await waitFor(w, () => text(w).includes("FINDE"), "the coupons");
+  check(text(w).includes("desde") && text(w).includes("solo"), "the coupon list shows its terms");
+  w = await open("/panel/equipo", cookie);
+  await waitFor(w, () => w.document.querySelector(".feed-pro"), "the calendar links");
+  check(text(w).includes("Calendario en el teléfono"), "the team page has calendar links per professional");
+  const feed = (await api("/api/business/calendar", undefined, cookie)).data.url;
+  const own = await fetch(`${feed}?profesional=${resource.data.id}`);
+  check(own.status === 200 && (await own.text()).includes("BEGIN:VCALENDAR"), "a professional's own calendar feed");
+  const reviews = (await api("/api/reviews", undefined, cookie)).data;
+  if (reviews.length) {
+    const pinned = await api(`/api/reviews/${reviews[reviews.length - 1].id}`, { __method: "PATCH", pinned: true }, cookie);
+    check(pinned.data.find((r) => r.id === reviews[reviews.length - 1].id).pinned, "a review is pinned");
+  }
+  await api("/api/business", { __method: "PATCH", gallery: [], no_slots_message: "", google_review_url: "" }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

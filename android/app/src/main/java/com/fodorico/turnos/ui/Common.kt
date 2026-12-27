@@ -147,6 +147,8 @@ fun errorMessage(context: Context, error: Throwable): String {
         "one_per_day" -> R.string.error_one_per_day
         "coupon_used" -> R.string.error_coupon_used
         "coupon_first_visit" -> R.string.error_coupon_first_visit
+        "coupon_min_price" -> R.string.error_coupon_min_price
+        "coupon_weekday" -> R.string.error_coupon_weekday
         "business_day_full" -> R.string.error_business_day_full
         "week_limit" -> R.string.error_week_limit
         "month_limit" -> R.string.error_month_limit

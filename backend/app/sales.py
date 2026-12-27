@@ -58,6 +58,20 @@ async def find_coupon(
     return coupon
 
 
+def check_coupon_terms(
+    coupon: Coupon, business: Business, price_minor: int, starts_at: datetime | None
+) -> None:
+    """422 coupon_min_price when the booking's price is below the coupon's minimum; 422
+    coupon_weekday when the booking's day isn't one the coupon is good for (without a time, only
+    the price is checked)."""
+    if coupon.min_price_minor and price_minor < coupon.min_price_minor:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "coupon_min_price")
+    if coupon.weekdays and starts_at is not None:
+        weekday = starts_at.astimezone(ZoneInfo(business.timezone)).weekday()
+        if weekday not in coupon.weekdays:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "coupon_weekday")
+
+
 async def check_coupon_for(db: AsyncSession, coupon: Coupon, customer: Customer) -> None:
     """422 coupon_used when the coupon is once per customer and the customer already used it;
     422 coupon_first_visit when it's for a first booking and the customer has one."""
