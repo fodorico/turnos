@@ -1544,6 +1544,26 @@ const TRANSLATIONS = {
     "Descuento de cumpleaños (%)": "Birthday discount (%)",
     "El primer turno online en el mes del cumpleaños del cliente. Conviene pedir el cumpleaños al reservar.": "The customer's first online booking in their birthday month. Best to ask for the birthday when booking.",
     "Lo ve el cliente en la página apenas reserva.": "The customer sees it on the page right after booking.",
+    "¿Querés sumar {0}?": "Want to add {0}?",
+    "Reservar {0}": "Book {0}",
+    "Prefijo": "Prefix",
+    "El prefijo lleva de 2 a 12 letras o números.": "The prefix takes 2 to 12 letters or numbers.",
+    "Códigos creados": "Codes created",
+    "Crear varios de un uso": "Create several one-use",
+    "O muchos códigos de un solo uso con el mismo descuento, para volantes o un sorteo:": "Or many one-use codes with the same discount, for flyers or a raffle:",
+    "¿Qué etiqueta les ponés a los {0} de esta lista?": "What tag do you put on the {0} in this list?",
+    "Etiqueta puesta a {0} clientes": "Tag added to {0} customers",
+    "Etiquetar esta lista": "Tag this list",
+    "Anita": "Annie",
+    "Cómo le gusta que lo llamen": "What they like to be called",
+    "Le dicen {0}": "Goes by {0}",
+    "Imprimir ficha": "Print card",
+    "{0} atendidos": "{0} attended",
+    "Ver {0} mes por mes": "See {0} month by month",
+    "Ofrecer después de reservar": "Offer after booking",
+    "Quien reserva este servicio ve un botón para sumar el otro el mismo día.": "Whoever books this service sees a button to add the other one the same day.",
+    " Mostrar el equipo en mi página": " Show the team on my page",
+    "Con turno próximo": "With an upcoming booking",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -3039,6 +3059,26 @@ const TRANSLATIONS = {
     "Descuento de cumpleaños (%)": "Desconto de aniversário (%)",
     "El primer turno online en el mes del cumpleaños del cliente. Conviene pedir el cumpleaños al reservar.": "O primeiro horário online no mês de aniversário do cliente. Convém pedir o aniversário ao reservar.",
     "Lo ve el cliente en la página apenas reserva.": "O cliente vê na página logo depois de reservar.",
+    "¿Querés sumar {0}?": "Quer somar {0}?",
+    "Reservar {0}": "Reservar {0}",
+    "Prefijo": "Prefixo",
+    "El prefijo lleva de 2 a 12 letras o números.": "O prefixo leva de 2 a 12 letras ou números.",
+    "Códigos creados": "Códigos criados",
+    "Crear varios de un uso": "Criar vários de um uso",
+    "O muchos códigos de un solo uso con el mismo descuento, para volantes o un sorteo:": "Ou muitos códigos de um só uso com o mesmo desconto, para panfletos ou um sorteio:",
+    "¿Qué etiqueta les ponés a los {0} de esta lista?": "Que etiqueta você coloca nos {0} desta lista?",
+    "Etiqueta puesta a {0} clientes": "Etiqueta colocada em {0} clientes",
+    "Etiquetar esta lista": "Etiquetar esta lista",
+    "Anita": "Aninha",
+    "Cómo le gusta que lo llamen": "Como gosta de ser chamado",
+    "Le dicen {0}": "Chamam de {0}",
+    "Imprimir ficha": "Imprimir ficha",
+    "{0} atendidos": "{0} atendidos",
+    "Ver {0} mes por mes": "Ver {0} mês a mês",
+    "Ofrecer después de reservar": "Oferecer depois de reservar",
+    "Quien reserva este servicio ve un botón para sumar el otro el mismo día.": "Quem reserva este serviço vê um botão para somar o outro no mesmo dia.",
+    " Mostrar el equipo en mi página": " Mostrar a equipe na minha página",
+    "Con turno próximo": "Com horário próximo",
   },
 };
 
@@ -4090,18 +4130,27 @@ async function panelCustomersPage() {
   const business = await api("/api/business");
   const owner = me.role === "owner";
   const list = el("div", { class: "customer-list" });
-  const state = { search: "", tag: null, inactive: false, sort: "name" };
+  const state = { search: "", tag: null, inactive: false, upcoming: false, sort: "name" };
   const draw = async () => {
     const params = new URLSearchParams();
     if (state.sort !== "name") params.set("sort", state.sort);
     if (state.search.trim().length >= 2) params.set("search", state.search.trim());
     if (state.tag) params.set("tag", state.tag);
     if (state.inactive) params.set("inactive_days", "60");
-    const customers = await api(`/api/customers?${params}`);
+    const customers = (await api(`/api/customers?${params}`)).filter((c) => !state.upcoming || c.next_booking_at);
     list.replaceChildren(
       el("div", { class: "row between" },
         el("p", { class: "small muted" }, customers.length === 1 ? t("1 cliente") : t("{0} clientes", customers.length)),
-        customers.length > 0 && el("button", { class: "btn secondary small-btn list-csv no-print", type: "button", onclick: () => downloadCustomers(customers, business) }, t("Bajar esta lista (CSV)"))),
+        customers.length > 0 && el("button", { class: "btn secondary small-btn list-csv no-print", type: "button", onclick: () => downloadCustomers(customers, business) }, t("Bajar esta lista (CSV)")),
+        customers.length > 0 && el("button", { class: "btn secondary small-btn bulk-tag no-print", type: "button", onclick: async (event) => {
+          const tag = (window.prompt(t("¿Qué etiqueta les ponés a los {0} de esta lista?", customers.length), "") || "").trim().slice(0, 30);
+          if (!tag) return;
+          let done = null;
+          if (await busyDo(event.currentTarget, async () => { done = await api("/api/customers/tags/add", { customer_ids: customers.slice(0, 500).map((c) => c.id), tag }); })) {
+            toast(t("Etiqueta puesta a {0} clientes", done.customers));
+            draw().catch(failed);
+          }
+        } }, t("Etiquetar esta lista"))),
       ...customers.map((c) => el("article", { class: "card customer-row" },
         el("span", { class: "avatar sm", "aria-hidden": "true" }, initials(c.full_name)),
         el("div", { class: "customer-body" },
@@ -4138,6 +4187,12 @@ async function panelCustomersPage() {
     away.setAttribute("aria-pressed", String(state.inactive));
     draw().catch(failed);
   } }, t("Hace más de 60 días que no vienen"));
+  const booked = el("button", { type: "button", class: "chip upcoming-chip", "aria-pressed": "false", onclick: () => {
+    state.upcoming = !state.upcoming;
+    booked.classList.toggle("on", state.upcoming);
+    booked.setAttribute("aria-pressed", String(state.upcoming));
+    draw().catch(failed);
+  } }, t("Con turno próximo"));
   const sortSelect = el("select", { class: "sort-select", "aria-label": t("Ordenar"), onchange: (event) => { state.sort = event.target.value; draw().catch(failed); } },
     [["name", t("Por nombre")], ["last_visit", t("Última visita")], ["visits", t("Más visitas")], ["spent", t("Más gastaron")], ["newest", t("Los más nuevos")]].map(([value, label]) => el("option", { value }, label)));
   const tagTools = el("div", { class: "tag-tools no-print" });
@@ -4178,7 +4233,7 @@ async function panelCustomersPage() {
         clearTimeout(timer);
         timer = setTimeout(() => draw().catch(failed), 250);
       } })),
-    el("div", { class: "filters" }, away, sortSelect),
+    el("div", { class: "filters" }, away, booked, sortSelect),
     filters,
     tagTools,
     birthdaysBlock(birthdays, all, business),
@@ -4256,8 +4311,8 @@ async function panelReportsPage() {
     }, t("Bajar los turnos del mes (CSV)"))),
     report.services.length > 0 && el("h2", {}, t("Servicios")),
     report.services.length > 0 && el("div", { class: "card table-card" }, el("table", {},
-      el("thead", {}, el("tr", {}, el("th", {}, t("Servicio")), el("th", {}, t("Turnos")), el("th", {}, t("Atendidos")), el("th", {}, t("Cancelados")), el("th", {}, t("Ingresos")), el("th", {}, t("Estrellas")))),
-      el("tbody", {}, report.services.map((s) => el("tr", {}, el("td", {}, s.name), el("td", {}, String(s.bookings)), el("td", {}, String(s.completed)), el("td", {}, String(s.cancelled || 0)), el("td", {}, money(s.revenue_minor, report.currency)), el("td", {}, s.rating_average === null || s.rating_average === undefined ? "–" : `${s.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ★`)))))),
+      el("thead", {}, el("tr", {}, el("th", {}, t("Servicio")), el("th", {}, t("Turnos")), el("th", {}, t("Atendidos")), el("th", {}, t("Cancelados")), el("th", {}, t("No vinieron")), el("th", {}, t("Ingresos")), el("th", {}, t("Estrellas")))),
+      el("tbody", {}, report.services.map((s) => el("tr", {}, el("td", {}, s.name), el("td", {}, String(s.bookings)), el("td", {}, String(s.completed)), el("td", {}, String(s.cancelled || 0)), el("td", {}, String(s.no_shows || 0)), el("td", {}, money(s.revenue_minor, report.currency)), el("td", {}, s.rating_average === null || s.rating_average === undefined ? "–" : `${s.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ★`)))))),
     yearBlock(Number(month.slice(0, 4)), report.currency),
     reportTable(t("Motivos de cancelación"), (report.cancel_reasons || []).map((r) => [r.reason || t("Sin motivo"), String(r.count)])),
     reportTable(t("Por link de origen"), (report.refs || []).map((r) => [r.reason, String(r.count)])),
@@ -4577,6 +4632,7 @@ function customerEditor(customer, onSaved) {
   quiet.checked = Boolean(customer.no_messages);
   const insurance = el("input", { maxlength: 120, value: customer.insurance || "", placeholder: t("Obra social y número") });
   const emergencyBox = el("input", { maxlength: 160, value: customer.emergency_contact || "", placeholder: t("Nombre y teléfono") });
+  const nickname = el("input", { maxlength: 60, value: customer.preferred_name || "", placeholder: t("Anita") });
   const blockedWhy = el("input", { maxlength: 120, value: customer.blocked_reason || "", placeholder: t("Por qué (solo el equipo)") });
   const reach = el("select", { "aria-label": t("Prefiere que lo contacten por") },
     [["", t("Cualquier medio")], ["whatsapp", "WhatsApp"], ["llamada", t("Llamada")], ["email", "Email"], ["sms", "SMS"]].map(([value, label]) => el("option", { value, selected: (customer.contact_preference || "") === value }, label)));
@@ -4600,6 +4656,7 @@ function customerEditor(customer, onSaved) {
         emergency_contact: emergencyBox.value.trim(),
         preferred_resource_id: Number(usual.value),
         blocked_reason: blockedWhy.value.trim(),
+        preferred_name: nickname.value.trim(),
         contact_preference: reach.value,
       }, "PATCH");
       toast(t("Cliente guardado"));
@@ -4620,6 +4677,7 @@ function customerEditor(customer, onSaved) {
     el("label", {}, t("Obra social o prepaga"), insurance),
     el("label", {}, t("DNI o documento"), documentNo),
     el("label", {}, t("Contacto de emergencia"), emergencyBox),
+    el("label", {}, t("Cómo le gusta que lo llamen"), nickname),
     el("label", {}, t("Profesional de siempre"), usual, el("small", { class: "field-hint block" }, t("Si reserva online sin elegir, le toca a quien elijas cuando está libre."))),
     el("div", { class: "agenda-actions" }, save,
       el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => event.currentTarget.closest(".customer-edit").remove() }, t("Cancelar")),
@@ -5185,6 +5243,8 @@ function businessRulesBlock(business, saved) {
   askInvoice.checked = Boolean(business.ask_invoice);
   const askEmergency = el("input", { type: "checkbox" });
   askEmergency.checked = Boolean(business.ask_emergency);
+  const showTeam = el("input", { type: "checkbox" });
+  showTeam.checked = business.show_team !== false;
   const showReviews = el("input", { type: "checkbox" });
   showReviews.checked = business.show_reviews !== false;
   const successText = el("textarea", { rows: 2, maxlength: 300, placeholder: t("¡Gracias por elegirnos! Te esperamos."), "aria-label": t("Mensaje después de reservar") });
@@ -5254,7 +5314,7 @@ function businessRulesBlock(business, saved) {
         booking_code: code.value.trim(), ask_insurance: askInsurance.checked,
         ask_document: askDocument.checked, last_minute_hours: Math.round(lh), last_minute_percent: Math.round(lp),
         monthly_limit: Math.round(mc), no_show_limit: Math.round(ns), no_show_rule: noShowRule.value,
-        late_cancels_count: lateCount.checked, full_payment_discount_percent: Math.round(fo), late_tolerance_minutes: Math.round(tl), ask_invoice: askInvoice.checked, ask_emergency: askEmergency.checked, auto_complete: autoDone.checked, show_reviews: showReviews.checked, success_message: successText.value.trim(), approval_expiry_hours: Math.max(0, Math.min(336, Math.round(Number(expiry.value) || 0))), birthday_percent: Math.max(0, Math.min(100, Math.round(Number(birthdayOff.value) || 0))), trusted_skip_approval: skipTrusted.checked, transfer_info: transferInfo.value.trim(), referral_percent: Math.max(0, Math.min(100, Math.round(Number(referral.value) || 0))), tax_percent: Math.max(0, Math.min(50, Number(tax.value) || 0)), message_signature: signature.value.trim(), quiet_from: Number(quietFrom.value), quiet_until: Number(quietUntil.value), hide_resource_choice: hidePick.checked, cancel_reason_required: needReason.checked,
+        late_cancels_count: lateCount.checked, full_payment_discount_percent: Math.round(fo), late_tolerance_minutes: Math.round(tl), ask_invoice: askInvoice.checked, ask_emergency: askEmergency.checked, auto_complete: autoDone.checked, show_reviews: showReviews.checked, show_team: showTeam.checked, success_message: successText.value.trim(), approval_expiry_hours: Math.max(0, Math.min(336, Math.round(Number(expiry.value) || 0))), birthday_percent: Math.max(0, Math.min(100, Math.round(Number(birthdayOff.value) || 0))), trusted_skip_approval: skipTrusted.checked, transfer_info: transferInfo.value.trim(), referral_percent: Math.max(0, Math.min(100, Math.round(Number(referral.value) || 0))), tax_percent: Math.max(0, Math.min(50, Number(tax.value) || 0)), message_signature: signature.value.trim(), quiet_from: Number(quietFrom.value), quiet_until: Number(quietUntil.value), hide_resource_choice: hidePick.checked, cancel_reason_required: needReason.checked,
       }, "PATCH"));
     }, t("Reglas guardadas"));
   } }, t("Guardar reglas"));
@@ -5296,6 +5356,7 @@ function businessRulesBlock(business, saved) {
     el("label", { class: "check small" }, autoDone, t(" Marcar como atendidos solos los turnos confirmados que ya terminaron")),
     el("label", { class: "check small" }, skipTrusted, t(" Con aprobación, los clientes de confianza reservan sin esperar")),
     el("label", { class: "check small" }, showReviews, t(" Mostrar las reseñas en mi página")),
+    el("label", { class: "check small" }, showTeam, t(" Mostrar el equipo en mi página")),
     row(t("Horas para aprobar un pedido"), expiry, t("Si no lo aprobás en ese tiempo, el pedido se vence y libera el horario. 0 espera siempre.")),
     row(t("Descuento de cumpleaños (%)"), birthdayOff, t("El primer turno online en el mes del cumpleaños del cliente. Conviene pedir el cumpleaños al reservar.")),
     row(t("Mensaje después de reservar"), successText, t("Lo ve el cliente en la página apenas reserva.")),
@@ -5448,6 +5509,20 @@ async function panelPromosPage() {
     if (picked.length && picked.length < 7) body.weekdays = picked;
     if (await busyDo(addCoupon, () => api("/api/coupons", body), t("Cupón creado"))) route();
   } }, t("Crear cupón"));
+  const batchPrefix = el("input", { maxlength: 12, placeholder: "RIFA", autocapitalize: "characters", "aria-label": t("Prefijo") });
+  const batchCount = el("input", { type: "number", min: 1, max: 100, step: "1", value: "10", "aria-label": t("Cantidad") });
+  const makeBatch = el("button", { class: "btn secondary small-btn coupon-batch", type: "button", onclick: async () => {
+    if (!/^[A-Za-z0-9]{2,12}$/.test(batchPrefix.value.trim())) return toast(t("El prefijo lleva de 2 a 12 letras o números."));
+    const amount = Number(value.value);
+    if (!Number.isFinite(amount) || amount <= 0 || (kind.value === "percent" && amount > 100)) return toast(t("Revisá el descuento."));
+    const body = { prefix: batchPrefix.value.trim(), count: Math.max(1, Math.min(100, Math.round(Number(batchCount.value) || 1))), kind: kind.value, value: kind.value === "percent" ? Math.round(amount) : Math.round(amount * 100) };
+    if (until.value) body.valid_until = until.value;
+    let made = null;
+    if (await busyDo(makeBatch, async () => { made = await api("/api/coupons/batch", body); }, t("Códigos creados"))) {
+      saveCsv(`codigos-${body.prefix.toLowerCase()}.csv`, [[t("Código"), t("Descuento"), t("Vale hasta")], ...made.map((c) => [c.code, couponText(c), c.valid_until || ""])]);
+      route();
+    }
+  } }, t("Crear varios de un uso"));
   const couponText = (c) => (c.kind === "percent" ? t("{0}% de descuento", c.value) : t("{0} de descuento", money(c.value, cur)));
   // Gift cards: an amount, who it's for and when it ends.
   const amount = el("input", { type: "number", min: 1, step: "1", "aria-label": t("Monto") });
@@ -5499,7 +5574,9 @@ async function panelPromosPage() {
       el("label", { class: "check small" }, showPublic, t(" Mostrarlo en mi página como promo")),
       el("label", {}, t("Monto mínimo del turno"), minPrice),
       el("fieldset", { class: "coupon-days" }, el("legend", { class: "small" }, t("Días en que vale (ninguno es todos)")), el("div", { class: "row" }, couponDays)),
-      el("div", { class: "agenda-actions" }, addCoupon)),
+      el("div", { class: "agenda-actions" }, addCoupon),
+      el("p", { class: "small muted" }, t("O muchos códigos de un solo uso con el mismo descuento, para volantes o un sorteo:")),
+      el("div", { class: "row" }, batchPrefix, batchCount, makeBatch)),
     el("section", { class: "card settings-block" },
       el("h2", {}, t("Gift cards")),
       el("p", { class: "small muted" }, t("Un código con saldo para regalar. Se usa al reservar y paga la seña o el turno.")),
@@ -5650,6 +5727,8 @@ function serviceForm(service, resources, cur, done, services = []) {
   const onlyTag = el("input", { maxlength: 30, value: s.only_tag || "", placeholder: t("socio"), "aria-label": t("Solo clientes con la etiqueta") });
   const needs = el("select", { "aria-label": t("Antes tiene que haber hecho") }, el("option", { value: "0" }, t("Nada")),
     services.filter((x) => !service || x.id !== service.id).map((x) => el("option", { value: String(x.id), selected: x.id === s.requires_service_id }, x.name)));
+  const suggest = el("select", { "aria-label": t("Ofrecer después de reservar") }, el("option", { value: "0" }, t("Nada")),
+    services.filter((x) => !service || x.id !== service.id).map((x) => el("option", { value: String(x.id), selected: x.id === s.suggest_service_id }, x.name)));
   const ownCommission = el("input", { type: "number", min: 0, max: 100, step: "1", value: String(s.commission_percent || 0), "aria-label": t("Comisión de este servicio (%)") });
   const priceNote = el("input", { maxlength: 40, value: s.price_note || "", placeholder: t("por sesión"), "aria-label": t("Aclaración del precio") });
   const meeting = el("input", { type: "url", maxlength: 300, value: s.meeting_url || "", placeholder: "https://meet.google.com/...", "aria-label": t("Link de videollamada") });
@@ -5731,6 +5810,7 @@ function serviceForm(service, resources, cur, done, services = []) {
       featured: featured.checked, online_capacity: Math.max(0, Math.round(Number(onlineSeats.value) || 0)),
       min_seats: Math.max(0, Math.round(Number(minSeats.value) || 0)), only_tag: onlyTag.value.trim(),
       ...(service ? { requires_service_id: Number(needs.value) } : Number(needs.value) ? { requires_service_id: Number(needs.value) } : {}),
+      ...(service ? { suggest_service_id: Number(suggest.value) } : Number(suggest.value) ? { suggest_service_id: Number(suggest.value) } : {}),
       commission_percent: Math.max(0, Math.min(100, Math.round(Number(ownCommission.value) || 0))), price_note: priceNote.value.trim(),
       photo_url: photo.value.trim(), max_seats: Math.max(0, Math.round(Number(maxSeats.value) || 0)),
       min_days_between: Math.max(0, Math.round(Number(gapDays.value) || 0)),
@@ -5753,6 +5833,7 @@ function serviceForm(service, resources, cur, done, services = []) {
     el("div", { class: "grid-2" }, el("label", {}, t("Precio"), price), el("label", {}, t("Personas a la vez"), capacity)),
     el("label", {}, t("Aclaración del precio"), priceNote),
     services.length > 0 && el("label", {}, t("Antes tiene que haber hecho"), needs, el("small", { class: "field-hint block" }, t("Online solo lo reservan quienes ya vinieron a ese servicio, como una evaluación antes del tratamiento."))),
+    services.length > 0 && el("label", {}, t("Ofrecer después de reservar"), suggest, el("small", { class: "field-hint block" }, t("Quien reserva este servicio ve un botón para sumar el otro el mismo día."))),
     el("label", {}, t("Comisión de este servicio (%)"), ownCommission, el("small", { class: "field-hint block" }, t("Para el profesional que lo da. 0 usa la comisión del profesional."))),
     el("label", {}, t("Mínimo para dictarla"), minSeats, el("small", { class: "field-hint block" }, t("Una clase grupal se dicta con al menos esta cantidad; la página lo avisa. 0 no dice nada."))),
     el("label", {}, t("Solo clientes con la etiqueta"), onlyTag, el("small", { class: "field-hint block" }, t("Para socios o alumnos: online solo lo reservan los clientes con esa etiqueta. Vacío es cualquiera."))),
@@ -6487,6 +6568,7 @@ async function panelCustomerPage(id) {
         c.insurance && el("span", { class: "tag" }, c.insurance),
         c.document && el("span", { class: "tag" }, t("DNI: {0}", c.document)),
         c.emergency_contact && el("span", { class: "tag warn" }, t("Emergencia: {0}", c.emergency_contact)),
+        c.preferred_name && el("span", { class: "tag" }, t("Le dicen {0}", c.preferred_name)),
         c.blocked && c.blocked_reason && el("span", { class: "tag warn" }, t("Bloqueado: {0}", c.blocked_reason)),
         c.contact_preference && el("span", { class: "tag" }, t("Prefiere {0}", c.contact_preference === "llamada" ? t("llamada") : c.contact_preference === "email" ? "email" : c.contact_preference === "sms" ? "SMS" : "WhatsApp")),
         c.next_booking_at && el("span", { class: "tag accent" }, t("Próximo turno: {0}", longWhen(c.next_booking_at, business.timezone))),
@@ -6499,6 +6581,7 @@ async function panelCustomerPage(id) {
         el("a", { class: "btn secondary small-btn", href: `tel:${c.phone.replace(/[^\d+]/g, "")}` }, t("Llamar")),
         digits.length >= 8 && el("a", { class: "btn secondary small-btn", href: `https://wa.me/${digits}`, target: "_blank", rel: "noopener" }, "WhatsApp"),
         el("button", { class: "btn secondary small-btn", type: "button", onclick: () => { if (!editBox.firstChild) editBox.append(customerEditor(c, () => route())); } }, t("Editar")),
+        el("button", { class: "btn secondary small-btn print-customer", type: "button", onclick: () => window.print() }, t("Imprimir ficha")),
         el("button", { class: "btn secondary small-btn add-credit", type: "button", onclick: async (event) => {
           const typed = window.prompt(t("¿Cuánto sumás al saldo a favor? Negativo para descontar."), "");
           if (typed === null || !typed.trim()) return;
@@ -6609,8 +6692,8 @@ function downloadReport(report, month) {
     [t("Cancelaron los clientes"), report.cancelled_by_customer || 0],
     [t("Canceló el negocio"), report.cancelled_by_business || 0],
     [],
-    [t("Servicio"), t("Turnos"), t("Atendidos"), t("Cancelados"), t("Ingresos")],
-    ...report.services.map((s) => [s.name, s.bookings, s.completed, s.cancelled || 0, (s.revenue_minor / 100).toFixed(2)]),
+    [t("Servicio"), t("Turnos"), t("Atendidos"), t("Cancelados"), t("Ingresos"), t("No vinieron")],
+    ...report.services.map((s) => [s.name, s.bookings, s.completed, s.cancelled || 0, (s.revenue_minor / 100).toFixed(2), s.no_shows || 0]),
     [],
     [t("Medio de pago"), t("Cobros"), t("Monto"), t("Propinas")],
     ...(report.methods || []).map((m) => [capital(t(METHODS[m.method] || m.method)), m.count, (m.amount_minor / 100).toFixed(2), (m.tip_minor / 100).toFixed(2)]),
@@ -7227,8 +7310,8 @@ async function businessPage(slug) {
     el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
     business.birthday_percent > 0 && el("p", { class: "small notice ok birthday-promo" }, t("En tu mes de cumpleaños tenés {0}% de descuento en tu primer turno.", business.birthday_percent)),
     business.late_tolerance_minutes > 0 && el("p", { class: "small muted tolerance" }, t("Tolerancia: te esperamos hasta {0} minutos después de tu horario.", business.late_tolerance_minutes)),
-    team.length > 1 && el("h2", {}, t("Nuestro equipo")),
-    team.length > 1 && el("div", { class: "team-grid" }, team.map((member) => el("a", { class: "card team-member", href: `${base(slug)}?con=${member.id}` },
+    business.show_team !== false && team.length > 1 && el("h2", {}, t("Nuestro equipo")),
+    business.show_team !== false && team.length > 1 && el("div", { class: "team-grid" }, team.map((member) => el("a", { class: "card team-member", href: `${base(slug)}?con=${member.id}` },
       safePhoto(member.photo_url) ? el("img", { class: "team-photo", src: member.photo_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (event) => event.currentTarget.remove() }) : el("div", { class: "avatar", "aria-hidden": "true" }, initials(member.name)),
       el("strong", {}, member.name),
       member.bio && el("span", { class: "small muted" }, member.bio),
@@ -7958,6 +8041,12 @@ async function bookingPage(token) {
     }
   }
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload, booking.google_review_url));
+  if (upcoming && booking.suggested_service_id) {
+    const dayOf = localDay(new Date(booking.starts_at), zone);
+    parts.push(el("div", { class: "card suggestion" },
+      el("p", {}, t("¿Querés sumar {0}?", booking.suggested_service_name)),
+      el("a", { class: "btn secondary small-btn", href: `${base(booking.business_slug)}/reservar/${booking.suggested_service_id}?dia=${dayOf}` }, t("Reservar {0}", booking.suggested_service_name))));
+  }
   if (active) {
     parts.push(calendarLinks(token, booking, business));
     // To send to whoever comes along or picks them up: the business's page, not the private link.

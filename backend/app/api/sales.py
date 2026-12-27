@@ -15,6 +15,7 @@ from app.models import Coupon, Customer, CustomerPackage, GiftCard, Package, Ser
 from app.sales import normalize_code
 from app.schemas import (
     ActiveUpdate,
+    CouponBatch,
     CouponCreate,
     CouponRead,
     CustomerPackageRead,
@@ -76,6 +77,45 @@ async def create_coupon(body: CouponCreate, user: OwnerUser, db: DbSession) -> C
         await db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "code_taken") from None
     return CouponRead.model_validate(coupon)
+
+
+@router.post(
+    "/api/coupons/batch",
+    status_code=status.HTTP_201_CREATED,
+    responses={403: {"model": ErrorRead}},
+)
+async def create_coupon_batch(
+    body: CouponBatch, user: OwnerUser, db: DbSession
+) -> list[CouponRead]:
+    """Many one-use codes at once (PREFIX-XXXX), each good for one booking, to hand out on
+    flyers or in a raffle. A code that already exists is skipped and another is made."""
+    prefix = normalize_code(body.prefix)
+    taken = set(
+        await db.scalars(
+            select(Coupon.code).where(
+                Coupon.business_id == user.business_id, Coupon.code.startswith(f"{prefix}-")
+            )
+        )
+    )
+    made: list[Coupon] = []
+    while len(made) < body.count:
+        code = f"{prefix}-{''.join(secrets.choice(CODE_LETTERS) for _ in range(4))}"
+        if code in taken:
+            continue
+        taken.add(code)
+        made.append(
+            Coupon(
+                business_id=user.business_id,
+                code=code,
+                kind=body.kind,
+                value=body.value,
+                max_uses=1,
+                valid_until=body.valid_until,
+            )
+        )
+    db.add_all(made)
+    await db.commit()
+    return [CouponRead.model_validate(coupon) for coupon in made]
 
 
 @router.patch(

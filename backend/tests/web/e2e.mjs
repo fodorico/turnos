@@ -1555,6 +1555,21 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(text(w).includes("Horas para aprobar un pedido") && text(w).includes("Mostrar las reseñas en mi página"), "the rules have request expiry and the reviews toggle");
   await api("/api/business", { __method: "PATCH", birthday_percent: 0, show_reviews: true, success_message: "" }, cookie);
 }
+// Round 37: one-use coupon codes, tagging a list, the year month by month, no-shows by service,
+// a service offered after booking, the team toggle and what a customer likes to be called.
+{
+  const batch = await api("/api/coupons/batch", { prefix: "SORTEO", count: 3, kind: "percent", value: 20 }, cookie);
+  check(batch.status === 201 && batch.data.length === 3 && batch.data.every((c) => c.code.startsWith("SORTEO-")), "the business makes one-use codes at once");
+  const year = await api(`/api/reports/year?year=2026`, undefined, cookie);
+  check(year.data.months.length === 12, "the year comes month by month");
+  await api("/api/business", { __method: "PATCH", show_team: false }, cookie);
+  const page = await api(`/api/public/businesses/${slug}`);
+  check(page.data.show_team === false, "the business can hide its team");
+  w = await open("/panel/clientes", cookie);
+  await waitFor(w, () => w.document.querySelector(".customer-row"), "the customers");
+  check(text(w).includes("Etiquetar esta lista"), "a customer list can be tagged at once");
+  await api("/api/business", { __method: "PATCH", show_team: true }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

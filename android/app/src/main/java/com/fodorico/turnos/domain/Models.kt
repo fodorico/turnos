@@ -646,6 +646,9 @@ data class MyBooking(
     val transferInfo: String = "",
     /** What their credit at the business paid. */
     val creditMinor: Long = 0,
+    /** Something to add, offered right after booking. */
+    val suggestedServiceId: Int? = null,
+    val suggestedServiceName: String = "",
     /** A new time the business proposed, waiting for their answer. */
     val proposedStartsAt: Instant? = null,
     val extras: List<BookedExtra> = emptyList(),

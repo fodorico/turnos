@@ -792,6 +792,11 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
             .limit(1)
         )
     stamps, _ = card(business, await completed_visits(db, customer), customer.rewards_used)
+    suggested = (
+        await db.get(Service, service.suggest_service_id) if service.suggest_service_id else None
+    )
+    if suggested is not None and not (suggested.is_active and suggested.online):
+        suggested = None
     due = await rest_due(db, booking)
     payable = can_pay_rest(business, booking, due, at)
     rest_url = (
@@ -817,6 +822,8 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         loyalty_visits=business.loyalty_visits,
         loyalty_reward=business.loyalty_reward,
         transfer_info=business.transfer_info if due > 0 else "",
+        suggested_service_id=suggested.id if suggested else None,
+        suggested_service_name=suggested.name if suggested else "",
         credit_minor=booking.credit_minor,
         proposed_starts_at=booking.proposed_starts_at,
         referral_code=customer.referral_code if business.referral_percent > 0 else "",

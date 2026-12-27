@@ -32,6 +32,7 @@ from app.notify import booking_changed, next_birthday, schedule_birthday
 from app.schemas import (
     BirthdayRead,
     BookingRead,
+    BulkTag,
     CancelledCount,
     CancelUpcoming,
     CreditChange,
@@ -135,6 +136,7 @@ def _read(row: Any, business: Business) -> CustomerRead:
         preferred_resource_id=customer.preferred_resource_id,
         credit_minor=customer.credit_minor,
         blocked_reason=customer.blocked_reason,
+        preferred_name=customer.preferred_name,
         contact_preference=customer.contact_preference,
         next_booking_at=next_booking,
         loyalty_stamps=stamps,
@@ -297,6 +299,22 @@ _name = TypeAdapter(Name)
 _phone = TypeAdapter(Phone)
 _email = TypeAdapter(Email)
 _tag = TypeAdapter(Tag)
+
+
+@router.post("/tags/add", responses={403: {"model": ErrorRead}})
+async def add_tag(body: BulkTag, user: OwnerUser, db: DbSession) -> TagRenamed:
+    """Put one tag on many customers at once (those a search showed); how many got it new."""
+    tagged = 0
+    for customer in await db.scalars(
+        select(Customer).where(
+            Customer.business_id == user.business_id, Customer.id.in_(body.customer_ids)
+        )
+    ):
+        if body.tag not in customer.tags and len(customer.tags) < 10:
+            customer.tags = [*customer.tags, body.tag]
+            tagged += 1
+    await db.commit()
+    return TagRenamed(customers=tagged)
 
 
 @router.post(

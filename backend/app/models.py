@@ -219,6 +219,8 @@ class Business(Base):
     success_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # Reviews show on the business's page; off keeps them for the business only.
     show_reviews: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # The team section shows on the business's page; off hides it.
+    show_team: Mapped[bool] = mapped_column(default=True, server_default="true")
     # Online bookings waiting for approval longer than this many hours expire; 0 waits forever.
     approval_expiry_hours: Mapped[int] = mapped_column(default=0, server_default="0")
     # A customer's first online booking in their birthday month takes this percent off; 0 none.
@@ -500,6 +502,10 @@ class Service(Base):
     requires_service_id: Mapped[int | None] = mapped_column(
         ForeignKey("services.id", ondelete="SET NULL")
     )
+    # Offered right after booking this one, as something to add (a treatment after a cut).
+    suggest_service_id: Mapped[int | None] = mapped_column(
+        ForeignKey("services.id", ondelete="SET NULL")
+    )
     # The professional's commission for this service; 0 uses the professional's own.
     commission_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # A few words next to the price, like "por sesión" or "por persona".
@@ -608,6 +614,8 @@ class Customer(Base):
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(30)), default=list)
     # Blocked customers can't book online; trusted ones book without a deposit.
     blocked: Mapped[bool] = mapped_column(default=False)
+    # What they like to be called, for the team.
+    preferred_name: Mapped[str] = mapped_column(String(60), default="", server_default="")
     # Why they were blocked, for the team only.
     blocked_reason: Mapped[str] = mapped_column(String(120), default="", server_default="")
     # How they'd rather be reached: whatsapp, llamada, email or sms; empty is any.
