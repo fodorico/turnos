@@ -213,4 +213,10 @@ class ReceiptsTest {
         )
         assertEquals(listOf(HoursRange(0, t(9), t(14)), HoursRange(0, t(15), t(19)), HoursRange(1, t(10), t(18))), joined)
     }
+
+    @Test
+    fun theMapLinkSearchesTheAddress() {
+        assertEquals("https://www.google.com/maps/search/?api=1&query=Av.%20Corrientes%201234%2C%20CABA", Contact.mapsUrl(" Av. Corrientes 1234, CABA "))
+        assertNull(Contact.mapsUrl("  "))
+    }
 }

@@ -15,6 +15,13 @@ object Contact {
     fun bookingMessage(customerName: String, businessName: String, serviceName: String, day: String, time: String): String =
         "Hola $customerName, te escribo de $businessName por tu turno de $serviceName del $day a las $time."
 
+    /** A map search for the business's [address], which opens in the maps app or the browser;
+     *  null when there's no address. */
+    fun mapsUrl(address: String): String? {
+        if (address.isBlank()) return null
+        return "https://www.google.com/maps/search/?api=1&query=" + java.net.URLEncoder.encode(address.trim(), "UTF-8").replace("+", "%20")
+    }
+
     fun instagramUrl(handle: String): String? {
         val clean = handle.trim().removePrefix("@").substringAfterLast("instagram.com/").trimEnd('/')
         return if (clean.matches(Regex("[A-Za-z0-9._]{1,30}"))) "https://www.instagram.com/$clean/" else null

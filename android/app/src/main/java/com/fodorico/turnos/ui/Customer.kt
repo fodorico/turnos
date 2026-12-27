@@ -169,6 +169,9 @@ private fun ProfileBlock(deps: AppDeps, profile: Profile) {
         Contact.instagramUrl(profile.instagram)?.let { url ->
             OutlinedButton(onClick = { deps.onOpenUrl(url) }) { Text(stringResource(R.string.contact_instagram)) }
         }
+        Contact.mapsUrl(profile.address)?.let { url ->
+            OutlinedButton(onClick = { deps.onOpenUrl(url) }, modifier = Modifier.testTag("business_directions")) { Text(stringResource(R.string.directions)) }
+        }
     }
 }
 
@@ -520,6 +523,14 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             Text(stringResource(R.string.booking_with, booking.serviceName, booking.resourceName), style = MaterialTheme.typography.titleMedium)
             Text(dayAndTime(booking.startsAt, zone).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
             Text(statusLabel(booking.status), style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("booking_status"))
+            val address = (page.state as? Load.Ready)?.value?.profile?.address.orEmpty()
+            val coming = booking.status in setOf(BookingStatus.CONFIRMED, BookingStatus.PENDING_DEPOSIT, BookingStatus.PENDING_APPROVAL)
+            if (coming) {
+                Contact.mapsUrl(address)?.let { url ->
+                    Text(address, style = MaterialTheme.typography.bodyMedium)
+                    OutlinedButton(onClick = { deps.onOpenUrl(url) }, modifier = Modifier.testTag("booking_directions")) { Text(stringResource(R.string.directions)) }
+                }
+            }
             Text(stringResource(R.string.booking_price, Money.format(booking.priceMinor, booking.currency)))
             if (booking.depositMinor > 0) {
                 Text(

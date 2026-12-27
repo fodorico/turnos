@@ -100,6 +100,7 @@ const TRANSLATIONS = {
     "Los turnos que reserves desde este navegador van a aparecer acá.": "Bookings you make from this browser will show up here.",
     "Llamar": "Call",
     "Ver en el mapa": "See on the map",
+    "Cómo llegar": "Directions",
     "Horario de atención": "Opening hours",
     "{0} a {1}": "{0} to {1}",
     "Cerrado": "Closed",
@@ -296,6 +297,7 @@ const TRANSLATIONS = {
     "Los turnos que reserves desde este navegador van a aparecer acá.": "Os horários que você reservar neste navegador vão aparecer aqui.",
     "Llamar": "Ligar",
     "Ver en el mapa": "Ver no mapa",
+    "Cómo llegar": "Como chegar",
     "Horario de atención": "Horário de atendimento",
     "{0} a {1}": "{0} às {1}",
     "Cerrado": "Fechado",
@@ -730,7 +732,7 @@ async function businessPage(slug) {
     business.announcement && el("p", { class: "notice announcement" }, business.announcement),
     business.description && el("p", {}, business.description),
     business.address && el("p", { class: "muted" }, business.address,
-      " · ", el("a", { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.address)}`, target: "_blank", rel: "noopener" }, t("Ver en el mapa"))),
+      " · ", el("a", { href: mapsUrl(business.address), target: "_blank", rel: "noopener" }, t("Ver en el mapa"))),
     contact,
     business.opening_hours && business.opening_hours.length > 0 && openingHours(business.opening_hours),
     !EMBED && el("div", { class: "row no-print" },
@@ -760,6 +762,11 @@ async function businessPage(slug) {
       review.comment && el("div", { class: "small" }, review.comment),
       review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply))),
   );
+}
+
+// A map search for the business's address, to open in the maps app or the browser.
+function mapsUrl(address) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }
 
 // When the business attends, Monday to Sunday; a day with no hours reads closed.
@@ -1122,7 +1129,13 @@ async function bookingPage(token) {
       : el("button", { class: "btn", onclick: act("attend", {}) }, t("Confirmar que voy")));
   }
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload));
-  if (["confirmed", "pending_deposit", "pending_approval"].includes(booking.status)) parts.push(calendarLinks(token, booking, business));
+  if (["confirmed", "pending_deposit", "pending_approval"].includes(booking.status)) {
+    parts.push(calendarLinks(token, booking, business));
+    if (business.address) {
+      parts.push(el("p", { class: "small" }, business.address, " · ",
+        el("a", { class: "directions", href: mapsUrl(business.address), target: "_blank", rel: "noopener" }, t("Cómo llegar"))));
+    }
+  }
   parts.push(el("p", {}, el("a", { href: `/turno/${token}/comprobante` }, t("Ver comprobante"))));
   if (booking.can_change) {
     parts.push(

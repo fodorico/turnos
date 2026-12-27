@@ -367,6 +367,13 @@ await waitFor(w, () => !!w.document.querySelector(".announcement"), "the announc
 check(w.document.querySelector(".announcement").textContent === "Cerramos del 1 al 7 de enero.", "the business page shows its notice");
 await patchBusiness({ announcement: "" });
 
+// How to get there, from the customer's booking
+await patchBusiness({ address: "Av. Corrientes 1234, CABA" });
+w = await open(`/turno/${fullToken}`);
+await waitFor(w, () => !!w.document.querySelector("a.directions"), "the directions link shows");
+check(w.document.querySelector("a.directions").href.endsWith("query=Av.%20Corrientes%201234%2C%20CABA"), "the booking links to the map of the address");
+await patchBusiness({ address: "" });
+
 // A professional with their own price: the chip says it, and so do the times with them
 const court2 = await api("/api/resources", { name: "Cancha 2", kind: "Cancha" }, cookie);
 await api(`/api/resources/${court2.data.id}/hours`, { __method: "PUT", hours: [0,1,2,3,4,5,6].map((d) => ({ weekday: d, starts: "00:00", ends: "23:45" })) }, cookie);

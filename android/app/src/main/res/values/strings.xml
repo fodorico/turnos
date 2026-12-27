@@ -660,4 +660,5 @@
     <string name="resource_bio_hint">Se ve en la página de reservas al elegir este profesional.</string>
     <string name="opening_hours">Horario de atención</string>
     <string name="opening_closed">Cerrado</string>
+    <string name="directions">Cómo llegar</string>
 </resources>
