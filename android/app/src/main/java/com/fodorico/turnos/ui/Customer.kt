@@ -404,6 +404,8 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         if (service.onlineMeeting) Tag(stringResource(R.string.service_video), Tone.BRAND, modifier = Modifier.testTag("service_video_${service.id}"))
                         if (service.atHome) Tag(stringResource(R.string.service_at_home), Tone.BRAND, modifier = Modifier.testTag("service_home_${service.id}"))
                         if (service.returningOnly) Tag(stringResource(R.string.service_returning))
+                        if (service.requiresApproval) Tag(stringResource(R.string.service_needs_approval))
+                        if (service.depositFirstVisitOnly && service.depositMinor > 0) Tag(stringResource(R.string.service_deposit_first_only), Tone.OK, modifier = Modifier.testTag("service_first_deposit_${service.id}"))
                         if (service.depositMinor > 0) Tag(stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)), Tone.WARN)
                         else Tag(stringResource(R.string.no_deposit))
                         if (soon != null) Tag(soon, Tone.OK, modifier = Modifier.testTag("service_soon_${service.id}"))

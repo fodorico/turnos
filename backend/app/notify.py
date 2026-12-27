@@ -7,7 +7,7 @@ provider in later means sending what's due instead of only showing it."""
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
@@ -250,6 +250,16 @@ async def booking_changed(
         own += f" Link de la videollamada: {service.meeting_url}"
     now_status = booking.status
     body: tuple[NotificationKind, str] | None = None
+    if now_status == BookingStatus.CANCELLED and before != now_status:
+        booking.cancelled_at = at
+    if before is None and business.welcome_message:
+        earlier = await db.scalar(
+            select(func.count(Booking.id)).where(
+                Booking.customer_id == customer.id, Booking.id != booking.id
+            )
+        )
+        if not earlier:
+            own += f" {business.welcome_message}"
 
     if before is None:
         if now_status == BookingStatus.CONFIRMED:

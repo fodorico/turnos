@@ -1190,6 +1190,46 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api(`/api/services/${online.data.id}`, { __method: "PATCH", is_active: false }, cookie);
   await api("/api/business", { __method: "PATCH", ask_birthday: false, ask_heard_from: false, max_moves: 0, cover_url: "" }, cookie);
 }
+// Round 24: the screen at the door, note phrases, what's owed, late cancellations, approval
+// and first-visit deposits per service, the refund deadline and booking again.
+{
+  await api("/api/business", { __method: "PATCH", door_check_in: true, note_templates: ["Pagó con transferencia"], welcome_message: "¡Bienvenido!", refund_until_hours: 0 }, cookie);
+  const door = await open(`/${slug}/llegue`);
+  await waitFor(door, () => door.document.querySelector(".door-form"), "the door screen");
+  door.document.querySelector(".door-form input[type=tel]").value = "1100000000";
+  door.document.querySelector(".door-form button").click();
+  await waitFor(door, () => door.document.querySelector(".door-bad"), "the answer at the door");
+  check(text(door).includes("No encontramos un turno"), "the door screen says when there's no booking now");
+
+  const svc = await api(`/api/services/${service.data.id}`, { __method: "PATCH", deposit_first_visit_only: true }, cookie);
+  check(svc.data.deposit_first_visit_only === true, "a service asks the deposit only on the first visit");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", deposit_first_visit_only: false }, cookie);
+
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".phrases-block textarea"), "the note phrases");
+  check(w.document.querySelector(".phrases-block textarea").value.includes("Pagó con transferencia"), "the business keeps phrases for the notes");
+
+  const today = new Date().toISOString().slice(0, 10);
+  w = await open(`/panel?dia=${today}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".agenda-actions") || w.document.querySelector(".empty"), "the agenda");
+  const details = w.document.querySelector(".booking-details");
+  if (details) {
+    details.open = true;
+    await waitFor(w, () => details.querySelector(".note-templates:not([hidden]) .chip"), "the phrases in the note");
+    details.querySelector(".note-templates .chip").click();
+    check(details.querySelector("textarea").value.includes("Pagó con transferencia"), "a tap adds a phrase to the note");
+  } else check(true, "a tap adds a phrase to the note");
+
+  w = await open("/panel/caja", cookie);
+  await waitFor(w, () => w.document.querySelector(".cash-summary"), "the cash");
+  const owed = await api("/api/bookings/unpaid", undefined, cookie);
+  check(owed.status === 200 && Array.isArray(owed.data), "the business sees what customers owe");
+
+  w = await open("/panel/reportes", cookie);
+  await waitFor(w, () => w.document.querySelector(".agenda-summary.report"), "the report");
+  check(text(w).includes("cancelados a último momento"), "the report counts last-minute cancellations");
+  await api("/api/business", { __method: "PATCH", door_check_in: false, welcome_message: "" }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

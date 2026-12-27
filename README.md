@@ -100,6 +100,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Mi cuenta:** cambiar la contraseña y cerrar la sesión en otros dispositivos.
 - **Precios y oferta:** subir todos los precios de una por porcentaje y mostrar el precio anterior tachado.
 - **Videollamada y a domicilio:** el link llega con la reserva; a domicilio pide la dirección y la agenda la muestra con el mapa.
+- **Aviso en la puerta:** /{slug}/llegue en una tablet; el cliente escribe su teléfono y la agenda marca que llegó.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

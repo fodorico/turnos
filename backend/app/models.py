@@ -120,6 +120,17 @@ class Business(Base):
     tax_id: Mapped[str] = mapped_column(String(30), default="", server_default="")
     # A picture for the top of its page, as an https address; empty is none.
     cover_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Phrases the team taps to add to a booking's internal note, in order.
+    note_templates: Mapped[list[str]] = mapped_column(
+        ARRAY(String(120)), default=list, server_default="{}"
+    )
+    # Words added to the first confirmation a new customer gets; empty adds none.
+    welcome_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # A customer who cancels later than this many hours before loses the deposit; 0 always
+    # gets it back.
+    refund_until_hours: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Customers say they arrived from a screen at the door (its page /{slug}/llegue).
+    door_check_in: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The business's own words added to the message when a booking is cancelled.
     cancelled_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # A notice at the top of the booking page (holidays, a new address); empty shows none.
@@ -367,6 +378,10 @@ class Service(Base):
     meeting_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # Given at the customer's place: booking asks for their address.
     at_home: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The business accepts each online booking of this service before it's taken.
+    requires_approval: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Only a first visit pays the deposit; customers who already came book without one.
+    deposit_first_visit_only: Mapped[bool] = mapped_column(default=False, server_default="false")
     # A color for the agenda, as #RRGGBB; empty uses none.
     # The price before, shown crossed out on the booking page as an offer; 0, or no higher than
     # the price, shows none.
@@ -545,6 +560,8 @@ class Booking(Base):
     heard_from: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # How many times the customer moved it with their link.
     move_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    # When it was cancelled, by anyone.
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When the customer accepted the business's booking policy, booking online.
     policy_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The service's questions with the customer's answers: [{"question": …, "answer": …}].

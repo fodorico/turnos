@@ -806,4 +806,6 @@
     <string name="service_video">By video call</string>
     <string name="service_at_home">At your place</string>
     <string name="service_returning">For returning customers</string>
+    <string name="service_needs_approval">The business confirms it</string>
+    <string name="service_deposit_first_only">No deposit if you came before</string>
 </resources>

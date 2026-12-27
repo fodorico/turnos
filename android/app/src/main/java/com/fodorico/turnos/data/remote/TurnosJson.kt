@@ -560,6 +560,8 @@ object TurnosJson {
                 onlineMeeting = service.optBoolean("online_meeting"),
                 atHome = service.optBoolean("at_home"),
                 returningOnly = service.optBoolean("returning_only"),
+                requiresApproval = service.optBoolean("requires_approval"),
+                depositFirstVisitOnly = service.optBoolean("deposit_first_visit_only"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),

@@ -33,6 +33,7 @@ from app.schemas import (
     ExpenseCategoryReport,
     MonthGoal,
     MonthTotals,
+    NoShowCustomer,
     PeriodTotals,
     ProductReport,
     ReasonCount,
@@ -117,6 +118,19 @@ async def get_report(
     for booking in bookings:
         counts[booking.status] += 1
     came = [b for b in bookings if b.status == BookingStatus.COMPLETED]
+    missed = Counter(b.customer_id for b in bookings if b.status == BookingStatus.NO_SHOW)
+    top_no_shows = []
+    if missed:
+        missed_names: dict[int, str] = {
+            cid: name
+            for cid, name in await db.execute(
+                select(Customer.id, Customer.full_name).where(Customer.id.in_(list(missed)))
+            )
+        }
+        top_no_shows = [
+            NoShowCustomer(customer_id=cid, name=missed_names.get(cid, ""), no_shows=count)
+            for cid, count in sorted(missed.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
+        ]
     takes_time = (BookingStatus.CONFIRMED, BookingStatus.COMPLETED, BookingStatus.NO_SHOW)
     booked = [b for b in bookings if b.status in takes_time]
     due = counts[BookingStatus.COMPLETED] + counts[BookingStatus.NO_SHOW]
@@ -415,6 +429,14 @@ async def get_report(
         average_ticket_minor=round(sum(b.price_minor for b in came) / len(came)) if came else None,
         weekdays=weekdays,
         average_lead_hours=round(sum(leads) / len(leads), 1) if leads else None,
+        late_cancellations=sum(
+            1
+            for b in bookings
+            if b.status == BookingStatus.CANCELLED
+            and b.cancelled_at is not None
+            and b.starts_at - b.cancelled_at < timedelta(hours=24)
+        ),
+        top_no_shows=top_no_shows,
         heard_from=[
             ReasonCount(reason=reason, count=count)
             for reason, count in Counter(

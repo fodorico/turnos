@@ -203,6 +203,10 @@ class BusinessRead(BaseModel):
     tax_id: str = ""
     cover_url: str = ""
     cancelled_message: str = ""
+    note_templates: list[str] = []
+    welcome_message: str = ""
+    refund_until_hours: int = 0
+    door_check_in: bool = False
 
 
 class BusinessUpdate(BaseModel):
@@ -304,6 +308,15 @@ class BusinessUpdate(BaseModel):
     cancelled_message: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
     ) = None
+    note_templates: (
+        list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]]
+        | None
+    ) = Field(default=None, max_length=12)
+    welcome_message: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+    ) = None
+    refund_until_hours: int | None = Field(default=None, ge=0, le=24 * 30)
+    door_check_in: bool | None = None
     # Ready messages for WhatsApp; {nombre}, {dia} and {hora} are filled in.
     quick_replies: (
         list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]]
@@ -514,6 +527,8 @@ class ServiceCreate(_DepositRules):
     returning_only: bool = False
     meeting_url: HttpsUrl = ""
     at_home: bool = False
+    requires_approval: bool = False
+    deposit_first_visit_only: bool = False
     category: Category = ""
     # Off: only the team books it, from the panel.
     online: bool = True
@@ -556,6 +571,8 @@ class ServiceUpdate(_DepositRules):
     returning_only: bool | None = None
     meeting_url: HttpsUrl | None = None
     at_home: bool | None = None
+    requires_approval: bool | None = None
+    deposit_first_visit_only: bool | None = None
     category: Category | None = None
     online: bool | None = None
     daily_limit: int | None = Field(default=None, ge=0, le=500)
@@ -590,6 +607,8 @@ class ServiceRead(BaseModel):
     returning_only: bool = False
     meeting_url: str = ""
     at_home: bool = False
+    requires_approval: bool = False
+    deposit_first_visit_only: bool = False
     category: str = ""
     online: bool = True
     daily_limit: int = 0
@@ -700,6 +719,10 @@ class PublicServiceRead(BaseModel):
     online_meeting: bool = False
     # Given at the customer's place: booking asks their address.
     at_home: bool = False
+    # The business accepts each booking before it's taken.
+    requires_approval: bool = False
+    # Customers who already came book it without a deposit.
+    deposit_first_visit_only: bool = False
 
 
 class ServiceOrder(BaseModel):
@@ -753,6 +776,8 @@ class PublicBusinessRead(BaseModel):
     privacy_policy: str = ""
     # A picture for the top of the page; empty is none.
     cover_url: str = ""
+    # Customers say they arrived from a screen at the door.
+    door_check_in: bool = False
     # What the booking form asks: an email it needs, and optional birthday and how they heard.
     require_email: bool = False
     ask_birthday: bool = False
@@ -929,6 +954,8 @@ class PublicBookingRead(BaseModel):
     customer_address: str = ""
     # How many more times the customer can move it; null is no limit.
     moves_left: int | None = None
+    # Whether cancelling now gives the paid deposit back.
+    refund_if_cancelled: bool = False
     # The service's notes for the customer: what to know before coming.
     customer_note: str = ""
     seats: int = 1
@@ -1380,6 +1407,12 @@ class ExpenseCategoryReport(BaseModel):
     amount_minor: int
 
 
+class NoShowCustomer(BaseModel):
+    customer_id: int
+    name: str
+    no_shows: int
+
+
 class TopCustomer(BaseModel):
     """A customer by what their attended bookings in the period came to."""
 
@@ -1463,6 +1496,10 @@ class ReportRead(BaseModel):
     cancel_reasons: list[ReasonCount] = []
     # How customers said they heard of the business, most first, when the page asks.
     heard_from: list[ReasonCount] = []
+    # Cancelled less than 24 hours before their time.
+    late_cancellations: int = 0
+    # The customers with most no-shows in the period, most first (up to 5).
+    top_no_shows: list[NoShowCustomer] = []
     # Products sold at the counter in the period, most revenue first.
     products: list[ProductReport] = []
     # The period's expenses by category, most first.
@@ -2036,3 +2073,31 @@ class BulkPrice(BaseModel):
 class BulkPriced(BaseModel):
     services: int
     professional_prices: int
+
+
+class CheckIn(BaseModel):
+    """A customer at the door, by the phone they booked with."""
+
+    phone: Phone
+    # A field people never see on the page; anything in it is a bot's.
+    website: Annotated[str, StringConstraints(max_length=200)] = ""
+
+
+class CheckedIn(BaseModel):
+    first_name: str
+    starts_at: datetime
+    service_name: str
+    resource_name: str
+
+
+class UnpaidBooking(BaseModel):
+    """An attended booking with part of its price still unpaid."""
+
+    booking_id: int
+    starts_at: datetime
+    customer_id: int
+    customer_name: str
+    customer_phone: str
+    service_name: str
+    price_minor: int
+    due_minor: int

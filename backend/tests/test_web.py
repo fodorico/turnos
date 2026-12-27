@@ -116,6 +116,7 @@ async def test_the_business_s_public_pages_are_served(client: AsyncClient) -> No
     for path in (
         "/peluqueria-demo/resenas",
         "/peluqueria-demo/privacidad",
+        "/peluqueria-demo/llegue",
         "/peluqueria-demo/gift-card",
     ):
         assert (await client.get(path)).status_code == 200

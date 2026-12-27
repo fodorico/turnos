@@ -20,6 +20,7 @@ from app.bookings import (
     holds_time,
     new_manage_token,
     now,
+    rest_due,
     save_booking,
     start_checkout,
     take_seats,
@@ -52,6 +53,7 @@ from app.schemas import (
     RecurringBookingsRead,
     SeriesCancelled,
     StaffNoteUpdate,
+    UnpaidBooking,
 )
 from app.security import hash_token
 
@@ -231,6 +233,44 @@ async def search_bookings(
         )
         found += list(past)
     return [BookingRead.model_validate(booking) for booking in found]
+
+
+@router.get("/unpaid")
+async def unpaid_bookings(user: CurrentUser, db: DbSession) -> list[UnpaidBooking]:
+    """Attended bookings of the last 180 days with part of the price still unpaid (what the
+    customer owes), oldest first, 200 at most."""
+    at = now()
+    rows = await db.scalars(
+        select(Booking)
+        .where(
+            Booking.business_id == user.business_id,
+            Booking.status == BookingStatus.COMPLETED,
+            Booking.starts_at >= at - timedelta(days=180),
+            Booking.customer_package_id.is_(None),
+            Booking.price_minor > 0,
+        )
+        .order_by(Booking.starts_at, Booking.id)
+        .options(*_with_names())
+    )
+    owed = []
+    for booking in rows:
+        due = await rest_due(db, booking)
+        if due > 0:
+            owed.append(
+                UnpaidBooking(
+                    booking_id=booking.id,
+                    starts_at=booking.starts_at,
+                    customer_id=booking.customer_id,
+                    customer_name=booking.customer.full_name,
+                    customer_phone=booking.customer.phone,
+                    service_name=booking.service.name,
+                    price_minor=booking.price_minor,
+                    due_minor=due,
+                )
+            )
+        if len(owed) >= 200:
+            break
+    return owed
 
 
 @router.get("/export.csv", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})
