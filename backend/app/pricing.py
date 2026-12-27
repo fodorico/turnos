@@ -2,7 +2,7 @@
 the extras the customer adds."""
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
@@ -20,6 +20,8 @@ class Pricing:
     adjustment_minor: int = 0
     rule: PriceRule | None = None
     extras: list[ServiceExtra] = field(default_factory=list)
+    # The business's last-minute discount is part of the adjustment.
+    last_minute: bool = False
 
     @property
     def extras_minor(self) -> int:
@@ -117,18 +119,36 @@ async def price_at(
     starts_at: datetime | None,
     extras: list[ServiceExtra],
     resource_id: int | None = None,
+    online_at: datetime | None = None,
 ) -> Pricing:
     """The price per person for a booking starting then (without a time, no rule applies), with
-    the professional's own price when one is given and has it."""
+    the professional's own price when one is given and has it. Booked online at `online_at`,
+    the business's last-minute discount applies too, on the price after the rule."""
     rule = (
         rule_at(await rules_for(db, business, service), business, starts_at)
         if starts_at is not None
         else None
     )
     base = await base_price(db, service, resource_id)
+    change = adjustment(base, rule)
+    late = (
+        online_at is not None
+        and starts_at is not None
+        and business.last_minute_hours > 0
+        and business.last_minute_percent > 0
+        and starts_at - online_at <= timedelta(hours=business.last_minute_hours)
+    )
+    if late:
+        change -= percent_of(base + change, business.last_minute_percent)
     return Pricing(
         base_minor=base,
-        adjustment_minor=adjustment(base, rule),
+        adjustment_minor=change,
         rule=rule,
         extras=extras,
+        last_minute=late,
     )
+
+
+def percent_of(price_minor: int, percent: int) -> int:
+    """That percent of the price, rounded half up to the minor unit."""
+    return (price_minor * percent + 50) // 100

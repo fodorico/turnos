@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 import segno
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -56,6 +56,7 @@ from app.models import (
     Customer,
     GiftCard,
     NoShowRule,
+    Notification,
     PriceRule,
     Resource,
     Review,
@@ -99,8 +100,10 @@ from app.schemas import (
     GiftCardBalance,
     GiftCardCheck,
     HoursRange,
+    MessagesChoice,
     NextFreeRead,
     NoteChange,
+    OtherBookingRead,
     PublicBookingCreate,
     PublicBookingCreated,
     PublicBookingRead,
@@ -272,6 +275,9 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         cancel_reasons=list(business.cancel_reasons),
         needs_code=bool(business.booking_code),
         ask_insurance=business.ask_insurance,
+        ask_document=business.ask_document,
+        last_minute_hours=business.last_minute_hours if business.last_minute_percent else 0,
+        last_minute_percent=business.last_minute_percent if business.last_minute_hours else 0,
         require_email=business.require_email,
         ask_birthday=business.ask_birthday,
         ask_heard_from=business.ask_heard_from,
@@ -340,6 +346,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 ),
                 returning_only=service.returning_only,
                 online_meeting=bool(service.meeting_url),
+                photo_url=service.photo_url,
+                max_seats=service.max_seats,
                 at_home=service.at_home,
                 requires_approval=service.requires_approval,
                 deposit_first_visit_only=service.deposit_first_visit_only,
@@ -522,13 +530,17 @@ async def _free_times(
             "description": "slot_taken: someone booked it just before; day_full: the service "
             "takes no more bookings that day; day_not_offered: not offered that weekday; "
             "too_many_bookings: the customer already has the most upcoming bookings the "
-            "business allows; online_paused: the business stopped online bookings for now",
+            "business allows; online_paused: the business stopped online bookings for now; "
+            "month_limit: the customer has the most online bookings that month the business "
+            "allows",
         },
         404: {"model": ErrorRead},
         422: {
             "model": ErrorRead,
             "description": "slot_unavailable: not a free time; email_required: the business "
-            "needs an email; address_required: the service is at the customer's place",
+            "needs an email; address_required: the service is at the customer's place; "
+            "document_required: the business needs an ID number; too_many_seats: more people "
+            "than one booking of the service takes",
         },
         502: {"model": ErrorRead, "description": "payment_unavailable"},
     },
@@ -565,10 +577,16 @@ async def create_booking(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "address_required")
     if service.note_required and not body.note:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "note_required")
+    if business.ask_document and not body.document:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "document_required")
+    if service.max_seats and body.seats > service.max_seats:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "too_many_seats")
     if business.booking_code and body.access_code.upper() != business.booking_code.upper():
         raise HTTPException(status.HTTP_403_FORBIDDEN, "code_required")
     chosen = await chosen_extras(db, service, body.extra_ids)
-    pricing = await price_at(db, business, service, body.starts_at, chosen, body.resource_id)
+    pricing = await price_at(
+        db, business, service, body.starts_at, chosen, body.resource_id, online_at=at
+    )
     resource_id = await pick_resource(
         db,
         business,
@@ -632,6 +650,8 @@ async def create_booking(
     booking.ref = body.ref.lower()
     if business.ask_insurance and body.insurance:
         customer.insurance = body.insurance
+    if business.ask_document:
+        customer.document = body.document
     if body.customer.birth_month and business.birthday_greeting:
         await schedule_birthday(db, business, customer, at)
     await booking_changed(db, settings, booking, None, at, token=token)
@@ -665,6 +685,7 @@ async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
         body.starts_at,
         await chosen_extras(db, service, body.extra_ids),
         body.resource_id,
+        online_at=at,
     )
     coupon = (
         await find_coupon(db, business, body.coupon_code, service, at) if body.coupon_code else None
@@ -689,6 +710,7 @@ async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
         extras_minor=pricing.extras_minor * body.seats,
         adjustment_minor=pricing.adjustment_minor * body.seats,
         rule_name=pricing.rule.name if pricing.rule else "",
+        last_minute=pricing.last_minute,
         extra_minutes=pricing.extra_minutes,
     )
     await db.rollback()
@@ -848,6 +870,59 @@ async def running_late(token: str, body: RunningLate, db: DbSession) -> PublicBo
     booking.late_at = at
     await db.commit()
     return await public_view(db, booking, at)
+
+
+@router.post("/bookings/{token}/messages", responses=NOT_FOUND)
+async def choose_messages(token: str, body: MessagesChoice, db: DbSession) -> PublicBookingRead:
+    """The customer stops (or starts again) getting messages from the business: reminders,
+    promotions and greetings stay in the outbox, not sent."""
+    at = now()
+    booking = await _booking(db, token)
+    customer = await db.get_one(Customer, booking.customer_id)
+    customer.no_messages = body.off
+    if body.off:
+        customer.accepts_marketing = False
+        await db.execute(
+            update(Notification)
+            .where(
+                Notification.customer_id == customer.id,
+                Notification.send_at > at,
+                Notification.cancelled.is_(False),
+            )
+            .values(muted=True)
+        )
+    await db.commit()
+    return await public_view(db, booking, at)
+
+
+@router.get("/bookings/{token}/others", responses=NOT_FOUND)
+async def my_other_bookings(token: str, db: DbSession) -> list[OtherBookingRead]:
+    """The customer's other upcoming bookings at the same business, soonest first, 10 at most."""
+    at = now()
+    booking = await _booking(db, token)
+    rows = await db.execute(
+        select(Booking, Service.name, Resource.name)
+        .join(Service, Service.id == Booking.service_id)
+        .join(Resource, Resource.id == Booking.resource_id)
+        .where(
+            Booking.customer_id == booking.customer_id,
+            Booking.id != booking.id,
+            Booking.starts_at > at,
+            Booking.status.in_(ACTIVE_STATUSES),
+        )
+        .order_by(Booking.starts_at)
+        .limit(10)
+    )
+    return [
+        OtherBookingRead(
+            service_name=service_name,
+            resource_name=resource_name,
+            starts_at=other.starts_at,
+            status=other.status,
+            code=other.code,
+        )
+        for other, service_name, resource_name in rows.all()
+    ]
 
 
 # How early before its time a customer can say they're there.

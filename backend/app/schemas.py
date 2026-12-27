@@ -214,6 +214,10 @@ class BusinessRead(BaseModel):
     expense_budget_minor: int = 0
     booking_code: str = ""
     ask_insurance: bool = False
+    ask_document: bool = False
+    last_minute_hours: int = 0
+    last_minute_percent: int = 0
+    monthly_limit: int = 0
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
 
@@ -335,6 +339,11 @@ class BusinessUpdate(BaseModel):
         | None
     ) = None
     ask_insurance: bool | None = None
+    ask_document: bool | None = None
+    # Online bookings that start within the hours cost the percent less; 0 hours is off.
+    last_minute_hours: int | None = Field(default=None, ge=0, le=72)
+    last_minute_percent: int | None = Field(default=None, ge=0, le=90)
+    monthly_limit: int | None = Field(default=None, ge=0, le=100)
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     expense_budget_minor: int | None = Field(default=None, ge=0)
     tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
@@ -557,6 +566,8 @@ class ServiceCreate(_DepositRules):
     was_price_minor: int = Field(default=0, ge=0)
     returning_only: bool = False
     meeting_url: HttpsUrl = ""
+    photo_url: HttpsUrl = ""
+    max_seats: int = Field(default=0, ge=0, le=500)
     at_home: bool = False
     requires_approval: bool = False
     deposit_first_visit_only: bool = False
@@ -607,6 +618,8 @@ class ServiceUpdate(_DepositRules):
     was_price_minor: int | None = Field(default=None, ge=0)
     returning_only: bool | None = None
     meeting_url: HttpsUrl | None = None
+    photo_url: HttpsUrl | None = None
+    max_seats: int | None = Field(default=None, ge=0, le=500)
     at_home: bool | None = None
     requires_approval: bool | None = None
     deposit_first_visit_only: bool | None = None
@@ -651,6 +664,8 @@ class ServiceRead(BaseModel):
     was_price_minor: int = 0
     returning_only: bool = False
     meeting_url: str = ""
+    photo_url: str = ""
+    max_seats: int = 0
     at_home: bool = False
     requires_approval: bool = False
     deposit_first_visit_only: bool = False
@@ -763,6 +778,10 @@ class PublicServiceRead(BaseModel):
     color: str = ""
     # Added in the last 30 days.
     is_new: bool = False
+    # A picture of it, https only; empty is none.
+    photo_url: str = ""
+    # The most people one booking can be for; 0 is up to the capacity.
+    max_seats: int = 0
     # The most booked online in the last 60 days (3 bookings at least).
     popular: bool = False
     # The price before, to show crossed out as an offer; 0 is none.
@@ -847,6 +866,11 @@ class PublicBusinessRead(BaseModel):
     # Booking needs the business's code (a private page).
     needs_code: bool = False
     ask_insurance: bool = False
+    # The form needs the customer's ID number.
+    ask_document: bool = False
+    # Online bookings starting within these hours cost this percent less; 0 hours is none.
+    last_minute_hours: int = 0
+    last_minute_percent: int = 0
     # What the booking form asks: an email it needs, and optional birthday and how they heard.
     require_email: bool = False
     ask_birthday: bool = False
@@ -947,6 +971,10 @@ class PublicBookingCreate(BaseModel):
     ref: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{0,40}$")] = ""
     # Their health insurance and member number, when the business asks.
     insurance: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    # Their ID number, needed when the business asks.
+    document: Annotated[
+        str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9. -]{0,20}$")
+    ] = ""
     # A field people never see on the page; anything in it is a bot's.
     website: Annotated[str, StringConstraints(max_length=200)] = ""
 
@@ -988,6 +1016,8 @@ class QuoteRead(BaseModel):
     rule_name: str = ""
     # How much longer the extras make it.
     extra_minutes: int = 0
+    # The last-minute discount is in the adjustment.
+    last_minute: bool = False
 
 
 class BookingMove(BaseModel):
@@ -1058,6 +1088,10 @@ class PublicBookingRead(BaseModel):
     rest_checkout_url: str | None = None
     # The business's time zone, so its times read as the business's clock.
     timezone: str = ""
+    # A short code to tell the business, not secret.
+    code: str = ""
+    # The customer asked for no more messages from the business.
+    messages_off: bool = False
 
 
 class PublicBookingCreated(PublicBookingRead):
@@ -1080,6 +1114,7 @@ class BookingCustomerRead(BaseModel):
     trusted: bool
     alert: str = ""
     insurance: str = ""
+    document: str = ""
     birth_month: int | None = None
     birth_day: int | None = None
 
@@ -1144,6 +1179,7 @@ class BookingRead(BaseModel):
     late_minutes: int | None = None
     late_at: datetime | None = None
     ref: str = ""
+    code: str = ""
     # What's left to pay of the price, in the agenda's list.
     rest_due_minor: int = 0
     # In the agenda: how many times the customer came before this booking.
@@ -1255,6 +1291,7 @@ class CustomerRead(BaseModel):
     accepts_marketing: bool = False
     no_messages: bool = False
     insurance: str = ""
+    document: str = ""
     # Stamps on their loyalty card, and whether a reward waits to be given.
     loyalty_stamps: int = 0
     reward_ready: bool = False
@@ -1281,6 +1318,10 @@ class CustomerUpdate(BaseModel):
     insurance: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = (
         None
     )
+    document: (
+        Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9. -]{0,20}$")]
+        | None
+    ) = None
     # "MM-DD" sets it; an empty string takes it off.
     birthday: Annotated[str, StringConstraints(pattern=r"^(\d{2}-\d{2})?$")] | None = None
 
@@ -1608,6 +1649,8 @@ class ReportRead(BaseModel):
     products: list[ProductReport] = []
     # The period's expenses by category, most first.
     expense_categories: list[ExpenseCategoryReport] = []
+    # What came in by payment method: at the counter (with products) and "online".
+    methods: list[CashMethodTotal] = []
 
 
 # Team and calendar
@@ -1820,6 +1863,8 @@ class ReceiptRead(BaseModel):
     business_address: str
     business_phone: str
     business_tax_id: str = ""
+    # The booking's short code, to tell the business.
+    code: str = ""
     customer_name: str
     customer_phone: str
     service_name: str
@@ -2217,6 +2262,21 @@ class UnpaidBooking(BaseModel):
 
 class NoteChange(BaseModel):
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class MessagesChoice(BaseModel):
+    # True: no more messages from the business; false: messages again.
+    off: bool
+
+
+class OtherBookingRead(BaseModel):
+    """Another upcoming booking of the same customer at the business, without its link."""
+
+    service_name: str
+    resource_name: str
+    starts_at: datetime
+    status: BookingStatus
+    code: str
 
 
 class RunningLate(BaseModel):

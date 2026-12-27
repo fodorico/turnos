@@ -40,7 +40,7 @@ from app.models import (
     Resource,
     Service,
 )
-from app.notify import booking_changed, schedule_reminder
+from app.notify import booking_changed, notification_status, resend_booking, schedule_reminder
 from app.pricing import chosen_extras, price_at
 from app.receipts import receipt
 from app.schemas import (
@@ -49,6 +49,7 @@ from app.schemas import (
     BookingReviewRead,
     BookingStatusUpdate,
     ErrorRead,
+    NotificationRead,
     PanelBookingCreate,
     ReceiptRead,
     RecurringBookingCreate,
@@ -226,14 +227,18 @@ async def review_bookings(user: CurrentUser, db: DbSession) -> list[BookingRevie
 async def search_bookings(
     user: CurrentUser, db: DbSession, q: Annotated[str, Query(min_length=2, max_length=80)]
 ) -> list[BookingRead]:
-    """Bookings of customers whose name, phone or email holds the text, any date: upcoming
-    ones first (soonest first), then past ones (latest first), 50 at most."""
+    """Bookings whose code is the text, or of customers whose name, phone or email holds it,
+    any date: upcoming ones first (soonest first), then past ones (latest first), 50 at most."""
     await expire_holds(db, now())
     await db.commit()
     text = q.strip()
     digits = "".join(c for c in text if c.isdigit())
     pattern = f"%{text}%"
-    matches = [Customer.full_name.ilike(pattern), Customer.email.ilike(pattern)]
+    matches = [
+        Customer.full_name.ilike(pattern),
+        Customer.email.ilike(pattern),
+        Booking.code == text.upper(),
+    ]
     if len(digits) >= 3:
         matches.append(Customer.phone.like(f"%{digits}%"))
     base = (
@@ -638,6 +643,35 @@ async def set_staff_note(
         await log(db, user, ActivityAction.STAFF_NOTE, now(), booking)
     await db.commit()
     return await _read(db, user.business_id, booking.id)
+
+
+@router.post(
+    "/{booking_id}/resend",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead, "description": "not_active"}},
+)
+async def resend_confirmation(
+    booking_id: int, user: CurrentUser, db: DbSession
+) -> NotificationRead:
+    """Send the customer the booking's details again (simulated), for when they lost them."""
+    at = now()
+    booking = await _owned(db, user.business_id, booking_id)
+    if booking.status not in ACTIVE_STATUSES:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
+    sent = await resend_booking(db, booking, at)
+    customer = await db.get_one(Customer, booking.customer_id)
+    read = NotificationRead(
+        id=sent.id,
+        kind=sent.kind,
+        channel=sent.channel,
+        to=sent.to,
+        customer_name=customer.full_name,
+        booking_id=booking.id,
+        body=sent.body,
+        send_at=sent.send_at,
+        status=notification_status(sent, booking, at),
+    )
+    await db.commit()
+    return read
 
 
 @router.get("/{booking_id}/receipt", responses={404: {"model": ErrorRead}})

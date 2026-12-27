@@ -364,6 +364,23 @@ async def booking_changed(
         await offer_freed_time(db, settings, business, booking.service_id, moved_from, at)
 
 
+async def resend_booking(db: AsyncSession, booking: Booking, at: datetime) -> Notification:
+    """The booking's details sent again now, with its code; the private link isn't kept, so it
+    doesn't go."""
+    business = await db.get_one(Business, booking.business_id)
+    customer = await db.get_one(Customer, booking.customer_id)
+    service = await db.get_one(Service, booking.service_id)
+    what = f"{service.name} en {business.name}, {when(business, booking.starts_at)}"
+    extra = f" Link de la videollamada: {service.meeting_url}" if service.meeting_url else ""
+    body = (
+        f"Hola {customer.full_name}, te reenviamos los datos de tu turno: {what}. "
+        f"Código {booking.code}.{extra}"
+    )
+    return await queue(
+        db, business, customer, NotificationKind.CONFIRMED, body, at, booking=booking
+    )
+
+
 def notification_status(notification: Notification, booking: Booking | None, at: datetime) -> str:
     """scheduled, sent (simulated), muted (the customer asked for no messages), cancelled, or
     skipped: a reminder for a booking that stopped being active."""

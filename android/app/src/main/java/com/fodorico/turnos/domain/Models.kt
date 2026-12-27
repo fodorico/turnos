@@ -406,6 +406,8 @@ data class PublicService(
     val questions: List<Question> = emptyList(),
     /** More than 1: a group class, and the customer can book for several people. */
     val capacity: Int = 1,
+    /** The most people one booking can be for; 0 is up to [capacity]. */
+    val maxSeats: Int = 0,
     val extras: List<Extra> = emptyList(),
     /** Some times cost more or less; each slot says its price. */
     val hasPriceRules: Boolean = false,
@@ -497,6 +499,11 @@ data class PublicBusiness(
     val needsCode: Boolean = false,
     /** The form asks for the customer's health insurance (optional for them). */
     val askInsurance: Boolean = false,
+    /** The form needs the customer's ID number (DNI). */
+    val askDocument: Boolean = false,
+    /** Online bookings starting within these hours cost this percent less; 0 hours is none. */
+    val lastMinuteHours: Int = 0,
+    val lastMinutePercent: Int = 0,
     /** A notice from the business at the top of its page; empty shows none. */
     val announcement: String = "",
     /** The business stopped online bookings for now: its page says so and offers to write instead. */
@@ -591,6 +598,8 @@ data class MyBooking(
     val restDueMinor: Long = 0,
     val canPayRest: Boolean = false,
     val restCheckoutUrl: String? = null,
+    /** A short code to tell the business; not secret. */
+    val code: String = "",
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

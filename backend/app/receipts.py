@@ -74,6 +74,7 @@ async def receipt(db: AsyncSession, booking: Booking, at: datetime) -> ReceiptRe
         business_address=business.address,
         business_phone=business.phone,
         business_tax_id=business.tax_id,
+        code=booking.code,
         customer_name=customer.full_name,
         customer_phone=customer.phone,
         service_name=service.name,

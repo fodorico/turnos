@@ -174,6 +174,16 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                     Text(closureText(closure, business.timezone), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
                 }
             }
+            if (business.lastMinuteHours > 0 && business.lastMinutePercent > 0) {
+                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().testTag("business_last_minute")) {
+                    Text(
+                        if (business.lastMinuteHours == 1) stringResource(R.string.last_minute_one, business.lastMinutePercent)
+                        else stringResource(R.string.last_minute_many, business.lastMinutePercent, business.lastMinuteHours),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
+            }
             if (business.announcement.isNotBlank()) {
                 Card(
                     colors = CardDefaults.cardColors(
@@ -468,6 +478,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var attendee by remember { mutableStateOf("") }
         var accessCode by remember { mutableStateOf("") }
         var insurance by remember { mutableStateOf("") }
+        var document by remember { mutableStateOf("") }
         var payAll by remember { mutableStateOf(false) }
         val isClass = service.capacity > 1
         // Extras the customer adds: more price, and with minutes, longer free times.
@@ -515,6 +526,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             service.atHome && address.isBlank() -> R.string.missing_address
             service.noteRequired && note.isBlank() -> R.string.missing_note
             business.needsCode && accessCode.isBlank() -> R.string.missing_code
+            business.askDocument && document.isBlank() -> R.string.missing_document
             business.bookingPolicy.isNotBlank() && !policyAccepted -> R.string.missing_policy
             else -> null
         }
@@ -529,7 +541,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             service.cancelUntilHours?.let {
                 Text(stringResource(R.string.service_cancel_rule, it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("service_cancel_rule"))
             }
-            if (isClass) SeatsPicker(service.capacity, seats) { seats = it; slot = null }
+            if (isClass) SeatsPicker(if (service.maxSeats > 0) minOf(service.capacity, service.maxSeats) else service.capacity, seats) { seats = it; slot = null }
             if (service.extras.isNotEmpty()) {
                 Text(stringResource(R.string.extras_title), style = MaterialTheme.typography.titleMedium)
                 service.extras.forEach { extra ->
@@ -640,6 +652,15 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     label = { Text(stringResource(R.string.booking_code)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("book_code"),
+                )
+            }
+            if (business.askDocument) {
+                OutlinedTextField(
+                    document,
+                    { value -> document = value.filter { it.isLetterOrDigit() || it in ". -" }.take(20) },
+                    label = { Text(stringResource(R.string.document_field)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("book_document"),
                 )
             }
             if (business.askInsurance) {
@@ -807,7 +828,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }, acceptsMarketing = promos.takeIf { it }),
                                 note.trim(),
                                 answers.map { it.trim() },
-                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee, accessCode = accessCode, insurance = insurance),
+                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee, accessCode = accessCode, insurance = insurance, document = document),
                                 seats,
                                 extraIds,
                                 payAll && !usePackage,
@@ -831,7 +852,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 enabled = picked != null && name.isNotBlank() && phone.count { it.isDigit() } >= 6 && answered && !sending &&
                     (business.bookingPolicy.isBlank() || policyAccepted) &&
                     (!business.requireEmail || email.isNotBlank()) && (!service.atHome || address.isNotBlank()) &&
-                    (!service.noteRequired || note.isNotBlank()) && (!business.needsCode || accessCode.isNotBlank()),
+                    (!service.noteRequired || note.isNotBlank()) && (!business.needsCode || accessCode.isNotBlank()) &&
+                    (!business.askDocument || document.isNotBlank()),
                 modifier = Modifier.fillMaxWidth().testTag("book_submit"),
             ) {
                 Text(
@@ -908,6 +930,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 Text(stringResource(R.string.booking_with, booking.serviceName, booking.resourceName), style = MaterialTheme.typography.titleMedium)
+                if (booking.code.isNotBlank()) {
+                    Text(stringResource(R.string.booking_code_line, booking.code), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("booking_short_code"))
+                }
             }
             val address = (page.state as? Load.Ready)?.value?.profile?.address.orEmpty()
             val coming = booking.status in setOf(BookingStatus.CONFIRMED, BookingStatus.PENDING_DEPOSIT, BookingStatus.PENDING_APPROVAL)
