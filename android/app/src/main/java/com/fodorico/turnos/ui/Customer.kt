@@ -296,7 +296,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 }
             }
             Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium)
-            DayChips(today, minOf(business.maxDaysAhead + 1, 30), date) { date = it; slot = null }
+            DayChips(today, minOf((service.maxDaysAhead ?: business.maxDaysAhead) + 1, 30), date) { date = it; slot = null }
             Loading(slots) { SlotChips(it, zone, slot?.startsAt, business.currency.takeIf { service.hasPriceRules || ownPrices }) { picked -> slot = picked } }
             val noSlots = (slots.state as? Load.Ready)?.value?.isEmpty() == true
             if (noSlots) Text(stringResource(R.string.waitlist_join_hint), style = MaterialTheme.typography.bodySmall)

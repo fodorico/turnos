@@ -54,16 +54,19 @@ def now() -> datetime:
 
 
 def window(business: Business, at: datetime, service: Service | None = None) -> Window:
-    """When customers can book online: from the notice ahead (the service's own, or the
-    business's) to the last day the business takes."""
+    """When customers can book online: from the notice ahead to the last day ahead, each the
+    service's own when it has one and otherwise the business's."""
     tz = ZoneInfo(business.timezone)
     today = at.astimezone(tz).date()
     notice = business.min_notice_minutes
+    days = business.max_days_ahead
     if service is not None and service.min_notice_minutes is not None:
         notice = service.min_notice_minutes
+    if service is not None and service.max_days_ahead is not None:
+        days = service.max_days_ahead
     return Window(
         earliest=at + timedelta(minutes=notice),
-        last_day=today + timedelta(days=business.max_days_ahead),
+        last_day=today + timedelta(days=days),
     )
 
 

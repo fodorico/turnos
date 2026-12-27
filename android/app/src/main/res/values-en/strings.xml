@@ -628,4 +628,6 @@
     <string name="service_notice">Minimum notice, in hours</string>
     <string name="service_notice_hint">How far ahead it has to be booked online. Empty uses the business setting.</string>
     <string name="report_previous">Previous period: %1$s and %2$d bookings. Revenue %3$s, bookings %4$s.</string>
+    <string name="service_days_ahead">Days ahead to book</string>
+    <string name="service_days_ahead_hint">How many days ahead it can be booked online. Empty uses the business setting.</string>
 </resources>

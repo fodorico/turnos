@@ -115,3 +115,4 @@ Cuarta ronda:
 - [x] Tanda 50 (v0.52.0): mejores clientes en los reportes, por lo que sumaron sus turnos atendidos en el período.
 - [x] Tanda 51 (v0.53.0): anticipación mínima propia por servicio; vacía usa la del negocio.
 - [x] Tanda 52 (v0.54.0): los reportes se comparan con el período anterior del mismo largo: ingresos y turnos, con su variación.
+- [x] Tanda 53 (v0.55.0): días para reservar propios por servicio; vacío usa los del negocio.

@@ -349,6 +349,9 @@ class _DepositRules(BaseModel):
 # Minutes ahead a booking has to be made online: up to 30 days.
 MinNotice = Annotated[int, Field(ge=0, le=30 * 24 * 60)]
 
+# How many days ahead a service can be booked online: up to a year.
+MaxDaysAhead = Annotated[int, Field(ge=1, le=365)]
+
 # What the customer should know before coming.
 CustomerNote = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 
@@ -386,6 +389,8 @@ class ServiceCreate(_DepositRules):
     customer_note: CustomerNote = ""
     # How long ahead it has to be booked online; null uses the business's.
     min_notice_minutes: MinNotice | None = None
+    # How many days ahead it can be booked online; null uses the business's.
+    max_days_ahead: MaxDaysAhead | None = None
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -413,6 +418,8 @@ class ServiceUpdate(_DepositRules):
     customer_note: CustomerNote | None = None
     # Sent as null, the service goes back to the business's notice.
     min_notice_minutes: MinNotice | None = None
+    # Sent as null, the service goes back to the business's days.
+    max_days_ahead: MaxDaysAhead | None = None
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -437,6 +444,7 @@ class ServiceRead(BaseModel):
     weekdays: list[int] = []
     customer_note: str = ""
     min_notice_minutes: int | None = None
+    max_days_ahead: int | None = None
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int
@@ -514,6 +522,8 @@ class PublicServiceRead(BaseModel):
     weekdays: list[int] = []
     # What to know before coming.
     customer_note: str = ""
+    # How many days ahead it can be booked, when it isn't the business's.
+    max_days_ahead: int | None = None
 
 
 class PublicBusinessRead(BaseModel):

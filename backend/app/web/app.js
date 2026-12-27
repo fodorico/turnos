@@ -783,7 +783,9 @@ function ownPrices(service) {
 function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds = () => [] } = {}) {
   const howMany = () => (typeof seats === "function" ? seats() : seats);
   const zone = business.timezone;
-  const days = nextDays(zone, Math.min(business.max_days_ahead + 1, 30));
+  // The service's own days ahead, when it has them, or the business's.
+  const ahead = service.max_days_ahead ?? business.max_days_ahead;
+  const days = nextDays(zone, Math.min(ahead + 1, 30));
   const state = { day: initialDay || days[0], resource: null };
   const box = el("div");
   const resources = service.resources.length > 1

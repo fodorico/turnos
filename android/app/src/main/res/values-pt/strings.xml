@@ -628,4 +628,6 @@
     <string name="service_notice">Antecedência mínima, em horas</string>
     <string name="service_notice_hint">Com quanta antecedência reservar online. Vazio usa a do negócio.</string>
     <string name="report_previous">Período anterior: %1$s e %2$d horários. Receita %3$s, horários %4$s.</string>
+    <string name="service_days_ahead">Dias para reservar</string>
+    <string name="service_days_ahead_hint">Até quantos dias antes se reserva online. Vazio usa os do negócio.</string>
 </resources>
