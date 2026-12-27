@@ -1580,3 +1580,18 @@ class PeriodTotalsTest {
         assertEquals(LocalDate.of(2027, 3, 9), previous.to)
     }
 }
+
+
+/** A few words about each professional, on the booking page. */
+class ResourceBioTest {
+    @Test
+    fun theBioShowsOnTheBookingPage() = runTest {
+        val demo = DemoTurnos(Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC))
+        val julian = demo.resources().first { it.name == "Julián" }
+        assertEquals("Barbero de los de antes.", demo.setResourceBio(julian.id, "  Barbero de los de antes. ").bio)
+        val page = demo.business(DemoTurnos.SLUG)
+        assertEquals("Barbero de los de antes.", page.services.flatMap { it.resources }.first { it.id == julian.id }.bio)
+        assertEquals(422, (runCatching { demo.setResourceBio(julian.id, "x".repeat(301)) }.exceptionOrNull() as TurnosException).status)
+        assertEquals("", demo.setResourceBio(julian.id, "").bio)
+    }
+}

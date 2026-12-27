@@ -1151,6 +1151,7 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
     var blocksOf by remember { mutableStateOf<Resource?>(null) }
     var specialOf by remember { mutableStateOf<Resource?>(null) }
     var commissionOf by remember { mutableStateOf<Resource?>(null) }
+    var bioOf by remember { mutableStateOf<Resource?>(null) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -1181,7 +1182,8 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
                             if (resource.commissionPercent > 0) {
                                 Text(stringResource(R.string.resource_commission, resource.commissionPercent), style = MaterialTheme.typography.bodySmall)
                             }
-                            Row {
+                            if (resource.bio.isNotBlank()) Text(resource.bio, style = MaterialTheme.typography.bodySmall)
+                            FlowRow {
                                 TextButton(onClick = { hoursOf = resource }) { Text(stringResource(R.string.resource_hours)) }
                                 TextButton(onClick = { blocksOf = resource }) { Text(stringResource(R.string.time_off_button)) }
                                 TextButton(onClick = { specialOf = resource }, modifier = Modifier.testTag("resource_special_${resource.id}")) {
@@ -1189,6 +1191,9 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
                                 }
                                 TextButton(onClick = { commissionOf = resource }, modifier = Modifier.testTag("resource_commission_${resource.id}")) {
                                     Text(stringResource(R.string.resource_commission_button))
+                                }
+                                TextButton(onClick = { bioOf = resource }, modifier = Modifier.testTag("resource_bio_${resource.id}")) {
+                                    Text(stringResource(R.string.resource_bio_button))
                                 }
                             }
                         }
@@ -1202,6 +1207,40 @@ private fun ResourcesTab(panel: Panel, zone: ZoneId) {
             icon = { Icon(Icons.Filled.Add, null) },
             text = { Text(stringResource(R.string.resource_new)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
+    }
+    bioOf?.let { resource ->
+        var bio by remember(resource.id) { mutableStateOf(resource.bio) }
+        AlertDialog(
+            onDismissRequest = { bioOf = null },
+            title = { Text(stringResource(R.string.resource_bio_title, resource.name)) },
+            text = {
+                OutlinedTextField(
+                    bio,
+                    { bio = it.take(300) },
+                    label = { Text(stringResource(R.string.resource_bio_field)) },
+                    supportingText = { Text(stringResource(R.string.resource_bio_hint)) },
+                    minLines = 2,
+                    modifier = Modifier.testTag("resource_bio"),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                panel.setResourceBio(resource.id, bio)
+                                bioOf = null
+                                version++
+                            } catch (e: Exception) {
+                                snackbar.showSnackbar(errorMessage(context, e))
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("resource_bio_save"),
+                ) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { bioOf = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     commissionOf?.let { resource ->

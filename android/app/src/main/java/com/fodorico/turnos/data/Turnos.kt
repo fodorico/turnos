@@ -186,6 +186,9 @@ interface Panel {
 
     suspend fun setResourceCommission(id: Int, percent: Int): Resource
 
+    /** Owner only: a few words about the professional for the booking page; empty shows none. */
+    suspend fun setResourceBio(id: Int, bio: String): Resource
+
     /** Owner only: the agenda as a calendar feed to subscribe to. */
     suspend fun calendarUrl(): String
 

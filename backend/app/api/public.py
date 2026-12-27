@@ -203,6 +203,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                         name=resource.name,
                         kind=resource.kind,
                         price_minor=own_prices.get((service.id, resource.id)),
+                        bio=resource.bio,
                     )
                     for resource in sorted(service.resources, key=lambda item: item.id)
                     if resource.is_active

@@ -368,6 +368,7 @@ await patchBusiness({ announcement: "" });
 // A professional with their own price: the chip says it, and so do the times with them
 const court2 = await api("/api/resources", { name: "Cancha 2", kind: "Cancha" }, cookie);
 await api(`/api/resources/${court2.data.id}/hours`, { __method: "PUT", hours: [0,1,2,3,4,5,6].map((d) => ({ weekday: d, starts: "00:00", ends: "23:45" })) }, cookie);
+await api(`/api/resources/${court2.data.id}`, { __method: "PATCH", bio: "Cancha techada con luz." }, cookie);
 const lesson = await api("/api/services", { name: "Clase de pádel", duration_minutes: 60, price_minor: 2000000, deposit_kind: "none", deposit_value: 0, resource_ids: [resource.data.id, court2.data.id] }, cookie);
 const priced = await api(`/api/services/${lesson.data.id}/resource-prices`, { __method: "PUT", prices: [{ resource_id: court2.data.id, price_minor: 3000000 }] }, cookie);
 check(priced.status === 200, "the professional's price is saved");
@@ -375,6 +376,8 @@ w = await open(`/${slug}/reservar/${lesson.data.id}`);
 await waitFor(w, () => /Cancha 2 · \$\s30\.000/.test(text(w)), "the professional's price shows");
 const court2Chip = [...w.document.querySelectorAll("button")].find((b) => b.textContent.startsWith("Cancha 2"));
 court2Chip.click();
+await waitFor(w, () => text(w).includes("Cancha techada con luz."), "the professional's few words show");
+check(w.document.querySelector(".bio").textContent === "Cancha techada con luz.", "the professional's few words show once chosen");
 // Late in the day today may have no times left, so look at tomorrow.
 await waitFor(w, () => [...w.document.querySelectorAll("button")].filter((b) => /\d-\d/.test(b.textContent)).length > 1, "day chips");
 [...w.document.querySelectorAll("button")].filter((b) => /\d-\d/.test(b.textContent))[1].click();

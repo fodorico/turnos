@@ -46,6 +46,7 @@ async def _read(db: DbSession, resource: Resource) -> ResourceRead:
         kind=resource.kind,
         is_active=resource.is_active,
         commission_percent=resource.commission_percent,
+        bio=resource.bio,
         hours=[HoursRange.model_validate(item) for item in hours],
     )
 
@@ -61,7 +62,13 @@ async def list_resources(user: CurrentUser, db: DbSession) -> list[ResourceRead]
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def create_resource(body: ResourceCreate, user: OwnerUser, db: DbSession) -> ResourceRead:
     """A professional, court, room or anything else a booking takes up."""
-    resource = Resource(business_id=user.business_id, name=body.name, kind=body.kind)
+    resource = Resource(
+        business_id=user.business_id,
+        name=body.name,
+        kind=body.kind,
+        commission_percent=body.commission_percent,
+        bio=body.bio,
+    )
     db.add(resource)
     await db.commit()
     return await _read(db, resource)
@@ -71,8 +78,8 @@ async def create_resource(body: ResourceCreate, user: OwnerUser, db: DbSession) 
 async def update_resource(
     resource_id: int, body: ResourceUpdate, user: OwnerUser, db: DbSession
 ) -> ResourceRead:
-    """Rename it, set its commission, or turn it off; an inactive resource takes no new
-    bookings."""
+    """Rename it, set its commission or its few words for the booking page, or turn it off; an
+    inactive resource takes no new bookings."""
     resource = await owned_resource(db, user.business_id, resource_id)
     for field, value in body.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(resource, field, value)
