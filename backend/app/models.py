@@ -14,6 +14,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Integer,
     SmallInteger,
@@ -156,6 +157,13 @@ class Business(Base):
     # (from quiet_from to quiet_until); equal hours is never quiet.
     quiet_from: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     quiet_until: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    # A new customer who books with someone's referral code gets this percent off that first
+    # booking; 0 turns referrals off.
+    referral_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Confirmed bookings that ended become attended on their own when the agenda is read.
+    auto_complete: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Prices include this tax (IVA), shown apart on the receipt; 0 shows nothing.
+    tax_percent: Mapped[float] = mapped_column(Float, default=0, server_default="0")
     # Paying the whole price online takes this percent off; 0 gives nothing.
     full_payment_discount_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # How late a customer can arrive and still be seen, said on the page; 0 says nothing.
@@ -466,6 +474,10 @@ class Service(Base):
     featured: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Of a group class's places, how many can be booked online; 0 is all of them.
     online_capacity: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A group class goes ahead with at least this many people; the page says so. 0 is none.
+    min_seats: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Only customers with this tag can book it online (members, students); empty is anyone.
+    only_tag: Mapped[str] = mapped_column(String(30), default="", server_default="")
     # Customers are asked to arrive this many minutes before; 0 says nothing.
     arrive_early_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
     # The same customer books it again only this many days after their last one; 0 is any time.
@@ -580,6 +592,17 @@ class Customer(Base):
     insurance: Mapped[str] = mapped_column(String(120), default="", server_default="")
     # Who to call in an emergency, with their phone, as they wrote it.
     emergency_contact: Mapped[str] = mapped_column(String(160), default="", server_default="")
+    # Their code to bring friends: a friend's first booking with it gets the business's percent.
+    referral_code: Mapped[str] = mapped_column(
+        String(8), default=lambda: booking_code(), server_default=""
+    )
+    referred_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("customers.id", ondelete="SET NULL")
+    )
+    # Who usually attends them: an online booking without a choice goes to them when free.
+    preferred_resource_id: Mapped[int | None] = mapped_column(
+        ForeignKey("resources.id", ondelete="SET NULL")
+    )
     # Their ID number (DNI), when the business asks for it.
     document: Mapped[str] = mapped_column(String(20), default="", server_default="")
     marketing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

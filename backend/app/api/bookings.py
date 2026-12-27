@@ -25,6 +25,7 @@ from app.bookings import (
     start_checkout,
     take_seats,
 )
+from app.config import Settings
 from app.csvfile import csv_response
 from app.models import (
     ACTIVE_STATUSES,
@@ -48,6 +49,8 @@ from app.schemas import (
     BookingRead,
     BookingReviewRead,
     BookingStatusUpdate,
+    CompletedCount,
+    DurationChange,
     ErrorRead,
     LabelsUpdate,
     NotificationRead,
@@ -121,6 +124,7 @@ async def list_bookings(
     db: DbSession,
     starts_from: Annotated[datetime, Query(alias="from")],
     starts_to: Annotated[datetime, Query(alias="to")],
+    settings: AppSettings,
     resource_id: int | None = None,
     status_in: Annotated[list[BookingStatus] | None, Query(alias="status")] = None,
     mine: bool = False,
@@ -134,6 +138,9 @@ async def list_bookings(
             raise HTTPException(status.HTTP_409_CONFLICT, "no_resource")
         resource_id = user.resource_id
     await expire_holds(db, now())
+    business = await db.get_one(Business, user.business_id)
+    if business.auto_complete:
+        await complete_past(db, settings, business.id, now())
     await db.commit()
     query = (
         select(Booking)
@@ -697,6 +704,57 @@ async def change_price(
     if body.reason:
         line = f"Precio cambiado: {body.reason}"
         booking.staff_note = f"{booking.staff_note}\n{line}".strip()[:1000]
+    await db.commit()
+    return await _read(db, user.business_id, booking.id)
+
+
+async def complete_past(db: DbSession, settings: Settings, business_id: int, at: datetime) -> int:
+    """Mark as attended the business's confirmed bookings that already ended (each with what
+    attending sets off: the review request, the follow-up); how many."""
+    ended = list(
+        await db.scalars(
+            select(Booking).where(
+                Booking.business_id == business_id,
+                Booking.status == BookingStatus.CONFIRMED,
+                Booking.ends_at <= at,
+            )
+        )
+    )
+    for booking in ended:
+        booking.status = BookingStatus.COMPLETED
+        await booking_changed(db, settings, booking, BookingStatus.CONFIRMED, at)
+    return len(ended)
+
+
+@router.post("/complete-past")
+async def complete_past_bookings(
+    user: CurrentUser, db: DbSession, settings: AppSettings
+) -> CompletedCount:
+    """Mark every confirmed booking that already ended as attended, in one go."""
+    done = await complete_past(db, settings, user.business_id, now())
+    await db.commit()
+    return CompletedCount(completed=done)
+
+
+@router.put(
+    "/{booking_id}/duration",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead}},
+)
+async def change_duration(
+    booking_id: int, body: DurationChange, user: CurrentUser, db: DbSession
+) -> BookingRead:
+    """Make one booking longer or shorter (it ran over, it's a quick one). 409 slot_taken when
+    the longer time runs into another booking; 409 group_class for a place in a class; 409
+    not_active when it's not active."""
+    booking = await _owned(db, user.business_id, booking_id)
+    if booking.status not in ACTIVE_STATUSES:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
+    if booking.class_key:
+        raise HTTPException(status.HTTP_409_CONFLICT, "group_class")
+    extra = booking.blocked_until - booking.ends_at
+    booking.ends_at = booking.starts_at + timedelta(minutes=body.minutes)
+    booking.blocked_until = booking.ends_at + extra
+    await save_booking(db)
     await db.commit()
     return await _read(db, user.business_id, booking.id)
 

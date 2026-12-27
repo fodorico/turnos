@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import Select, and_, case, func, or_, select, update
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
 from app.auth import AppSettings, CurrentUser, DbSession, OwnerUser
 from app.bookings import now
@@ -24,6 +24,7 @@ from app.models import (
     Customer,
     CustomerPackage,
     Notification,
+    Resource,
     Review,
     WaitlistEntry,
 )
@@ -53,8 +54,22 @@ from app.schemas import (
 router = APIRouter(prefix="/api/customers", tags=["customers"])
 
 
-def _stats() -> Select[Customer, int, int, int, int, Any, Any, Any]:
+def _stats() -> Select[Customer, int, int, int, int, Any, Any, Any, Any, Any]:
     completed = Booking.status == BookingStatus.COMPLETED
+    friend = aliased(Customer)
+    referrer = aliased(Customer)
+    referrals = (
+        select(func.count(friend.id))
+        .where(friend.referred_by_id == Customer.id)
+        .correlate(Customer)
+        .scalar_subquery()
+    )
+    referred_by = (
+        select(referrer.full_name)
+        .where(referrer.id == Customer.referred_by_id)
+        .correlate(Customer)
+        .scalar_subquery()
+    )
     return (
         select(
             Customer,
@@ -65,6 +80,8 @@ def _stats() -> Select[Customer, int, int, int, int, Any, Any, Any]:
             func.coalesce(func.sum(case((completed, Booking.price_minor))), 0),
             func.max(case((completed, Booking.starts_at))),
             func.min(case((completed, Booking.starts_at))),
+            referrals,
+            referred_by,
         )
         .outerjoin(Booking, Booking.customer_id == Customer.id)
         .group_by(Customer.id)
@@ -82,7 +99,18 @@ def inactive_since(cutoff: Any) -> Any:
 
 
 def _read(row: Any, business: Business) -> CustomerRead:
-    customer, bookings, completed, no_shows, cancelled, spent, last_visit, first_visit = row
+    (
+        customer,
+        bookings,
+        completed,
+        no_shows,
+        cancelled,
+        spent,
+        last_visit,
+        first_visit,
+        referrals,
+        referred_by,
+    ) = row
     stamps, ready = card(business, completed, customer.rewards_used)
     return CustomerRead(
         accepts_marketing=customer.accepts_marketing,
@@ -91,6 +119,10 @@ def _read(row: Any, business: Business) -> CustomerRead:
         insurance=customer.insurance,
         document=customer.document,
         emergency_contact=customer.emergency_contact,
+        referral_code=customer.referral_code,
+        referrals=referrals or 0,
+        referred_by_name=referred_by or "",
+        preferred_resource_id=customer.preferred_resource_id,
         loyalty_stamps=stamps,
         reward_ready=ready,
         id=customer.id,
@@ -205,7 +237,7 @@ async def export_customers(user: OwnerUser, db: DbSession) -> Response:
     promotions. The same columns can be imported back."""
     query = _stats().where(Customer.business_id == user.business_id).order_by(Customer.full_name)
     rows = []
-    for customer, bookings, completed, no_shows, cancelled, spent, last_visit, _ in (
+    for customer, bookings, completed, no_shows, cancelled, spent, last_visit, *_ in (
         await db.execute(query)
     ).all():
         rows.append(
@@ -540,6 +572,13 @@ async def update_customer(
         and changes["accepts_marketing"] != customer.accepts_marketing
     ):
         customer.marketing_consent_at = now() if changes["accepts_marketing"] else None
+    preferred = changes.pop("preferred_resource_id", None)
+    if preferred is not None:
+        if preferred and not await db.scalar(
+            select(Resource.id).where(Resource.id == preferred, Resource.business_id == business_id)
+        ):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "resource_not_found")
+        customer.preferred_resource_id = preferred or None
     birthday = changes.pop("birthday", None)
     if birthday is not None:
         month, day = (int(part) for part in birthday.split("-")) if birthday else (None, None)

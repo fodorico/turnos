@@ -341,6 +341,34 @@ async def get_report(
         .select_from(first_visits)
         .where(first_visits.c.first >= start, first_visits.c.first < end)
     )
+    referrals = await db.scalar(
+        select(func.count())
+        .select_from(first_visits)
+        .join(Customer, Customer.id == first_visits.c.customer_id)
+        .where(
+            first_visits.c.first >= start,
+            first_visits.c.first < end,
+            Customer.referred_by_id.is_not(None),
+        )
+    )
+    # Each attended customer's first attended visit ever, to tell first visits from returns.
+    first_came: dict[int, datetime] = {}
+    if came:
+        first_came = dict(
+            (
+                await db.execute(
+                    select(Booking.customer_id, func.min(Booking.starts_at))
+                    .where(
+                        Booking.customer_id.in_({b.customer_id for b in came}),
+                        Booking.status == BookingStatus.COMPLETED,
+                    )
+                    .group_by(Booking.customer_id)
+                )
+            ).all()
+        )
+    first_visit_revenue = sum(
+        b.price_minor for b in came if first_came.get(b.customer_id) == b.starts_at
+    )
     length = (to_day - from_day).days + 1
     before_to = from_day - timedelta(days=1)
     before_from = before_to - timedelta(days=length - 1)
@@ -564,6 +592,9 @@ async def get_report(
             for day, (count, earned) in sorted(per_day.items())
         ],
         discounts_minor=sum(b.discount_minor for b in lasting),
+        referrals=referrals or 0,
+        first_visit_revenue_minor=first_visit_revenue,
+        returning_revenue_minor=sum(b.price_minor for b in came) - first_visit_revenue,
         gift_cards_sold_minor=int(gift_sold or 0),
         gift_cards_used_minor=sum(b.gift_card_minor for b in lasting),
         packages_sold=int(packages[0] or 0),

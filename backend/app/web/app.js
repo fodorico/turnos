@@ -1439,6 +1439,47 @@ const TRANSLATIONS = {
     "Va al final de cada mensaje que le llega al cliente.": "Goes at the end of every message the customer gets.",
     "Horas sin mensajes": "Quiet hours",
     "Recordatorios, reseñas y campañas que caigan en ese rango salen al terminar. Iguales es nunca.": "Reminders, review requests and campaigns that fall in that range go out when it ends. The same hour is never.",
+    "Te invitó un amigo: tenés {0}% de descuento en tu primer turno.": "A friend invited you: you get {0}% off your first booking.",
+    "Solo {0}": "{0} only",
+    "Se dicta con {0} o más": "Goes ahead with {0} or more",
+    "Invitá a un amigo: con tu código {0} tiene {1}% de descuento en su primer turno.": "Invite a friend: with your code {0} they get {1}% off their first booking.",
+    "Turnos en {0}": "Bookings at {0}",
+    "Compartir mi link": "Share my link",
+    "Código: {0}": "Code: {0}",
+    "Datos copiados": "Details copied",
+    "Copiar los datos del turno": "Copy the booking details",
+    "Incluye IVA {0}%": "Includes {0}% VAT",
+    "vinieron invitados": "came invited",
+    "con el código de un cliente": "with a customer's code",
+    "de clientes que vuelven": "from returning customers",
+    "{0} de primeras visitas": "{0} from first visits",
+    "¿Marcar como atendidos todos los turnos confirmados que ya terminaron?": "Mark all confirmed bookings that already ended as attended?",
+    "1 turno marcado como atendido": "1 booking marked as attended",
+    "{0} turnos marcados como atendidos": "{0} bookings marked as attended",
+    "Marcar atendidos los que pasaron": "Mark past ones attended",
+    "¿Cuántos minutos dura este turno?": "How many minutes does this booking take?",
+    "Entre 5 y 1440 minutos.": "Between 5 and 1440 minutes.",
+    "Duración cambiada": "Length changed",
+    "Cambiar duración": "Change length",
+    "Profesional de siempre": "Usual professional",
+    "Si reserva online sin elegir, le toca a quien elijas cuando está libre.": "If they book online without choosing, they get whoever you pick when free.",
+    "Trajo 1 cliente": "Brought 1 customer",
+    "Trajo {0} clientes": "Brought {0} customers",
+    "Lo invitó {0}": "Invited by {0}",
+    "Descuento por invitar": "Referral discount",
+    "IVA incluido": "VAT included",
+    " Marcar como atendidos solos los turnos confirmados que ya terminaron": " Mark confirmed bookings that already ended as attended on their own",
+    "Descuento por invitar (%)": "Referral discount (%)",
+    "Cada cliente tiene un código para invitar amigos: el primer turno del amigo tiene este descuento. 0 lo apaga.": "Each customer has a code to invite friends: the friend's first booking gets this discount. 0 turns it off.",
+    "IVA incluido en los precios (%)": "VAT included in prices (%)",
+    "Se muestra aparte en el comprobante. 0 no muestra nada.": "Shown apart on the receipt. 0 shows nothing.",
+    "Mínimo para dictarla": "Minimum to hold it",
+    "socio": "member",
+    "Solo clientes con la etiqueta": "Only customers with the tag",
+    "Una clase grupal se dicta con al menos esta cantidad; la página lo avisa. 0 no dice nada.": "A group class goes ahead with at least this many; the page says so. 0 says nothing.",
+    "Para socios o alumnos: online solo lo reservan los clientes con esa etiqueta. Vacío es cualquiera.": "For members or students: online, only customers with that tag can book it. Empty is anyone.",
+    "Este servicio es solo para clientes del negocio con acceso. Escribile al negocio.": "This service is only for the business's customers with access. Write to the business.",
+    "Es un lugar en una clase grupal: cambiá la duración del servicio.": "It's a place in a group class: change the service's length.",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -2829,6 +2870,47 @@ const TRANSLATIONS = {
     "Va al final de cada mensaje que le llega al cliente.": "Vai no final de cada mensagem que o cliente recebe.",
     "Horas sin mensajes": "Horas sem mensagens",
     "Recordatorios, reseñas y campañas que caigan en ese rango salen al terminar. Iguales es nunca.": "Lembretes, avaliações e campanhas nesse intervalo saem quando ele termina. Iguais é nunca.",
+    "Te invitó un amigo: tenés {0}% de descuento en tu primer turno.": "Um amigo te convidou: você tem {0}% de desconto no primeiro horário.",
+    "Solo {0}": "Só {0}",
+    "Se dicta con {0} o más": "Acontece com {0} ou mais",
+    "Invitá a un amigo: con tu código {0} tiene {1}% de descuento en su primer turno.": "Convide um amigo: com seu código {0} ele tem {1}% de desconto no primeiro horário.",
+    "Turnos en {0}": "Horários em {0}",
+    "Compartir mi link": "Compartilhar meu link",
+    "Código: {0}": "Código: {0}",
+    "Datos copiados": "Dados copiados",
+    "Copiar los datos del turno": "Copiar os dados do horário",
+    "Incluye IVA {0}%": "Inclui {0}% de imposto",
+    "vinieron invitados": "vieram convidados",
+    "con el código de un cliente": "com o código de um cliente",
+    "de clientes que vuelven": "de clientes que voltam",
+    "{0} de primeras visitas": "{0} de primeiras visitas",
+    "¿Marcar como atendidos todos los turnos confirmados que ya terminaron?": "Marcar como atendidos todos os horários confirmados que já terminaram?",
+    "1 turno marcado como atendido": "1 horário marcado como atendido",
+    "{0} turnos marcados como atendidos": "{0} horários marcados como atendidos",
+    "Marcar atendidos los que pasaron": "Marcar atendidos os que passaram",
+    "¿Cuántos minutos dura este turno?": "Quantos minutos dura este horário?",
+    "Entre 5 y 1440 minutos.": "Entre 5 e 1440 minutos.",
+    "Duración cambiada": "Duração alterada",
+    "Cambiar duración": "Alterar duração",
+    "Profesional de siempre": "Profissional de sempre",
+    "Si reserva online sin elegir, le toca a quien elijas cuando está libre.": "Se reservar online sem escolher, fica com quem você escolher quando estiver livre.",
+    "Trajo 1 cliente": "Trouxe 1 cliente",
+    "Trajo {0} clientes": "Trouxe {0} clientes",
+    "Lo invitó {0}": "Convidado por {0}",
+    "Descuento por invitar": "Desconto por convite",
+    "IVA incluido": "Imposto incluído",
+    " Marcar como atendidos solos los turnos confirmados que ya terminaron": " Marcar sozinhos como atendidos os horários confirmados que já terminaram",
+    "Descuento por invitar (%)": "Desconto por convite (%)",
+    "Cada cliente tiene un código para invitar amigos: el primer turno del amigo tiene este descuento. 0 lo apaga.": "Cada cliente tem um código para convidar amigos: o primeiro horário do amigo tem este desconto. 0 desliga.",
+    "IVA incluido en los precios (%)": "Imposto incluído nos preços (%)",
+    "Se muestra aparte en el comprobante. 0 no muestra nada.": "Aparece separado no comprovante. 0 não mostra nada.",
+    "Mínimo para dictarla": "Mínimo para acontecer",
+    "socio": "sócio",
+    "Solo clientes con la etiqueta": "Só clientes com a etiqueta",
+    "Una clase grupal se dicta con al menos esta cantidad; la página lo avisa. 0 no dice nada.": "Uma aula em grupo acontece com pelo menos essa quantidade; a página avisa. 0 não diz nada.",
+    "Para socios o alumnos: online solo lo reservan los clientes con esa etiqueta. Vacío es cualquiera.": "Para sócios ou alunos: online só reservam os clientes com essa etiqueta. Vazio é qualquer um.",
+    "Este servicio es solo para clientes del negocio con acceso. Escribile al negocio.": "Este serviço é só para clientes do negócio com acesso. Escreva ao negócio.",
+    "Es un lugar en una clase grupal: cambiá la duración del servicio.": "É uma vaga numa aula em grupo: altere a duração do serviço.",
   },
 };
 
@@ -2869,6 +2951,8 @@ const ERRORS = {
   week_limit: "Ya tenés los turnos de este servicio que se pueden reservar esa semana.",
   reason_required: "El negocio pide el motivo para cancelar.",
   below_paid: "No puede quedar por debajo de lo que ya se pagó online.",
+  members_only: "Este servicio es solo para clientes del negocio con acceso. Escribile al negocio.",
+  group_class: "Es un lugar en una clase grupal: cambiá la duración del servicio.",
   too_soon: "Todavía no pasaron los días que este servicio necesita desde tu último turno.",
   month_limit: "Ya tenés los turnos online que el negocio toma por persona en ese mes.",
   document_required: "Falta tu DNI o documento.",
@@ -3296,6 +3380,8 @@ function serviceCard(slug, business, service, suffix = "") {
           : service.starts_from ? t("Desde las {0}", service.starts_from.slice(0, 5)) : t("Hasta las {0}", service.starts_until.slice(0, 5))),
         service.new_customers_only && el("span", { class: "tag accent" }, t("Solo para la primera visita")),
         service.featured && el("span", { class: "tag accent featured-tag" }, t("Recomendado")),
+        service.only_tag && el("span", { class: "tag warn members-tag" }, t("Solo {0}", service.only_tag)),
+        service.min_seats > 1 && el("span", { class: "tag min-seats" }, t("Se dicta con {0} o más", service.min_seats)),
         service.popular && el("span", { class: "tag ok popular-tag" }, t("El más pedido")),
         service.is_new && el("span", { class: "tag accent new-tag" }, t("Nuevo")),
         service.was_price_minor > 0 && el("span", { class: "tag ok offer-tag" }, t("Oferta")),
@@ -3551,6 +3637,19 @@ async function panelPage() {
       el("button", { class: "btn secondary small-btn", "aria-label": t("Día siguiente"), onclick: () => goDay(shiftDay(day, 1)) }, "›"),
       el("input", { type: "date", class: "day-pick", value: day, "aria-label": t("Elegir día"), onchange: (event) => event.target.value && goDay(event.target.value) }),
       el("button", { class: "btn secondary small-btn", onclick: () => window.print() }, t("Imprimir el día")),
+      el("button", { class: "btn secondary small-btn complete-past", onclick: async (event) => {
+        const button = event.currentTarget;
+        if (!window.confirm(t("¿Marcar como atendidos todos los turnos confirmados que ya terminaron?"))) return;
+        button.classList.add("busy");
+        try {
+          const done = await api("/api/bookings/complete-past", {});
+          toast(done.completed === 1 ? t("1 turno marcado como atendido") : t("{0} turnos marcados como atendidos", done.completed));
+          route();
+        } catch (error) {
+          button.classList.remove("busy");
+          toast(message(error));
+        }
+      } }, t("Marcar atendidos los que pasaron")),
       several && el("button", { class: "btn secondary small-btn columns-toggle", "aria-pressed": String(columns), onclick: (event) => {
         columns = !columns;
         localStorage.setItem("turnos.panel.columns", columns ? "1" : "0");
@@ -4000,7 +4099,9 @@ async function panelReportsPage() {
       report.average_ticket_minor !== null && report.average_ticket_minor !== undefined && stat(money(report.average_ticket_minor, report.currency), t("ticket promedio")),
       report.average_lead_hours !== null && report.average_lead_hours !== undefined && stat(leadText(report.average_lead_hours), t("reservan con anticipación")),
       stat(String(report.late_cancellations || 0), t("cancelados a último momento"), t("menos de 24 h antes")),
-      report.discounts_minor > 0 && stat(money(report.discounts_minor, report.currency), t("en descuentos"), t("cupones, pago total y precios cambiados"))),
+      report.discounts_minor > 0 && stat(money(report.discounts_minor, report.currency), t("en descuentos"), t("cupones, pago total y precios cambiados")),
+      report.referrals > 0 && stat(String(report.referrals), t("vinieron invitados"), t("con el código de un cliente")),
+      (report.first_visit_revenue_minor > 0 || report.returning_revenue_minor > 0) && stat(money(report.returning_revenue_minor, report.currency), t("de clientes que vuelven"), t("{0} de primeras visitas", money(report.first_visit_revenue_minor, report.currency)))),
     sourceBlock(report),
     weekdayBars(report.weekdays),
     dayBars(report.days, report.currency),
@@ -4275,6 +4376,14 @@ function bookingDetails(booking, owner = false) {
     const reason = window.prompt(t("Motivo (queda en la nota del equipo, opcional):"), "") || "";
     busyDo(changePrice, () => api(`/api/bookings/${booking.id}/price`, { price_minor: price, reason: reason.trim() }, "PUT"), t("Precio cambiado"));
   } }, t("Cambiar precio"));
+  const changeLength = ACTIVE.includes(booking.status) && el("button", { class: "btn secondary small-btn change-length", type: "button", onclick: () => {
+    const now = Math.round((new Date(booking.ends_at) - new Date(booking.starts_at)) / 60000);
+    const typed = window.prompt(t("¿Cuántos minutos dura este turno?"), String(now));
+    if (typed === null) return;
+    const minutes = Math.round(Number(typed));
+    if (!Number.isFinite(minutes) || minutes < 5 || minutes > 1440) return toast(t("Entre 5 y 1440 minutos."));
+    busyDo(changeLength, () => api(`/api/bookings/${booking.id}/duration`, { minutes }, "PUT"), t("Duración cambiada"));
+  } }, t("Cambiar duración"));
   const lines = [
     booking.code && el("li", {}, t("Código: "), el("span", { class: "booking-code" }, booking.code)),
     booking.customer.document && el("li", {}, t("DNI: {0}", booking.customer.document)),
@@ -4306,7 +4415,7 @@ function bookingDetails(booking, owner = false) {
     saveLabels,
     el("label", {}, t("Nota interna (no la ve el cliente)"), note),
     chips,
-    el("div", { class: "btn-row" }, save, resend, changePrice));
+    el("div", { class: "btn-row" }, save, resend, changePrice, changeLength));
 }
 
 function customerEditor(customer, onSaved) {
@@ -4322,6 +4431,8 @@ function customerEditor(customer, onSaved) {
   quiet.checked = Boolean(customer.no_messages);
   const insurance = el("input", { maxlength: 120, value: customer.insurance || "", placeholder: t("Obra social y número") });
   const emergencyBox = el("input", { maxlength: 160, value: customer.emergency_contact || "", placeholder: t("Nombre y teléfono") });
+  const usual = el("select", { "aria-label": t("Profesional de siempre") }, el("option", { value: "0" }, t("Cualquiera")));
+  api("/api/resources").then((resources) => resources.forEach((r) => usual.append(el("option", { value: String(r.id), selected: r.id === customer.preferred_resource_id }, r.name)))).catch(() => {});
   const documentNo = el("input", { maxlength: 20, value: customer.document || "", inputmode: "numeric", pattern: "[A-Za-z0-9. \\-]{0,20}" });
   const save = el("button", { class: "btn small-btn", type: "submit" }, t("Guardar"));
   return el("form", { class: "customer-edit", onsubmit: async (event) => {
@@ -4338,6 +4449,7 @@ function customerEditor(customer, onSaved) {
         insurance: insurance.value.trim(),
         document: documentNo.value.trim(),
         emergency_contact: emergencyBox.value.trim(),
+        preferred_resource_id: Number(usual.value),
       }, "PATCH");
       toast(t("Cliente guardado"));
       onSaved();
@@ -4355,6 +4467,7 @@ function customerEditor(customer, onSaved) {
     el("label", {}, t("Obra social o prepaga"), insurance),
     el("label", {}, t("DNI o documento"), documentNo),
     el("label", {}, t("Contacto de emergencia"), emergencyBox),
+    el("label", {}, t("Profesional de siempre"), usual, el("small", { class: "field-hint block" }, t("Si reserva online sin elegir, le toca a quien elijas cuando está libre."))),
     el("div", { class: "agenda-actions" }, save,
       el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => event.currentTarget.closest(".customer-edit").remove() }, t("Cancelar")),
       el("button", { class: "btn danger small-btn cancel-upcoming", type: "button", onclick: async (event) => {
@@ -4917,6 +5030,10 @@ function businessRulesBlock(business, saved) {
   askInvoice.checked = Boolean(business.ask_invoice);
   const askEmergency = el("input", { type: "checkbox" });
   askEmergency.checked = Boolean(business.ask_emergency);
+  const autoDone = el("input", { type: "checkbox" });
+  autoDone.checked = Boolean(business.auto_complete);
+  const referral = el("input", { type: "number", min: 0, max: 100, step: "1", value: String(business.referral_percent || 0), "aria-label": t("Descuento por invitar") });
+  const tax = el("input", { type: "number", min: 0, max: 50, step: "0.5", value: String(business.tax_percent || 0), "aria-label": t("IVA incluido") });
   const signature = el("input", { maxlength: 80, value: business.message_signature || "", placeholder: t("Estudio Sol · Av. Corrientes 1234"), "aria-label": t("Firma de los mensajes") });
   const hourOptions = (selected) => Array.from({ length: 24 }, (_, h) => el("option", { value: String(h), selected: h === selected }, `${String(h).padStart(2, "0")}:00`));
   const quietFrom = el("select", { "aria-label": t("Sin mensajes desde") }, hourOptions(business.quiet_from || 0));
@@ -4972,7 +5089,7 @@ function businessRulesBlock(business, saved) {
         booking_code: code.value.trim(), ask_insurance: askInsurance.checked,
         ask_document: askDocument.checked, last_minute_hours: Math.round(lh), last_minute_percent: Math.round(lp),
         monthly_limit: Math.round(mc), no_show_limit: Math.round(ns), no_show_rule: noShowRule.value,
-        late_cancels_count: lateCount.checked, full_payment_discount_percent: Math.round(fo), late_tolerance_minutes: Math.round(tl), ask_invoice: askInvoice.checked, ask_emergency: askEmergency.checked, message_signature: signature.value.trim(), quiet_from: Number(quietFrom.value), quiet_until: Number(quietUntil.value), hide_resource_choice: hidePick.checked, cancel_reason_required: needReason.checked,
+        late_cancels_count: lateCount.checked, full_payment_discount_percent: Math.round(fo), late_tolerance_minutes: Math.round(tl), ask_invoice: askInvoice.checked, ask_emergency: askEmergency.checked, auto_complete: autoDone.checked, referral_percent: Math.max(0, Math.min(100, Math.round(Number(referral.value) || 0))), tax_percent: Math.max(0, Math.min(50, Number(tax.value) || 0)), message_signature: signature.value.trim(), quiet_from: Number(quietFrom.value), quiet_until: Number(quietUntil.value), hide_resource_choice: hidePick.checked, cancel_reason_required: needReason.checked,
       }, "PATCH"));
     }, t("Reglas guardadas"));
   } }, t("Guardar reglas"));
@@ -5011,6 +5128,9 @@ function businessRulesBlock(business, saved) {
     el("label", { class: "check small" }, needReason, t(" Pedir el motivo al cancelar")),
     el("label", { class: "check small" }, askInvoice, t(" Ofrecer pedir factura con CUIT al reservar")),
     el("label", { class: "check small" }, askEmergency, t(" Pedir un contacto de emergencia al reservar (opcional)")),
+    el("label", { class: "check small" }, autoDone, t(" Marcar como atendidos solos los turnos confirmados que ya terminaron")),
+    row(t("Descuento por invitar (%)"), referral, t("Cada cliente tiene un código para invitar amigos: el primer turno del amigo tiene este descuento. 0 lo apaga.")),
+    row(t("IVA incluido en los precios (%)"), tax, t("Se muestra aparte en el comprobante. 0 no muestra nada.")),
     row(t("Firma de los mensajes"), signature, t("Va al final de cada mensaje que le llega al cliente.")),
     row(t("Horas sin mensajes"), el("div", { class: "grid-2" }, quietFrom, quietUntil), t("Recordatorios, reseñas y campañas que caigan en ese rango salen al terminar. Iguales es nunca.")),
     row(t("Código para reservar"), code, t("Página privada: solo reserva quien tiene el código. Podés compartir el link con ?codigo= al final.")),
@@ -5355,6 +5475,8 @@ function serviceForm(service, resources, cur, done) {
   const featured = el("input", { type: "checkbox" });
   featured.checked = Boolean(s.featured);
   const onlineSeats = el("input", { type: "number", min: 0, max: 500, step: "1", value: String(s.online_capacity || 0), "aria-label": t("Lugares online") });
+  const minSeats = el("input", { type: "number", min: 0, max: 500, step: "1", value: String(s.min_seats || 0), "aria-label": t("Mínimo para dictarla") });
+  const onlyTag = el("input", { maxlength: 30, value: s.only_tag || "", placeholder: t("socio"), "aria-label": t("Solo clientes con la etiqueta") });
   const meeting = el("input", { type: "url", maxlength: 300, value: s.meeting_url || "", placeholder: "https://meet.google.com/...", "aria-label": t("Link de videollamada") });
   const photo = el("input", { type: "url", maxlength: 300, value: s.photo_url || "", placeholder: "https://...", "aria-label": t("Foto del servicio") });
   const maxSeats = el("input", { type: "number", min: 0, max: 500, step: "1", value: String(s.max_seats || 0), "aria-label": t("Personas por reserva") });
@@ -5432,6 +5554,7 @@ function serviceForm(service, resources, cur, done) {
       resource_ids: ids, questions: asked, customer_note: note.value.trim(),
       meeting_url: meeting.value.trim(), at_home: atHome.checked, returning_only: returning.checked,
       featured: featured.checked, online_capacity: Math.max(0, Math.round(Number(onlineSeats.value) || 0)),
+      min_seats: Math.max(0, Math.round(Number(minSeats.value) || 0)), only_tag: onlyTag.value.trim(),
       photo_url: photo.value.trim(), max_seats: Math.max(0, Math.round(Number(maxSeats.value) || 0)),
       min_days_between: Math.max(0, Math.round(Number(gapDays.value) || 0)),
       arrive_early_minutes: Math.min(120, Math.max(0, Math.round(Number(arriveEarly.value) || 0))),
@@ -5451,6 +5574,8 @@ function serviceForm(service, resources, cur, done) {
     el("label", {}, t("Descripción"), description),
     el("div", { class: "grid-2" }, el("label", {}, t("Duración (minutos)"), duration), el("label", {}, t("Pausa después (minutos)"), buffer)),
     el("div", { class: "grid-2" }, el("label", {}, t("Precio"), price), el("label", {}, t("Personas a la vez"), capacity)),
+    el("label", {}, t("Mínimo para dictarla"), minSeats, el("small", { class: "field-hint block" }, t("Una clase grupal se dicta con al menos esta cantidad; la página lo avisa. 0 no dice nada."))),
+    el("label", {}, t("Solo clientes con la etiqueta"), onlyTag, el("small", { class: "field-hint block" }, t("Para socios o alumnos: online solo lo reservan los clientes con esa etiqueta. Vacío es cualquiera."))),
     el("label", {}, t("Lugares online"), onlineSeats, el("small", { class: "field-hint block" }, t("En una clase grupal, cuántos del cupo se reservan online; el resto lo das vos. 0 es todo el cupo."))),
     el("label", {}, t("Personas por reserva"), maxSeats, el("small", { class: "field-hint block" }, t("En una clase grupal, cuántos lugares toma una sola reserva como máximo. 0 es hasta el cupo."))),
     el("div", { class: "grid-2" },
@@ -6182,6 +6307,8 @@ async function panelCustomerPage(id) {
         c.insurance && el("span", { class: "tag" }, c.insurance),
         c.document && el("span", { class: "tag" }, t("DNI: {0}", c.document)),
         c.emergency_contact && el("span", { class: "tag warn" }, t("Emergencia: {0}", c.emergency_contact)),
+        c.referrals > 0 && el("span", { class: "tag ok" }, c.referrals === 1 ? t("Trajo 1 cliente") : t("Trajo {0} clientes", c.referrals)),
+        c.referred_by_name && el("span", { class: "tag" }, t("Lo invitó {0}", c.referred_by_name)),
         c.first_visit && el("span", { class: "tag ok client-since" }, t("Cliente desde {0}", longDay(localDay(new Date(c.first_visit), business.timezone)))),
         ...c.tags.map((tag) => el("span", { class: "tag" }, tag))),
       el("div", { class: "agenda-actions no-print" },
@@ -6871,7 +6998,11 @@ async function businessPage(slug) {
   // A link with ?cupon= keeps the code for the booking form.
   const linkCoupon = new URLSearchParams(location.search).get("cupon");
   if (linkCoupon && /^[A-Za-z0-9-]{3,30}$/.test(linkCoupon)) sessionStorage.setItem(`turnos.coupon.${slug}`, linkCoupon);
+  const friend = new URLSearchParams(location.search).get("amigo");
+  if (friend && /^[A-Za-z0-9]{6,8}$/.test(friend)) sessionStorage.setItem(`turnos.ref.${slug}`, friend.toUpperCase());
   show(
+    business.referral_percent > 0 && sessionStorage.getItem(`turnos.ref.${slug}`) && el("p", { class: "notice ok referral-note" }, icon("tag"), " ",
+      t("Te invitó un amigo: tenés {0}% de descuento en tu primer turno.", business.referral_percent)),
     business.online_paused && el("p", { class: "notice warn paused" }, pausedText(business)),
     business.announcement && el("p", { class: "notice warn announcement" }, business.announcement),
     business.last_minute_hours > 0 && business.last_minute_percent > 0 && el("p", { class: "notice ok last-minute" }, icon("clock"), " ", business.last_minute_hours === 1
@@ -7304,6 +7435,7 @@ async function bookPage(slug, serviceId) {
   payAll.addEventListener("change", refreshQuote);
   // A coupon that came in the link (?cupon=, here or on the business's page) is ready to use.
   const linkCoupon = new URLSearchParams(location.search).get("cupon") || sessionStorage.getItem(`turnos.coupon.${slug}`) || "";
+  const friendCode = business.referral_percent > 0 ? (new URLSearchParams(location.search).get("amigo") || sessionStorage.getItem(`turnos.ref.${slug}`) || "").toUpperCase().slice(0, 8) : "";
   if (/^[A-Za-z0-9-]{3,30}$/.test(linkCoupon)) coupon.input.value = linkCoupon.toUpperCase();
   const extras = el("details", { class: "extras", open: Boolean(coupon.input.value) },
     el("summary", {}, t("¿Tenés un cupón, gift card o bono?")),
@@ -7409,6 +7541,7 @@ async function bookPage(slug, serviceId) {
           ...(insurance && insurance.input.value.trim() ? { insurance: insurance.input.value.trim() } : {}),
           ...(documentNo ? { document: documentNo.input.value.trim() } : {}),
           ...(emergency && emergency.input.value.trim() ? { emergency_contact: emergency.input.value.trim() } : {}),
+          ...(friendCode ? { referral_code: friendCode } : {}),
           ...(wantsInvoice && wantsInvoice.checked && /^[0-9-]{8,20}$/.test(taxId.input.value.trim()) ? { invoice_tax_id: taxId.input.value.trim() } : {}),
           ...(linkOrigin(slug) ? { ref: linkOrigin(slug) } : {}),
           ...(heard && heard.value ? { heard_from: heard.value } : {}),
@@ -7617,6 +7750,21 @@ async function bookingPage(token) {
   if (active) {
     parts.push(calendarLinks(token, booking, business));
     // To send to whoever comes along or picks them up: the business's page, not the private link.
+    if (booking.referral_code && booking.referral_percent > 0) {
+      const invite = `${location.origin}/${booking.business_slug}?amigo=${booking.referral_code}`;
+      parts.push(el("div", { class: "notice ok referral-share" },
+        el("p", {}, t("Invitá a un amigo: con tu código {0} tiene {1}% de descuento en su primer turno.", booking.referral_code, booking.referral_percent)),
+        el("button", { class: "linkbtn", type: "button", onclick: () => share(t("Turnos en {0}", booking.business_name), invite) }, icon("share"), el("span", {}, t("Compartir mi link")))));
+    }
+    parts.push(el("button", { class: "linkbtn copy-booking", type: "button", onclick: async (event) => {
+      const lines = [booking.business_name, `${booking.service_name} · ${booking.resource_name}`, longWhen(booking.starts_at, zone), booking.code && t("Código: {0}", booking.code)].filter(Boolean);
+      try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        toast(t("Datos copiados"));
+      } catch {
+        event.currentTarget.replaceWith(el("pre", { class: "small" }, lines.join("\n")));
+      }
+    } }, icon("check"), el("span", {}, t("Copiar los datos del turno"))));
     if (business.whatsapp && booking.code) {
       const text = t("Hola, tengo el turno {0} ({1}, {2}).", booking.code, booking.service_name, longWhen(booking.starts_at, zone));
       parts.push(el("a", { class: "linkbtn whatsapp-business", href: `https://wa.me/${business.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" },
@@ -7786,6 +7934,7 @@ async function receiptPage(token) {
         el("tbody", {},
           r.lines.map((line) => row(lineLabel(line.label), line.amount_minor)),
           row(t("Total"), r.price_minor, true),
+          r.tax_minor > 0 && row(t("Incluye IVA {0}%", String(r.tax_percent).replace(".", ",")), r.tax_minor),
           r.paid_online_minor > 0 && row(t("Pagado online"), -r.paid_online_minor),
           r.gift_card_minor > 0 && row(t("Pagado con gift card"), -r.gift_card_minor),
           r.paid_here_minor > 0 && row(t("Pagado en el local"), -r.paid_here_minor),

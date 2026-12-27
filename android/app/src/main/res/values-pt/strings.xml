@@ -849,4 +849,8 @@
     <string name="emergency_field">Contato de emergência (nome e telefone, opcional)</string>
     <string name="service_featured">Recomendado</string>
     <string name="promo_line">Promoção: use o código %1$s e ganhe %2$s de desconto</string>
+    <string name="service_only_tag">Só %1$s</string>
+    <string name="service_min_seats">Acontece com %1$d ou mais</string>
+    <string name="referral_invite">Convide um amigo com seu código %1$s: ele tem %2$d%% de desconto no primeiro horário.</string>
+    <string name="error_members_only">Este serviço é só para clientes do negócio com acesso. Escreva ao negócio.</string>
 </resources>
