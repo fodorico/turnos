@@ -91,5 +91,15 @@ async def test_the_page_for_businesses_is_served(client: AsyncClient) -> None:
 
 
 async def test_the_panel_pages_are_served(client: AsyncClient) -> None:
-    for path in ("/panel", "/panel/clientes", "/panel/reportes", "/panel/negocio"):
+    for path in (
+        "/panel",
+        "/panel/clientes",
+        "/panel/reportes",
+        "/panel/negocio",
+        "/panel/caja",
+        "/panel/espera",
+        "/panel/equipo",
+        "/panel/mensajes",
+        "/panel/resenas",
+    ):
         assert (await client.get(path)).status_code == 200

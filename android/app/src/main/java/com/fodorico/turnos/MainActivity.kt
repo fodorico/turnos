@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
             account = account,
             savedCustomer = { settings.customer },
             onSaveCustomer = { settings.customer = it },
+            onTodaySeen = { name, zone, summary -> TodayWidget.save(this, name, zone, summary) },
             onBookingSeen = { token, booking ->
                 val at = ReminderTime.of(booking.startsAt, java.time.Instant.now())
                 if (booking.status.active && at != null) {

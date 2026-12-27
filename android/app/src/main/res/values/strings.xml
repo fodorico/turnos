@@ -755,4 +755,22 @@
     <string name="shortcut_my_bookings">Mis turnos</string>
     <string name="shortcut_my_bookings_long">Mis turnos</string>
     <string name="agenda_arrived_now">%1$s llegó</string>
+    <string name="online_bookings">Reservas online</string>
+    <string name="online_open_hint">Abiertas: los clientes reservan solos desde tu página.</string>
+    <string name="online_paused_hint">Pausadas: tu página lo avisa y nadie puede reservar online. Vos seguís cargando turnos desde la app.</string>
+    <string name="online_opened">Reservas online abiertas</string>
+    <string name="online_paused">Reservas online pausadas</string>
+    <string name="online_paused_page">Por ahora %1$s no toma reservas online. Escribile o llamá para pedir un turno.</string>
+    <string name="error_online_paused">Por ahora este negocio no toma reservas online. Escribile o llamá para pedir un turno.</string>
+    <string name="widget_name">Turnos de hoy</string>
+    <string name="widget_description">Cuántos turnos tenés hoy y quién sigue.</string>
+    <string name="widget_next">Sigue: %1$s %2$s</string>
+    <string name="widget_none">Nadie más por hoy</string>
+    <string name="widget_open">Tu día</string>
+    <string name="widget_open_hint">Abrí la agenda para ver hoy</string>
+    <plurals name="widget_count">
+        <item quantity="one">%d turno hoy</item>
+        <item quantity="many">%d turnos hoy</item>
+        <item quantity="other">%d turnos hoy</item>
+    </plurals>
 </resources>

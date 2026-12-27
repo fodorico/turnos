@@ -114,6 +114,8 @@ class Business(Base):
     thanks_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # What the business aims to take in a month from attended bookings, in minor units; 0 is none.
     monthly_goal_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # While on, customers can't book online; the business still books from the app.
+    online_paused: Mapped[bool] = mapped_column(default=False, server_default="false")
     # A greeting on customers' birthdays, only to those who accept promotions; an empty message
     # uses the default one.
     birthday_greeting: Mapped[bool] = mapped_column(default=False, server_default="false")

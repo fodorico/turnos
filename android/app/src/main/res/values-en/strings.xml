@@ -731,4 +731,22 @@
     <string name="shortcut_my_bookings">My bookings</string>
     <string name="shortcut_my_bookings_long">My bookings</string>
     <string name="agenda_arrived_now">%1$s is here</string>
+    <string name="online_bookings">Online bookings</string>
+    <string name="online_open_hint">Open: customers book on their own from your page.</string>
+    <string name="online_paused_hint">Paused: your page says so and nobody can book online. You can still add bookings from the app.</string>
+    <string name="online_opened">Online bookings open</string>
+    <string name="online_paused">Online bookings paused</string>
+    <string name="online_paused_page">%1$s isn\'t taking online bookings for now. Message or call them to book.</string>
+    <string name="error_online_paused">This business isn\'t taking online bookings for now. Message or call them to book.</string>
+    <string name="widget_name">Today\'s bookings</string>
+    <string name="widget_description">How many bookings you have today and who\'s next.</string>
+    <string name="widget_next">Next: %1$s %2$s</string>
+    <string name="widget_none">Nobody else today</string>
+    <string name="widget_open">Your day</string>
+    <string name="widget_open_hint">Open the agenda to see today</string>
+    <plurals name="widget_count">
+        <item quantity="one">%d booking today</item>
+        <item quantity="many">%d bookings today</item>
+        <item quantity="other">%d bookings today</item>
+    </plurals>
 </resources>

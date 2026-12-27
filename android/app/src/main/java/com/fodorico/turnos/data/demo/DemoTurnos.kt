@@ -987,6 +987,11 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         business
     }
 
+    override suspend fun setOnlinePaused(paused: Boolean): Business = mutex.withLock {
+        business = business.copy(onlinePaused = paused)
+        business
+    }
+
     override suspend fun updateBusiness(settings: BusinessSettings): Business = mutex.withLock {
         business = business.copy(
             name = settings.name,
@@ -1006,6 +1011,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             maxActiveBookings = settings.maxActiveBookings.coerceIn(0, 50),
             bookingPolicy = settings.bookingPolicy.trim().take(1000),
             announcement = settings.announcement.trim().take(300),
+            onlinePaused = settings.onlinePaused,
             thanksMessage = settings.thanksMessage.trim().take(300),
             monthlyGoalMinor = settings.monthlyGoalMinor.coerceAtLeast(0),
             birthdayGreeting = settings.birthdayGreeting,
@@ -1659,6 +1665,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             allowFullPayment = business.allowFullPayment,
             bookingPolicy = business.bookingPolicy,
             announcement = business.announcement,
+            onlinePaused = business.onlinePaused,
             brandColor = business.brandColor,
             faq = business.faq,
             closures = now().let { at ->
@@ -1733,6 +1740,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     ): NewBooking = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         expireHolds()
+        if (business.onlinePaused) fail(409, "online_paused")
         val service = service(serviceId).takeIf { it.active && it.online } ?: fail(404, "service_not_found")
         val day = startsAt.atZone(zone).toLocalDate()
         if (seats > 1 && !service.isClass) fail(422, "one_seat")

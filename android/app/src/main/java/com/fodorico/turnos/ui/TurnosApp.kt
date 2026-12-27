@@ -106,6 +106,8 @@ class AppDeps(
     val onSaveCustomer: (CustomerInput?) -> Unit = {},
     /** A booking of the customer's was just read: the phone reminds them before it. */
     val onBookingSeen: (token: String, booking: com.fodorico.turnos.domain.MyBooking) -> Unit = { _, _ -> },
+    /** The agenda just read today: the home screen widget shows it. */
+    val onTodaySeen: (business: String, zone: java.time.ZoneId, summary: com.fodorico.turnos.domain.TodaySummary) -> Unit = { _, _, _ -> },
 )
 
 @Composable

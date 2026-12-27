@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import com.fodorico.turnos.domain.HoursShape
 import com.fodorico.turnos.domain.ServiceColors
+import com.fodorico.turnos.domain.TodaySummary
 import com.fodorico.turnos.domain.Week
 import com.fodorico.turnos.domain.AgendaText
 import com.fodorico.turnos.domain.ReviewReason
@@ -247,6 +248,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
     var seenArrivals by remember(date) { mutableStateOf<Set<Int>?>(null) }
     LaunchedEffect(day.state) {
         val bookings = (day.state as? Load.Ready)?.value ?: return@LaunchedEffect
+        if (date == LocalDate.now(deps.clock.withZone(zone))) deps.onTodaySeen(business.name, zone, TodaySummary.of(bookings, deps.clock.instant()))
         val arrived = bookings.filter { it.arrivedAt != null && it.status == BookingStatus.CONFIRMED }
         val before = seenArrivals
         seenArrivals = arrived.map { it.id }.toSet()
@@ -1671,6 +1673,39 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
                 Text(stringResource(R.string.business_share))
             }
         }
+        // Online bookings on or paused for a while, in one tap.
+        var pausing by remember { mutableStateOf(false) }
+        BorderCard(modifier = Modifier.fillMaxWidth().testTag("business_online")) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.online_bookings), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(if (business.onlinePaused) R.string.online_paused_hint else R.string.online_open_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = !business.onlinePaused,
+                    enabled = !pausing,
+                    onCheckedChange = { open ->
+                        pausing = true
+                        scope.launch {
+                            try {
+                                panel.setOnlinePaused(!open)
+                                snackbar.showSnackbar(context.getString(if (open) R.string.online_opened else R.string.online_paused))
+                                onChanged()
+                            } catch (e: Exception) {
+                                snackbar.showSnackbar(errorMessage(context, e))
+                            } finally {
+                                pausing = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("online_switch"),
+                )
+            }
+        }
         GroupLabel(stringResource(R.string.business_profile), modifier = Modifier.padding(top = 8.dp, start = 4.dp))
         BorderCard(modifier = Modifier.fillMaxWidth()) {
             with(business.profile) {
@@ -1962,6 +1997,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         maxActiveBookings = values[8],
                         bookingPolicy = policy.trim(),
                         announcement = announcement.trim(),
+                        onlinePaused = business.onlinePaused,
                         thanksMessage = thanks.trim(),
                         monthlyGoalMinor = goal ?: return@TextButton,
                         brandColor = brand,

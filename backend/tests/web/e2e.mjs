@@ -570,6 +570,94 @@ check(w.document.querySelectorAll(".faq-row").length === 1 && text(w).includes("
 w = await open("/panel/reportes", cookie);
 await waitFor(w, () => w.document.querySelector(".agenda-summary.report"), "the panel's reports");
 check(w.document.querySelectorAll(".agenda-summary.report .stat").length === 6, "the owner sees the month's numbers");
+// Round 13: cash, waitlist, reviews, team, messages and pausing online bookings.
+w = await open("/panel/caja", cookie);
+await waitFor(w, () => w.document.querySelector(".cash-summary"), "the panel's cash");
+check(w.document.querySelectorAll(".cash-summary .stat").length === 6, "the cash page shows what came in and the result");
+{
+  const block = [...w.document.querySelectorAll(".settings-block")].find((b) => b.textContent.includes("Cargar un gasto"));
+  const [category, amount] = block.querySelectorAll("input");
+  category.value = "Pelotas";
+  amount.value = "4500";
+  [...block.querySelectorAll("button")].find((b) => b.textContent === "Agregar gasto").click();
+  await waitFor(w, () => [...w.document.querySelectorAll(".cash-item.expense")].some((x) => x.textContent.includes("Pelotas")), "the new expense");
+  check(true, "the owner adds an expense from the web");
+  [...w.document.querySelectorAll(".cash-item.expense")].find((x) => x.textContent.includes("Pelotas")).querySelector("button").click();
+  await waitFor(w, () => w.document.querySelector(".cash-summary") && ![...w.document.querySelectorAll(".cash-item.expense")].some((x) => x.textContent.includes("Pelotas")), "the expense removed");
+  check(true, "the owner removes an expense from the web");
+}
+w = await open("/panel/espera", cookie);
+await waitFor(w, () => w.document.querySelector(".waitlist .customer-row, .waitlist .empty"), "the panel's waitlist");
+{
+  const carlaWaits = [...w.document.querySelectorAll(".waitlist .customer-row")].find((r) => r.textContent.includes("Carla Ruiz"));
+  check(carlaWaits && carlaWaits.querySelector("a[href*='wa.me'][href*='text=']"), "the waitlist offers to tell the customer on WhatsApp");
+}
+w = await open("/panel/resenas", cookie);
+await waitFor(w, () => w.document.querySelector(".review-list .review"), "the panel's reviews");
+{
+  const card = w.document.querySelector(`.review[data-review="${brunoReview.id}"]`);
+  check(card.querySelector("textarea").value === "¡Gracias, Bruno!", "the reviews page shows the reply");
+  card.querySelector("textarea").value = "¡Gracias, Bruno! Te esperamos.";
+  [...card.querySelectorAll("button")].find((b) => b.textContent === "Guardar respuesta").click();
+  let replied = false;
+  for (let i = 0; i < 40 && !replied; i++) {
+    await sleep(100);
+    replied = (await api("/api/reviews", undefined, cookie)).data.find((r) => r.id === brunoReview.id).reply === "¡Gracias, Bruno! Te esperamos.";
+  }
+  check(replied, "the owner answers a review from the web");
+}
+w = await open("/panel/equipo", cookie);
+await waitFor(w, () => w.document.querySelector(`.team-member[data-resource="${resource.data.id}"] .hours-row`), "the panel's team");
+{
+  const member = w.document.querySelector(`.team-member[data-resource="${resource.data.id}"]`);
+  check(member.querySelectorAll(".hours-row").length === 7, "each professional shows the seven days");
+  const sunday = member.querySelector('.hours-row[data-weekday="6"] input[type=checkbox]');
+  sunday.checked = false;
+  sunday.dispatchEvent(new w.Event("change"));
+  [...member.querySelectorAll("button")].find((b) => b.textContent === "Guardar horarios").click();
+  let closed = false;
+  for (let i = 0; i < 40 && !closed; i++) {
+    await sleep(100);
+    const hoursNow = (await api("/api/resources", undefined, cookie)).data.find((r) => r.id === resource.data.id).hours;
+    closed = hoursNow.length === 6 && !hoursNow.some((h) => h.weekday === 6);
+  }
+  check(closed, "the owner changes the weekly hours from the web");
+  await api(`/api/resources/${resource.data.id}/hours`, { __method: "PUT", hours: [0,1,2,3,4,5,6].map((d) => ({ weekday: d, starts: "00:00", ends: "23:45" })) }, cookie);
+  const offBlock = [...member.querySelectorAll("details")].find((d) => d.textContent.includes("Días y horas libres"));
+  const dates = offBlock.querySelectorAll("input[type=date]");
+  const future = new Date(Date.now() + 50 * 86400_000).toISOString().slice(0, 10);
+  dates[0].value = future;
+  dates[1].value = future;
+  offBlock.querySelector("input:not([type])").value = "Torneo";
+  [...offBlock.querySelectorAll("button")].find((b) => b.textContent === "Agregar").click();
+  await waitFor(w, () => [...offBlock.querySelectorAll(".closure-item")].some((x) => x.textContent.includes("Torneo")), "the time off");
+  check(true, "the panel blocks a professional's day");
+}
+w = await open("/panel/mensajes", cookie);
+await waitFor(w, () => w.document.querySelector(".message-item"), "the panel's messages");
+check(w.document.querySelectorAll(".message-item").length > 0 && text(w).includes("simulados"), "the panel lists the simulated messages");
+w = await open("/panel/negocio", cookie);
+await waitFor(w, () => w.document.querySelector(".pause-block input"), "the pause switch");
+{
+  const toggle = w.document.querySelector(".pause-block input");
+  check(toggle.checked, "online bookings start open");
+  toggle.checked = false;
+  toggle.dispatchEvent(new w.Event("change"));
+  let paused = false;
+  for (let i = 0; i < 40 && !paused; i++) {
+    await sleep(100);
+    paused = (await api(`/api/public/businesses/${slug}`)).data.online_paused === true;
+  }
+  check(paused, "the owner pauses online bookings from the web");
+  storage = { "turnos.lang": "es" };
+  const page = await open(`/${slug}`);
+  await waitFor(page, () => page.document.querySelector(".notice.paused"), "the paused notice");
+  check(true, "the business page says it isn't taking online bookings");
+  const bookPaused = await open(`/${slug}/reservar/${service.data.id}`);
+  await waitFor(bookPaused, () => bookPaused.document.querySelector(".notice.paused"), "the paused booking page");
+  check(!bookPaused.document.querySelector(".slots"), "the booking page offers to write instead of times");
+  await api("/api/business", { __method: "PATCH", online_paused: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

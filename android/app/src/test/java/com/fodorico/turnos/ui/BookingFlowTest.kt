@@ -818,6 +818,32 @@ class BookingFlowTest {
         assertTrue(bruno.trusted)
         assertEquals("Viene los martes", bruno.notes)
     }
+
+    @Test
+    fun theOwnerPausesOnlineBookingsInOneTap() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("online_switch").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.business().onlinePaused } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Pausadas", substring = true) > 0 }
+    }
+
+    @Test
+    fun aPausedBusinessSaysSoInsteadOfTakingBookings() {
+        val demo = DemoTurnos(clock)
+        runBlocking { demo.setOnlinePaused(true) }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("business_paused") > 0 }
+        compose.onNodeWithText("Corte").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("no toma reservas online", substring = true) > 1 }
+        compose.onAllNodesWithTagCount("book_submit").let { assertEquals(0, it) }
+    }
 }
 
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagCount(tag: String): Int =
