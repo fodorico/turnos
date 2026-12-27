@@ -63,6 +63,9 @@ import java.util.Locale
 /** Where screens show a short message, such as an error after a tap. */
 val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("no snackbar host") }
 
+/** Work that has to outlive the screen that starts it, like a change that waits for Undo. */
+val LocalAppScope = staticCompositionLocalOf<kotlinx.coroutines.CoroutineScope> { error("no app scope") }
+
 /** The language the screens are shown in, set as the app draws. */
 internal var shownLocale: Locale? = null
 

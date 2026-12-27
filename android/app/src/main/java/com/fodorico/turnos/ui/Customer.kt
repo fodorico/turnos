@@ -941,12 +941,17 @@ private fun MoveDialog(deps: AppDeps, booking: MyBooking, zone: ZoneId, onDismis
     var date by remember { mutableStateOf(booking.startsAt.atZone(zone).toLocalDate().coerceAtLeast(today)) }
     var picked by remember { mutableStateOf<Slot?>(null) }
     val slots = rememberLoad(date) { deps.booker.availability(booking.businessSlug, booking.serviceId, date, null, booking.seats) }
+    // Full days are faded, as on the booking form.
+    val freeLoad = rememberLoad(booking.serviceId, booking.startsAt, "move_days") {
+        runCatching { deps.booker.freeDays(booking.businessSlug, booking.serviceId, today, 30, null, booking.seats, emptyList()) }.getOrDefault(emptyMap())
+    }
+    val full = (freeLoad.state as? Load.Ready)?.value.orEmpty().filterValues { it == 0 }.keys
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.booking_move_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                DayChips(today, 30, date) { date = it; picked = null }
+                DayChips(today, 30, date, full = full) { date = it; picked = null }
                 Loading(slots) { SlotChips(it, zone, picked?.startsAt) { slot -> picked = slot } }
             }
         },

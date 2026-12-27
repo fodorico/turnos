@@ -671,7 +671,7 @@ function el(tag, attrs = {}, ...children) {
 
 /** Replaces the page; like el(), it skips empty parts (false, null) and flattens lists. */
 function show(...nodes) {
-  document.body.classList.remove("has-bar");
+  document.body.classList.remove("has-bar", "wide");
   app.replaceChildren(...nodes.flat(Infinity).filter((node) => node !== null && node !== undefined && node !== false && node !== ""));
   window.scrollTo(0, 0);
   // A screen reader starts reading the new page from its title.
@@ -1098,7 +1098,7 @@ async function businessPage(slug) {
   // With many services, a search box; with several categories, a filter for each.
   const categories = [...new Set(business.services.map((s) => s.category).filter(Boolean))];
   const state = { query: "", category: null };
-  const list = el("div", {});
+  const list = el("div", { class: "service-list" });
   const normalize = (value) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const drawList = () => {
     const query = normalize(state.query.trim());
@@ -1145,6 +1145,7 @@ async function businessPage(slug) {
         review.comment && el("div", { class: "small" }, review.comment),
         review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply)))),
   );
+  document.body.classList.add("wide");
   // Each service's first free time, on its card, when the server says it.
   keptApi(`${businessUrl(slug)}/soonest`).then((list) => {
     list.forEach(({ service_id: id, starts_at: at }) => {
@@ -1630,15 +1631,17 @@ async function bookPage(slug, serviceId) {
         el("label", { class: "option" }, box,
           ` ${extra.name} · +${money(extra.price_minor, business.currency)}${extra.minutes ? ` · +${extra.minutes} min` : ""}`))),
       total),
-    el("section", { class: "section" },
-      el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "1"), t("¿Cuándo?")),
-      service.has_price_rules && el("p", { class: "small muted" }, t("El precio cambia según el horario.")),
-      service.weekdays && service.weekdays.length > 0 && el("p", { class: "small muted" }, t("Se reserva online: {0}.", weekdayNames(service.weekdays))),
-      !isClass && addOns.length === 0 && total,
-      picker),
-    form,
+    // On a computer, when and who go side by side.
+    el("div", { class: "book-cols" },
+      el("section", { class: "section when" },
+        el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "1"), t("¿Cuándo?")),
+        service.has_price_rules && el("p", { class: "small muted" }, t("El precio cambia según el horario.")),
+        service.weekdays && service.weekdays.length > 0 && el("p", { class: "small muted" }, t("Se reserva online: {0}.", weekdayNames(service.weekdays))),
+        !isClass && addOns.length === 0 && total,
+        picker),
+      form),
   );
-  document.body.classList.add("has-bar");
+  document.body.classList.add("has-bar", "wide");
 }
 
 async function bookingPage(token) {

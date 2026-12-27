@@ -698,4 +698,8 @@
     <string name="soon_tomorrow">Amanhã %1$s</string>
     <string name="agenda_now">Agora</string>
     <string name="agenda_next">Próximo</string>
+    <string name="action_undo">Desfazer</string>
+    <string name="undo_completed">%1$s: atendido</string>
+    <string name="undo_no_show">%1$s: não veio</string>
+    <string name="undo_cancelled">Horário de %1$s cancelado</string>
 </resources>

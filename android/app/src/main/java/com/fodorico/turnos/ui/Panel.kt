@@ -80,6 +80,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -512,7 +514,31 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     var charging by remember { mutableStateOf(false) }
     var staffNote by remember(booking.id) { mutableStateOf(booking.staffNote) }
     var askReason by remember { mutableStateOf(false) }
+    val appScope = LocalAppScope.current
+    val undo = stringResource(R.string.action_undo)
+    val who = booking.customer.fullName
+    val undoText = mapOf(
+        BookingStatus.COMPLETED to stringResource(R.string.undo_completed, who),
+        BookingStatus.NO_SHOW to stringResource(R.string.undo_no_show, who),
+        BookingStatus.CANCELLED to stringResource(R.string.undo_cancelled, who),
+    )
     fun change(status: BookingStatus, depositPaid: Boolean? = null, refundDue: Boolean? = null, cancelReason: String = "") {
+        // Marking it done, absent or cancelled waits a few seconds for Undo before it goes to the
+        // server, which sends the customer's message; nothing is sent if it's undone.
+        val text = undoText[status]
+        if (text != null && status != booking.status && depositPaid == null && refundDue == null) {
+            onDismiss()
+            appScope.launch {
+                if (snackbar.showSnackbar(text, actionLabel = undo, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) return@launch
+                try {
+                    panel.setStatus(booking.id, status, depositPaid, refundDue, cancelReason)
+                    onChanged()
+                } catch (e: Exception) {
+                    snackbar.showSnackbar(errorMessage(context, e))
+                }
+            }
+            return
+        }
         scope.launch {
             try {
                 panel.setStatus(booking.id, status, depositPaid, refundDue, cancelReason)
