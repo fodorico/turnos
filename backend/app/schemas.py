@@ -358,6 +358,8 @@ class ServiceCreate(_DepositRules):
     new_customers_only: bool = False
     color: ServiceColor = ""
     category: Category = ""
+    # Off: only the team books it, from the panel.
+    online: bool = True
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -379,6 +381,7 @@ class ServiceUpdate(_DepositRules):
     new_customers_only: bool | None = None
     color: ServiceColor | None = None
     category: Category | None = None
+    online: bool | None = None
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -398,6 +401,7 @@ class ServiceRead(BaseModel):
     new_customers_only: bool = False
     color: str = ""
     category: str = ""
+    online: bool = True
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int

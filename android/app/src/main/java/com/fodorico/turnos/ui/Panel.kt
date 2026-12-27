@@ -792,6 +792,7 @@ private fun ServicesTab(panel: Panel, business: Business) {
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             if (!service.active) Text(stringResource(R.string.service_inactive), style = MaterialTheme.typography.labelMedium)
+                            if (service.active && !service.online) Text(stringResource(R.string.service_panel_only), style = MaterialTheme.typography.labelMedium)
                             Row {
                                 TextButton(onClick = { extrasOf = service }, modifier = Modifier.testTag("service_extras_${service.id}")) {
                                     Text(stringResource(R.string.service_extras))
@@ -839,6 +840,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var capacity by remember { mutableStateOf(service?.capacity?.toString() ?: "1") }
     var rebook by remember { mutableStateOf(service?.rebookDays?.toString() ?: "0") }
     var firstVisit by remember { mutableStateOf(service?.newCustomersOnly ?: false) }
+    var online by remember { mutableStateOf(service?.online ?: true) }
     var color by remember { mutableStateOf(service?.color.orEmpty()) }
     var category by remember { mutableStateOf(service?.category.orEmpty()) }
     var price by remember { mutableStateOf(service?.let { Money.format(it.priceMinor, currency).replace("$", "").trim() }.orEmpty()) }
@@ -985,6 +987,10 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     Switch(firstVisit, { firstVisit = it }, modifier = Modifier.testTag("service_first_visit"))
                     Text(stringResource(R.string.service_first_visit), modifier = Modifier.padding(start = 8.dp))
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(online, { online = it }, modifier = Modifier.testTag("service_online"))
+                    Text(stringResource(R.string.service_online), modifier = Modifier.padding(start = 8.dp))
+                }
                 if (service != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Switch(active, { active = it })
@@ -1012,6 +1018,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         newCustomersOnly = firstVisit,
                         color = color,
                         category = category.trim(),
+                        online = online,
                     )
                     scope.launch {
                         try {

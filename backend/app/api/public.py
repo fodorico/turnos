@@ -107,12 +107,13 @@ async def _booking(db: DbSession, token: str) -> Booking:
 
 @router.get("/businesses/{slug}", responses=NOT_FOUND)
 async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
-    """The business and what it offers: active services with the resources that give them."""
+    """The business and what it offers: active services customers book online, with the
+    resources that give them."""
     business = await _business(db, slug)
     services = list(
         await db.scalars(
             select(Service)
-            .where(Service.business_id == business.id, Service.is_active)
+            .where(Service.business_id == business.id, Service.is_active, Service.online)
             .options(selectinload(Service.resources))
             .order_by(Service.id)
         )
@@ -221,7 +222,8 @@ async def get_availability(
     and how many are left. Extras with minutes (`extra_ids`) need a longer free time. Each time
     says its price per person, which a price rule can change."""
     business = await _business(db, slug)
-    service = await bookable_service(db, business, service_id)
+    # A service only the team books still lists its times, for a customer moving a booking.
+    service = await bookable_service(db, business, service_id, online_only=False)
     ids = active_resource_ids(service, resource_id)
     chosen = await chosen_extras(db, service, extra_ids)
     added = sum(extra.minutes for extra in chosen)
@@ -456,7 +458,7 @@ async def move_my_booking(
     booking = await _booking(db, token)
     business = await db.get_one(Business, booking.business_id)
     _check_can_change(business, booking, at)
-    service = await bookable_service(db, business, booking.service_id)
+    service = await bookable_service(db, business, booking.service_id, online_only=False)
     resource_id = await pick_resource(
         db,
         business,
