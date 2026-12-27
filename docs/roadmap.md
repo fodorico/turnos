@@ -2,11 +2,11 @@
 
 | # | Fase | Estado |
 |---|---|---|
-| 1 | Servidor: negocios, recursos, horarios, servicios, disponibilidad, reservas, seña simulada | En curso |
-| 2 | App Android: reserva del cliente y panel del negocio | En curso (v0.1.0) |
-| 2b | Web de reserva para quien no tiene la app | Sin empezar |
+| 1 | Servidor: negocios, recursos, horarios, servicios, disponibilidad, reservas, seña simulada | Hecho |
+| 2 | App Android: reserva del cliente y panel del negocio | Hecho (v0.113.0) |
+| 2b | Web de reserva para quien no tiene la app, y panel web | Hecho (desde v0.6.0) |
 | 3 | Seña real con Mercado Pago (credenciales del negocio) | Sin empezar |
-| 4 | Avisos y recordatorios (email, WhatsApp) | Sin empezar |
+| 4 | Avisos y recordatorios reales (email, WhatsApp) | Simulados |
 
 ## 1. Servidor
 
@@ -18,7 +18,7 @@
 - [x] Proveedor de pago simulado con su página de aprobar o rechazar.
 - [x] Link privado del cliente: ver, cancelar, mover, reintentar el pago.
 - [x] Agenda del panel: listar, reservar a mano, cambiar estado, mover.
-- [ ] Personal del negocio (invitar staff) y permisos por rol.
+- [x] Personal del negocio (invitar staff) con rol de dueño o equipo.
 - [x] Límite de reservas por teléfono contra abuso (v0.27.0).
 - [ ] Datos de demo.
 
