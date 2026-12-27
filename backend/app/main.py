@@ -29,6 +29,7 @@ from app.api import (
     sales,
     services,
     team,
+    todos,
     web,
 )
 from app.config import Settings, get_settings
@@ -96,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         services,
         bookings,
         days,
+        todos,
         customers,
         notifications,
         insights,

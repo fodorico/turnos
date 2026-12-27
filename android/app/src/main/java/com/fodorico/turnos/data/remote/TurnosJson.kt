@@ -582,6 +582,9 @@ object TurnosJson {
         askDocument = json.optBoolean("ask_document"),
         hideResourceChoice = json.optBoolean("hide_resource_choice"),
         cancelReasonRequired = json.optBoolean("cancel_reason_required"),
+        fullPaymentDiscountPercent = json.optInt("full_payment_discount_percent"),
+        lateToleranceMinutes = json.optInt("late_tolerance_minutes"),
+        askInvoice = json.optBoolean("ask_invoice"),
         lastMinuteHours = json.optInt("last_minute_hours"),
         lastMinutePercent = json.optInt("last_minute_percent"),
         announcement = json.optString("announcement"),
@@ -785,6 +788,7 @@ object TurnosJson {
         if (codes.accessCode.isNotBlank()) body.put("access_code", codes.accessCode.trim())
         if (codes.insurance.isNotBlank()) body.put("insurance", codes.insurance.trim())
         if (codes.document.isNotBlank()) body.put("document", codes.document.trim())
+        if (codes.invoiceTaxId.isNotBlank()) body.put("invoice_tax_id", codes.invoiceTaxId.trim())
         return body
     }
 

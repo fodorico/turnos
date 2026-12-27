@@ -20,7 +20,10 @@ from app.models import (
     Closure,
     CounterPayment,
     Customer,
+    CustomerPackage,
     Expense,
+    GiftCard,
+    Package,
     Payment,
     PaymentStatus,
     Product,
@@ -435,6 +438,27 @@ async def get_report(
     ).all()
     product_names = {pid: name for pid, name, _ in product_rows}
     product_costs = {pid: cost for pid, _, cost in product_rows}
+    gift_sold = await db.scalar(
+        select(func.coalesce(func.sum(GiftCard.amount_minor), 0)).where(
+            GiftCard.business_id == business.id,
+            GiftCard.created_at >= start,
+            GiftCard.created_at < end,
+        )
+    )
+    packages = (
+        await db.execute(
+            select(func.count(CustomerPackage.id), func.coalesce(func.sum(Package.price_minor), 0))
+            .join(Package, Package.id == CustomerPackage.package_id)
+            .where(
+                CustomerPackage.business_id == business.id,
+                CustomerPackage.created_at >= start,
+                CustomerPackage.created_at < end,
+            )
+        )
+    ).one()
+    lasting = [
+        b for b in bookings if b.status not in (BookingStatus.CANCELLED, BookingStatus.EXPIRED)
+    ]
     insured: dict[int, str] = {}
     came_customers = {b.customer_id for b in came}
     if came_customers:
@@ -538,6 +562,16 @@ async def get_report(
         days=[
             DayTotal(day=day, bookings=count, revenue_minor=earned)
             for day, (count, earned) in sorted(per_day.items())
+        ],
+        gift_cards_sold_minor=int(gift_sold or 0),
+        gift_cards_used_minor=sum(b.gift_card_minor for b in lasting),
+        packages_sold=int(packages[0] or 0),
+        packages_minor=int(packages[1] or 0),
+        coupons=[
+            ReasonCount(reason=code, count=count)
+            for code, count in Counter(
+                b.coupon_code for b in lasting if b.coupon_code
+            ).most_common()
         ],
         insurances=[
             ReasonCount(reason=reason, count=count)

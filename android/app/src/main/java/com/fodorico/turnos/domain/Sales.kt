@@ -99,6 +99,8 @@ data class BookingCodes(
     val insurance: String = "",
     /** Their ID number, when the business needs it. */
     val document: String = "",
+    /** The tax ID to invoice to, when they ask for an invoice. */
+    val invoiceTaxId: String = "",
 )
 
 /** What a booking would cost with the codes given, before booking. */

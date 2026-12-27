@@ -580,6 +580,8 @@ async def create_online_booking(
     key = await take_seats(db, service, resource_id, starts_at, seats, at)
     full_price = pricing.per_person_minor * seats
     discount = credits.coupon.discount(full_price) if credits.coupon else 0
+    if pay_in_full and credits.package is None:
+        discount += full_payment_discount(business, full_price - discount)
     price = full_price - discount
     if credits.package:
         deposit = 0
@@ -726,6 +728,14 @@ def change_deadline(business: Business, booking: Booking, service: Service) -> d
 
 def can_change(business: Business, booking: Booking, service: Service, at: datetime) -> bool:
     return booking.status in ACTIVE_STATUSES and at <= change_deadline(business, booking, service)
+
+
+def full_payment_discount(business: Business, price_minor: int) -> int:
+    """What paying the whole price online takes off, rounded half up; 0 where the business
+    gives nothing."""
+    if not business.allow_full_payment or business.full_payment_discount_percent <= 0:
+        return 0
+    return (price_minor * business.full_payment_discount_percent + 50) // 100
 
 
 async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> PublicBookingRead:

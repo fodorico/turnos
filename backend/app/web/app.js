@@ -1381,6 +1381,29 @@ const TRANSLATIONS = {
     "Cliente desde {0}": "Customer since {0}",
     "Llegar antes (minutos)": "Arrive early (minutes)",
     "Se lo pedimos en la confirmación y en su turno. 0 no dice nada.": "We ask them in the confirmation and on their booking. 0 says nothing.",
+    " Pagar el total ahora ({0}% menos)": " Pay it all now ({0}% off)",
+    "CUIT para la factura": "Tax ID for the invoice",
+    " Necesito factura": " I need an invoice",
+    "Factura: {0}": "Invoice: {0}",
+    "Tolerancia: te esperamos hasta {0} minutos después de tu horario.": "Grace period: we wait up to {0} minutes after your time.",
+    "Reservar el {0}": "Book on {0}",
+    "Descuento por pagar todo online (%)": "Discount for paying it all online (%)",
+    "Tolerancia (minutos)": "Grace period (minutes)",
+    "Solo si dejás pagar el total online. 0 no descuenta.": "Only if you let them pay it all online. 0 gives no discount.",
+    "Cuánto esperás a quien llega tarde. La página lo dice. 0 no dice nada.": "How long you wait for whoever comes late. The page says it. 0 says nothing.",
+    " Ofrecer pedir factura con CUIT al reservar": " Offer to ask for an invoice with a tax ID when booking",
+    "Ventas de gift cards y bonos": "Gift card and package sales",
+    "Gift cards vendidas": "Gift cards sold",
+    "Pagado con gift cards": "Paid with gift cards",
+    "Bonos vendidos": "Packages sold",
+    "{0} por {1}": "{0} for {1}",
+    "Cupones usados": "Coupons used",
+    "Pendientes del equipo": "Team to-dos",
+    "Pendientes del equipo ({0})": "Team to-dos ({0})",
+    "Por ejemplo: pedir shampoo": "For example: order shampoo",
+    "Pendiente nuevo": "New to-do",
+    "Para cualquiera": "For anyone",
+    "Para cuándo": "By when",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -2713,6 +2736,29 @@ const TRANSLATIONS = {
     "Cliente desde {0}": "Cliente desde {0}",
     "Llegar antes (minutos)": "Chegar antes (minutos)",
     "Se lo pedimos en la confirmación y en su turno. 0 no dice nada.": "Pedimos na confirmação e na reserva. 0 não diz nada.",
+    " Pagar el total ahora ({0}% menos)": " Pagar o total agora ({0}% a menos)",
+    "CUIT para la factura": "CNPJ/CPF para a nota fiscal",
+    " Necesito factura": " Preciso de nota fiscal",
+    "Factura: {0}": "Nota fiscal: {0}",
+    "Tolerancia: te esperamos hasta {0} minutos después de tu horario.": "Tolerância: esperamos até {0} minutos depois do seu horário.",
+    "Reservar el {0}": "Reservar em {0}",
+    "Descuento por pagar todo online (%)": "Desconto por pagar tudo online (%)",
+    "Tolerancia (minutos)": "Tolerância (minutos)",
+    "Solo si dejás pagar el total online. 0 no descuenta.": "Só se você deixar pagar o total online. 0 não desconta.",
+    "Cuánto esperás a quien llega tarde. La página lo dice. 0 no dice nada.": "Quanto você espera quem chega atrasado. A página diz. 0 não diz nada.",
+    " Ofrecer pedir factura con CUIT al reservar": " Oferecer pedir nota fiscal ao reservar",
+    "Ventas de gift cards y bonos": "Vendas de gift cards e pacotes",
+    "Gift cards vendidas": "Gift cards vendidos",
+    "Pagado con gift cards": "Pago com gift cards",
+    "Bonos vendidos": "Pacotes vendidos",
+    "{0} por {1}": "{0} por {1}",
+    "Cupones usados": "Cupons usados",
+    "Pendientes del equipo": "Pendências da equipe",
+    "Pendientes del equipo ({0})": "Pendências da equipe ({0})",
+    "Por ejemplo: pedir shampoo": "Por exemplo: pedir xampu",
+    "Pendiente nuevo": "Nova pendência",
+    "Para cualquiera": "Para qualquer um",
+    "Para cuándo": "Para quando",
   },
 };
 
@@ -3449,6 +3495,7 @@ async function panelPage() {
     title,
     summary,
     tools,
+    todosBlock(resources),
     mineToggle && el("div", { class: "filters no-print" }, mineToggle),
     statusChips,
     list,
@@ -3515,6 +3562,7 @@ function panelCard(booking, zone, badge, redraw, businessName = "", quick = []) 
     booking.customer.insurance && el("span", { class: "tag insurance-tag" }, booking.customer.insurance),
     booking.ref && el("span", { class: "tag" }, t("Link: {0}", booking.ref)),
     ...(booking.labels || []).map((label) => el("span", { class: "tag accent booking-label" }, `# ${label}`)),
+    booking.invoice_tax_id && el("span", { class: "tag warn invoice-tag" }, t("Factura: {0}", booking.invoice_tax_id)),
     booking.late_minutes && booking.status === "confirmed" && !booking.arrived_at && el("span", { class: "tag warn late-tag" }, t("Llega {0} min tarde", booking.late_minutes)),
     FREQUENT.visits > 0 && (booking.visits_before || 0) >= FREQUENT.visits && el("span", { class: "tag ok frequent-tag" }, t("Cliente frecuente")),
     booking.move_count > 0 && el("span", { class: "tag moved-tag" }, booking.move_count === 1 ? t("Lo cambió 1 vez") : t("Lo cambió {0} veces", booking.move_count)),
@@ -3903,6 +3951,12 @@ async function panelReportsPage() {
     reportTable(t("Cómo los conocieron"), (report.heard_from || []).map((r) => [t(HEARD_FROM[r.reason] || r.reason), String(r.count)])),
     reportTable(t("Los que más faltaron"), (report.top_no_shows || []).map((r) => [el("a", { href: `/panel/clientes/${r.customer_id}` }, r.name), String(r.no_shows)])),
     reportTable(t("Productos vendidos"), (report.products || []).map((p) => [p.name, t("{0} unidades", p.quantity), money(p.revenue_minor, report.currency) + (p.margin_minor !== null && p.margin_minor !== undefined ? t(" · ganancia {0}", money(p.margin_minor, report.currency)) : "")])),
+    reportTable(t("Ventas de gift cards y bonos"), [
+      report.gift_cards_sold_minor > 0 && [t("Gift cards vendidas"), money(report.gift_cards_sold_minor, report.currency)],
+      report.gift_cards_used_minor > 0 && [t("Pagado con gift cards"), money(report.gift_cards_used_minor, report.currency)],
+      report.packages_sold > 0 && [t("Bonos vendidos"), t("{0} por {1}", report.packages_sold, money(report.packages_minor, report.currency))],
+    ].filter(Boolean)),
+    reportTable(t("Cupones usados"), (report.coupons || []).map((c) => [c.reason, t("{0} turnos", c.count)])),
     reportTable(t("Por obra social"), (report.insurances || []).map((r) => [r.reason, t("{0} clientes", r.count)])),
     reportTable(t("Gastos por categoría"), (report.expense_categories || []).map((c) => [c.category, money(c.amount_minor, report.currency)])),
     reportTable(t("Cobros por medio de pago"), (report.methods || []).map((m) => [capital(t(METHODS[m.method] || m.method)), t("{0} cobros", m.count), money(m.amount_minor, report.currency) + (m.tip_minor ? t(" + {0} de propina", money(m.tip_minor, report.currency)) : "")])),
@@ -4756,6 +4810,10 @@ function businessRulesBlock(business, saved) {
   noShowRule.value = business.no_show_rule || "deposit";
   const lateCount = el("input", { type: "checkbox" });
   lateCount.checked = Boolean(business.late_cancels_count);
+  const fullOff = number(business.full_payment_discount_percent || 0, 0, 50, t("Descuento por pagar todo online (%)"));
+  const tolerance = number(business.late_tolerance_minutes || 0, 0, 120, t("Tolerancia (minutos)"));
+  const askInvoice = el("input", { type: "checkbox" });
+  askInvoice.checked = Boolean(business.ask_invoice);
   const hidePick = el("input", { type: "checkbox" });
   hidePick.checked = Boolean(business.hide_resource_choice);
   const needReason = el("input", { type: "checkbox" });
@@ -4782,9 +4840,9 @@ function businessRulesBlock(business, saved) {
       const value = Number(input.value);
       return Number.isFinite(value) && value >= min && value <= max ? value : null;
     };
-    const values = [read(notice, 0, 720), read(days, 1, 365), read(cancel, 0, 720), read(hold, 5, 1440), read(reminder, 0, 168), read(limit, 0, 50), read(second, 0, 168), read(moves, 0, 20), read(refundHours, 0, 720), read(frequent, 0, 500), read(dayCap, 0, 1000), read(reviewDelay, 0, 336), read(lastHours, 0, 72), read(lastPercent, 0, 90), read(monthCap, 0, 100), read(noShows, 0, 20)];
+    const values = [read(notice, 0, 720), read(days, 1, 365), read(cancel, 0, 720), read(hold, 5, 1440), read(reminder, 0, 168), read(limit, 0, 50), read(second, 0, 168), read(moves, 0, 20), read(refundHours, 0, 720), read(frequent, 0, 500), read(dayCap, 0, 1000), read(reviewDelay, 0, 336), read(lastHours, 0, 72), read(lastPercent, 0, 90), read(monthCap, 0, 100), read(noShows, 0, 20), read(fullOff, 0, 50), read(tolerance, 0, 120)];
     if (values.some((v) => v === null)) return toast(t("Revisá los números."));
-    const [n, d, c, h, r, l, s2, mv, rf, fq, dc, rd, lh, lp, mc, ns] = values;
+    const [n, d, c, h, r, l, s2, mv, rf, fq, dc, rd, lh, lp, mc, ns, fo, tl] = values;
     if (!/^[A-Za-z0-9-]{0,30}$/.test(code.value.trim())) return toast(t("El código lleva letras, números o guiones."));
     const budgetMinor = Math.round(Number(budget.value || 0) * 100);
     if (!Number.isFinite(budgetMinor) || budgetMinor < 0) return toast(t("Revisá los números."));
@@ -4807,7 +4865,7 @@ function businessRulesBlock(business, saved) {
         booking_code: code.value.trim(), ask_insurance: askInsurance.checked,
         ask_document: askDocument.checked, last_minute_hours: Math.round(lh), last_minute_percent: Math.round(lp),
         monthly_limit: Math.round(mc), no_show_limit: Math.round(ns), no_show_rule: noShowRule.value,
-        late_cancels_count: lateCount.checked, hide_resource_choice: hidePick.checked, cancel_reason_required: needReason.checked,
+        late_cancels_count: lateCount.checked, full_payment_discount_percent: Math.round(fo), late_tolerance_minutes: Math.round(tl), ask_invoice: askInvoice.checked, hide_resource_choice: hidePick.checked, cancel_reason_required: needReason.checked,
       }, "PATCH"));
     }, t("Reglas guardadas"));
   } }, t("Guardar reglas"));
@@ -4833,6 +4891,8 @@ function businessRulesBlock(business, saved) {
       row(t("Turnos online por persona en el mes"), monthCap, t("Para que nadie acapare la agenda. 0 no pone límite.")),
       row(t("Faltas antes de la regla"), noShows, t("Cuántas veces no vino antes de aplicar la regla de abajo. 0 la apaga.")),
       row(t("Después de esas faltas"), noShowRule),
+      row(t("Descuento por pagar todo online (%)"), fullOff, t("Solo si dejás pagar el total online. 0 no descuenta.")),
+      row(t("Tolerancia (minutos)"), tolerance, t("Cuánto esperás a quien llega tarde. La página lo dice. 0 no dice nada.")),
       row(t("Último momento: horas antes"), lastHours, t("Los turnos online que empiezan dentro de estas horas salen más baratos. 0 lo apaga.")),
       row(t("Último momento: descuento (%)"), lastPercent, t("La página lo anuncia y el precio ya lo trae."))),
     row(t("Motivos para cancelar"), reasonList, t("El cliente elige uno al cancelar. Vacío le pide que lo escriba.")),
@@ -4842,6 +4902,7 @@ function businessRulesBlock(business, saved) {
     el("label", { class: "check small" }, lateCount, t(" Las cancelaciones con menos de 24 h cuentan como faltas")),
     el("label", { class: "check small" }, hidePick, t(" No ofrecer elegir profesional: toma quien esté libre")),
     el("label", { class: "check small" }, needReason, t(" Pedir el motivo al cancelar")),
+    el("label", { class: "check small" }, askInvoice, t(" Ofrecer pedir factura con CUIT al reservar")),
     row(t("Código para reservar"), code, t("Página privada: solo reserva quien tiene el código. Podés compartir el link con ?codigo= al final.")),
     row(t("Texto en el recordatorio"), reminderText, t("Se suma al final de cada recordatorio.")),
     row(t("Texto al confirmar"), bookedText, t("Se suma al mensaje que confirma el turno.")),
@@ -5980,6 +6041,8 @@ async function panelCustomerPage(id) {
     el("strong", {}, `${capital(dayLabel(localDay(new Date(b.starts_at), zone)))} ${clock(b.starts_at, zone)}`),
     el("span", {}, `${b.service.name} · ${b.resource.name}`),
     el("span", { class: "status", "data-status": b.status }, t(STATUS[b.status] || b.status)),
+    (b.labels || []).length > 0 && el("span", { class: "small" }, b.labels.map((label) => `# ${label}`).join(" ")),
+    b.staff_note && el("span", { class: "small muted pre history-note" }, b.staff_note),
     el("a", { class: "btn secondary small-btn", href: `/panel?dia=${localDay(new Date(b.starts_at), zone)}` }, t("Ver el día")));
   const digits = c.phone.replace(/\D/g, "");
   const editBox = el("div");
@@ -6469,6 +6532,46 @@ function dayBars(days, currency) {
       el("span", { class: "small muted" }, String(Number(d.day.slice(8))))))));
 }
 
+function todosBlock(resources) {
+  const list = el("ul", { class: "plain todo-list" });
+  const box = el("details", { class: "card todos no-print" }, el("summary", {}, t("Pendientes del equipo")), list);
+  const text = el("input", { maxlength: 200, placeholder: t("Por ejemplo: pedir shampoo"), "aria-label": t("Pendiente nuevo") });
+  const who = el("select", { "aria-label": t("Para quién") }, el("option", { value: "" }, t("Para cualquiera")),
+    (resources || []).filter((r) => r.is_active).map((r) => el("option", { value: String(r.id) }, r.name)));
+  const due = el("input", { type: "date", "aria-label": t("Para cuándo") });
+  const names = new Map((resources || []).map((r) => [r.id, r.name]));
+  const draw = async () => {
+    const todos = await api("/api/todos");
+    const open = todos.filter((item) => !item.done_at).length;
+    box.querySelector("summary").textContent = open ? t("Pendientes del equipo ({0})", open) : t("Pendientes del equipo");
+    list.replaceChildren(...todos.map((item) => {
+      const done = el("input", { type: "checkbox", checked: Boolean(item.done_at), "aria-label": item.text, onchange: async () => {
+        try { await api(`/api/todos/${item.id}`, { done: done.checked }, "PATCH"); await draw(); } catch (error) { toast(message(error)); }
+      } });
+      return el("li", { class: `todo-item${item.done_at ? " done" : ""}` },
+        el("label", { class: "check" }, done, ` ${item.text}`),
+        item.resource_id && el("span", { class: "tag" }, names.get(item.resource_id) || ""),
+        item.due_on && el("span", { class: "tag warn" }, longDay(item.due_on)),
+        el("button", { class: "linkbtn small", type: "button", "aria-label": t("Quitar"), onclick: async () => {
+          try { await api(`/api/todos/${item.id}`, undefined, "DELETE"); await draw(); } catch (error) { toast(message(error)); }
+        } }, "✕"));
+    }), el("li", { class: "todo-add" },
+      el("form", { class: "row", onsubmit: async (event) => {
+        event.preventDefault();
+        if (!text.value.trim()) return;
+        try {
+          await api("/api/todos", { text: text.value.trim(), ...(who.value ? { resource_id: Number(who.value) } : {}), ...(due.value ? { due_on: due.value } : {}) });
+          text.value = ""; due.value = "";
+          await draw();
+        } catch (error) {
+          toast(message(error));
+        }
+      } }, text, who, due, el("button", { class: "btn small-btn", type: "submit" }, t("Agregar")))));
+  };
+  draw().catch(() => {});
+  return box;
+}
+
 // Pages
 
 function homePage() {
@@ -6666,6 +6769,7 @@ async function businessPage(slug) {
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("Este negocio todavía no tiene servicios para reservar."))
       : list,
     el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
+    business.late_tolerance_minutes > 0 && el("p", { class: "small muted tolerance" }, t("Tolerancia: te esperamos hasta {0} minutos después de tu horario.", business.late_tolerance_minutes)),
     team.length > 1 && el("h2", {}, t("Nuestro equipo")),
     team.length > 1 && el("div", { class: "team-grid" }, team.map((member) => el("a", { class: "card team-member", href: `${base(slug)}?con=${member.id}` },
       safePhoto(member.photo_url) ? el("img", { class: "team-photo", src: member.photo_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (event) => event.currentTarget.remove() }) : el("div", { class: "avatar", "aria-hidden": "true" }, initials(member.name)),
@@ -6764,6 +6868,9 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   const wanted = Number(new URLSearchParams(location.search).get("con"));
   const remembered = Number(localStorage.getItem(`turnos.pro.${business.slug}`));
   const start = business.hide_resource_choice ? null : service.resources.some((r) => r.id === wanted) ? wanted : service.resources.some((r) => r.id === remembered) ? remembered : null;
+  // A link can bring the day (?dia=YYYY-MM-DD), kept only when it's one that can be booked.
+  const linkDay = new URLSearchParams(location.search).get("dia");
+  if (!initialDay && linkDay && days.includes(linkDay)) initialDay = linkDay;
   const state = { day: initialDay || days[0], resource: start };
   // Once the customer picks a day, the picker never moves it by itself.
   let userPicked = !!initialDay;
@@ -6950,6 +7057,12 @@ async function bookPage(slug, serviceId) {
   const accessCode = business.needs_code ? field(t("Código para reservar"), { maxlength: 30, autocapitalize: "characters", autocomplete: "off", required: true }) : null;
   if (accessCode) accessCode.input.value = new URLSearchParams(location.search).get("codigo") || sessionStorage.getItem(`turnos.code.${slug}`) || "";
   const insurance = business.ask_insurance ? field(t("Obra social o prepaga y número (opcional)"), { maxlength: 120, autocomplete: "off" }) : null;
+  const wantsInvoice = business.ask_invoice ? el("input", { type: "checkbox" }) : null;
+  const taxId = business.ask_invoice ? field(t("CUIT para la factura"), { maxlength: 20, inputmode: "numeric", autocomplete: "off", placeholder: "20-12345678-3" }) : null;
+  if (taxId) {
+    taxId.node.hidden = true;
+    wantsInvoice.addEventListener("change", () => { taxId.node.hidden = !wantsInvoice.checked; });
+  }
   const documentNo = business.ask_document ? field(t("DNI o documento"), { maxlength: 20, inputmode: "numeric", autocomplete: "off", required: true, pattern: "[A-Za-z0-9. \\-]{1,20}" }) : null;
   const birthday = business.ask_birthday ? el("input", { type: "date", class: "birthday-input", "aria-label": t("Tu cumpleaños (opcional)") }) : null;
   const heard = business.ask_heard_from ? el("select", { class: "heard-select", "aria-label": t("¿Cómo nos conociste? (opcional)") },
@@ -7167,6 +7280,7 @@ async function bookPage(slug, serviceId) {
           ...(accessCode ? { access_code: accessCode.input.value.trim() } : {}),
           ...(insurance && insurance.input.value.trim() ? { insurance: insurance.input.value.trim() } : {}),
           ...(documentNo ? { document: documentNo.input.value.trim() } : {}),
+          ...(wantsInvoice && wantsInvoice.checked && /^[0-9-]{8,20}$/.test(taxId.input.value.trim()) ? { invoice_tax_id: taxId.input.value.trim() } : {}),
           ...(linkOrigin(slug) ? { ref: linkOrigin(slug) } : {}),
           ...(heard && heard.value ? { heard_from: heard.value } : {}),
           ...(honey.value ? { website: honey.value } : {}),
@@ -7192,14 +7306,15 @@ async function bookPage(slug, serviceId) {
       el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "2"), t("Tus datos")),
       el("div", { class: "grid-2" }, name.node, phone.node),
       accessCode && accessCode.node,
-      email.node, address && address.node, attendee && attendee.node, documentNo && documentNo.node, insurance && insurance.node, note.node,
+      email.node, address && address.node, attendee && attendee.node, documentNo && documentNo.node, insurance && insurance.node,
+      wantsInvoice && el("label", { class: "check small" }, wantsInvoice, t(" Necesito factura")), taxId && taxId.node, note.node,
       questions.map((q) => q.node),
       birthday && el("label", { class: "birthday-field" }, t("Tu cumpleaños (opcional)"), birthday, el("small", { class: "field-hint block" }, t("Solo el día y el mes, para saludarte."))),
       heard && el("label", {}, t("¿Cómo nos conociste? (opcional)"), heard),
       el("label", { class: "check small" }, promos, t(" Quiero recibir novedades y promociones de {0}", business.name))),
     el("section", { class: "section" },
       el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "3"), t("Confirmar")),
-      canPayAll && el("label", { class: "check" }, payAll, t(" Pagar el total ahora")),
+      canPayAll && el("label", { class: "check" }, payAll, business.full_payment_discount_percent > 0 ? t(" Pagar el total ahora ({0}% menos)", business.full_payment_discount_percent) : t(" Pagar el total ahora")),
       extras,
       business.booking_policy && el("div", { class: "notice small" },
         el("strong", {}, t("Política de {0}", business.name)),
@@ -7333,6 +7448,7 @@ async function bookingPage(token) {
     }, t("Pagar el resto online")));
   }
   if (booking.status === "pending_approval") parts.push(el("p", { class: "notice small" }, t("Te avisamos cuando el negocio acepte tu pedido.")));
+  if (business.late_tolerance_minutes > 0 && active) parts.push(el("p", { class: "small muted tolerance" }, t("Tolerancia: te esperamos hasta {0} minutos después de tu horario.", business.late_tolerance_minutes)));
   if (booking.arrive_early_minutes && active) parts.push(el("p", { class: "notice small arrive-early" }, t("Te pedimos llegar {0} minutos antes.", booking.arrive_early_minutes)));
   if (booking.customer_note && active) parts.push(el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", booking.customer_note)));
   if (booking.meeting_url && /^https:\/\//.test(booking.meeting_url)) parts.push(el("p", { class: "notice meeting-link" }, t("Es por videollamada. "), el("a", { href: booking.meeting_url, target: "_blank", rel: "noopener" }, t("Entrar a la videollamada"))));
@@ -7416,6 +7532,15 @@ async function bookingPage(token) {
   // Done or cancelled: the same service again, one tap away.
   if (["completed", "cancelled", "expired"].includes(booking.status) && business.services.some((item) => item.id === booking.service_id)) {
     parts.push(el("a", { class: "btn rebook", href: `/${booking.business_slug}/reservar/${booking.service_id}` }, t("Reservar de nuevo")));
+    // The same weekday as this one, the next time it comes, opens on that day.
+    const sameWeekday = new Date(`${localDay(new Date(booking.starts_at), zone)}T12:00:00Z`).getUTCDay();
+    let next = localDay(new Date(), zone);
+    for (let i = 1; i <= 7; i++) {
+      next = shiftDay(localDay(new Date(), zone), i);
+      if (new Date(`${next}T12:00:00Z`).getUTCDay() === sameWeekday) break;
+    }
+    parts.push(el("a", { class: "btn secondary rebook-same-day", href: `/${booking.business_slug}/reservar/${booking.service_id}?dia=${next}` },
+      t("Reservar el {0}", longDay(next))));
   }
   // Their other upcoming bookings at the same place, so one link shows them all.
   const others = el("div", { class: "others-box", hidden: true });
