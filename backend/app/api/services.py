@@ -37,6 +37,7 @@ def _read(service: Service) -> ServiceRead:
         daily_limit=service.daily_limit,
         weekdays=list(service.weekdays),
         customer_note=service.customer_note,
+        min_notice_minutes=service.min_notice_minutes,
         price_minor=service.price_minor,
         deposit_kind=service.deposit_kind,
         deposit_value=service.deposit_value,
@@ -109,6 +110,7 @@ COPIED = (
     "daily_limit",
     "weekdays",
     "customer_note",
+    "min_notice_minutes",
     "price_minor",
     "deposit_kind",
     "deposit_value",
@@ -203,6 +205,9 @@ async def update_service(
     """Changes apply to new bookings; those already made keep their price and deposit."""
     service = await _owned(db, user.business_id, service_id)
     changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    if "min_notice_minutes" in body.model_fields_set:
+        service.min_notice_minutes = body.min_notice_minutes
+        changes.pop("min_notice_minutes", None)
     if "resource_ids" in changes:
         service.resources = await _resources(db, user.business_id, changes.pop("resource_ids"))
     if "questions" in changes:

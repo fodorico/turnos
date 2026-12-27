@@ -625,4 +625,6 @@
     <string name="before_you_come">Antes de vir: %1$s</string>
     <string name="report_top_customers">Melhores clientes</string>
     <string name="report_top_customer_line">%1$s: %2$d visitas · %3$s</string>
+    <string name="service_notice">Antecedência mínima, em horas</string>
+    <string name="service_notice_hint">Com quanta antecedência reservar online. Vazio usa a do negócio.</string>
 </resources>

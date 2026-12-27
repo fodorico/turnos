@@ -53,11 +53,16 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
-def window(business: Business, at: datetime) -> Window:
+def window(business: Business, at: datetime, service: Service | None = None) -> Window:
+    """When customers can book online: from the notice ahead (the service's own, or the
+    business's) to the last day the business takes."""
     tz = ZoneInfo(business.timezone)
     today = at.astimezone(tz).date()
+    notice = business.min_notice_minutes
+    if service is not None and service.min_notice_minutes is not None:
+        notice = service.min_notice_minutes
     return Window(
-        earliest=at + timedelta(minutes=business.min_notice_minutes),
+        earliest=at + timedelta(minutes=notice),
         last_day=today + timedelta(days=business.max_days_ahead),
     )
 
@@ -261,7 +266,7 @@ async def class_slots(
             busy.get(resource_id, []),
             duration,
             timedelta(minutes=business.slot_step_minutes),
-            window(business, at),
+            window(business, at, service),
             timedelta(minutes=service.buffer_minutes),
         ):
             left = service.capacity

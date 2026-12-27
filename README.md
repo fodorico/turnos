@@ -58,6 +58,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Aviso del negocio:** un mensaje arriba de la página de reservas, como vacaciones o una dirección nueva.
 - **Indicaciones por servicio:** lo que el cliente tiene que saber antes de venir, al reservar y en el recordatorio.
 - **Mejores clientes:** los reportes muestran quiénes más vinieron y gastaron en el período.
+- **Anticipación por servicio:** un servicio puede pedir reservarse con más tiempo que el resto.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

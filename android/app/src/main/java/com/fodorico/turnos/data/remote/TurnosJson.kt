@@ -222,6 +222,7 @@ object TurnosJson {
         dailyLimit = json.optInt("daily_limit"),
         weekdays = json.optJSONArray("weekdays")?.ints().orEmpty(),
         customerNote = json.optString("customer_note"),
+        minNoticeMinutes = if (json.isNull("min_notice_minutes") || !json.has("min_notice_minutes")) null else json.getInt("min_notice_minutes"),
     )
 
     fun serviceJson(input: ServiceInput): JSONObject = JSONObject()
@@ -243,6 +244,7 @@ object TurnosJson {
         .put("daily_limit", input.dailyLimit)
         .put("weekdays", JSONArray(input.weekdays.distinct().sorted()))
         .put("customer_note", input.customerNote.trim())
+        .put("min_notice_minutes", input.minNoticeMinutes ?: JSONObject.NULL)
 
     fun customerJson(customer: CustomerInput): JSONObject = JSONObject()
         .put("full_name", customer.fullName)
