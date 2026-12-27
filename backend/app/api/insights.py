@@ -47,6 +47,7 @@ from app.schemas import (
     MonthTotals,
     NoShowCustomer,
     PeriodTotals,
+    ProductCategoryReport,
     ProductReport,
     ReasonCount,
     ReportRead,
@@ -492,13 +493,18 @@ async def get_report(
         sold[product_id][1] += quantity * price
     product_rows = (
         await db.execute(
-            select(Product.id, Product.name, Product.cost_minor).where(
+            select(Product.id, Product.name, Product.cost_minor, Product.category).where(
                 Product.business_id == business.id
             )
         )
     ).all()
-    product_names = {pid: name for pid, name, _ in product_rows}
-    product_costs = {pid: cost for pid, _, cost in product_rows}
+    product_names = {pid: name for pid, name, _, _ in product_rows}
+    product_costs = {pid: cost for pid, _, cost, _ in product_rows}
+    product_groups = {pid: category for pid, _, _, category in product_rows}
+    by_group: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for pid, (quantity, revenue) in sold.items():
+        by_group[product_groups.get(pid, "")][0] += quantity
+        by_group[product_groups.get(pid, "")][1] += revenue
     gift_sold = await db.scalar(
         select(func.coalesce(func.sum(GiftCard.amount_minor), 0)).where(
             GiftCard.business_id == business.id,
@@ -693,6 +699,26 @@ async def get_report(
             ),
             key=lambda row: (-row.revenue_minor, -row.quantity),
         ),
+        product_categories=[
+            ProductCategoryReport(category=category, quantity=quantity, revenue_minor=revenue)
+            for category, (quantity, revenue) in sorted(
+                by_group.items(), key=lambda kv: (-kv[1][1], kv[0])
+            )
+        ]
+        if any(by_group)
+        else [],
+        tags=[
+            ReasonCount(reason=tag, count=count)
+            for tag, count in Counter(
+                tag
+                for tags in (
+                    await db.scalars(select(Customer.tags).where(Customer.id.in_(came_customers)))
+                    if came_customers
+                    else []
+                )
+                for tag in tags
+            ).most_common(20)
+        ],
         expense_categories=[
             ExpenseCategoryReport(category=category, amount_minor=amount)
             for category, amount in sorted(spent_by.items(), key=lambda kv: (-kv[1], kv[0]))

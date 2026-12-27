@@ -49,6 +49,7 @@ from app.schemas import (
     ImportSkip,
     Name,
     Phone,
+    ReasonCount,
     Tag,
     TagRename,
     TagRenamed,
@@ -476,6 +477,17 @@ async def _detail(db: DbSession, business_id: int, customer_id: int) -> Customer
         **read.model_dump(),
         history=[BookingRead.model_validate(b) for b in bookings],
     )
+
+
+@router.get("/tags")
+async def customer_tags(user: CurrentUser, db: DbSession) -> list[ReasonCount]:
+    """The tags the business uses on its customers, most used first, with how many have each."""
+    counts: Counter[str] = Counter()
+    for tags in await db.scalars(
+        select(Customer.tags).where(Customer.business_id == user.business_id)
+    ):
+        counts.update(tags)
+    return [ReasonCount(reason=tag, count=count) for tag, count in counts.most_common(50)]
 
 
 @router.get("/birthdays")

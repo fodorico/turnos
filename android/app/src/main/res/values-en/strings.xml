@@ -873,4 +873,7 @@
     <string name="public_package_line">%1$s · %2$d sessions · %3$s</string>
     <string name="public_packages_note">They\'re bought at the place. Write to us to get yours.</string>
     <string name="service_video_badge">Watch video</string>
+    <string name="welcome_promo">If it\'s your first booking with us you get %1$d%% off.</string>
+    <string name="service_includes">Includes: %1$s</string>
+    <string name="service_kept_deposit">The deposit isn\'t returned if you cancel.</string>
 </resources>

@@ -704,3 +704,6 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .hour-grid tbody th { text-align: left; text-transform: capitalize; white-space: nowrap; }
 .hour-grid td.heat { background: color-mix(in srgb, var(--accent) calc(var(--heat) * 100%), transparent); font-weight: 600; }
 .product-search, .service-search { margin: 8px 0 12px; }
+.includes-list { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 4px; }
+.includes-list li { display: flex; align-items: center; gap: 6px; }
+.tag-hints { margin: -4px 0 8px; }

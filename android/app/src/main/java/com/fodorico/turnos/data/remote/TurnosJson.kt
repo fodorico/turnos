@@ -571,6 +571,8 @@ object TurnosJson {
                 oncePerCustomer = service.optBoolean("once_per_customer"),
                 hideDuration = service.optBoolean("hide_duration"),
                 unlisted = service.optBoolean("unlisted"),
+                includes = service.optJSONArray("includes")?.let { items -> (0 until items.length()).map(items::getString) }.orEmpty(),
+                depositNonRefundable = service.optBoolean("deposit_non_refundable"),
                 videoUrl = service.optString("video_url").takeIf { it.startsWith("https://") }.orEmpty(),
                 wasPriceMinor = service.optLong("was_price_minor"),
                 onlineMeeting = service.optBoolean("online_meeting"),
@@ -611,6 +613,7 @@ object TurnosJson {
         }.orEmpty(),
         askEmergency = json.optBoolean("ask_emergency"),
         birthdayPercent = json.optInt("birthday_percent"),
+        firstVisitPercent = json.optInt("first_visit_percent"),
         successMessage = json.optString("success_message"),
         packages = json.optJSONArray("packages")?.map {
             PublicPackage(

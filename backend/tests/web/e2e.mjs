@@ -1658,6 +1658,27 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".agenda-summary"), "the report");
   await api(`/api/services/${service.data.id}`, { __method: "PATCH", video_url: "", unlisted: false }, cookie);
 }
+// Round 44: what a service includes and a kept deposit, the welcome discount, a coupon's cap,
+// product categories, dates per professional and the tags in use.
+{
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", includes: ["Lavado", "Secado"] }, cookie);
+  await api("/api/business", { __method: "PATCH", first_visit_percent: 10 }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".welcome-promo"), "the welcome discount");
+  const direct = await open(`/${slug}/reservar/${service.data.id}`);
+  await waitFor(direct, () => direct.document.querySelector(".includes-list"), "what it includes");
+  check(text(direct).includes("Secado"), "the booking page lists what the service includes");
+  const capped = await api("/api/coupons", { code: "TOPEE2E", kind: "percent", value: 30, max_discount_minor: 50000 }, cookie);
+  check(capped.status === 201 && capped.data.max_discount_minor === 50000, "a percentage coupon can have a cap");
+  const tags = await api("/api/customers/tags", undefined, cookie);
+  check(tags.status === 200 && Array.isArray(tags.data), "the tags in use are listed");
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block"), "the rules");
+  check(text(w).includes("Descuento de bienvenida"), "the rules have the welcome discount");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", includes: [] }, cookie);
+  await api("/api/business", { __method: "PATCH", first_visit_percent: 0 }, cookie);
+  await api(`/api/coupons/${capped.data.id}`, { __method: "PATCH", is_active: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

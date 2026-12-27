@@ -318,6 +318,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         if business.show_count
         else None,
         birthday_percent=business.birthday_percent,
+        first_visit_percent=business.first_visit_percent,
         promos=[
             PublicPromo(
                 code=coupon.code,
@@ -419,6 +420,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 online_meeting=bool(service.meeting_url),
                 photo_url=service.photo_url,
                 video_url=service.video_url,
+                deposit_non_refundable=service.deposit_non_refundable,
+                includes=service.includes,
                 unlisted=service.unlisted,
                 max_seats=service.max_seats,
                 starts_from=service.starts_from,
@@ -765,6 +768,7 @@ async def create_booking(
         referral_percent=max(
             business.referral_percent if referrer else 0,
             await birthday_percent_for(db, business, customer, body.starts_at),
+            await first_visit_percent_for(db, business, customer),
         ),
     )
     if referrer:
@@ -851,6 +855,22 @@ async def check_service_caps(
         )
         if (coming or 0) >= service.max_upcoming:
             raise HTTPException(status.HTTP_409_CONFLICT, "service_upcoming")
+
+
+async def first_visit_percent_for(db: DbSession, business: Business, customer: Customer) -> int:
+    """The business's welcome percent when the customer has no other booking with it (not
+    cancelled or expired); 0 otherwise."""
+    if business.first_visit_percent <= 0:
+        return 0
+    other = await db.scalar(
+        select(Booking.id)
+        .where(
+            Booking.customer_id == customer.id,
+            Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+        )
+        .limit(1)
+    )
+    return 0 if other else business.first_visit_percent
 
 
 async def birthday_percent_for(
@@ -1005,7 +1025,8 @@ async def cancel_my_booking(
     booking.cancelled_by = CancelledBy.CUSTOMER
     booking.cancel_reason = body.reason if body else ""
     booking.hold_expires_at = None
-    booking.refund_due = booking.deposit_paid and refund_on_cancel(business, booking, at)
+    service = await db.get_one(Service, booking.service_id)
+    booking.refund_due = booking.deposit_paid and refund_on_cancel(business, booking, at, service)
     await booking_changed(db, settings, booking, before, at, by_customer=True)
     await db.commit()
     return await public_view(db, booking, at)
