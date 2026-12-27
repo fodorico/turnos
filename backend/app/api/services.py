@@ -1,3 +1,5 @@
+import math
+
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -5,6 +7,8 @@ from sqlalchemy.orm import selectinload
 from app.auth import CurrentUser, DbSession, OwnerUser
 from app.models import Resource, ResourcePrice, Service, ServiceExtra
 from app.schemas import (
+    BulkPrice,
+    BulkPriced,
     ErrorRead,
     Question,
     ResourcePriceItem,
@@ -33,6 +37,7 @@ def _read(service: Service) -> ServiceRead:
         rebook_days=service.rebook_days,
         new_customers_only=service.new_customers_only,
         color=service.color,
+        was_price_minor=service.was_price_minor,
         category=service.category,
         online=service.online,
         daily_limit=service.daily_limit,
@@ -87,6 +92,44 @@ async def list_services(user: CurrentUser, db: DbSession) -> list[ServiceRead]:
     return [_read(service) for service in services]
 
 
+@router.post("/prices", responses={403: {"model": ErrorRead}})
+async def change_prices(body: BulkPrice, user: OwnerUser, db: DbSession) -> BulkPriced:
+    """Raise (or lower) every price at once by a percent, for all services or one category, and
+    what each professional charges for them, rounded to whole units. Bookings already made keep
+    their price."""
+    # Prices are kept in hundredths, as everywhere in Turnos.
+    step = body.round_to * 100
+
+    def changed(price: int) -> int:
+        # Half a step goes up, as people round prices.
+        raised = price * (100 + body.percent) / 100
+        return max(0, math.floor(raised / step + 0.5) * step) if price > 0 else 0
+
+    services = list(
+        await db.scalars(
+            select(Service).where(
+                Service.business_id == user.business_id,
+                *([Service.category == body.category] if body.category else []),
+            )
+        )
+    )
+    for service in services:
+        service.price_minor = changed(service.price_minor)
+    own = []
+    if body.include_professionals and services:
+        own = list(
+            await db.scalars(
+                select(ResourcePrice).where(
+                    ResourcePrice.service_id.in_([service.id for service in services])
+                )
+            )
+        )
+        for item in own:
+            item.price_minor = changed(item.price_minor)
+    await db.commit()
+    return BulkPriced(services=len(services), professional_prices=len(own))
+
+
 @router.put("/order", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})
 async def order_services(body: ServiceOrder, user: OwnerUser, db: DbSession) -> list[ServiceRead]:
     """Put the services in the order given, for the booking page and the panel. Every service of
@@ -130,6 +173,7 @@ COPIED = (
     "rebook_days",
     "new_customers_only",
     "color",
+    "was_price_minor",
     "category",
     "online",
     "daily_limit",

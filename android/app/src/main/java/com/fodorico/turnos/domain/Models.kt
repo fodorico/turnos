@@ -430,6 +430,8 @@ data class PublicService(
     val isNew: Boolean = false,
     /** The most booked online in the last 60 days. */
     val popular: Boolean = false,
+    /** The price before, crossed out as an offer; 0 is none. */
+    val wasPriceMinor: Long = 0,
 )
 
 /** Finding a service by what the customer types: any word of its name, description or

@@ -97,7 +97,18 @@ async def schedule_reminder(
     )
     if service.customer_note:
         body += f" Tené en cuenta: {service.customer_note}"
+    if business.reminder_message:
+        body += f" {business.reminder_message}"
     await queue(db, business, customer, NotificationKind.REMINDER, body, send_at, booking)
+    second = business.second_reminder_hours
+    if second > 0 and second != business.reminder_hours:
+        again_at = booking.starts_at - timedelta(hours=second)
+        if again_at > at:
+            again = (
+                f"Hola {customer.full_name}, en {second} h es tu turno de {service.name} en "
+                f"{business.name}: {when(business, booking.starts_at)}. ¡Te esperamos!"
+            )
+            await queue(db, business, customer, NotificationKind.REMINDER, again, again_at, booking)
 
 
 # A deposit reminder goes out this long before the hold ends, when the hold leaves room for it.
@@ -234,12 +245,16 @@ async def booking_changed(
     hello = f"Hola {customer.full_name}"
     what = f"{service.name} en {business.name}, {when(business, booking.starts_at)}"
     link = f" Tu reserva: {manage_url(settings, token)}" if token else ""
+    own = f" {business.booked_message}" if business.booked_message else ""
     now_status = booking.status
     body: tuple[NotificationKind, str] | None = None
 
     if before is None:
         if now_status == BookingStatus.CONFIRMED:
-            body = (NotificationKind.BOOKED, f"{hello}, tu turno de {what} está confirmado.{link}")
+            body = (
+                NotificationKind.BOOKED,
+                f"{hello}, tu turno de {what} está confirmado.{own}{link}",
+            )
         elif now_status == BookingStatus.PENDING_APPROVAL:
             body = (
                 NotificationKind.REQUESTED,
@@ -250,7 +265,10 @@ async def booking_changed(
         body = (NotificationKind.MOVED, f"{hello}, tu turno pasó a {what}.{link}")
     elif before != now_status:
         if now_status == BookingStatus.CONFIRMED:
-            body = (NotificationKind.CONFIRMED, f"{hello}, tu turno de {what} está confirmado.")
+            body = (
+                NotificationKind.CONFIRMED,
+                f"{hello}, tu turno de {what} está confirmado.{own}",
+            )
         elif (
             now_status == BookingStatus.PENDING_DEPOSIT and before == BookingStatus.PENDING_APPROVAL
         ):

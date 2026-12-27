@@ -522,6 +522,15 @@ async def year_report(user: OwnerUser, db: DbSession, year: int) -> YearReportRe
         )
     ):
         totals[day.month - 1][3] += amount
+    joined = [0] * 12
+    for (created_at,) in await db.execute(
+        select(Customer.created_at).where(
+            Customer.business_id == business.id,
+            Customer.created_at >= start,
+            Customer.created_at < end,
+        )
+    ):
+        joined[created_at.astimezone(tz).month - 1] += 1
     return YearReportRead(
         year=year,
         currency=business.currency,
@@ -532,6 +541,7 @@ async def year_report(user: OwnerUser, db: DbSession, year: int) -> YearReportRe
                 completed=row[1],
                 revenue_minor=row[2],
                 expenses_minor=row[3],
+                new_customers=joined[index],
             )
             for index, row in enumerate(totals)
         ],

@@ -1061,6 +1061,46 @@ const TRANSLATIONS = {
     "Un archivo con todo lo que guarda Turnos de tu negocio: servicios, equipo, clientes, turnos, gastos y productos.": "A file with everything Turnos keeps for your business: services, team, customers, bookings, expenses and products.",
     "Ver las {0} reseñas": "See all {0} reviews",
     "Ver más": "See more",
+    " También el precio de cada profesional": " Each professional's price too",
+    "0 no pone límite. Desde el panel podés dar más.": "0 sets no limit. From the panel you can book more.",
+    "A {0}": "To {0}",
+    "Cambiar precios": "Change prices",
+    "Clientes nuevos en el año: {0}": "New customers this year: {0}",
+    "Con tus palabras: para qué usás el nombre y el teléfono de tus clientes. Tu página la muestra en su propia sección. Vacío no muestra nada.": "In your own words: what you use your customers' name and phone for. Your page shows it in its own section. Empty shows nothing.",
+    "Cómo usamos tus datos": "How we use your data",
+    "Después, online solo se reserva desde mañana. Vacío no corta.": "After that, online bookings start from tomorrow. Empty never closes.",
+    "El precio anterior tiene que ser mayor que el precio.": "The previous price has to be higher than the price.",
+    "Guardar política": "Save policy",
+    "Oferta": "Offer",
+    "Política de privacidad": "Privacy policy",
+    "Política guardada": "Policy saved",
+    "Por ejemplo 2, para el mismo día. 0 no manda otro.": "For example 2, for the same day. 0 sends no other.",
+    "Por ejemplo: hay estacionamiento enfrente.": "For example: there's parking across the street.",
+    "Por ejemplo: traé ropa cómoda.": "For example: wear comfortable clothes.",
+    "Precio anterior (oferta)": "Previous price (offer)",
+    "Precios cambiados": "Prices changed",
+    "Privacidad": "Privacy",
+    "Qué servicios": "Which services",
+    "Redondear": "Round",
+    "Revisá el porcentaje.": "Check the percent.",
+    "Revisá el precio anterior.": "Check the previous price.",
+    "Se suma al final de cada recordatorio.": "Added at the end of every reminder.",
+    "Se suma al mensaje que confirma el turno.": "Added to the message that confirms the booking.",
+    "Se ve tachado al lado del precio, como oferta.": "It shows crossed out next to the price, as an offer.",
+    "Segundo recordatorio (horas antes)": "Second reminder (hours before)",
+    "Sin redondear": "No rounding",
+    "Subir o bajar precios": "Raise or lower prices",
+    "Texto al confirmar": "Text on confirmation",
+    "Texto en el recordatorio": "Text in the reminder",
+    "Todos de una vez, por porcentaje. Con menos de 0 bajan.": "All at once, by a percent. Below 0 they go down.",
+    "Turnos online por día": "Online bookings per day",
+    "Turnos para hoy hasta las": "Same-day bookings until",
+    "Vacío: sin oferta": "Empty: no offer",
+    "Ver": "See",
+    "{0} clientes nuevos": "{0} new customers",
+    "{0} no escribió todavía su política de privacidad.": "{0} hasn't written its privacy policy yet.",
+    "{0} servicios. Por ejemplo {1}: de {2} a {3}.": "{0} services. For example {1}: from {2} to {3}.",
+    "¿Cambiar los precios {0}%? Los turnos ya reservados no cambian.": "Change the prices {0}%? Bookings already made don't change.",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -2073,6 +2113,46 @@ const TRANSLATIONS = {
     "Un archivo con todo lo que guarda Turnos de tu negocio: servicios, equipo, clientes, turnos, gastos y productos.": "Um arquivo com tudo o que o Turnos guarda do seu negócio: serviços, equipe, clientes, horários, despesas e produtos.",
     "Ver las {0} reseñas": "Ver as {0} avaliações",
     "Ver más": "Ver mais",
+    " También el precio de cada profesional": " Também o preço de cada profissional",
+    "0 no pone límite. Desde el panel podés dar más.": "0 não põe limite. Pelo painel você pode marcar mais.",
+    "A {0}": "Para {0}",
+    "Cambiar precios": "Mudar preços",
+    "Clientes nuevos en el año: {0}": "Clientes novos no ano: {0}",
+    "Con tus palabras: para qué usás el nombre y el teléfono de tus clientes. Tu página la muestra en su propia sección. Vacío no muestra nada.": "Com suas palavras: para que você usa o nome e o telefone dos seus clientes. Sua página mostra isso numa seção própria. Vazio não mostra nada.",
+    "Cómo usamos tus datos": "Como usamos seus dados",
+    "Después, online solo se reserva desde mañana. Vacío no corta.": "Depois, online só se reserva a partir de amanhã. Vazio não fecha.",
+    "El precio anterior tiene que ser mayor que el precio.": "O preço anterior tem que ser maior que o preço.",
+    "Guardar política": "Salvar política",
+    "Oferta": "Oferta",
+    "Política de privacidad": "Política de privacidade",
+    "Política guardada": "Política salva",
+    "Por ejemplo 2, para el mismo día. 0 no manda otro.": "Por exemplo 2, para o mesmo dia. 0 não manda outro.",
+    "Por ejemplo: hay estacionamiento enfrente.": "Por exemplo: tem estacionamento em frente.",
+    "Por ejemplo: traé ropa cómoda.": "Por exemplo: venha com roupa confortável.",
+    "Precio anterior (oferta)": "Preço anterior (oferta)",
+    "Precios cambiados": "Preços alterados",
+    "Privacidad": "Privacidade",
+    "Qué servicios": "Quais serviços",
+    "Redondear": "Arredondar",
+    "Revisá el porcentaje.": "Confira a porcentagem.",
+    "Revisá el precio anterior.": "Confira o preço anterior.",
+    "Se suma al final de cada recordatorio.": "É somado ao final de cada lembrete.",
+    "Se suma al mensaje que confirma el turno.": "É somado à mensagem que confirma o horário.",
+    "Se ve tachado al lado del precio, como oferta.": "Aparece riscado ao lado do preço, como oferta.",
+    "Segundo recordatorio (horas antes)": "Segundo lembrete (horas antes)",
+    "Sin redondear": "Sem arredondar",
+    "Subir o bajar precios": "Subir ou baixar preços",
+    "Texto al confirmar": "Texto ao confirmar",
+    "Texto en el recordatorio": "Texto no lembrete",
+    "Todos de una vez, por porcentaje. Con menos de 0 bajan.": "Todos de uma vez, por porcentagem. Abaixo de 0 eles baixam.",
+    "Turnos online por día": "Horários online por dia",
+    "Turnos para hoy hasta las": "Horários para hoje até as",
+    "Vacío: sin oferta": "Vazio: sem oferta",
+    "Ver": "Ver",
+    "{0} clientes nuevos": "{0} clientes novos",
+    "{0} no escribió todavía su política de privacidad.": "{0} ainda não escreveu sua política de privacidade.",
+    "{0} servicios. Por ejemplo {1}: de {2} a {3}.": "{0} serviços. Por exemplo {1}: de {2} para {3}.",
+    "¿Cambiar los precios {0}%? Los turnos ya reservados no cambian.": "Mudar os preços {0}%? Os horários já marcados não mudam.",
   },
 };
 
@@ -2512,12 +2592,15 @@ function serviceCard(slug, business, service, suffix = "") {
         service.new_customers_only && el("span", { class: "tag accent" }, t("Solo para la primera visita")),
         service.popular && el("span", { class: "tag ok popular-tag" }, t("El más pedido")),
         service.is_new && el("span", { class: "tag accent new-tag" }, t("Nuevo")),
+        service.was_price_minor > 0 && el("span", { class: "tag ok offer-tag" }, t("Oferta")),
         service.deposit_minor > 0
           ? el("span", { class: "tag warn" }, t("seña {0}", money(service.deposit_minor, business.currency)))
           : el("span", { class: "tag" }, t("sin seña")),
         el("span", { class: "tag accent soon", hidden: true }))),
     el("span", { class: "svc-side" },
-      el("span", { class: "price" }, priceLabel(service, business.currency), service.capacity > 1 ? el("small", { class: "per" }, t("por persona")) : null),
+      el("span", { class: "price" },
+        service.was_price_minor > 0 && el("s", { class: "was-price" }, money(service.was_price_minor, business.currency)),
+        priceLabel(service, business.currency), service.capacity > 1 ? el("small", { class: "per" }, t("por persona")) : null),
       el("span", { class: "go", "aria-hidden": "true" }, `${t("Reservar")} →`)));
 }
 
@@ -3257,6 +3340,12 @@ async function panelBusinessPage() {
   const saveNotice = el("button", { class: "btn small-btn", type: "button", onclick: () => saving(saveNotice, async () => {
     business = await api("/api/business", { announcement: notice.value.trim() }, "PATCH");
   }, t("Aviso guardado")) }, t("Guardar aviso"));
+  // How the business uses its customers' data, for its page.
+  const privacy = el("textarea", { rows: 4, maxlength: 3000, "aria-label": t("Política de privacidad") });
+  privacy.value = business.privacy_policy || "";
+  const savePrivacy = el("button", { class: "btn small-btn", type: "button", onclick: () => saving(savePrivacy, async () => {
+    business = await api("/api/business", { privacy_policy: privacy.value.trim() }, "PATCH");
+  }, t("Política guardada")) }, t("Guardar política"));
   // Questions and answers.
   const faqList = el("div", { class: "faq-edit" });
   const faqRow = (item = { question: "", answer: "" }) => {
@@ -3345,6 +3434,10 @@ async function panelBusinessPage() {
       el("h2", {}, t("Aviso en tu página")),
       el("p", { class: "small muted" }, t("Se ve arriba de todo, por ejemplo por feriados o una dirección nueva. Vacío no muestra nada.")),
       notice, el("div", { class: "agenda-actions" }, saveNotice)),
+    el("section", { class: "card settings-block privacy-block" },
+      el("h2", {}, t("Política de privacidad")),
+      el("p", { class: "small muted" }, t("Con tus palabras: para qué usás el nombre y el teléfono de tus clientes. Tu página la muestra en su propia sección. Vacío no muestra nada.")),
+      privacy, el("div", { class: "agenda-actions" }, savePrivacy, business.privacy_policy && el("a", { class: "btn secondary small-btn", href: `/${business.slug}/privacidad`, target: "_blank", rel: "noopener" }, t("Ver")))),
     el("section", { class: "card settings-block" },
       el("h2", {}, t("Preguntas frecuentes")),
       el("p", { class: "small muted" }, t("Lo que los clientes suelen preguntar, con tu respuesta.")),
@@ -3705,9 +3798,12 @@ async function panelTeamPage() {
     const hasColor = el("input", { type: "checkbox" });
     hasColor.checked = Boolean(resource.color);
     const color = el("input", { type: "color", value: resource.color || "#7c4dff", "aria-label": t("Color en la agenda") });
+    const dailyLimit = el("input", { type: "number", min: 0, max: 200, step: "1", value: String(resource.daily_limit || 0), "aria-label": t("Turnos online por día") });
     const saveProfile = el("button", { class: "btn small-btn", type: "button", onclick: () => {
       if (!name.value.trim()) return toast(t("Poné un nombre."));
-      busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), is_active: active.checked, color: hasColor.checked ? color.value.toUpperCase() : "" }, "PATCH"), t("{0} guardado", name.value.trim()));
+      const limit = Number(dailyLimit.value);
+      if (!Number.isInteger(limit) || limit < 0 || limit > 200) return toast(t("Revisá los números."));
+      busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), is_active: active.checked, color: hasColor.checked ? color.value.toUpperCase() : "", daily_limit: limit }, "PATCH"), t("{0} guardado", name.value.trim()));
     } }, t("Guardar datos"));
     // The weekly hours.
     const rows = [0, 1, 2, 3, 4, 5, 6].map((d) => hoursRow(d, resource.hours.filter((h) => h.weekday === d)));
@@ -3751,6 +3847,7 @@ async function panelTeamPage() {
         el("div", { class: "grid-2" }, el("label", {}, t("Nombre"), name), el("label", {}, t("Rol"), kind)),
         el("label", {}, t("Presentación"), bio),
         el("div", { class: "row" }, el("label", { class: "check small" }, hasColor, t(" Color en la agenda")), color),
+        el("label", {}, t("Turnos online por día"), dailyLimit, el("small", { class: "field-hint block" }, t("0 no pone límite. Desde el panel podés dar más."))),
         el("label", { class: "check small" }, active, t(" Toma turnos")),
         el("div", { class: "agenda-actions" }, saveProfile)),
       el("details", { class: "edit-block", open: owner ? null : true },
@@ -3907,6 +4004,10 @@ function businessRulesBlock(business, saved) {
   const cancel = number(business.cancel_until_hours, 0, 720, t("Cancelar o cambiar hasta (horas antes)"));
   const hold = number(business.deposit_hold_minutes, 5, 1440, t("Minutos para pagar la seña"));
   const reminder = number(business.reminder_hours, 0, 168, t("Recordatorio (horas antes)"));
+  const second = number(business.second_reminder_hours || 0, 0, 168, t("Segundo recordatorio (horas antes)"));
+  const sameDay = el("input", { type: "time", value: business.same_day_until ? business.same_day_until.slice(0, 5) : "", "aria-label": t("Turnos para hoy hasta las") });
+  const reminderText = el("input", { maxlength: 300, value: business.reminder_message || "", placeholder: t("Por ejemplo: hay estacionamiento enfrente."), "aria-label": t("Texto en el recordatorio") });
+  const bookedText = el("input", { maxlength: 300, value: business.booked_message || "", placeholder: t("Por ejemplo: traé ropa cómoda."), "aria-label": t("Texto al confirmar") });
   const limit = number(business.max_active_bookings, 0, 50, t("Turnos por persona a la vez"));
   const approval = el("input", { type: "checkbox" });
   approval.checked = business.requires_approval;
@@ -3915,14 +4016,16 @@ function businessRulesBlock(business, saved) {
       const value = Number(input.value);
       return Number.isFinite(value) && value >= min && value <= max ? value : null;
     };
-    const values = [read(notice, 0, 720), read(days, 1, 365), read(cancel, 0, 720), read(hold, 5, 1440), read(reminder, 0, 168), read(limit, 0, 50)];
+    const values = [read(notice, 0, 720), read(days, 1, 365), read(cancel, 0, 720), read(hold, 5, 1440), read(reminder, 0, 168), read(limit, 0, 50), read(second, 0, 168)];
     if (values.some((v) => v === null)) return toast(t("Revisá los números."));
-    const [n, d, c, h, r, l] = values;
+    const [n, d, c, h, r, l, s2] = values;
     busyDo(save, async () => {
       saved(await api("/api/business", {
         min_notice_minutes: Math.round(n * 60), max_days_ahead: Math.round(d), cancel_until_hours: Math.round(c),
         deposit_hold_minutes: Math.round(h), reminder_hours: Math.round(r), max_active_bookings: Math.round(l),
-        requires_approval: approval.checked,
+        requires_approval: approval.checked, second_reminder_hours: Math.round(s2),
+        same_day_until: sameDay.value ? `${sameDay.value}:00` : null,
+        reminder_message: reminderText.value.trim(), booked_message: bookedText.value.trim(),
       }, "PATCH"));
     }, t("Reglas guardadas"));
   } }, t("Guardar reglas"));
@@ -3935,7 +4038,11 @@ function businessRulesBlock(business, saved) {
       row(t("Cancelar o cambiar hasta (horas antes)"), cancel),
       row(t("Minutos para pagar la seña"), hold, t("Después el horario se libera.")),
       row(t("Recordatorio (horas antes)"), reminder, t("0 no manda recordatorio.")),
-      row(t("Turnos por persona a la vez"), limit, t("0 no pone límite."))),
+      row(t("Turnos por persona a la vez"), limit, t("0 no pone límite.")),
+      row(t("Segundo recordatorio (horas antes)"), second, t("Por ejemplo 2, para el mismo día. 0 no manda otro.")),
+      row(t("Turnos para hoy hasta las"), sameDay, t("Después, online solo se reserva desde mañana. Vacío no corta."))),
+    row(t("Texto en el recordatorio"), reminderText, t("Se suma al final de cada recordatorio.")),
+    row(t("Texto al confirmar"), bookedText, t("Se suma al mensaje que confirma el turno.")),
     el("label", { class: "check small" }, approval, t(" Confirmo cada pedido antes de que quede reservado")),
     el("div", { class: "agenda-actions" }, save));
 }
@@ -4229,6 +4336,7 @@ function serviceForm(service, resources, cur, done) {
   ownColor.checked = Boolean(s.color);
   const color = el("input", { type: "color", value: s.color || "#3949ab", "aria-label": t("Color en la agenda") });
   const price = el("input", { type: "number", min: 0, step: "1", value: String(s.price_minor / 100), "aria-label": t("Precio") });
+  const wasPrice = el("input", { type: "number", min: 0, step: "1", value: s.was_price_minor ? String(s.was_price_minor / 100) : "", placeholder: t("Vacío: sin oferta"), "aria-label": t("Precio anterior (oferta)") });
   const kind = el("select", { "aria-label": t("Seña") }, [["none", t("Sin seña")], ["percent", t("Porcentaje del precio")], ["fixed", t("Monto fijo")]].map(([value, label]) => el("option", { value }, label)));
   kind.value = s.deposit_kind;
   const deposit = el("input", { type: "number", min: 0, step: "1", value: String(s.deposit_kind === "fixed" ? s.deposit_value / 100 : s.deposit_value || ""), "aria-label": t("Valor de la seña") });
@@ -4266,6 +4374,9 @@ function serviceForm(service, resources, cur, done) {
     if (!name.value.trim()) return toast(t("Poné un nombre."));
     if (!Number.isInteger(minutes) || minutes < 5 || minutes > 1440) return toast(t("La duración va de 5 a 1440 minutos."));
     if (!Number.isFinite(minor) || minor < 0) return toast(t("Revisá el precio."));
+    const was = wasPrice.value.trim() === "" ? 0 : Math.round(Number(wasPrice.value) * 100);
+    if (!Number.isFinite(was) || was < 0) return toast(t("Revisá el precio anterior."));
+    if (was > 0 && was <= minor) return toast(t("El precio anterior tiene que ser mayor que el precio."));
     if (ids.length === 0) return toast(t("Elegí quién da el servicio."));
     let depositValue = 0;
     if (kind.value === "percent") {
@@ -4279,7 +4390,7 @@ function serviceForm(service, resources, cur, done) {
     const body = {
       name: name.value.trim(), description: description.value.trim(), duration_minutes: minutes,
       buffer_minutes: Math.max(0, Math.round(Number(buffer.value) || 0)), category: category.value.trim(),
-      color: ownColor.checked ? color.value.toUpperCase() : "", price_minor: minor, deposit_kind: kind.value,
+      color: ownColor.checked ? color.value.toUpperCase() : "", price_minor: minor, was_price_minor: was, deposit_kind: kind.value,
       deposit_value: depositValue, online: online.checked, capacity: Math.max(1, Math.round(Number(capacity.value) || 1)),
       resource_ids: ids, questions: asked, customer_note: note.value.trim(),
     };
@@ -4292,6 +4403,7 @@ function serviceForm(service, resources, cur, done) {
     el("label", {}, t("Descripción"), description),
     el("div", { class: "grid-2" }, el("label", {}, t("Duración (minutos)"), duration), el("label", {}, t("Pausa después (minutos)"), buffer)),
     el("div", { class: "grid-2" }, el("label", {}, t("Precio"), price), el("label", {}, t("Personas a la vez"), capacity)),
+    el("label", {}, t("Precio anterior (oferta)"), wasPrice, el("small", { class: "field-hint block" }, t("Se ve tachado al lado del precio, como oferta."))),
     el("div", { class: "grid-2" }, el("label", {}, t("Seña"), kind), el("label", {}, t("Valor de la seña (% o $)"), deposit)),
     el("div", { class: "row" }, el("label", { class: "check small" }, ownColor, t(" Color en la agenda")), color),
     el("fieldset", { class: "givers" }, el("legend", { class: "small" }, t("Quién lo da")), givers),
@@ -4378,6 +4490,7 @@ async function panelServicesPage() {
     owner && el("details", { class: "card settings-block new-service" },
       el("summary", {}, el("strong", {}, t("Nuevo servicio"))),
       serviceForm(null, resources, cur, () => route())),
+    owner && services.length > 0 && bulkPriceBlock(services, cur),
     services.length === 0
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "✂️"), t("Todavía no hay servicios."))
       : services.map(card),
@@ -4922,13 +5035,14 @@ function yearBlock(year, cur) {
       el("div", { class: "row between" }, el("h2", {}, t("El año {0}", year)), el("strong", {}, money(total, cur))),
       el("div", { class: "year-bars" }, data.months.map((m) => el("a", {
         class: "year-col", href: `/panel/reportes?mes=${m.month.slice(0, 7)}`,
-        title: `${money(m.revenue_minor, cur)} · ${t("{0} turnos", m.bookings)}`,
+        title: `${money(m.revenue_minor, cur)} · ${t("{0} turnos", m.bookings)} · ${t("{0} clientes nuevos", m.new_customers || 0)}`,
       },
         el("span", { class: "bars-pair" },
           el("span", { class: "bar-fill in", style: `height: ${Math.round((m.revenue_minor / most) * 100)}%` }),
           el("span", { class: "bar-fill out", style: `height: ${Math.round((m.expenses_minor / most) * 100)}%` })),
         el("span", { class: "small muted" }, name(m.month))))),
       el("p", { class: "small muted" }, t("Verde: lo que entró por turnos atendidos. Gris: gastos.")),
+      el("p", { class: "small year-new" }, t("Clientes nuevos en el año: {0}", data.months.reduce((sum, m) => sum + (m.new_customers || 0), 0))),
       el("div", { class: "day-nav no-print" },
         el("a", { class: "btn secondary small-btn", href: `/panel/reportes?mes=${year - 1}-12` }, t("Año anterior")),
         el("a", { class: "btn secondary small-btn", href: `/panel/reportes?mes=${year + 1}-01` }, t("Año siguiente"))));
@@ -5187,6 +5301,58 @@ async function reviewsPage(slug) {
   );
 }
 
+async function privacyPage(slug) {
+  const business = await keptApi(businessUrl(slug), 60_000);
+  applyBrand(business.brand_color);
+  document.title = `${t("Privacidad")} · ${business.name}`;
+  show(
+    el("a", { class: "back", href: `/${slug}` }, `← ${business.name}`),
+    el("h1", {}, t("Cómo usamos tus datos")),
+    business.privacy_policy
+      ? el("div", { class: "card privacy-text" }, business.privacy_policy.split(/\n+/).filter(Boolean).map((line) => el("p", {}, line)))
+      : el("p", { class: "muted" }, t("{0} no escribió todavía su política de privacidad.", business.name)),
+  );
+}
+
+function bulkPriceBlock(services, cur) {
+  const categories = [...new Set(services.map((s) => s.category).filter(Boolean))];
+  const percent = el("input", { type: "number", min: -90, max: 500, step: "0.5", value: "10", "aria-label": t("Porcentaje") });
+  const which = el("select", { "aria-label": t("Qué servicios") },
+    el("option", { value: "" }, t("Todos los servicios")),
+    categories.map((c) => el("option", { value: c }, c)));
+  const rounding = el("select", { "aria-label": t("Redondear") },
+    [[1, t("Sin redondear")], [10, money(1000, cur)], [100, money(10000, cur)], [500, money(50000, cur)], [1000, money(100000, cur)]].map(([value, label]) => el("option", { value: String(value) }, value === 1 ? label : t("A {0}", label))));
+  rounding.value = "100";
+  const own = el("input", { type: "checkbox" });
+  own.checked = true;
+  const preview = el("p", { class: "small muted bulk-preview" });
+  const draw = () => {
+    const p = Number(percent.value);
+    const step = Number(rounding.value) * 100;
+    const list = services.filter((s) => !which.value || s.category === which.value).filter((s) => s.price_minor > 0);
+    if (!Number.isFinite(p) || !list.length) { preview.textContent = ""; return; }
+    const sample = list[0];
+    const next = Math.max(0, Math.floor((sample.price_minor * (100 + p)) / 100 / step + 0.5) * step);
+    preview.textContent = t("{0} servicios. Por ejemplo {1}: de {2} a {3}.", list.length, sample.name, money(sample.price_minor, cur), money(next, cur));
+  };
+  [percent, which, rounding].forEach((input) => input.addEventListener("input", draw));
+  draw();
+  const apply = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    const p = Number(percent.value);
+    if (!Number.isFinite(p) || p < -90 || p > 500 || p === 0) return toast(t("Revisá el porcentaje."));
+    if (!window.confirm(t("¿Cambiar los precios {0}%? Los turnos ya reservados no cambian.", p > 0 ? `+${p}` : p))) return;
+    const done = await busyDo(apply, () => api("/api/services/prices", { percent: p, category: which.value, round_to: Number(rounding.value), include_professionals: own.checked }), t("Precios cambiados"));
+    if (done) route();
+  } }, t("Cambiar precios"));
+  return el("details", { class: "card settings-block bulk-price" },
+    el("summary", {}, el("strong", {}, t("Subir o bajar precios"))),
+    el("p", { class: "small muted" }, t("Todos de una vez, por porcentaje. Con menos de 0 bajan.")),
+    el("div", { class: "grid-2" }, el("label", {}, t("Porcentaje"), percent), el("label", {}, t("Qué servicios"), which)),
+    el("div", { class: "grid-2" }, el("label", {}, t("Redondear"), rounding), el("label", { class: "check small" }, own, t(" También el precio de cada profesional"))),
+    preview,
+    el("div", { class: "agenda-actions" }, apply));
+}
+
 // Pages
 
 function homePage() {
@@ -5384,6 +5550,7 @@ async function businessPage(slug) {
         review.comment && el("div", { class: "small" }, review.comment),
         review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply)))),
     !EMBED && business.rating_count > business.reviews.length && el("p", {}, el("a", { class: "all-reviews", href: `/${slug}/resenas` }, t("Ver las {0} reseñas", business.rating_count))),
+    !EMBED && business.privacy_policy && el("p", { class: "small privacy-link" }, el("a", { href: `/${slug}/privacidad` }, t("Cómo usamos tus datos"))),
   );
   document.body.classList.add("wide");
   rememberBusiness(business);
@@ -6265,6 +6432,7 @@ async function routeTo() {
     if ((match = path.match(new RegExp(`^/(${SLUG})/precios$`)))) return await priceListPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/gift-card$`)))) return await giftCardPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/resenas$`)))) return await reviewsPage(match[1]);
+    if ((match = path.match(new RegExp(`^/(${SLUG})/privacidad$`)))) return await privacyPage(match[1]);
     if ((match = path.match(new RegExp(`^/embed/(${SLUG})$`)))) return await businessPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})$`)))) return await businessPage(match[1]);
     show(el("h1", {}, t("No encontramos esta página")), el("p", {}, el("a", { href: "/" }, t("Ir al inicio"))));

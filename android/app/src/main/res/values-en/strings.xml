@@ -797,4 +797,5 @@
         <item quantity="many">Marked %d bookings attended</item>
         <item quantity="other">Marked %d bookings attended</item>
     </plurals>
+    <string name="service_offer">Offer</string>
 </resources>

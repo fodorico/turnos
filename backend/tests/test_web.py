@@ -110,3 +110,12 @@ async def test_the_panel_pages_are_served(client: AsyncClient) -> None:
         "/panel/cuenta",
     ):
         assert (await client.get(path)).status_code == 200
+
+
+async def test_the_business_s_public_pages_are_served(client: AsyncClient) -> None:
+    for path in (
+        "/peluqueria-demo/resenas",
+        "/peluqueria-demo/privacidad",
+        "/peluqueria-demo/gift-card",
+    ):
+        assert (await client.get(path)).status_code == 200

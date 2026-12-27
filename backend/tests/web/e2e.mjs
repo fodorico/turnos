@@ -1122,6 +1122,43 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(reviews, () => reviews.document.querySelector("h1"), "all the reviews");
   check(text(reviews).includes("Reseñas"), "every review has its page");
 }
+// Round 22: raising prices, the offer price, the rules' own words and cutoffs, privacy,
+// a professional's daily limit and new customers in the year.
+{
+  w = await open("/panel/servicios", cookie);
+  await waitFor(w, () => w.document.querySelector(".bulk-price"), "the bulk price block");
+  check(w.document.querySelector(".bulk-preview").textContent.includes("servicios"), "the price change shows an example first");
+  const before = (await api("/api/services", undefined, cookie)).data.find((s) => s.id === service.data.id).price_minor;
+  const raised = await api("/api/services/prices", { percent: 10, round_to: 100 }, cookie);
+  const after = (await api("/api/services", undefined, cookie)).data.find((s) => s.id === service.data.id).price_minor;
+  check(raised.status === 200 && after === Math.floor(before * 1.1 / 10000 + 0.5) * 10000, "prices go up by a percent");
+
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", was_price_minor: after + 500000 }, cookie);
+  const page = await open(`/${slug}`);
+  await waitFor(page, () => page.document.querySelector(".was-price"), "the offer");
+  check(page.document.querySelector(".offer-tag") !== null, "a service on offer shows its old price crossed out");
+
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block input[type=time]"), "the rules");
+  check(text(w).includes("Segundo recordatorio") && text(w).includes("Texto al confirmar"), "the rules take a second reminder and the business's own words");
+  check(w.document.querySelector(".privacy-block textarea") !== null, "the business writes its privacy policy");
+  const rules = await api("/api/business", { __method: "PATCH", privacy_policy: "Usamos tu teléfono solo para tu turno.", same_day_until: "20:00:00" }, cookie);
+  check(rules.data.same_day_until === "20:00:00", "same-day bookings close at a time");
+  const privacy = await open(`/${slug}/privacidad`);
+  await waitFor(privacy, () => privacy.document.querySelector(".privacy-text"), "the privacy page");
+  check(text(privacy).includes("solo para tu turno"), "the page shows how the business uses the data");
+  await api("/api/business", { __method: "PATCH", same_day_until: null }, cookie);
+
+  w = await open("/panel/equipo", cookie);
+  await waitFor(w, () => [...w.document.querySelectorAll("label")].some((l) => l.textContent.includes("Turnos online por día")), "the daily limit");
+  const limited = await api(`/api/resources/${resource.data.id}`, { __method: "PATCH", daily_limit: 50 }, cookie);
+  check(limited.data.daily_limit === 50, "a professional takes a daily limit");
+  await api(`/api/resources/${resource.data.id}`, { __method: "PATCH", daily_limit: 0 }, cookie);
+
+  w = await open("/panel/reportes", cookie);
+  await waitFor(w, () => w.document.querySelector(".year-new"), "the year");
+  check(text(w).includes("Clientes nuevos en el año"), "the year counts new customers");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

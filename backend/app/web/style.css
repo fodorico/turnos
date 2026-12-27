@@ -625,3 +625,11 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .password-form { display: flex; flex-direction: column; gap: .5rem; max-width: 28rem; }
 .session-item .small { grid-column: span 2; }
 .account-link { color: inherit; }
+
+/* Round 22: offers, privacy, bulk prices. */
+.was-price { color: var(--muted); font-weight: 400; font-size: 0.85em; margin-right: 0.35em; }
+.offer-tag { font-weight: 600; }
+.privacy-text p { margin: 0 0 0.75em; line-height: 1.55; }
+.privacy-link { text-align: center; margin-top: 1rem; }
+.bulk-preview { min-height: 1.2em; }
+.year-new { margin-top: 0.25rem; }

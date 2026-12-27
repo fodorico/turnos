@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import com.fodorico.turnos.domain.OpeningHours
 import com.fodorico.turnos.domain.PublicBusiness
 import com.fodorico.turnos.domain.ServiceColors
@@ -399,6 +400,7 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         if (service.newCustomersOnly) Tag(stringResource(R.string.first_visit_badge), Tone.BRAND)
                         if (service.popular) Tag(stringResource(R.string.service_popular), Tone.OK, modifier = Modifier.testTag("service_popular_${service.id}"))
                         if (service.isNew) Tag(stringResource(R.string.service_new_badge), Tone.BRAND, modifier = Modifier.testTag("service_new_${service.id}"))
+                        if (service.wasPriceMinor > service.priceMinor) Tag(stringResource(R.string.service_offer), Tone.OK, modifier = Modifier.testTag("service_offer_${service.id}"))
                         if (service.depositMinor > 0) Tag(stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)), Tone.WARN)
                         else Tag(stringResource(R.string.no_deposit))
                         if (soon != null) Tag(soon, Tone.OK, modifier = Modifier.testTag("service_soon_${service.id}"))
@@ -406,6 +408,15 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val price = Money.format(service.priceMinor, currency)
+                    if (service.wasPriceMinor > service.priceMinor) {
+                        Text(
+                            Money.format(service.wasPriceMinor, currency),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textDecoration = TextDecoration.LineThrough,
+                            modifier = Modifier.testTag("service_was_${service.id}"),
+                        )
+                    }
                     Text(
                         if (service.priceFrom) stringResource(R.string.price_from, price) else price,
                         style = MaterialTheme.typography.titleMedium,

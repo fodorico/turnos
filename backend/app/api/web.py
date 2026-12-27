@@ -228,6 +228,12 @@ async def all_reviews(slug: str) -> HTMLResponse:
     return _page()
 
 
+@router.get("/{slug}/privacidad")
+async def privacy(slug: str) -> HTMLResponse:
+    """How the business uses its customers' data, in its own words."""
+    return _page()
+
+
 @router.get("/{slug}/gift-card")
 async def gift_card_balance(slug: str) -> HTMLResponse:
     """Where whoever has a gift card's code sees what it has left."""

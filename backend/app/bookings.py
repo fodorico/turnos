@@ -64,10 +64,13 @@ def window(business: Business, at: datetime, service: Service | None = None) -> 
         notice = service.min_notice_minutes
     if service is not None and service.max_days_ahead is not None:
         days = service.max_days_ahead
-    return Window(
-        earliest=at + timedelta(minutes=notice),
-        last_day=today + timedelta(days=days),
-    )
+    earliest = at + timedelta(minutes=notice)
+    cutoff = business.same_day_until
+    if cutoff is not None and at.astimezone(tz).time() >= cutoff:
+        # Same-day bookings are closed for today: the first time left is tomorrow's.
+        tomorrow = datetime.combine(today + timedelta(days=1), time(0), tzinfo=tz)
+        earliest = max(earliest, tomorrow)
+    return Window(earliest=earliest, last_day=today + timedelta(days=days))
 
 
 def holds_time(at: datetime) -> ColumnElement[bool]:
@@ -207,6 +210,42 @@ async def free_slots(
     return {start: [resource for resource, _ in free] for start, free in slots.items()}
 
 
+async def resources_with_room(
+    db: AsyncSession,
+    business: Business,
+    resource_ids: list[int],
+    day: date,
+    except_booking: int | None = None,
+) -> list[int]:
+    """The resources that haven't taken their daily limit on that local day (bookings not
+    cancelled or expired, from the panel too)."""
+    limits: dict[int, int] = {
+        rid: limit
+        for rid, limit in await db.execute(
+            select(Resource.id, Resource.daily_limit).where(
+                Resource.id.in_(resource_ids), Resource.daily_limit > 0
+            )
+        )
+    }
+    if not limits:
+        return resource_ids
+    start, end = day_bounds(day, ZoneInfo(business.timezone))
+    query = (
+        select(Booking.resource_id, func.count(Booking.id))
+        .where(
+            Booking.resource_id.in_(list(limits)),
+            Booking.starts_at >= start,
+            Booking.starts_at < end,
+            Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+        )
+        .group_by(Booking.resource_id)
+    )
+    if except_booking is not None:
+        query = query.where(Booking.id != except_booking)
+    taken: dict[int, int] = {rid: count for rid, count in await db.execute(query)}
+    return [rid for rid in resource_ids if rid not in limits or taken.get(rid, 0) < limits[rid]]
+
+
 async def class_slots(
     db: AsyncSession,
     business: Business,
@@ -219,8 +258,10 @@ async def class_slots(
     extra_minutes: int = 0,
 ) -> dict[datetime, list[tuple[int, int]]]:
     """Like `free_slots`, with the seats left on each resource (always the service's capacity,
-    1 for a service of one person at a time, on a time nobody booked yet)."""
+    1 for a service of one person at a time, on a time nobody booked yet). A resource that took
+    its online daily limit that day has no times."""
     tz = ZoneInfo(business.timezone)
+    resource_ids = await resources_with_room(db, business, resource_ids, day, except_booking)
     hours: dict[int, list[tuple[time, time]]] = defaultdict(list)
     rows = await db.execute(
         select(WorkingHours.resource_id, WorkingHours.starts, WorkingHours.ends).where(

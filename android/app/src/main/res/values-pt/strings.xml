@@ -797,4 +797,5 @@
         <item quantity="many">Marquei %d horários como atendidos</item>
         <item quantity="other">Marquei %d horários como atendidos</item>
     </plurals>
+    <string name="service_offer">Oferta</string>
 </resources>

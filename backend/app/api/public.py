@@ -233,6 +233,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         facebook=business.facebook,
         tiktok=business.tiktok,
         accepted_methods=list(business.accepted_methods),
+        privacy_policy=business.privacy_policy,
         closures=[
             PublicClosureRead.model_validate(closure)
             for closure in await db.scalars(
@@ -293,6 +294,9 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 color=service.color,
                 is_new=service.created_at >= now() - timedelta(days=30),
                 popular=service.id == popular_id,
+                was_price_minor=(
+                    service.was_price_minor if service.was_price_minor > service.price_minor else 0
+                ),
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(
