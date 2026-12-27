@@ -117,3 +117,4 @@ Cuarta ronda:
 - [x] Tanda 52 (v0.54.0): los reportes se comparan con el período anterior del mismo largo: ingresos y turnos, con su variación.
 - [x] Tanda 53 (v0.55.0): días para reservar propios por servicio; vacío usa los del negocio.
 - [x] Tanda 54 (v0.56.0): presentación de cada profesional, que se ve en la página de reservas al elegirlo.
+- [x] Tanda 55 (v0.57.0): horario de atención en la página de reservas, armado con los horarios de quienes dan sus servicios.

@@ -49,6 +49,7 @@ from app.models import (
     Service,
     ServiceExtra,
     WaitlistEntry,
+    WorkingHours,
 )
 from app.notify import booking_changed, manage_url, page_url
 from app.pricing import (
@@ -68,6 +69,7 @@ from app.schemas import (
     CancelBody,
     ErrorRead,
     ExtraRead,
+    HoursRange,
     PublicBookingCreate,
     PublicBookingCreated,
     PublicBookingRead,
@@ -105,6 +107,19 @@ async def _booking(db: DbSession, token: str) -> Booking:
     if booking is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "booking_not_found")
     return booking
+
+
+def opening_hours(hours: list[WorkingHours]) -> list[HoursRange]:
+    """The ranges of several people's weekly hours, joined where they overlap or touch, by
+    weekday and start."""
+    joined: list[HoursRange] = []
+    for item in sorted(hours, key=lambda h: (h.weekday, h.starts)):
+        last = joined[-1] if joined else None
+        if last is not None and last.weekday == item.weekday and item.starts <= last.ends:
+            last.ends = max(last.ends, item.ends)
+        else:
+            joined.append(HoursRange(weekday=item.weekday, starts=item.starts, ends=item.ends))
+    return joined
 
 
 @router.get("/businesses/{slug}", responses=NOT_FOUND)
@@ -148,7 +163,16 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         )
     ).all()
     own_prices = await resource_prices(db, [service.id for service in services])
+    giving = {
+        resource.id for service in services for resource in service.resources if resource.is_active
+    }
+    hours = await db.scalars(
+        select(WorkingHours)
+        .where(WorkingHours.resource_id.in_(giving))
+        .order_by(WorkingHours.weekday, WorkingHours.starts)
+    )
     return PublicBusinessRead(
+        opening_hours=opening_hours(list(hours)),
         loyalty_visits=business.loyalty_visits,
         loyalty_reward=business.loyalty_reward,
         allow_full_payment=business.allow_full_payment,

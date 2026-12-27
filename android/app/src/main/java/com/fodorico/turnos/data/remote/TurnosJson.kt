@@ -522,6 +522,7 @@ object TurnosJson {
         }.orEmpty(),
         bookingPolicy = json.optString("booking_policy"),
         announcement = json.optString("announcement"),
+        openingHours = json.optJSONArray("opening_hours")?.map(::hours).orEmpty(),
     )
 
     fun slots(json: JSONObject): List<Slot> = json.getJSONArray("slots").map {

@@ -100,6 +100,9 @@ const TRANSLATIONS = {
     "Los turnos que reserves desde este navegador van a aparecer acá.": "Bookings you make from this browser will show up here.",
     "Llamar": "Call",
     "Ver en el mapa": "See on the map",
+    "Horario de atención": "Opening hours",
+    "{0} a {1}": "{0} to {1}",
+    "Cerrado": "Closed",
     "Compartir": "Share",
     "Afiche con QR": "QR poster",
     "({0} reseñas)": "({0} reviews)",
@@ -293,6 +296,9 @@ const TRANSLATIONS = {
     "Los turnos que reserves desde este navegador van a aparecer acá.": "Os horários que você reservar neste navegador vão aparecer aqui.",
     "Llamar": "Ligar",
     "Ver en el mapa": "Ver no mapa",
+    "Horario de atención": "Horário de atendimento",
+    "{0} a {1}": "{0} às {1}",
+    "Cerrado": "Fechado",
     "Compartir": "Compartilhar",
     "Afiche con QR": "Cartaz com QR",
     "({0} reseñas)": "({0} avaliações)",
@@ -726,6 +732,7 @@ async function businessPage(slug) {
     business.address && el("p", { class: "muted" }, business.address,
       " · ", el("a", { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.address)}`, target: "_blank", rel: "noopener" }, t("Ver en el mapa"))),
     contact,
+    business.opening_hours && business.opening_hours.length > 0 && openingHours(business.opening_hours),
     !EMBED && el("div", { class: "row no-print" },
       el("button", { type: "button", class: "chip", onclick: () => share(business.name, `${location.origin}/${slug}`) }, t("Compartir")),
       el("a", { class: "chip", href: `/${slug}/afiche` }, t("Afiche con QR"))),
@@ -753,6 +760,18 @@ async function businessPage(slug) {
       review.comment && el("div", { class: "small" }, review.comment),
       review.reply && el("div", { class: "small reply" }, el("strong", {}, t("Respuesta de {0}:", business.name)), " ", review.reply))),
   );
+}
+
+// When the business attends, Monday to Sunday; a day with no hours reads closed.
+function openingHours(ranges) {
+  const hm = (value) => value.slice(0, 5);
+  return el("details", { class: "hours" },
+    el("summary", {}, t("Horario de atención")),
+    el("ul", { class: "small" }, [0, 1, 2, 3, 4, 5, 6].map((day) => {
+      const own = ranges.filter((r) => r.weekday === day);
+      return el("li", {}, el("strong", {}, weekdayNames([day])), ": ",
+        own.length ? own.map((r) => t("{0} a {1}", hm(r.starts), hm(r.ends))).join(", ") : t("Cerrado"));
+    })));
 }
 
 /** Free times for a service: day chips, then the slots of the chosen day. */

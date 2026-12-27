@@ -555,6 +555,9 @@ class PublicBusinessRead(BaseModel):
     loyalty_reward: str = ""
     # Customers can pay the whole price online when booking.
     allow_full_payment: bool = False
+    # When it attends, in local time: the weekly hours of whoever gives its services, joined
+    # where they overlap. A weekday with none is closed.
+    opening_hours: list[HoursRange] = []
     # Visible reviews: the average of their stars, how many, and the last ten.
     rating_average: float | None = None
     rating_count: int = 0

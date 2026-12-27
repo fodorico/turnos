@@ -54,6 +54,8 @@ const check = (cond, label) => { if (!cond) throw new Error("failed: " + label);
 let w = await open(`/${slug}`);
 await waitFor(w, () => text(w).includes("Hora de pádel"), "business page");
 check(text(w).includes("seña $") || text(w).includes("seña"), "business page lists the service with its deposit");
+const hours = w.document.querySelector("details.hours");
+check(hours && hours.querySelectorAll("li").length === 7 && hours.textContent.includes("00:00 a 23:45"), "the business page shows its opening hours");
 
 // Booking
 w = await open(`/${slug}/reservar/${service.data.id}`);

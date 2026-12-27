@@ -198,4 +198,19 @@ class ReceiptsTest {
         assertTrue("A pagar en el local: ${Money.format(756_000, "ARS")}" in text)
         assertTrue(text.endsWith("No es una factura."))
     }
+
+    @Test
+    fun openingHoursJoinWhereTheyOverlapOrTouch() {
+        val t = { h: Int -> java.time.LocalTime.of(h, 0) }
+        val joined = OpeningHours.join(
+            listOf(
+                HoursRange(0, t(15), t(19)),
+                HoursRange(0, t(9), t(13)),
+                HoursRange(0, t(12), t(14)),
+                HoursRange(1, t(10), t(12)),
+                HoursRange(1, t(12), t(18)),
+            ),
+        )
+        assertEquals(listOf(HoursRange(0, t(9), t(14)), HoursRange(0, t(15), t(19)), HoursRange(1, t(10), t(18))), joined)
+    }
 }
