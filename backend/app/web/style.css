@@ -593,3 +593,9 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .price-row { display: flex; align-items: baseline; gap: .5rem; padding: .45rem 0; }
 .price-row .dots { flex: 1; border-bottom: 1px dotted var(--line); transform: translateY(-.25rem); }
 @media print { .price-list { max-width: none; } }
+
+/* Round 18: visit and birthday tags, state chips, weekday bars */
+.status-chips { margin: .25rem 0 .5rem; }
+.weekday-bars .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: .5rem; align-items: end; height: 9rem; margin-top: .75rem; }
+.weekday-bars .bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: .15rem; text-transform: capitalize; }
+.weekday-bars .bar-fill { display: block; width: 70%; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--accent); }

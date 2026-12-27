@@ -781,4 +781,11 @@
     <string name="cash_count_again">Count again</string>
     <string name="quick_replies">Quick replies</string>
     <string name="report_source">Where they come from: %1$d online and %2$d from the panel (%3$s online)</string>
+    <string name="agenda_first_visit">First time</string>
+    <string name="agenda_visit_number">Visit %1$d</string>
+    <string name="report_average_ticket">Average ticket: %1$s</string>
+    <string name="report_lead_hours">Online bookings are made %1$d h ahead on average</string>
+    <string name="report_lead_days">Online bookings are made %1$d days ahead on average</string>
+    <string name="report_cancel_reasons">Cancellation reasons</string>
+    <string name="report_no_reason">No reason</string>
 </resources>

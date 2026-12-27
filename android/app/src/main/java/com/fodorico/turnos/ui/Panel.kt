@@ -508,6 +508,9 @@ private fun BookingCard(booking: Booking, business: Business, badge: String? = n
                     Tag(stringResource(R.string.agenda_arrived), Tone.OK, modifier = Modifier.padding(end = 6.dp).testTag("booking_arrived_${booking.id}"))
                 }
                 badge?.let { Tag(it, Tone.BRAND, modifier = Modifier.padding(end = 6.dp).testTag("booking_badge_${booking.id}")) }
+                if (booking.visitsBefore == 0 && booking.status != BookingStatus.CANCELLED && booking.status != BookingStatus.EXPIRED) {
+                    Tag(stringResource(R.string.agenda_first_visit), Tone.BRAND, modifier = Modifier.padding(end = 6.dp).testTag("booking_first_${booking.id}"))
+                }
                 StatusBadge(booking.status)
             }
             Text(booking.customer.fullName, style = MaterialTheme.typography.bodyLarge)
@@ -521,6 +524,7 @@ private fun BookingCard(booking: Booking, business: Business, badge: String? = n
                 if (booking.seats > 1) add(stringResource(R.string.seats_many, booking.seats))
                 if (booking.counterPaidMinor > 0) add(stringResource(R.string.agenda_paid_here, Money.format(booking.counterPaidMinor, booking.currency)))
                 if (!booking.online) add(stringResource(R.string.agenda_from_panel))
+                booking.visitsBefore?.takeIf { it > 0 }?.let { add(stringResource(R.string.agenda_visit_number, it + 1)) }
             }
             if (booking.customer.alert.isNotBlank()) {
                 Text(

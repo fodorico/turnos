@@ -781,4 +781,11 @@
     <string name="cash_count_again">Contar de novo</string>
     <string name="quick_replies">Respostas rápidas</string>
     <string name="report_source">De onde vêm: %1$d online e %2$d pelo painel (%3$s online)</string>
+    <string name="agenda_first_visit">Primeira vez</string>
+    <string name="agenda_visit_number">Visita %1$d</string>
+    <string name="report_average_ticket">Ticket médio: %1$s</string>
+    <string name="report_lead_hours">Reservam online com %1$d h de antecedência em média</string>
+    <string name="report_lead_days">Reservam online com %1$d dias de antecedência em média</string>
+    <string name="report_cancel_reasons">Motivos de cancelamento</string>
+    <string name="report_no_reason">Sem motivo</string>
 </resources>

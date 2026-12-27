@@ -40,6 +40,7 @@ import com.fodorico.turnos.domain.Message
 import com.fodorico.turnos.domain.MessageStatus
 import com.fodorico.turnos.domain.PublicReview
 import com.fodorico.turnos.domain.Question
+import com.fodorico.turnos.domain.ReasonCount
 import com.fodorico.turnos.domain.Report
 import com.fodorico.turnos.domain.BusyHour
 import com.fodorico.turnos.domain.ResourceReport
@@ -324,6 +325,7 @@ object TurnosJson {
             counterPaidMinor = json.optLong("counter_paid_minor"),
             staffNote = json.optString("staff_note"),
             cancelReason = json.optString("cancel_reason"),
+            visitsBefore = if (!json.has("visits_before") || json.isNull("visits_before")) null else json.getInt("visits_before"),
         )
     }
 
@@ -812,6 +814,10 @@ object TurnosJson {
         returningCustomers = json.optInt("returning_customers"),
         onlineBookings = json.optInt("online_bookings"),
         panelBookings = json.optInt("panel_bookings"),
+        averageTicketMinor = if (json.isNull("average_ticket_minor") || !json.has("average_ticket_minor")) null else json.getLong("average_ticket_minor"),
+        averageLeadHours = if (json.isNull("average_lead_hours") || !json.has("average_lead_hours")) null else json.getDouble("average_lead_hours"),
+        weekdays = json.optJSONArray("weekdays")?.let { a -> (0 until a.length()).map { a.getInt(it) } }.orEmpty(),
+        cancelReasons = json.optJSONArray("cancel_reasons")?.map { ReasonCount(it.optString("reason"), it.getInt("count")) }.orEmpty(),
         categories = (json.optJSONArray("categories") ?: org.json.JSONArray()).map {
             com.fodorico.turnos.domain.CategoryReport(it.optString("category"), it.getInt("bookings"), it.getInt("completed"), it.getLong("revenue_minor"))
         },
