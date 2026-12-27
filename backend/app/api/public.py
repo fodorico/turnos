@@ -222,6 +222,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 max_days_ahead=service.max_days_ahead,
                 price_from=service.price_from,
                 cancel_until_hours=service.cancel_until_hours,
+                color=service.color,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(

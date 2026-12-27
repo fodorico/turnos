@@ -239,3 +239,25 @@ async def test_one_phone_one_customer(client: AsyncClient, other_client: AsyncCl
 async def test_unknown_business(other_client: AsyncClient) -> None:
     response = await other_client.get("/api/public/businesses/no-existe")
     assert response.status_code == 404
+
+
+async def test_the_page_shows_each_service_color(
+    client: AsyncClient, other_client: AsyncClient
+) -> None:
+    """The booking page draws each service with its agenda color."""
+    setup = await set_up_business(client)
+    service = setup["service"]
+    assert isinstance(service, dict)
+    await client.patch(f"/api/services/{service['id']}", json={"color": "#2E7D32"})
+    page = (await other_client.get(f"/api/public/businesses/{setup['slug']}")).json()
+    assert page["services"][0]["color"] == "#2E7D32"
+
+
+async def test_the_booking_says_the_business_time_zone(
+    client: AsyncClient, other_client: AsyncClient
+) -> None:
+    """My bookings shows each time on the business's clock."""
+    setup = await set_up_business(client, deposit_kind="none", deposit_value=0)
+    booking = await book(other_client, setup, at(a_week_ahead(), 9))
+    seen = await other_client.get(f"/api/public/bookings/{booking['manage_token']}")
+    assert seen.json()["timezone"] == "America/Argentina/Buenos_Aires"

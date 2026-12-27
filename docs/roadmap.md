@@ -125,3 +125,4 @@ Cuarta ronda:
 - [x] Tanda 60 (v0.62.0): meta de ingresos del mes: el dueño la pone y los reportes muestran cuánto lleva el mes, con una barra.
 - [x] Tanda 61 (v0.63.0): ingresos por categoría en los reportes, sumando los servicios de cada una.
 - [x] Tanda 62 (v0.64.0): clientes que volvieron en los reportes: de los atendidos en el período, cuántos ya habían venido antes.
+- [x] Tanda 63 (v0.65.0): nuevo diseño de la web: colores, tipografía, tarjetas e íconos; página del negocio con portada, acciones y horario abierto o cerrado; buscador y filtro por categoría; reserva por pasos con barra fija, días en fila y horarios por mañana, tarde y noche; primer horario libre; recordar mis datos; validación en el momento; mis turnos con próximos y pasados; capturas automáticas de la web en cada cambio.
