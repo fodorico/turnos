@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val settings = Settings(this)
         val theme = mutableStateOf(settings.theme)
+        val simple = mutableStateOf(settings.simpleMode)
         val serverUrl = settings.serverUrl
         val api = serverUrl?.let { ApiClient(it) }
         // Without a server, the panel and the booking page share one demo business on the phone.
@@ -124,6 +125,11 @@ class MainActivity : ComponentActivity() {
             onThemeChange = { value ->
                 settings.theme = value
                 theme.value = value
+            },
+            simpleMode = { simple.value },
+            onSimpleModeChange = { value ->
+                settings.simpleMode = value
+                simple.value = value
             },
             language = { settings.language },
             onLanguageChange = { code ->

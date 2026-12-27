@@ -30,6 +30,8 @@ servidor. Todas las versiones están en [Releases](https://github.com/fodorico/t
   servicio, categoría y horario, comparados con el período anterior.
 - **Web y app:** español, inglés y portugués, tema claro u oscuro, web instalable, panel del
   negocio en `/panel` y widget del día en Android.
+- **Modo simple:** un switch en la app y en el panel web deja solo lo básico a la vista, con
+  servicios de ejemplo por rubro, horarios comunes en un toque y una guía para empezar.
 - Dos reservas activas nunca se pisan en un recurso: lo impide la base de datos.
 
 La lista completa está en [`docs/funciones.md`](docs/funciones.md).
