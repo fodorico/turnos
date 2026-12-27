@@ -36,4 +36,11 @@ object Money {
         if (value.signum() < 0 || value.scale() > digits) return null
         return value.movePointRight(digits).longValueExact()
     }
+
+    /** [minor] units as someone would type them back: "10000" or "1234,5", without symbol or
+     *  grouping, so [parse] reads it again. */
+    fun input(minor: Long, currency: String): String {
+        val digits = Currency.getInstance(currency).defaultFractionDigits.coerceAtLeast(0)
+        return BigDecimal.valueOf(minor, digits).stripTrailingZeros().toPlainString().replace('.', ',')
+    }
 }

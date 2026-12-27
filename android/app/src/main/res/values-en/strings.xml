@@ -768,4 +768,17 @@
         <item quantity="many">Notice sent to %d customers (simulated)</item>
         <item quantity="other">Notice sent to %d customers (simulated)</item>
     </plurals>
+    <string name="cash_count_title">Cash count</string>
+    <string name="cash_count_moves">%1$s came in as cash with tips and %2$s went out in expenses.</string>
+    <string name="cash_count_opening">Change at opening</string>
+    <string name="cash_count_expected">Should be %1$s</string>
+    <string name="cash_count_counted">Cash counted</string>
+    <string name="cash_count_even">The cash adds up exactly.</string>
+    <string name="cash_count_over">%1$s over.</string>
+    <string name="cash_count_short">%1$s short.</string>
+    <string name="cash_count_saved">Cash closed</string>
+    <string name="cash_count_close">Close the cash</string>
+    <string name="cash_count_again">Count again</string>
+    <string name="quick_replies">Quick replies</string>
+    <string name="report_source">Where they come from: %1$d online and %2$d from the panel (%3$s online)</string>
 </resources>

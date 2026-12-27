@@ -155,6 +155,8 @@ fun CashDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: () ->
                         line(stringResource(R.string.cash_expenses), -cash.expensesMinor)
                         line(stringResource(R.string.cash_net), cash.netMinor, strong = true, tag = "cash_net")
                     }
+                    HorizontalDivider()
+                    CashCountCard(panel, date, version) { version++ }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         fun export(from: LocalDate, to: LocalDate) {
                             scope.launch {
@@ -203,6 +205,69 @@ fun CashDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: () ->
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
+}
+
+/** Closing the day's cash: what should be in the drawer, and what was counted. */
+@Composable
+private fun CashCountCard(panel: Panel, date: LocalDate, version: Int, onSaved: () -> Unit) {
+    val loaded = rememberLoad(date, version, "count") { panel.cashCount(date) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    Text(stringResource(R.string.cash_count_title), style = MaterialTheme.typography.titleSmall)
+    Loading(loaded) { count ->
+        val cur = count.currency
+        var opening by remember(count) { mutableStateOf(if (count.openingMinor > 0) Money.input(count.openingMinor, cur) else "") }
+        var counted by remember(count) { mutableStateOf(count.countedMinor?.let { Money.input(it, cur) }.orEmpty()) }
+        val openingMinor = opening.ifBlank { "0" }.let { Money.parse(it, cur) }?.takeIf { it >= 0 }
+        val countedMinor = Money.parse(counted, cur)?.takeIf { it >= 0 }
+        val expected = (openingMinor ?: 0) + count.cashInMinor - count.cashOutMinor
+        Text(
+            stringResource(R.string.cash_count_moves, Money.format(count.cashInMinor, cur), Money.format(count.cashOutMinor, cur)),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        OutlinedTextField(
+            opening, { opening = it.take(12) },
+            label = { Text(stringResource(R.string.cash_count_opening)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("cash_count_opening"),
+        )
+        Text(stringResource(R.string.cash_count_expected, Money.format(expected, cur)), fontWeight = FontWeight.Bold, modifier = Modifier.testTag("cash_count_expected"))
+        OutlinedTextField(
+            counted, { counted = it.take(12) },
+            label = { Text(stringResource(R.string.cash_count_counted)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("cash_count_counted"),
+        )
+        count.differenceMinor?.let { diff ->
+            Text(
+                when {
+                    diff == 0L -> stringResource(R.string.cash_count_even)
+                    diff > 0 -> stringResource(R.string.cash_count_over, Money.format(diff, cur))
+                    else -> stringResource(R.string.cash_count_short, Money.format(-diff, cur))
+                },
+                color = if (diff == 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("cash_count_result"),
+            )
+        }
+        OutlinedButton(
+            onClick = {
+                scope.launch {
+                    try {
+                        panel.saveCashCount(date, openingMinor ?: 0, countedMinor ?: return@launch, count.note)
+                        snackbar.showSnackbar(context.getString(R.string.cash_count_saved))
+                        onSaved()
+                    } catch (e: Exception) {
+                        snackbar.showSnackbar(errorMessage(context, e))
+                    }
+                }
+            },
+            enabled = openingMinor != null && countedMinor != null,
+            modifier = Modifier.fillMaxWidth().testTag("cash_count_save"),
+        ) { Text(stringResource(if (count.countedMinor == null) R.string.cash_count_close else R.string.cash_count_again)) }
+    }
 }
 
 /** The products sold at the counter: add them, change their stock, turn them off and sell. */

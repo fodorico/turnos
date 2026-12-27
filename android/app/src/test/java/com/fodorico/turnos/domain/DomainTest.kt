@@ -285,3 +285,31 @@ class TodaySummaryTest {
         assertNull(TodaySummary.of(listOf(booking(1, 9, BookingStatus.COMPLETED)), now).next)
     }
 }
+
+/** What round 17 adds: amounts typed back, quick replies filled in and the cash count. */
+class Round17DomainTest {
+    @Test
+    fun amountsGoBackToWhatPeopleType() {
+        assertEquals("10000", Money.input(1_000_000, "ARS"))
+        assertEquals("1234,5", Money.input(123_450, "ARS"))
+        assertEquals(123_450L, Money.parse(Money.input(123_450, "ARS"), "ARS"))
+    }
+
+    @Test
+    fun aQuickReplyTakesTheBookingsDetails() {
+        assertEquals(
+            "Hola Ana, te esperamos el lunes 1/3 a las 10:00.",
+            Contact.fillQuickReply("Hola {nombre}, te esperamos el {dia} a las {hora}.", " Ana Gómez", "lunes 1/3", "10:00"),
+        )
+    }
+
+    @Test
+    fun theCashCountSaysWhatsOverOrShort() {
+        val day = LocalDate.of(2027, 3, 1)
+        val open = CashCount(day, "ARS", openingMinor = 200_000, cashInMinor = 850_000, cashOutMinor = 100_000, countedMinor = null)
+        assertEquals(950_000L, open.expectedMinor)
+        assertNull(open.differenceMinor)
+        assertEquals(-10_000L, open.copy(countedMinor = 940_000).differenceMinor)
+        assertEquals(0L, open.copy(countedMinor = 950_000).differenceMinor)
+    }
+}

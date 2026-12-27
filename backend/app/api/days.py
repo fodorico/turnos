@@ -1,4 +1,5 @@
-"""One day of the agenda: the team's note, a message to everyone booked and cancelling it all."""
+"""One day of the agenda: the team's note, a message to everyone booked, moving one
+professional's bookings to another and cancelling it all."""
 
 from datetime import date, datetime, time, timedelta
 from typing import Annotated
@@ -6,10 +7,11 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.activity import log
 from app.auth import AppSettings, CurrentUser, DbSession, OwnerUser
-from app.bookings import expire_holds, now
+from app.bookings import busy_times, expire_holds, now
 from app.models import (
     ACTIVE_STATUSES,
     ActivityAction,
@@ -21,6 +23,8 @@ from app.models import (
     Customer,
     DayNote,
     NotificationKind,
+    Resource,
+    Service,
 )
 from app.notify import booking_changed, queue
 from app.schemas import (
@@ -30,6 +34,8 @@ from app.schemas import (
     DayNoteUpdate,
     DayNotice,
     DayNoticeSent,
+    DayReassign,
+    DayReassigned,
     ErrorRead,
 )
 
@@ -150,3 +156,70 @@ async def cancel_day(
         db.add(Closure(business_id=business.id, starts_at=start, ends_at=end, reason=body.reason))
     await db.commit()
     return DayCancelled(cancelled=len(bookings), closed=body.close)
+
+
+@router.post(
+    "/{day}/reassign",
+    responses={404: {"model": ErrorRead}, 422: {"model": ErrorRead}},
+)
+async def reassign_day(
+    day: date, body: DayReassign, user: CurrentUser, db: DbSession
+) -> DayReassigned:
+    """Move one professional's bookings that day to another, e.g. when someone can't come. A
+    booking moves only when the other one does that service and is free then; group classes
+    stay."""
+    if body.from_resource_id == body.to_resource_id:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "same_resource")
+    business = await db.get_one(Business, user.business_id)
+    people = {
+        resource.id: resource
+        for resource in await db.scalars(
+            select(Resource).where(
+                Resource.business_id == business.id,
+                Resource.id.in_([body.from_resource_id, body.to_resource_id]),
+            )
+        )
+    }
+    target = people.get(body.to_resource_id)
+    if body.from_resource_id not in people or target is None or not target.is_active:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "resource_not_found")
+    at = now()
+    await expire_holds(db, at)
+    bookings = [
+        booking
+        for booking in await _active(db, business, day)
+        if booking.resource_id == body.from_resource_id
+    ]
+    services = {
+        service.id: service
+        for service in await db.scalars(
+            select(Service)
+            .where(Service.id.in_({booking.service_id for booking in bookings}))
+            .options(selectinload(Service.resources))
+        )
+    }
+    moved = 0
+    for booking in bookings:
+        service = services[booking.service_id]
+        if booking.class_key is not None or target.id not in {r.id for r in service.resources}:
+            continue
+        busy = await busy_times(
+            db, business.id, [target.id], booking.starts_at, booking.blocked_until, at
+        )
+        if busy.get(target.id):
+            continue
+        booking.resource_id = target.id
+        await db.flush()
+        moved += 1
+        await log(db, user, ActivityAction.BOOKING_MOVED, at, booking, moved_to=booking.starts_at)
+        if body.notify:
+            customer = await db.get_one(Customer, booking.customer_id)
+            first = customer.full_name.split()[0] if customer.full_name.split() else ""
+            local = booking.starts_at.astimezone(ZoneInfo(business.timezone)).strftime("%H:%M")
+            text = (
+                f"Hola {first}, en {business.name} tu turno de las {local} va a ser con "
+                f"{target.name}. El horario sigue igual."
+            )
+            await queue(db, business, customer, NotificationKind.NOTICE, text, at, booking)
+    await db.commit()
+    return DayReassigned(moved=moved, kept=len(bookings) - moved)

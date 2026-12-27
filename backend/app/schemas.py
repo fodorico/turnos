@@ -162,6 +162,7 @@ class BusinessRead(BaseModel):
     birthday_message: str = ""
     brand_color: str = ""
     faq: list[FaqItem] = []
+    quick_replies: list[str] = []
 
 
 class BusinessUpdate(BaseModel):
@@ -218,6 +219,11 @@ class BusinessUpdate(BaseModel):
     brand_color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
     # Questions and answers for its page, in order; an empty list shows none.
     faq: list[FaqItem] | None = Field(default=None, max_length=15)
+    # Ready messages for WhatsApp; {nombre}, {dia} and {hora} are filled in.
+    quick_replies: (
+        list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]]
+        | None
+    ) = Field(default=None, max_length=10)
 
 
 # Resources
@@ -1271,6 +1277,10 @@ class ReportRead(BaseModel):
     # Customers with an attended booking in the period, and how many of them had come before.
     customers_came: int = 0
     returning_customers: int = 0
+    # Where the bookings that weren't left to expire came from: the booking page or the app,
+    # or the panel.
+    online_bookings: int = 0
+    panel_bookings: int = 0
 
 
 # Team and calendar
@@ -1689,3 +1699,53 @@ class DayCancel(BaseModel):
 class DayCancelled(BaseModel):
     cancelled: int
     closed: bool
+
+
+class DayReassign(BaseModel):
+    from_resource_id: int
+    to_resource_id: int
+    # A message (simulated) to each customer whose booking moved.
+    notify: bool = True
+
+
+class DayReassigned(BaseModel):
+    moved: int
+    # Bookings that stayed: the other one doesn't do that service, is busy then or it's a class.
+    kept: int
+
+
+class CashCountUpdate(BaseModel):
+    # The change left in the drawer when the day started.
+    opening_minor: Annotated[int, Field(ge=0)] = 0
+    counted_minor: Annotated[int, Field(ge=0)]
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+
+
+class CashCountRead(BaseModel):
+    """Cash expected in the drawer (the opening change, plus cash taken with its tips, plus
+    products paid in cash, minus expenses paid in cash) and, once counted, what was there."""
+
+    day: date
+    currency: str
+    opening_minor: int
+    cash_in_minor: int
+    cash_out_minor: int
+    expected_minor: int
+    counted_minor: int | None
+    difference_minor: int | None
+    note: str
+    counted_at: datetime | None
+
+
+class CustomerMerge(BaseModel):
+    # The customer that stays; the one in the path goes.
+    into_id: int
+
+
+class DuplicatePair(BaseModel):
+    keep_id: int
+    keep_name: str
+    other_id: int
+    other_name: str
+    # "phone" or "name": what they share.
+    reason: str

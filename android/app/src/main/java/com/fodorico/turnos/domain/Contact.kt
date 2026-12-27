@@ -11,6 +11,12 @@ object Contact {
         return "https://wa.me/$digits$message"
     }
 
+    /** A quick reply with the booking's details in place of {nombre}, {dia} and {hora}. */
+    fun fillQuickReply(text: String, customerName: String, day: String, time: String): String =
+        text.replace("{nombre}", customerName.trim().substringBefore(' '))
+            .replace("{dia}", day)
+            .replace("{hora}", time)
+
     /** What the business writes to a customer about their booking, to send from its own WhatsApp. */
     fun bookingMessage(customerName: String, businessName: String, serviceName: String, day: String, time: String): String =
         "Hola $customerName, te escribo de $businessName por tu turno de $serviceName del $day a las $time."

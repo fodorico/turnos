@@ -1,20 +1,31 @@
 """The business's customers: who they are, what they booked and the business's notes on them."""
 
 import re
+import unicodedata
 from datetime import timedelta
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import TypeAdapter, ValidationError
-from sqlalchemy import Select, and_, case, func, or_, select
+from sqlalchemy import Select, and_, case, func, or_, select, update
 from sqlalchemy.orm import selectinload
 
 from app.auth import CurrentUser, DbSession, OwnerUser
 from app.bookings import now
 from app.csvfile import csv_response, read_rows
 from app.loyalty import card
-from app.models import ACTIVE_STATUSES, Booking, BookingStatus, Business, Customer
+from app.models import (
+    ACTIVE_STATUSES,
+    Booking,
+    BookingStatus,
+    Business,
+    Customer,
+    CustomerPackage,
+    Notification,
+    Review,
+    WaitlistEntry,
+)
 from app.notify import next_birthday, schedule_birthday
 from app.schemas import (
     BirthdayRead,
@@ -22,8 +33,10 @@ from app.schemas import (
     CustomerDetail,
     CustomerImport,
     CustomerImportRead,
+    CustomerMerge,
     CustomerRead,
     CustomerUpdate,
+    DuplicatePair,
     Email,
     ErrorRead,
     ImportSkip,
@@ -279,6 +292,107 @@ async def upcoming_birthdays(
                 )
             )
     return sorted(found, key=lambda item: (item.days_until, item.full_name))
+
+
+def _plain_name(name: str) -> str:
+    folded = unicodedata.normalize("NFKD", name.casefold())
+    return " ".join("".join(c for c in folded if not unicodedata.combining(c)).split())
+
+
+@router.get("/duplicates")
+async def duplicate_customers(user: CurrentUser, db: DbSession) -> list[DuplicatePair]:
+    """Customers who look like the same person: the same phone written another way (its last 8
+    digits match) or the same name. The one with more bookings comes first, to keep. At most
+    50 pairs."""
+    rows = (
+        await db.execute(
+            select(Customer.id, Customer.full_name, Customer.phone, func.count(Booking.id))
+            .outerjoin(Booking, Booking.customer_id == Customer.id)
+            .where(Customer.business_id == user.business_id)
+            .group_by(Customer.id)
+            .order_by(Customer.id)
+        )
+    ).all()
+    pairs: list[DuplicatePair] = []
+    seen: set[tuple[int, int]] = set()
+    for reason in ("phone", "name"):
+        groups: dict[str, list[Any]] = {}
+        for row in rows:
+            value = re.sub(r"\D", "", row[2])[-8:] if reason == "phone" else _plain_name(row[1])
+            if len(value) >= (8 if reason == "phone" else 3):
+                groups.setdefault(value, []).append(row)
+        for group in groups.values():
+            if len(group) < 2:
+                continue
+            group.sort(key=lambda row: (-row[3], row[0]))
+            keep = group[0]
+            for other in group[1:]:
+                pair = (keep[0], other[0])
+                if pair in seen:
+                    continue
+                seen.add(pair)
+                pairs.append(
+                    DuplicatePair(
+                        keep_id=keep[0],
+                        keep_name=keep[1],
+                        other_id=other[0],
+                        other_name=other[1],
+                        reason=reason,
+                    )
+                )
+    return pairs[:50]
+
+
+@router.post(
+    "/{customer_id}/merge",
+    responses={403: {"model": ErrorRead}, 404: {"model": ErrorRead}, 422: {"model": ErrorRead}},
+)
+async def merge_customer(
+    customer_id: int, body: CustomerMerge, user: OwnerUser, db: DbSession
+) -> CustomerDetail:
+    """Join two records of the same person: this customer's bookings, messages, waitlist
+    entries, reviews and packages go to `into_id`, their notes and tags are added, and this
+    record goes away."""
+    if customer_id == body.into_id:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "same_customer")
+    business_id = user.business_id
+    found = {
+        customer.id: customer
+        for customer in await db.scalars(
+            select(Customer)
+            .where(
+                Customer.business_id == business_id,
+                Customer.id.in_([customer_id, body.into_id]),
+            )
+            .with_for_update()
+        )
+    }
+    if len(found) != 2:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "customer_not_found")
+    gone, kept = found[customer_id], found[body.into_id]
+    for model in (Booking, Notification, WaitlistEntry, Review, CustomerPackage):
+        await db.execute(
+            update(model).where(model.customer_id == gone.id).values(customer_id=kept.id)
+        )
+    kept.tags = list(dict.fromkeys([*kept.tags, *gone.tags]))[:10]
+    if gone.notes and gone.notes not in kept.notes:
+        kept.notes = "\n".join(part for part in (kept.notes, gone.notes) if part)[:1000]
+    kept.alert = kept.alert or gone.alert
+    kept.email = kept.email or gone.email
+    if kept.birth_month is None and gone.birth_month is not None:
+        kept.birth_month, kept.birth_day = gone.birth_month, gone.birth_day
+    kept.blocked = kept.blocked or gone.blocked
+    kept.trusted = kept.trusted or gone.trusted
+    if gone.accepts_marketing and not kept.accepts_marketing:
+        kept.accepts_marketing = True
+        kept.marketing_consent_at = gone.marketing_consent_at
+    kept.rewards_used += gone.rewards_used
+    await db.flush()
+    await db.delete(gone)
+    await db.commit()
+    kept_id = kept.id
+    db.expire_all()
+    return await _detail(db, business_id, kept_id)
 
 
 @router.get("/{customer_id}", responses={404: {"model": ErrorRead}})

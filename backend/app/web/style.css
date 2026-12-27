@@ -565,3 +565,31 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .agenda-column { display: grid; gap: 8px; }
 .agenda-list.by-columns { display: block; }
 .pro-link a { margin-left: 4px; }
+
+/* Round 17: cash count, quick replies, duplicates, month view, price list */
+.cash-count .grid-3 strong.expected { display: block; padding: .55rem 0; font-size: 1.1rem; }
+.count-result.ok { border-color: var(--ok, #2e7d32); }
+.quick-reply-row { display: flex; gap: .5rem; align-items: flex-start; margin-bottom: .5rem; }
+.quick-reply-row textarea { flex: 1; }
+.quick-menu { position: relative; display: inline-block; }
+.quick-menu > summary { list-style: none; cursor: pointer; }
+.quick-menu > summary::-webkit-details-marker { display: none; }
+.quick-menu .quick-list { position: absolute; z-index: 20; right: 0; min-width: 16rem; max-width: 22rem; display: flex; flex-direction: column; gap: .35rem; padding: .5rem; margin-top: .25rem; }
+.quick-menu .quick-list .btn { text-align: left; white-space: normal; }
+.source-block .bar { margin: .5rem 0; }
+.month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }
+.month-head { text-align: center; font-size: .8rem; color: var(--muted); text-transform: capitalize; }
+.month-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 3.6rem; border-radius: 12px; border: 1px solid var(--line); text-decoration: none; color: inherit; position: relative; background: var(--card); }
+.month-cell.blank { border: 0; background: none; }
+.month-cell .count { font-size: .8rem; color: var(--muted); min-height: 1em; }
+.month-cell.level-1 { background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.month-cell.level-2 { background: color-mix(in srgb, var(--accent) 24%, var(--card)); }
+.month-cell.level-3 { background: color-mix(in srgb, var(--accent) 38%, var(--card)); }
+.month-cell.today { outline: 2px solid var(--accent); }
+.month-cell.has-note::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn, #c77700); }
+.price-list { max-width: 40rem; margin: 0 auto; }
+.price-list h2 { margin-top: 1.25rem; font-size: 1.05rem; }
+.price-list ul { list-style: none; padding: 0; margin: 0; }
+.price-row { display: flex; align-items: baseline; gap: .5rem; padding: .45rem 0; }
+.price-row .dots { flex: 1; border-bottom: 1px dotted var(--line); transform: translateY(-.25rem); }
+@media print { .price-list { max-width: none; } }

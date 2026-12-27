@@ -1824,3 +1824,35 @@ class DemoDayToolsTest {
         assertEquals("no_recipients", (empty as TurnosException).code)
     }
 }
+
+/** The day's cash count and the quick replies, in the demo. */
+class DemoRound17Test {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theCashCountFollowsTheCashTakenAndSpent() = runTest {
+        val demo = DemoTurnos(clock)
+        val day = LocalDate.of(2027, 3, 1)
+        val before = demo.cashCount(day)
+        assertEquals(null, before.countedMinor)
+        val booking = demo.bookings(day).first { it.status.active }
+        demo.takePayment(booking.id, com.fodorico.turnos.domain.CounterMethod.CASH, 500_000, 50_000)
+        demo.takePayment(booking.id, com.fodorico.turnos.domain.CounterMethod.CARD, 100_000, 0)
+        demo.addExpense(day, "Insumos", "", 100_000, com.fodorico.turnos.domain.CounterMethod.CASH)
+        val after = demo.cashCount(day)
+        assertEquals(before.cashInMinor + 550_000, after.cashInMinor)
+        assertEquals(before.cashOutMinor + 100_000, after.cashOutMinor)
+        val closed = demo.saveCashCount(day, 200_000, after.expectedMinor + 200_000 - 5_000, "Faltan 50")
+        assertEquals(-5_000L, closed.differenceMinor)
+        assertEquals("Faltan 50", demo.cashCount(day).note)
+    }
+
+    @Test
+    fun theDemoComesWithQuickRepliesAndCountsWhereBookingsCameFrom() = runTest {
+        val demo = DemoTurnos(clock)
+        assertTrue(demo.business().quickReplies.any { "{nombre}" in it })
+        val day = LocalDate.of(2027, 3, 1)
+        val report = demo.report(day, day)
+        assertEquals(report.bookings - report.expired, report.onlineBookings + report.panelBookings)
+    }
+}

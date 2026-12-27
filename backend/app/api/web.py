@@ -223,6 +223,12 @@ async def poster(slug: str) -> HTMLResponse:
     return _page()
 
 
+@router.get("/{slug}/precios")
+async def price_list(slug: str) -> HTMLResponse:
+    """The business's prices, to share or print."""
+    return _page()
+
+
 @router.get("/")
 async def home() -> HTMLResponse:
     return _page()
@@ -291,6 +297,11 @@ async def panel_activity() -> HTMLResponse:
 
 @router.get("/panel/servicios")
 async def panel_services() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/mes")
+async def panel_month() -> HTMLResponse:
     return _page()
 
 
