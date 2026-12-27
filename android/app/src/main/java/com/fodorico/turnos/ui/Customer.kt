@@ -174,6 +174,9 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                     Text(closureText(closure, business.timezone), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
                 }
             }
+            if (business.lateToleranceMinutes > 0) {
+                Text(stringResource(R.string.late_tolerance, business.lateToleranceMinutes), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("business_tolerance"))
+            }
             if (business.lastMinuteHours > 0 && business.lastMinutePercent > 0) {
                 Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().testTag("business_last_minute")) {
                     Text(
@@ -486,6 +489,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var accessCode by remember { mutableStateOf("") }
         var insurance by remember { mutableStateOf("") }
         var document by remember { mutableStateOf("") }
+        var wantsInvoice by remember { mutableStateOf(false) }
+        var taxId by remember { mutableStateOf("") }
         var payAll by remember { mutableStateOf(false) }
         val isClass = service.capacity > 1
         // Extras the customer adds: more price, and with minutes, longer free times.
@@ -670,6 +675,21 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     modifier = Modifier.fillMaxWidth().testTag("book_document"),
                 )
             }
+            if (business.askInvoice) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(wantsInvoice, { wantsInvoice = it }, modifier = Modifier.testTag("book_wants_invoice"))
+                    Text(stringResource(R.string.wants_invoice))
+                }
+                if (wantsInvoice) {
+                    OutlinedTextField(
+                        taxId,
+                        { value -> taxId = value.filter { it.isDigit() || it == '-' }.take(20) },
+                        label = { Text(stringResource(R.string.invoice_tax_id)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("book_tax_id"),
+                    )
+                }
+            }
             if (business.askInsurance) {
                 OutlinedTextField(
                     insurance,
@@ -725,7 +745,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val payLabel = stringResource(R.string.pay_in_full)
                     Switch(payAll, { payAll = it }, modifier = Modifier.testTag("book_pay_in_full").semantics { contentDescription = payLabel })
-                    Text(stringResource(R.string.pay_in_full), modifier = Modifier.padding(start = 8.dp))
+                    Text(
+                        if (business.fullPaymentDiscountPercent > 0) stringResource(R.string.pay_in_full_off, business.fullPaymentDiscountPercent)
+                        else stringResource(R.string.pay_in_full),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
             }
             service.questions.forEachIndexed { index, question ->
@@ -835,7 +859,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }, acceptsMarketing = promos.takeIf { it }),
                                 note.trim(),
                                 answers.map { it.trim() },
-                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee, accessCode = accessCode, insurance = insurance, document = document),
+                                BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee, accessCode = accessCode, insurance = insurance, document = document,
+                                    invoiceTaxId = if (wantsInvoice && taxId.count { it.isDigit() } >= 8) taxId else ""),
                                 seats,
                                 extraIds,
                                 payAll && !usePackage,

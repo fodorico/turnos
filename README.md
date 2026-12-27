@@ -108,6 +108,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Fotos, equipo y reseñas en Google:** la página muestra fotos del lugar y el equipo, destaca una reseña y ofrece dejarla en Google; cupones con mínimo, días y link propio.
 - **Ritmo y seguimiento:** días mínimos entre turnos del mismo servicio, mensaje de seguimiento después del turno, franja de inicio por servicio y QR del turno para avisar que llegaste.
 - **Etiquetas y reglas de faltas:** etiquetas propias en cada turno con filtro, día por día en reportes, motivo obligatorio al cancelar y cancelaciones tardías que cuentan como faltas.
+- **Pendientes y factura:** lista de pendientes del equipo en la agenda, descuento por pagar todo online, tolerancia de llegada y pedido de factura con CUIT al reservar.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

@@ -224,6 +224,9 @@ class BusinessRead(BaseModel):
     hide_resource_choice: bool = False
     cancel_reason_required: bool = False
     late_cancels_count: bool = False
+    full_payment_discount_percent: int = 0
+    late_tolerance_minutes: int = 0
+    ask_invoice: bool = False
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
 
@@ -358,6 +361,9 @@ class BusinessUpdate(BaseModel):
     hide_resource_choice: bool | None = None
     cancel_reason_required: bool | None = None
     late_cancels_count: bool | None = None
+    full_payment_discount_percent: int | None = Field(default=None, ge=0, le=50)
+    late_tolerance_minutes: int | None = Field(default=None, ge=0, le=120)
+    ask_invoice: bool | None = None
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     expense_budget_minor: int | None = Field(default=None, ge=0)
     tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
@@ -912,6 +918,10 @@ class PublicBusinessRead(BaseModel):
     # The booking page books whoever is free, without offering to pick.
     hide_resource_choice: bool = False
     cancel_reason_required: bool = False
+    # Paying it all online takes this percent off.
+    full_payment_discount_percent: int = 0
+    late_tolerance_minutes: int = 0
+    ask_invoice: bool = False
     # Online bookings starting within these hours cost this percent less; 0 hours is none.
     last_minute_hours: int = 0
     last_minute_percent: int = 0
@@ -1015,6 +1025,10 @@ class PublicBookingCreate(BaseModel):
     ref: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{0,40}$")] = ""
     # Their health insurance and member number, when the business asks.
     insurance: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    # The tax ID (CUIT) for an invoice, where the business offers it.
+    invoice_tax_id: Annotated[
+        str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9-]{0,20}$")
+    ] = ""
     # Their ID number, needed when the business asks.
     document: Annotated[
         str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9. -]{0,20}$")
@@ -1229,6 +1243,7 @@ class BookingRead(BaseModel):
     ref: str = ""
     code: str = ""
     labels: list[str] = []
+    invoice_tax_id: str = ""
     # What's left to pay of the price, in the agenda's list.
     rest_due_minor: int = 0
     # In the agenda: how many times the customer came before this booking.
@@ -1237,6 +1252,33 @@ class BookingRead(BaseModel):
 
 class StaffNoteUpdate(BaseModel):
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
+
+
+class TodoCreate(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    resource_id: int | None = None
+    due_on: date | None = None
+
+
+class TodoUpdate(BaseModel):
+    """Leave a field out to keep it."""
+
+    done: bool | None = None
+    text: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+        | None
+    ) = None
+
+
+class TodoRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    text: str
+    resource_id: int | None
+    due_on: date | None
+    done_at: datetime | None
+    created_at: datetime
 
 
 class LabelsUpdate(BaseModel):
@@ -1713,6 +1755,13 @@ class ReportRead(BaseModel):
     products: list[ProductReport] = []
     # The period's expenses by category, most first.
     expense_categories: list[ExpenseCategoryReport] = []
+    # Gift cards sold in the period and what bookings paid with them; packages sold and their
+    # price; how many bookings used each coupon.
+    gift_cards_sold_minor: int = 0
+    gift_cards_used_minor: int = 0
+    packages_sold: int = 0
+    packages_minor: int = 0
+    coupons: list[ReasonCount] = []
     # Each day of the period: bookings (not cancelled or expired) and what the attended earned.
     days: list[DayTotal] = []
     # The health insurance of the customers who came, each customer once.

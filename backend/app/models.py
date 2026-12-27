@@ -148,6 +148,12 @@ class Business(Base):
     last_minute_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     # The most online bookings one customer can have in a calendar month; 0 is no limit.
     monthly_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Paying the whole price online takes this percent off; 0 gives nothing.
+    full_payment_discount_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # How late a customer can arrive and still be seen, said on the page; 0 says nothing.
+    late_tolerance_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The booking form offers to ask for an invoice, with a tax ID.
+    ask_invoice: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Customers book with whoever is free: the booking page doesn't offer to pick someone.
     hide_resource_choice: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Customers who cancel must say why.
@@ -224,6 +230,23 @@ class Business(Base):
     no_show_rule: Mapped[NoShowRule] = mapped_column(
         _enum(NoShowRule, 10), default=NoShowRule.DEPOSIT, server_default="deposit"
     )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Todo(Base):
+    """Something the team has to do that isn't a booking: call a supplier, order stock."""
+
+    __tablename__ = "todos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    text: Mapped[str] = mapped_column(String(200))
+    # Who it's for on the team; null is anyone.
+    resource_id: Mapped[int | None] = mapped_column(ForeignKey("resources.id", ondelete="SET NULL"))
+    due_on: Mapped[date | None] = mapped_column(Date)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -647,6 +670,8 @@ class Booking(Base):
     move_count: Mapped[int] = mapped_column(default=0, server_default="0")
     # The link's origin it was booked from (?origen=instagram), for the reports.
     ref: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # The tax ID to invoice to, when the customer asked for an invoice.
+    invoice_tax_id: Mapped[str] = mapped_column(String(20), default="", server_default="")
     # The team's own labels on the booking (first session, check-up, bring the X-ray).
     labels: Mapped[list[str]] = mapped_column(ARRAY(String(30)), default=list, server_default="{}")
     # A short code to tell the business over the phone or at the door; not secret.

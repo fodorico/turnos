@@ -1461,6 +1461,27 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api("/api/business", { __method: "PATCH", cancel_reason_required: false, hide_resource_choice: false }, cookie);
   await api(`/api/services/${service.data.id}`, { __method: "PATCH", arrive_early_minutes: 0 }, cookie);
 }
+// Round 32: team to-dos, full payment discount, grace period, invoice, rebook on the same
+// weekday, search by label, history notes, gift card, package and coupon sales in reports.
+{
+  const todo = await api("/api/todos", { text: "Pedir pelotas" }, cookie);
+  check(todo.status === 201, "the team adds a to-do");
+  w = await open("/panel", cookie);
+  await waitFor(w, () => w.document.querySelector(".todo-item"), "the to-dos");
+  check(text(w).includes("Pedir pelotas"), "the agenda shows the team's to-dos");
+  await api("/api/business", { __method: "PATCH", allow_full_payment: true, full_payment_discount_percent: 10, late_tolerance_minutes: 10, ask_invoice: true }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".tolerance"), "the grace period");
+  check(text(home).includes("10 minutos"), "the page tells the grace period");
+  const form = await open(`/${slug}/reservar/${service.data.id}`);
+  await waitFor(form, () => form.document.querySelector("form textarea"), "the booking form");
+  check(text(form).includes("10% menos") && text(form).includes("Necesito factura"), "the form offers the full payment discount and an invoice");
+  const quote = await api(`/api/public/businesses/${slug}/quote`, { service_id: service.data.id, pay_in_full: true });
+  check(quote.data.discount_minor > 0 && quote.data.discount_minor === Math.round(quote.data.price_minor / 9), "paying it all online takes the discount");
+  const report = await api(`/api/reports?from=2026-01-01&to=2026-12-31`, undefined, cookie);
+  check(Array.isArray(report.data.coupons) && typeof report.data.gift_cards_sold_minor === "number", "the report has coupons, gift cards and packages sold");
+  await api("/api/business", { __method: "PATCH", allow_full_payment: false, full_payment_discount_percent: 0, late_tolerance_minutes: 0, ask_invoice: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

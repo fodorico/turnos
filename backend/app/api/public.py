@@ -33,6 +33,7 @@ from app.bookings import (
     customer_for,
     day_is_full,
     expire_holds,
+    full_payment_discount,
     no_show_rule_for,
     now,
     pick_resource,
@@ -279,6 +280,11 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         ask_insurance=business.ask_insurance,
         ask_document=business.ask_document,
         hide_resource_choice=business.hide_resource_choice,
+        full_payment_discount_percent=business.full_payment_discount_percent
+        if business.allow_full_payment
+        else 0,
+        late_tolerance_minutes=business.late_tolerance_minutes,
+        ask_invoice=business.ask_invoice,
         cancel_reason_required=business.cancel_reason_required,
         gallery=list(business.gallery),
         no_slots_message=business.no_slots_message,
@@ -662,6 +668,7 @@ async def create_booking(
     booking.heard_from = body.heard_from if business.ask_heard_from else ""
     booking.attendee_name = body.attendee_name if service.asks_attendee else ""
     booking.ref = body.ref.lower()
+    booking.invoice_tax_id = body.invoice_tax_id if business.ask_invoice else ""
     if business.ask_insurance and body.insurance:
         customer.insurance = body.insurance
     if business.ask_document:
@@ -713,6 +720,8 @@ async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
     if coupon is not None:
         check_coupon_terms(coupon, business, full_price, body.starts_at)
     discount = coupon.discount(full_price) if coupon else 0
+    if body.pay_in_full:
+        discount += full_payment_discount(business, full_price - discount)
     price = full_price - discount
     deposit = price if body.pay_in_full else service.deposit_minor(price, body.seats)
     from_card = min(card.balance_minor, deposit) if card else 0

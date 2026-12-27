@@ -508,6 +508,12 @@ data class PublicBusiness(
     val hideResourceChoice: Boolean = false,
     /** Customers who cancel must say why. */
     val cancelReasonRequired: Boolean = false,
+    /** Paying it all online takes this percent off. */
+    val fullPaymentDiscountPercent: Int = 0,
+    /** How late they can arrive and still be seen; 0 says nothing. */
+    val lateToleranceMinutes: Int = 0,
+    /** The form offers to ask for an invoice with a tax ID. */
+    val askInvoice: Boolean = false,
     /** Online bookings starting within these hours cost this percent less; 0 hours is none. */
     val lastMinuteHours: Int = 0,
     val lastMinutePercent: Int = 0,

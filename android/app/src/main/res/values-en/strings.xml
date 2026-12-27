@@ -842,4 +842,8 @@
     <string name="service_starts_until">Until %1$s</string>
     <string name="arrive_early">Please arrive %1$d minutes early.</string>
     <string name="error_reason_required">The business asks for the reason to cancel.</string>
+    <string name="pay_in_full_off">Pay it all now (%1$d%% off)</string>
+    <string name="wants_invoice">I need an invoice</string>
+    <string name="invoice_tax_id">Tax ID for the invoice</string>
+    <string name="late_tolerance">Grace period: we wait up to %1$d minutes after your time.</string>
 </resources>

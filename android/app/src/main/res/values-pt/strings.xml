@@ -842,4 +842,8 @@
     <string name="service_starts_until">Até as %1$s</string>
     <string name="arrive_early">Pedimos que chegue %1$d minutos antes.</string>
     <string name="error_reason_required">O negócio pede o motivo para cancelar.</string>
+    <string name="pay_in_full_off">Pagar o total agora (%1$d%% a menos)</string>
+    <string name="wants_invoice">Preciso de nota fiscal</string>
+    <string name="invoice_tax_id">CNPJ/CPF para a nota fiscal</string>
+    <string name="late_tolerance">Tolerância: esperamos até %1$d minutos depois do seu horário.</string>
 </resources>

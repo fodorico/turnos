@@ -228,8 +228,9 @@ async def review_bookings(user: CurrentUser, db: DbSession) -> list[BookingRevie
 async def search_bookings(
     user: CurrentUser, db: DbSession, q: Annotated[str, Query(min_length=2, max_length=80)]
 ) -> list[BookingRead]:
-    """Bookings whose code is the text, or of customers whose name, phone or email holds it,
-    any date: upcoming ones first (soonest first), then past ones (latest first), 50 at most."""
+    """Bookings whose code is the text or whose labels hold it, or of customers whose name,
+    phone or email holds it, any date: upcoming ones first (soonest first), then past ones
+    (latest first), 50 at most."""
     await expire_holds(db, now())
     await db.commit()
     text = q.strip()
@@ -239,6 +240,7 @@ async def search_bookings(
         Customer.full_name.ilike(pattern),
         Customer.email.ilike(pattern),
         Booking.code == text.upper(),
+        func.array_to_string(Booking.labels, " ").ilike(pattern),
     ]
     if len(digits) >= 3:
         matches.append(Customer.phone.like(f"%{digits}%"))
