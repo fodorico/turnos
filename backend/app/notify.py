@@ -248,6 +248,8 @@ async def booking_changed(
     what = f"{service.name} en {business.name}, {when(business, booking.starts_at)}"
     link = f" Tu reserva: {manage_url(settings, token)}" if token else ""
     own = f" {business.booked_message}" if business.booked_message else ""
+    if service.arrive_early_minutes:
+        own += f" Te pedimos llegar {service.arrive_early_minutes} minutos antes."
     if service.meeting_url:
         own += f" Link de la videollamada: {service.meeting_url}"
     now_status = booking.status

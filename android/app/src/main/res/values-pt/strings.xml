@@ -840,4 +840,6 @@
     <string name="service_starts_between">Das %1$s às %2$s</string>
     <string name="service_starts_from">A partir das %1$s</string>
     <string name="service_starts_until">Até as %1$s</string>
+    <string name="arrive_early">Pedimos que chegue %1$d minutos antes.</string>
+    <string name="error_reason_required">O negócio pede o motivo para cancelar.</string>
 </resources>

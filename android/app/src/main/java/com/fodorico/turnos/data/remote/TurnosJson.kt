@@ -580,6 +580,8 @@ object TurnosJson {
         needsCode = json.optBoolean("needs_code"),
         askInsurance = json.optBoolean("ask_insurance"),
         askDocument = json.optBoolean("ask_document"),
+        hideResourceChoice = json.optBoolean("hide_resource_choice"),
+        cancelReasonRequired = json.optBoolean("cancel_reason_required"),
         lastMinuteHours = json.optInt("last_minute_hours"),
         lastMinutePercent = json.optInt("last_minute_percent"),
         announcement = json.optString("announcement"),
@@ -655,6 +657,7 @@ object TurnosJson {
         restCheckoutUrl = json.stringOrNull("rest_checkout_url"),
         code = json.optString("code"),
         googleReviewUrl = json.optString("google_review_url"),
+        arriveEarlyMinutes = json.optInt("arrive_early_minutes"),
     )
 
     fun receipt(json: JSONObject) = Receipt(

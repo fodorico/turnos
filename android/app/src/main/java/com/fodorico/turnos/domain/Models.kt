@@ -504,6 +504,10 @@ data class PublicBusiness(
     val askInsurance: Boolean = false,
     /** The form needs the customer's ID number (DNI). */
     val askDocument: Boolean = false,
+    /** Customers book with whoever is free: no choice of professional. */
+    val hideResourceChoice: Boolean = false,
+    /** Customers who cancel must say why. */
+    val cancelReasonRequired: Boolean = false,
     /** Online bookings starting within these hours cost this percent less; 0 hours is none. */
     val lastMinuteHours: Int = 0,
     val lastMinutePercent: Int = 0,
@@ -605,6 +609,8 @@ data class MyBooking(
     val code: String = "",
     /** After a good review: where to leave one on Google too; empty is none. */
     val googleReviewUrl: String = "",
+    /** Come this many minutes before the time. */
+    val arriveEarlyMinutes: Int = 0,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

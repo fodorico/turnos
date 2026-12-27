@@ -35,6 +35,7 @@ from app.schemas import (
     BusyHour,
     CashMethodTotal,
     CategoryReport,
+    DayTotal,
     ErrorRead,
     ExpenseBudget,
     ExpenseCategoryReport,
@@ -274,8 +275,37 @@ async def get_report(
                     else None
                 ),
                 reviews=len(stars[resource.id]),
+                no_shows=sum(
+                    1
+                    for b in bookings
+                    if b.resource_id == resource.id and b.status == BookingStatus.NO_SHOW
+                ),
             )
         )
+    service_stars: dict[int, list[int]] = defaultdict(list)
+    for service_id, rating in await db.execute(
+        select(Booking.service_id, Review.rating)
+        .join(Booking, Booking.id == Review.booking_id)
+        .where(
+            Review.business_id == business.id,
+            Review.created_at >= start,
+            Review.created_at < end,
+        )
+    ):
+        service_stars[service_id].append(rating)
+    for row in service_rows:
+        given = service_stars.get(row.service_id)
+        if given:
+            row.rating_average = round(sum(given) / len(given), 2)
+    per_day: dict[date, list[int]] = {day: [0, 0] for day in days}
+    for b in bookings:
+        if b.status in (BookingStatus.CANCELLED, BookingStatus.EXPIRED):
+            continue
+        on_day = b.starts_at.astimezone(tz).date()
+        if on_day in per_day:
+            per_day[on_day][0] += 1
+            if b.status == BookingStatus.COMPLETED:
+                per_day[on_day][1] += b.price_minor
     total_working = sum(row.working_minutes for row in resource_rows)
     total_booked = sum(row.booked_minutes for row in resource_rows)
 
@@ -505,6 +535,10 @@ async def get_report(
             and b.starts_at - b.cancelled_at < timedelta(hours=24)
         ),
         top_no_shows=top_no_shows,
+        days=[
+            DayTotal(day=day, bookings=count, revenue_minor=earned)
+            for day, (count, earned) in sorted(per_day.items())
+        ],
         insurances=[
             ReasonCount(reason=reason, count=count)
             for reason, count in Counter(insured.values()).most_common()

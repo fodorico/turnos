@@ -49,6 +49,7 @@ from app.schemas import (
     BookingReviewRead,
     BookingStatusUpdate,
     ErrorRead,
+    LabelsUpdate,
     NotificationRead,
     PanelBookingCreate,
     ReceiptRead,
@@ -672,6 +673,18 @@ async def resend_confirmation(
     )
     await db.commit()
     return read
+
+
+@router.put("/{booking_id}/labels", responses={404: {"model": ErrorRead}})
+async def set_labels(
+    booking_id: int, body: LabelsUpdate, user: CurrentUser, db: DbSession
+) -> BookingRead:
+    """The team's labels on the booking, up to 5 (first session, check-up); the customer never
+    sees them. An empty list takes them off."""
+    booking = await _owned(db, user.business_id, booking_id)
+    booking.labels = list(dict.fromkeys(body.labels))
+    await db.commit()
+    return await _read(db, user.business_id, booking.id)
 
 
 @router.get("/{booking_id}/receipt", responses={404: {"model": ErrorRead}})

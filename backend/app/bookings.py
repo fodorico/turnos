@@ -24,6 +24,7 @@ from app.models import (
     BookingSource,
     BookingStatus,
     Business,
+    CancelledBy,
     Closure,
     Customer,
     NoShowRule,
@@ -810,6 +811,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         review_rating=await db.scalar(select(Review.rating).where(Review.booking_id == booking.id)),
         code=booking.code,
         google_review_url=business.google_review_url,
+        arrive_early_minutes=service.arrive_early_minutes,
         messages_off=customer.no_messages,
     )
 
@@ -893,10 +895,25 @@ async def no_show_count(db: AsyncSession, customer: Customer) -> int:
 async def no_show_rule_for(
     db: AsyncSession, business: Business, customer: Customer
 ) -> NoShowRule | None:
-    """The rule a customer falls under for their no-shows, if any."""
+    """The rule a customer falls under for their no-shows, if any. Where the business says so,
+    their own cancellations less than 24 hours before count too."""
     if business.no_show_limit <= 0:
         return None
-    if await no_show_count(db, customer) < business.no_show_limit:
+    count = await no_show_count(db, customer)
+    if business.late_cancels_count:
+        count += (
+            await db.scalar(
+                select(func.count(Booking.id)).where(
+                    Booking.customer_id == customer.id,
+                    Booking.status == BookingStatus.CANCELLED,
+                    Booking.cancelled_by == CancelledBy.CUSTOMER,
+                    Booking.cancelled_at.is_not(None),
+                    Booking.starts_at - Booking.cancelled_at < timedelta(hours=24),
+                )
+            )
+            or 0
+        )
+    if count < business.no_show_limit:
         return None
     return business.no_show_rule
 

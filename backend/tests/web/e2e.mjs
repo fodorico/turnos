@@ -1435,6 +1435,32 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api(`/api/services/${service.data.id}`, { __method: "PATCH", min_days_between: 0, followup_days: 0, followup_message: "", starts_from: null, starts_until: null }, cookie);
   await api("/api/business", { __method: "PATCH", door_check_in: false }, cookie);
 }
+// Round 31: booking labels, day bars, hidden professional choice, arrive early, reason to
+// cancel, no-shows and stars in reports, customer since, no-show rules from the web.
+{
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", arrive_early_minutes: 15 }, cookie);
+  await api("/api/business", { __method: "PATCH", cancel_reason_required: true, hide_resource_choice: true }, cookie);
+  const days = (await api(`/api/public/businesses/${slug}/days?service_id=${service.data.id}&days=30`)).data.days.filter((d) => d.free > 0);
+  const free = (await api(`/api/public/businesses/${slug}/availability?service_id=${service.data.id}&day=${days[days.length - 5].date}`)).data.slots;
+  const made = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[0].starts_at, customer: { full_name: "Rita Luna", phone: "1155550888" }, answers: ["Alto"] });
+  check(made.status === 201 && made.data.arrive_early_minutes === 15, "the booking asks to arrive early");
+  const mine = await open(`/turno/${made.data.manage_token}`);
+  await waitFor(mine, () => mine.document.querySelector("h1"), "the booking");
+  if (made.data.status === "confirmed") check(text(mine).includes("15 minutos antes"), "the booking page says to arrive early");
+  const bare = await api(`/api/public/bookings/${made.data.manage_token}/cancel`, {});
+  check(bare.status === 422 && bare.data.detail === "reason_required", "cancelling needs a reason when the business asks");
+  const found = (await api(`/api/bookings/search?q=${made.data.code}`, undefined, cookie)).data[0];
+  const labelled = await api(`/api/bookings/${found.id}/labels`, { __method: "PUT", labels: ["Control"] }, cookie);
+  check(labelled.data.labels[0] === "Control", "a booking takes labels");
+  w = await open(`/panel?dia=${days[days.length - 5].date}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".booking-label"), "the label in the agenda");
+  check(w.document.querySelector(".label-chip") !== null, "the agenda filters by label");
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block"), "the rules");
+  check(text(w).includes("Faltas antes de la regla") && text(w).includes("Pedir el motivo al cancelar"), "the rules have no-shows, late cancels and the reason");
+  await api("/api/business", { __method: "PATCH", cancel_reason_required: false, hide_resource_choice: false }, cookie);
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", arrive_early_minutes: 0 }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

@@ -107,6 +107,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Último momento y código del turno:** descuento para turnos online que empiezan pronto, DNI al reservar, tope mensual por persona y un código corto en cada turno para buscarlo en el panel.
 - **Fotos, equipo y reseñas en Google:** la página muestra fotos del lugar y el equipo, destaca una reseña y ofrece dejarla en Google; cupones con mínimo, días y link propio.
 - **Ritmo y seguimiento:** días mínimos entre turnos del mismo servicio, mensaje de seguimiento después del turno, franja de inicio por servicio y QR del turno para avisar que llegaste.
+- **Etiquetas y reglas de faltas:** etiquetas propias en cada turno con filtro, día por día en reportes, motivo obligatorio al cancelar y cancelaciones tardías que cuentan como faltas.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

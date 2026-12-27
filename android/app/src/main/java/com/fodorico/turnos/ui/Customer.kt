@@ -591,7 +591,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     modifier = Modifier.testTag("book_weekdays"),
                 )
             }
-            if (service.resources.size > 1) {
+            if (service.resources.size > 1 && !business.hideResourceChoice) {
                 Text(stringResource(R.string.who), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = resourceId == null, onClick = { resourceId = null; slot = null }, label = { Text(stringResource(R.string.anyone)) })
@@ -1017,6 +1017,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                 ) { Text(stringResource(R.string.booking_pay_rest)) }
             }
             if (booking.refundDue) Text(stringResource(R.string.booking_refund_due))
+            if (booking.arriveEarlyMinutes > 0 && booking.status.active) {
+                Text(stringResource(R.string.arrive_early, booking.arriveEarlyMinutes), modifier = Modifier.testTag("my_arrive_early"))
+            }
             if (booking.customerNote.isNotBlank() && booking.status.active) {
                 Text(stringResource(R.string.before_you_come, booking.customerNote), modifier = Modifier.testTag("my_customer_note"))
             }
@@ -1089,6 +1092,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
         }
         if (showReceipt) ReceiptDialog({ deps.booker.receipt(token) }, deps.onShare) { showReceipt = false }
         var cancelReason by remember { mutableStateOf("") }
+        val reasonNeeded = (page.state as? Load.Ready)?.value?.cancelReasonRequired == true
         if (cancelling) {
             AlertDialog(
                 onDismissRequest = { cancelling = false },
@@ -1105,7 +1109,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = {
+                    TextButton(enabled = !reasonNeeded || cancelReason.isNotBlank(), onClick = {
                         cancelling = false
                         scope.launch {
                             try {

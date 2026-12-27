@@ -50,7 +50,7 @@ from app.schemas import (
 router = APIRouter(prefix="/api/customers", tags=["customers"])
 
 
-def _stats() -> Select[Customer, int, int, int, int, Any, Any]:
+def _stats() -> Select[Customer, int, int, int, int, Any, Any, Any]:
     completed = Booking.status == BookingStatus.COMPLETED
     return (
         select(
@@ -61,6 +61,7 @@ def _stats() -> Select[Customer, int, int, int, int, Any, Any]:
             func.count(case((Booking.status == BookingStatus.CANCELLED, 1))),
             func.coalesce(func.sum(case((completed, Booking.price_minor))), 0),
             func.max(case((completed, Booking.starts_at))),
+            func.min(case((completed, Booking.starts_at))),
         )
         .outerjoin(Booking, Booking.customer_id == Customer.id)
         .group_by(Customer.id)
@@ -78,11 +79,12 @@ def inactive_since(cutoff: Any) -> Any:
 
 
 def _read(row: Any, business: Business) -> CustomerRead:
-    customer, bookings, completed, no_shows, cancelled, spent, last_visit = row
+    customer, bookings, completed, no_shows, cancelled, spent, last_visit, first_visit = row
     stamps, ready = card(business, completed, customer.rewards_used)
     return CustomerRead(
         accepts_marketing=customer.accepts_marketing,
         no_messages=customer.no_messages,
+        first_visit=first_visit,
         insurance=customer.insurance,
         document=customer.document,
         loyalty_stamps=stamps,
@@ -199,7 +201,7 @@ async def export_customers(user: OwnerUser, db: DbSession) -> Response:
     promotions. The same columns can be imported back."""
     query = _stats().where(Customer.business_id == user.business_id).order_by(Customer.full_name)
     rows = []
-    for customer, bookings, completed, no_shows, cancelled, spent, last_visit in (
+    for customer, bookings, completed, no_shows, cancelled, spent, last_visit, _ in (
         await db.execute(query)
     ).all():
         rows.append(

@@ -278,6 +278,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         needs_code=bool(business.booking_code),
         ask_insurance=business.ask_insurance,
         ask_document=business.ask_document,
+        hide_resource_choice=business.hide_resource_choice,
+        cancel_reason_required=business.cancel_reason_required,
         gallery=list(business.gallery),
         no_slots_message=business.no_slots_message,
         last_minute_hours=business.last_minute_hours if business.last_minute_percent else 0,
@@ -355,6 +357,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 max_seats=service.max_seats,
                 starts_from=service.starts_from,
                 starts_until=service.starts_until,
+                arrive_early_minutes=service.arrive_early_minutes,
                 at_home=service.at_home,
                 requires_approval=service.requires_approval,
                 deposit_first_visit_only=service.deposit_first_visit_only,
@@ -599,7 +602,7 @@ async def create_booking(
         business,
         service,
         body.starts_at,
-        body.resource_id,
+        None if business.hide_resource_choice else body.resource_id,
         at,
         seats=body.seats,
         extra_minutes=pricing.extra_minutes,
@@ -765,12 +768,15 @@ async def cancel_my_booking(
     token: str, db: DbSession, settings: AppSettings, body: CancelBody | None = None
 ) -> PublicBookingRead:
     """Cancel up to the limit before the start (the service's own, or the business's), with a
-    reason if the customer wants to give one. A paid deposit is marked to give back."""
+    reason if the customer wants to give one (422 reason_required where the business asks for
+    it). A paid deposit is marked to give back."""
     at = now()
     await expire_holds(db, at)
     booking = await _booking(db, token)
     business = await db.get_one(Business, booking.business_id)
     await _check_can_change(db, business, booking, at)
+    if business.cancel_reason_required and not (body and body.reason):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "reason_required")
     before = booking.status
     booking.status = BookingStatus.CANCELLED
     booking.cancelled_by = CancelledBy.CUSTOMER
