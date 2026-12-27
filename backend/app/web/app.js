@@ -1719,6 +1719,16 @@ const TRANSLATIONS = {
     "de turnos online": "from online bookings",
     "{0} de los cargados en el panel": "{0} from those added in the panel",
     " · {0} nuevos": " · {0} new",
+    "Se ve en el equipo de tu página.": "It's shown in your page's team.",
+    "Proveedor de {0}": "Supplier of {0}",
+    "Proveedor": "Supplier",
+    "La última vez la atendió {0}": "Last time {0} attended them",
+    "Le toca volver el {0}": "Due back on {0}",
+    "Con nota": "With a note",
+    "Con seña paga": "Deposit paid",
+    "entre visitas, en promedio": "between visits, on average",
+    " · {0} de propinas": " · {0} in tips",
+    " · {0}% de faltas": " · {0}% no-shows",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -3389,6 +3399,16 @@ const TRANSLATIONS = {
     "de turnos online": "de horários online",
     "{0} de los cargados en el panel": "{0} dos cadastrados no painel",
     " · {0} nuevos": " · {0} novos",
+    "Se ve en el equipo de tu página.": "Aparece na equipe da sua página.",
+    "Proveedor de {0}": "Fornecedor de {0}",
+    "Proveedor": "Fornecedor",
+    "La última vez la atendió {0}": "Da última vez foi atendido por {0}",
+    "Le toca volver el {0}": "Deve voltar em {0}",
+    "Con nota": "Com nota",
+    "Con seña paga": "Sinal pago",
+    "entre visitas, en promedio": "entre visitas, em média",
+    " · {0} de propinas": " · {0} de gorjetas",
+    " · {0}% de faltas": " · {0}% de faltas",
   },
 };
 
@@ -4028,8 +4048,10 @@ async function panelPage() {
     first: (b) => b.visits_before === 0 && !["cancelled", "expired"].includes(b.status),
     online: (b) => b.source === "online",
     byMe: (b) => Boolean(b.created_by_name) && b.created_by_name === (me.full_name || me.email),
+    noted: (b) => Boolean(b.note || b.staff_note),
+    paid: (b) => b.deposit_paid && b.deposit_minor > 0,
   };
-  const QUICK_LABELS = { due: "Por cobrar", unconfirmed: "Sin confirmar asistencia", first: "Primera vez", online: "Reservados online", byMe: "Cargados por mí" };
+  const QUICK_LABELS = { due: "Por cobrar", unconfirmed: "Sin confirmar asistencia", first: "Primera vez", online: "Reservados online", byMe: "Cargados por mí", noted: "Con nota", paid: "Con seña paga" };
   let shownService = null;
   // The week around the day: how many bookings each day has, one tap to open it.
   const drawWeek = async () => {
@@ -4667,6 +4689,7 @@ async function panelReportsPage() {
       stat(String(report.new_customers), t("clientes nuevos")),
       report.year_ago && stat(money(report.year_ago.revenue_minor, report.currency), t("hace un año"), report.year_ago.revenue_minor > 0 ? t("{0}% este año", Math.round((report.revenue_minor / report.year_ago.revenue_minor) * 100)) : null),
       (report.online_revenue_minor > 0 && report.panel_revenue_minor > 0) && stat(money(report.online_revenue_minor, report.currency), t("de turnos online"), t("{0} de los cargados en el panel", money(report.panel_revenue_minor, report.currency))),
+      report.average_days_between_visits !== null && report.average_days_between_visits !== undefined && stat(t("{0} días", Math.round(report.average_days_between_visits)), t("entre visitas, en promedio")),
       report.repeat_customers > 0 && stat(String(report.repeat_customers), t("vinieron más de una vez")),
       report.average_ticket_minor !== null && report.average_ticket_minor !== undefined && stat(money(report.average_ticket_minor, report.currency), t("ticket promedio")),
       report.average_lead_hours !== null && report.average_lead_hours !== undefined && stat(leadText(report.average_lead_hours), t("reservan con anticipación")),
@@ -4713,7 +4736,7 @@ async function panelReportsPage() {
     reportTable(t("Gastos por categoría"), (report.expense_categories || []).map((c) => [c.category, money(c.amount_minor, report.currency)])),
     reportTable(t("Cobros por medio de pago"), (report.methods || []).map((m) => [capital(t(METHODS[m.method] || m.method)), t("{0} cobros", m.count), money(m.amount_minor, report.currency) + (m.tip_minor ? t(" + {0} de propina", money(m.tip_minor, report.currency)) : "")])),
     hourGrid(report.hour_grid || []),
-    reportTable(t("Por profesional"), (report.resources || []).map((r) => [r.name, t("{0} turnos", r.bookings) + (r.no_shows ? t(" · {0} no vinieron", r.no_shows) : "") + (r.cancelled ? t(" · {0} cancelados", r.cancelled) : "") + (r.revenue_per_hour_minor ? t(" · {0} por hora", money(r.revenue_per_hour_minor, report.currency)) : "") + (r.goal_minor > 0 ? t(" · {0}% de su meta", Math.round((r.revenue_minor / r.goal_minor) * 100)) : "") + (r.new_customers ? t(" · {0} nuevos", r.new_customers) : ""), r.occupancy === null ? "–" : `${Math.round(r.occupancy * 100)}%`, money(r.revenue_minor, report.currency) + (r.attended_minutes ? t(" · {0} atendiendo", hoursText(r.attended_minutes)) : "")
+    reportTable(t("Por profesional"), (report.resources || []).map((r) => [r.name, t("{0} turnos", r.bookings) + (r.no_shows ? t(" · {0} no vinieron", r.no_shows) : "") + (r.cancelled ? t(" · {0} cancelados", r.cancelled) : "") + (r.revenue_per_hour_minor ? t(" · {0} por hora", money(r.revenue_per_hour_minor, report.currency)) : "") + (r.goal_minor > 0 ? t(" · {0}% de su meta", Math.round((r.revenue_minor / r.goal_minor) * 100)) : "") + (r.new_customers ? t(" · {0} nuevos", r.new_customers) : "") + (r.tips_minor ? t(" · {0} de propinas", money(r.tips_minor, report.currency)) : "") + (r.no_show_rate ? t(" · {0}% de faltas", Math.round(r.no_show_rate * 100)) : ""), r.occupancy === null ? "–" : `${Math.round(r.occupancy * 100)}%`, money(r.revenue_minor, report.currency) + (r.attended_minutes ? t(" · {0} atendiendo", hoursText(r.attended_minutes)) : "")
         + (r.customers ? t(" · {0} clientes", r.customers) : "") + (r.average_ticket_minor ? t(" · ticket {0}", money(r.average_ticket_minor, report.currency)) : ""),
       r.rating_average === null || r.rating_average === undefined ? "–" : `${r.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ★ (${r.reviews})`])),
     report.top_customers.length > 0 && el("h2", {}, t("Mejores clientes")),
@@ -5013,6 +5036,23 @@ function bookingDetails(booking, owner = false) {
 }
 
 // The tags already in use, as chips that add themselves to the box.
+// The team's specialties as chips that leave only who does that one.
+function specialtyChips(team) {
+  const all = [...new Set(team.flatMap((m) => m.specialties || []))].sort();
+  if (all.length < 2) return null;
+  let on = null;
+  const row = el("div", { class: "filters specialty-filter", role: "group", "aria-label": t("Especialidades") });
+  const draw = () => {
+    row.replaceChildren(...all.map((s) => el("button", { type: "button", class: `chip${on === s ? " on" : ""}`, "aria-pressed": String(on === s), onclick: () => {
+      on = on === s ? null : s;
+      draw();
+      document.querySelectorAll(".team-member").forEach((card) => { card.hidden = on !== null && !card.dataset.specialties.split("|").includes(on.toLowerCase()); });
+    } }, s)));
+  };
+  draw();
+  return row;
+}
+
 function daysAgo(iso) {
   const days = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
   return days === 0 ? t("hoy") : days === 1 ? t("hace 1 día") : t("hace {0} días", days);
@@ -5415,6 +5455,7 @@ async function panelTeamPage() {
     const bookable = el("input", { type: "checkbox" });
     bookable.checked = resource.online !== false;
     const proFrom = el("input", { type: "date", value: resource.available_from || "", "aria-label": t("Toma turnos desde") });
+    const proInsta = el("input", { maxlength: 60, value: resource.instagram || "", placeholder: "usuario", "aria-label": "Instagram" });
     const proGoal = el("input", { type: "number", min: 0, step: "1", value: resource.monthly_goal_minor ? String(resource.monthly_goal_minor / 100) : "", placeholder: t("Sin meta"), "aria-label": t("Meta del mes") });
     const proUntil = el("input", { type: "date", value: resource.available_until || "", "aria-label": t("Toma turnos hasta") });
     const proPhone = el("input", { type: "tel", maxlength: 40, value: resource.phone || "", placeholder: "+54 9 11 ...", "aria-label": t("Teléfono") });
@@ -5425,7 +5466,7 @@ async function panelTeamPage() {
       const perWeek = Number(weeklyLimit.value);
       if (!Number.isInteger(limit) || limit < 0 || limit > 200 || !Number.isInteger(perWeek) || perWeek < 0 || perWeek > 1000) return toast(t("Revisá los números."));
       if (photo.value.trim() && !safePhoto(photo.value.trim())) return toast(t("El link tiene que empezar con https://"));
-      busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), specialties: [...new Set(specialties.value.split(",").map((x) => x.trim().slice(0, 30)).filter(Boolean))].slice(0, 5), is_active: active.checked, color: hasColor.checked ? color.value.toUpperCase() : "", daily_limit: limit, weekly_limit: perWeek, phone: proPhone.value.trim(), available_from: proFrom.value || null, available_until: proUntil.value || null, monthly_goal_minor: Math.max(0, Math.round(Number(proGoal.value || 0) * 100)), online: bookable.checked, photo_url: photo.value.trim() }, "PATCH"), t("{0} guardado", name.value.trim()));
+      busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), specialties: [...new Set(specialties.value.split(",").map((x) => x.trim().slice(0, 30)).filter(Boolean))].slice(0, 5), is_active: active.checked, color: hasColor.checked ? color.value.toUpperCase() : "", daily_limit: limit, weekly_limit: perWeek, phone: proPhone.value.trim(), available_from: proFrom.value || null, available_until: proUntil.value || null, monthly_goal_minor: Math.max(0, Math.round(Number(proGoal.value || 0) * 100)), instagram: proInsta.value.trim().replace(/^@/, ""), online: bookable.checked, photo_url: photo.value.trim() }, "PATCH"), t("{0} guardado", name.value.trim()));
     } }, t("Guardar datos"));
     // The weekly hours.
     const rows = [0, 1, 2, 3, 4, 5, 6].map((d) => hoursRow(d, resource.hours.filter((h) => h.weekday === d)));
@@ -5473,6 +5514,7 @@ async function panelTeamPage() {
         el("label", {}, t("Turnos online por día"), dailyLimit, el("small", { class: "field-hint block" }, t("0 no pone límite. Desde el panel podés dar más."))),
         el("div", { class: "grid-2" }, el("label", {}, t("Toma turnos desde"), proFrom), el("label", {}, t("Toma turnos hasta"), proUntil)),
         el("small", { class: "field-hint block" }, t("Para quien empieza o se va. Vacío es sin fecha.")),
+        el("label", {}, "Instagram", proInsta, el("small", { class: "field-hint block" }, t("Se ve en el equipo de tu página."))),
         el("label", {}, t("Meta del mes"), proGoal, el("small", { class: "field-hint block" }, t("Lo que querés que facture en el mes; los reportes muestran cuánto lleva."))),
         el("label", {}, t("Teléfono"), proPhone, el("small", { class: "field-hint block" }, t("Para pasarle turnos por WhatsApp. No se ve en tu página."))),
         el("label", {}, t("Turnos por semana"), weeklyLimit, el("small", { class: "field-hint block" }, t("De lunes a domingo, contando los del panel. 0 no pone límite."))),
@@ -5864,6 +5906,7 @@ async function panelProductsPage() {
     counts.addEventListener("change", () => { stock.disabled = !counts.checked; warnAt.disabled = !counts.checked; if (counts.checked && stock.value === "") stock.value = "0"; });
     const active = el("input", { type: "checkbox", disabled: !owner });
     active.checked = p.is_active;
+    const supplierBox = el("input", { maxlength: 80, value: p.supplier || "", disabled: !owner, placeholder: t("Opcional"), "aria-label": t("Proveedor de {0}", p.name) });
     const groupBox = el("input", { maxlength: 40, value: p.category || "", disabled: !owner, placeholder: t("Opcional"), "aria-label": t("Categoría de {0}", p.name) });
     const codeBox = el("input", { maxlength: 40, value: p.code || "", disabled: !owner, placeholder: t("Opcional"), "aria-label": t("Código de {0}", p.name) });
     const save = owner && el("button", { class: "btn small-btn", type: "button", onclick: () => {
@@ -5871,7 +5914,7 @@ async function panelProductsPage() {
       if (!Number.isFinite(minor) || minor < 0) return toast(t("Revisá el precio."));
       const costMinor = Math.round(Number(cost.value || 0) * 100);
       if (!Number.isFinite(costMinor) || costMinor < 0) return toast(t("Revisá el precio."));
-      const body = { price_minor: minor, cost_minor: costMinor, is_active: active.checked, track_stock: counts.checked, code: codeBox.value.trim(), category: groupBox.value.trim() };
+      const body = { price_minor: minor, cost_minor: costMinor, is_active: active.checked, track_stock: counts.checked, code: codeBox.value.trim(), category: groupBox.value.trim(), supplier: supplierBox.value.trim() };
       if (counts.checked) {
         const units = Number(stock.value);
         if (!Number.isInteger(units) || units < 0) return toast(t("Revisá el stock."));
@@ -5894,12 +5937,14 @@ async function panelProductsPage() {
         el("label", {}, t("Avisar cuando queden"), warnAt),
         el("label", {}, t("Código"), codeBox),
         el("label", {}, t("Categoría"), groupBox),
+        el("label", {}, t("Proveedor"), supplierBox),
         el("label", { class: "check small" }, active, t(" A la venta")),
         save));
   };
   const name = el("input", { maxlength: 80, placeholder: t("Shampoo, pelotas, agua..."), "aria-label": t("Nombre del producto") });
   const price = el("input", { type: "number", min: 0, step: "1", "aria-label": t("Precio") });
   const stock = el("input", { type: "number", min: 0, step: "1", placeholder: t("Vacío: no cuento stock"), "aria-label": t("Stock") });
+  const newSupplier = el("input", { maxlength: 80, placeholder: t("Opcional"), "aria-label": t("Proveedor") });
   const newGroup = el("input", { maxlength: 40, placeholder: t("Cuidado del pelo, bebidas... (opcional)"), "aria-label": t("Categoría") });
   const newCode = el("input", { maxlength: 40, placeholder: t("SKU o código de barras (opcional)"), "aria-label": t("Código") });
   const rows = el("div", { class: "service-edit" }, products.map(row));
@@ -5915,6 +5960,7 @@ async function panelProductsPage() {
     const body = { name: name.value.trim(), price_minor: minor };
     if (newCode.value.trim()) body.code = newCode.value.trim();
     if (newGroup.value.trim()) body.category = newGroup.value.trim();
+    if (newSupplier.value.trim()) body.supplier = newSupplier.value.trim();
     if (stock.value !== "") body.stock = Number(stock.value);
     if (await busyDo(add, () => api("/api/products", body), t("Producto agregado"))) route();
   } }, t("Agregar producto"));
@@ -5931,6 +5977,7 @@ async function panelProductsPage() {
       el("div", { class: "grid-2" }, el("label", {}, t("Precio"), price), el("label", {}, t("Stock"), stock)),
       el("label", {}, t("Código"), newCode),
       el("label", {}, t("Categoría"), newGroup),
+      el("label", {}, t("Proveedor"), newSupplier),
       el("div", { class: "agenda-actions" }, add)),
   );
   document.body.classList.add("wide");
@@ -7150,6 +7197,8 @@ async function panelCustomerPage(id) {
         c.preferred_name && el("span", { class: "tag" }, t("Le dicen {0}", c.preferred_name)),
         c.address && el("span", { class: "tag address-tag" }, c.address),
         c.company && el("span", { class: "tag company-tag" }, c.company),
+        c.last_resource_name && el("span", { class: "tag last-pro-tag" }, t("La última vez la atendió {0}", c.last_resource_name)),
+        c.due_back_on && el("span", { class: `tag ${c.due_back_on <= localDay(new Date(), business.timezone) ? "warn" : ""} due-back-tag` }, t("Le toca volver el {0}", longDay(c.due_back_on))),
         c.favorite_service_name && el("span", { class: "tag favorite-tag" }, t("Suele venir por {0}", c.favorite_service_name)),
         c.completed > 1 && c.spent_minor > 0 && el("span", { class: "tag average-tag" }, t("Gasta en promedio {0}", money(Math.round(c.spent_minor / c.completed), business.currency))),
         c.blocked && c.blocked_reason && el("span", { class: "tag warn" }, t("Bloqueado: {0}", c.blocked_reason)),
@@ -7918,12 +7967,14 @@ async function businessPage(slug) {
     business.birthday_percent > 0 && el("p", { class: "small notice ok birthday-promo" }, t("En tu mes de cumpleaños tenés {0}% de descuento en tu primer turno.", business.birthday_percent)),
     business.late_tolerance_minutes > 0 && el("p", { class: "small muted tolerance" }, t("Tolerancia: te esperamos hasta {0} minutos después de tu horario.", business.late_tolerance_minutes)),
     business.show_team !== false && team.length > 1 && el("h2", {}, t("Nuestro equipo")),
-    business.show_team !== false && team.length > 1 && el("div", { class: "team-grid" }, team.map((member) => el("a", { class: "card team-member", href: `${base(slug)}?con=${member.id}` },
+    business.show_team !== false && team.length > 1 && specialtyChips(team),
+    business.show_team !== false && team.length > 1 && el("div", { class: "team-grid" }, team.map((member) => el("a", { class: "card team-member", href: `${base(slug)}?con=${member.id}`, "data-specialties": (member.specialties || []).join("|").toLowerCase() },
       safePhoto(member.photo_url) ? el("img", { class: "team-photo", src: member.photo_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (event) => event.currentTarget.remove() }) : el("div", { class: "avatar", "aria-hidden": "true" }, initials(member.name)),
       el("strong", {}, member.name),
       member.bio && el("span", { class: "small muted" }, member.bio),
       member.rating_count > 0 && el("span", { class: "small pro-rating" }, stars(member.rating_average), ` ${member.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} (${member.rating_count})`),
       (member.specialties || []).length > 0 && el("span", { class: "tags specialties" }, member.specialties.map((s) => el("span", { class: "tag" }, s))),
+      member.instagram && /^[A-Za-z0-9._]{1,30}$/.test(member.instagram) && el("span", { class: "small pro-instagram", role: "link", tabindex: "0", onclick: (event) => { event.preventDefault(); event.stopPropagation(); window.open(`https://instagram.com/${member.instagram}`, "_blank", "noopener"); } }, `@${member.instagram}`),
       member.away_until && el("span", { class: "tag warn" }, t("De vacaciones hasta el {0}", longDay(member.away_until)))))),
     gallery.length > 0 && el("h2", {}, t("Fotos")),
     gallery.length > 0 && el("div", { class: "gallery" }, gallery.map((url) => el("a", { href: url, target: "_blank", rel: "noopener" },

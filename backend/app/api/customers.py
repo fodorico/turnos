@@ -480,6 +480,13 @@ async def _detail(db: DbSession, business_id: int, customer_id: int) -> Customer
     came = Counter(b.service.name for b in bookings if b.status == BookingStatus.COMPLETED)
     read = _read(row, business)
     read.favorite_service_name = came.most_common(1)[0][0] if came else ""
+    last = next((b for b in bookings if b.status == BookingStatus.COMPLETED), None)
+    if last is not None:
+        read.last_resource_name = last.resource.name
+        if last.service.rebook_days > 0:
+            read.due_back_on = last.starts_at.astimezone(
+                ZoneInfo(business.timezone)
+            ).date() + timedelta(days=last.service.rebook_days)
     return CustomerDetail(
         **read.model_dump(),
         history=[BookingRead.model_validate(b) for b in bookings],

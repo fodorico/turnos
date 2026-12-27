@@ -2,7 +2,7 @@
 
 from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, time, timedelta
-from itertools import takewhile
+from itertools import pairwise, takewhile
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
@@ -100,6 +100,26 @@ def by_category(rows: list[ServiceReport], category: dict[int, str]) -> list[Cat
         CategoryReport(category=name, bookings=b, completed=c, revenue_minor=r)
         for name, (b, c, r) in sorted(totals.items(), key=lambda item: (-item[1][2], -item[1][0]))
     ]
+
+
+def _rate(bookings: list[Booking]) -> float | None:
+    """The share of no-shows among the bookings; null with none."""
+    if not bookings:
+        return None
+    return round(sum(1 for b in bookings if b.status == BookingStatus.NO_SHOW) / len(bookings), 3)
+
+
+def _average_gap(came: list[Booking]) -> float | None:
+    """The days between one attended visit and the next of the same customer, on average."""
+    visits: dict[int, list[datetime]] = defaultdict(list)
+    for booking in came:
+        visits[booking.customer_id].append(booking.starts_at)
+    gaps = [
+        (later - earlier).total_seconds() / 86400
+        for times in visits.values()
+        for earlier, later in pairwise(sorted(times))
+    ]
+    return round(sum(gaps) / len(gaps), 1) if gaps else None
 
 
 @router.get("/api/reports", responses={403: {"model": ErrorRead}, 422: {"model": ErrorRead}})
@@ -270,6 +290,15 @@ async def get_report(
         )
     ):
         stars[resource_id].append(rating)
+    tips: dict[int, int] = defaultdict(int)
+    for resource_id, tip in await db.execute(
+        select(CounterPayment.resource_id, CounterPayment.tip_minor).where(
+            CounterPayment.business_id == business.id,
+            CounterPayment.created_at >= start,
+            CounterPayment.created_at < end,
+        )
+    ):
+        tips[resource_id] += tip
     resource_rows = []
     for resource in resources:
         blocked = off[resource.id] + [(a, b) for a, b in closed]
@@ -321,6 +350,15 @@ async def get_report(
                 else None,
                 goal_minor=resource.monthly_goal_minor,
                 new_customers=sum(1 for b in attended if b.id in first_ids),
+                tips_minor=tips.get(resource.id, 0),
+                no_show_rate=_rate(
+                    [
+                        b
+                        for b in bookings
+                        if b.resource_id == resource.id
+                        and b.status not in (BookingStatus.CANCELLED, BookingStatus.EXPIRED)
+                    ]
+                ),
                 average_ticket_minor=round(earned / len(attended)) if attended else None,
                 customers=len({b.customer_id for b in attended}),
                 rating_average=(
@@ -669,6 +707,7 @@ async def get_report(
         categories=categories,
         customers_came=len(came_ids),
         returning_customers=returning,
+        average_days_between_visits=_average_gap(came),
         repeat_customers=sum(
             1 for count in Counter(b.customer_id for b in came).values() if count >= 2
         ),

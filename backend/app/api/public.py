@@ -469,6 +469,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                         away_until=away.get(resource.id),
                         rating_average=pro_stars.get(resource.id, (None, 0))[0],
                         rating_count=pro_stars.get(resource.id, (None, 0))[1],
+                        instagram=resource.instagram,
                     )
                     for resource in sorted(service.resources, key=lambda item: item.id)
                     if resource.is_active and resource.online

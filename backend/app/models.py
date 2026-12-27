@@ -411,6 +411,8 @@ class Resource(Base):
     phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # Its own revenue goal for the month, in minor units; 0 is none.
     monthly_goal_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # Their Instagram user, shown on the page's team; empty is none.
+    instagram: Mapped[str] = mapped_column(String(60), default="", server_default="")
     # The days it takes bookings, for someone who starts or leaves; null is open.
     available_from: Mapped[date | None] = mapped_column(Date)
     available_until: Mapped[date | None] = mapped_column(Date)
@@ -1295,6 +1297,8 @@ class Product(Base):
     code: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # A group for the reports and the cash register (hair care, drinks); empty is none.
     category: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # Who the business buys it from; empty is none.
+    supplier: Mapped[str] = mapped_column(String(80), default="", server_default="")
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
