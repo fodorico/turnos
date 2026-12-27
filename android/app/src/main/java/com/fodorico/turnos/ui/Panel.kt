@@ -3,6 +3,10 @@
 package com.fodorico.turnos.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -1510,7 +1514,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BorderCard(modifier = Modifier.fillMaxWidth(), padding = 18.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(business.name)
+                Avatar(business.name, color = ServiceColors.argb(business.brandColor)?.let { Color(it) })
                 Column(Modifier.weight(1f)) {
                     Text(business.name, style = MaterialTheme.typography.headlineSmall)
                     Text(stringResource(R.string.business_link), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1656,6 +1660,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
     val goal = if (goalText.isBlank()) 0L else Money.parse(goalText, business.currency)
     var birthdayGreeting by remember { mutableStateOf(business.birthdayGreeting) }
     var birthdayMessage by remember { mutableStateOf(business.birthdayMessage) }
+    var brand by remember { mutableStateOf(business.brandColor) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -1773,6 +1778,19 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         modifier = Modifier.fillMaxWidth().testTag("business_birthday_message"),
                     )
                 }
+                Text(stringResource(R.string.brand_color_title), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.brand_color_hint), style = MaterialTheme.typography.bodySmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(brand.isEmpty(), { brand = "" }, label = { Text(stringResource(R.string.brand_color_none)) }, modifier = Modifier.testTag("brand_none"))
+                    ServiceColors.PALETTE.forEach { hex ->
+                        val chosen = brand.equals(hex, ignoreCase = true)
+                        Box(
+                            Modifier.size(32.dp).clip(CircleShape).background(Color(ServiceColors.argb(hex)!!))
+                                .border(if (chosen) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                .clickable { brand = hex }.testTag("brand_$hex"),
+                        )
+                    }
+                }
                 if (!valid) Text(stringResource(R.string.rules_invalid), style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -1802,6 +1820,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         announcement = announcement.trim(),
                         thanksMessage = thanks.trim(),
                         monthlyGoalMinor = goal ?: return@TextButton,
+                        brandColor = brand,
                     )
                     scope.launch {
                         try {

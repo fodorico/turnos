@@ -714,4 +714,7 @@
     <string name="group_numbers">Números y caja</string>
     <string name="group_account">Cuenta</string>
     <string name="day_full">completo</string>
+    <string name="brand_color_title">Color de tu marca</string>
+    <string name="brand_color_hint">Se ve en tu página y en la app de tus clientes.</string>
+    <string name="brand_color_none">El de Turnos</string>
 </resources>

@@ -366,6 +366,13 @@ const policyBox = w.document.querySelector("#accept-policy");
 check(!!policyBox && text(w).includes("Leí y acepto la política del negocio"), "the policy asks to be accepted");
 await patchBusiness({ booking_policy: "" });
 
+// The business's own color on its page
+await patchBusiness({ brand_color: "#8E24AA" });
+w = await open(`/${slug}`);
+await waitFor(w, () => w.document.documentElement.style.getPropertyValue("--hero") === "#8E24AA", "the brand color");
+check(w.document.documentElement.style.getPropertyValue("--accent") === "#8E24AA", "the business's color is the page's accent");
+await patchBusiness({ brand_color: "" });
+
 // The business's notice at the top of its page
 await patchBusiness({ announcement: "Cerramos del 1 al 7 de enero." });
 w = await open(`/${slug}`);

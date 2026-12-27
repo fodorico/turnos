@@ -153,6 +153,7 @@ class BusinessRead(BaseModel):
     monthly_goal_minor: int = 0
     birthday_greeting: bool = False
     birthday_message: str = ""
+    brand_color: str = ""
 
 
 class BusinessUpdate(BaseModel):
@@ -201,6 +202,8 @@ class BusinessUpdate(BaseModel):
     birthday_message: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
     ) = None
+    # #RRGGBB for its page; empty uses Turnos's own.
+    brand_color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
 
 
 # Resources
@@ -594,6 +597,8 @@ class PublicBusinessRead(BaseModel):
     booking_policy: str = ""
     # A notice from the business at the top of the page; empty shows none.
     announcement: str = ""
+    # The business's own color for its page, #RRGGBB; empty uses Turnos's.
+    brand_color: str = ""
 
 
 class SlotRead(BaseModel):

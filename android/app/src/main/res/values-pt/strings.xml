@@ -690,4 +690,7 @@
     <string name="group_numbers">Números e caixa</string>
     <string name="group_account">Conta</string>
     <string name="day_full">lotado</string>
+    <string name="brand_color_title">Cor da sua marca</string>
+    <string name="brand_color_hint">Aparece na sua página e no app dos clientes.</string>
+    <string name="brand_color_none">O do Turnos</string>
 </resources>

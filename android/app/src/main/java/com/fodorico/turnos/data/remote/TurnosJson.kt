@@ -133,6 +133,7 @@ object TurnosJson {
         .put("no_show_rule", settings.noShowRule.wire)
         .put("birthday_greeting", settings.birthdayGreeting)
         .put("birthday_message", settings.birthdayMessage)
+        .put("brand_color", settings.brandColor)
 
     fun block(json: JSONObject) = Block(json.getInt("id"), json.instant("starts_at"), json.instant("ends_at"), json.optString("reason"))
 
@@ -179,6 +180,7 @@ object TurnosJson {
         monthlyGoalMinor = json.optLong("monthly_goal_minor"),
         birthdayGreeting = json.optBoolean("birthday_greeting"),
         birthdayMessage = json.optString("birthday_message"),
+        brandColor = json.optString("brand_color"),
     )
 
     fun hours(json: JSONObject) = HoursRange(
@@ -533,6 +535,7 @@ object TurnosJson {
         }.orEmpty(),
         bookingPolicy = json.optString("booking_policy"),
         announcement = json.optString("announcement"),
+        brandColor = json.optString("brand_color"),
         openingHours = json.optJSONArray("opening_hours")?.map(::hours).orEmpty(),
     )
 

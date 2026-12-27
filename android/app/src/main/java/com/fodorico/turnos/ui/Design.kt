@@ -27,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import com.fodorico.turnos.domain.ServiceColors
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -94,16 +97,16 @@ fun BorderCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad
 
 /** The first letters of a name in a rounded square with the brand's gradient. */
 @Composable
-fun Avatar(name: String, size: Dp = 60.dp, round: Boolean = false) {
+fun Avatar(name: String, size: Dp = 60.dp, round: Boolean = false, color: Color? = null) {
     val letters = name.split(Regex("\\s+")).filter { it.firstOrNull()?.isLetterOrDigit() == true }.take(2)
         .joinToString("") { it.first().uppercase() }.ifEmpty { "·" }
-    val primary = MaterialTheme.colorScheme.primary
+    val primary = color ?: MaterialTheme.colorScheme.primary
     Box(
         Modifier.size(size).clip(if (round) CircleShape else RoundedCornerShape(size / 3.5f))
             .background(Brush.linearGradient(listOf(primary, primary.copy(alpha = 0.72f)))),
         contentAlignment = Alignment.Center,
     ) {
-        Text(letters, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.ExtraBold, fontSize = (size.value / 2.6f).sp)
+        Text(letters, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = (size.value / 2.6f).sp)
     }
 }
 
@@ -152,4 +155,29 @@ fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
         Text(value, style = MaterialTheme.typography.headlineSmall)
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** A business's own color on its pages: the accent in the light theme when white text reads
+ * well on it; otherwise Turnos's own. */
+@Composable
+fun BrandTheme(hex: String, content: @Composable () -> Unit) {
+    val argb = ServiceColors.argb(hex)
+    val scheme = MaterialTheme.colorScheme
+    val brand = argb?.let { Color(it) }
+    if (brand == null || scheme.background.luminance() < 0.5f || brand.luminance() > 0.183f) {
+        content()
+        return
+    }
+    MaterialTheme(
+        colorScheme = scheme.copy(
+            primary = brand,
+            onPrimary = Color.White,
+            primaryContainer = brand.copy(alpha = 0.18f).compositeOver(Color.White),
+            secondaryContainer = brand.copy(alpha = 0.10f).compositeOver(Color.White),
+            onSecondaryContainer = brand.copy(alpha = 0.85f).compositeOver(Color.Black),
+        ),
+        shapes = MaterialTheme.shapes,
+        typography = MaterialTheme.typography,
+        content = content,
+    )
 }

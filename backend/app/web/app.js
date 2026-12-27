@@ -703,6 +703,7 @@ function setUpHeader() {
   theme.addEventListener("change", () => {
     try { localStorage.setItem(THEME_KEY, theme.value); } catch { /* private mode */ }
     applyTheme(theme.value);
+    applyBrand(applyBrand.last);
   });
   const menu = el("details", { class: "prefs-menu" },
     el("summary", { "aria-label": t("Preferencias"), title: t("Preferencias") }, icon("settings")),
@@ -840,6 +841,29 @@ function skeleton() {
     el("div", { class: "skeleton sk-card" }),
     el("div", { class: "skeleton sk-card" }),
     el("div", { class: "skeleton sk-card" }));
+}
+
+/** The business's own color on its pages: on the hero always, and as the accent (buttons,
+ * chosen days and times) in the light theme when white text reads well on it. */
+function applyBrand(color) {
+  applyBrand.last = color;
+  const root = document.documentElement.style;
+  ["--hero", "--accent", "--accent-strong", "--accent-soft", "--accent-ink"].forEach((name) => root.removeProperty(name));
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const brand = safeColor(color);
+  if (meta) meta.setAttribute("content", brand || "#2f6f5e");
+  if (!brand) return;
+  root.setProperty("--hero", brand);
+  const theme = document.documentElement.dataset.theme;
+  const dark = theme === "dark" || (!theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(brand.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (dark || luminance > 0.183) return;
+  root.setProperty("--accent", brand);
+  root.setProperty("--accent-strong", `color-mix(in srgb, ${brand} 82%, #000)`);
+  root.setProperty("--accent-soft", `color-mix(in srgb, ${brand} 12%, #fff)`);
+  root.setProperty("--accent-ink", `color-mix(in srgb, ${brand} 70%, #000)`);
 }
 
 function initials(name) {
@@ -1023,6 +1047,7 @@ async function myBookingsPage() {
 
 async function businessPage(slug) {
   const business = await keptApi(businessUrl(slug), 60_000);
+  applyBrand(business.brand_color);
   document.title = `${business.name} · Turnos`;
   const action = (href, iconName, label, extra = {}) => el("a", { class: "action", href, ...extra }, icon(iconName), label);
   const actions = el("div", { class: "actions no-print" },
@@ -1303,6 +1328,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
 
 async function bookPage(slug, serviceId) {
   const business = await keptApi(businessUrl(slug), 60_000);
+  applyBrand(business.brand_color);
   const service = business.services.find((item) => String(item.id) === String(serviceId));
   if (!service) throw new ApiError(404, "business_not_found");
   document.title = `${service.name} · ${business.name}`;
@@ -1583,6 +1609,7 @@ async function bookPage(slug, serviceId) {
 async function bookingPage(token) {
   const booking = await api(`/api/public/bookings/${encodeURIComponent(token)}`);
   const business = await keptApi(businessUrl(booking.business_slug), 60_000);
+  applyBrand(business.brand_color);
   saveToken(token);
   const zone = business.timezone;
   const fresh = new URLSearchParams(location.search).has("nuevo");
@@ -1886,6 +1913,8 @@ const SLUG = "[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])";
 // While a page loads, a thin bar at the top, and soft shapes if it takes a moment.
 async function route() {
   document.body.classList.add("busy");
+  // Each business page sets its own color again; the rest are Turnos's.
+  applyBrand(null);
   const slow = setTimeout(() => app.replaceChildren(skeleton()), 250);
   try {
     await routeTo();
