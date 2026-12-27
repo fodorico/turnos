@@ -26,6 +26,7 @@ from app.bookings import (
     check_daily_limit,
     check_first_visit,
     check_one_per_day,
+    check_online_caps,
     class_slots,
     create_online_booking,
     customer_for,
@@ -98,6 +99,7 @@ from app.schemas import (
     GiftCardCheck,
     HoursRange,
     NextFreeRead,
+    NoteChange,
     PublicBookingCreate,
     PublicBookingCreated,
     PublicBookingRead,
@@ -112,6 +114,7 @@ from app.schemas import (
     QuoteRead,
     ReceiptRead,
     ReviewCreate,
+    RunningLate,
     SlotRead,
     SoonestRead,
     WaitlistCreate,
@@ -324,6 +327,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 note_hint=service.note_hint,
                 note_required=service.note_required,
                 asks_attendee=service.asks_attendee,
+                max_per_week=service.max_per_week,
                 questions=[Question.model_validate(item) for item in service.questions],
                 resources=[
                     PublicResourceRead(
@@ -561,6 +565,7 @@ async def create_booking(
     await check_daily_limit(db, business, service, body.starts_at)
     if business.one_per_day:
         await check_one_per_day(db, business, customer, body.starts_at)
+    await check_online_caps(db, business, service, customer, body.starts_at)
     answers = answers_for(service, body.answers)
     credits = Credits(
         coupon=await find_coupon(db, business, body.coupon_code, service, at)
@@ -775,6 +780,44 @@ async def confirm_attendance(token: str, db: DbSession) -> PublicBookingRead:
         raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
     if booking.attendance_confirmed_at is None:
         booking.attendance_confirmed_at = at
+    await db.commit()
+    return await public_view(db, booking, at)
+
+
+@router.post(
+    "/bookings/{token}/note",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead, "description": "too_late"}},
+)
+async def change_my_note(token: str, body: NoteChange, db: DbSession) -> PublicBookingRead:
+    """The customer changes the note for the business, while they can still change the booking.
+    A required note can't be emptied (422 note_required)."""
+    at = now()
+    booking = await _booking(db, token)
+    business = await db.get_one(Business, booking.business_id)
+    await _check_can_change(db, business, booking, at)
+    service = await db.get_one(Service, booking.service_id)
+    if service.note_required and not body.note:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "note_required")
+    booking.note = body.note
+    await db.commit()
+    return await public_view(db, booking, at)
+
+
+@router.post(
+    "/bookings/{token}/late",
+    responses={404: {"model": ErrorRead}, 409: {"model": ErrorRead, "description": "not_now"}},
+)
+async def running_late(token: str, body: RunningLate, db: DbSession) -> PublicBookingRead:
+    """The customer says they're running late, from 2 hours before their time until it ends;
+    the team sees it on the agenda."""
+    at = now()
+    booking = await _booking(db, token)
+    if booking.status != BookingStatus.CONFIRMED:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_active")
+    if not booking.starts_at - timedelta(hours=2) <= at <= booking.ends_at:
+        raise HTTPException(status.HTTP_409_CONFLICT, "not_now")
+    booking.late_minutes = body.minutes
+    booking.late_at = at
     await db.commit()
     return await public_view(db, booking, at)
 

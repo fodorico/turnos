@@ -329,6 +329,12 @@ async def panel_customer(customer_id: int) -> HTMLResponse:
     return _page()
 
 
+@router.get("/panel/pantalla")
+async def panel_screen() -> HTMLResponse:
+    """Today's next bookings for a screen in the waiting room."""
+    return _page()
+
+
 @router.get("/panel/cuenta")
 async def panel_account() -> HTMLResponse:
     return _page()

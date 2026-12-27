@@ -139,6 +139,16 @@ fun errorMessage(context: Context, error: Throwable): String {
         "day_full" -> R.string.error_day_full
         "day_not_offered" -> R.string.error_day_not_offered
         "new_customers_only" -> R.string.error_new_customers_only
+        "returning_only" -> R.string.error_returning_only
+        "too_many_moves" -> R.string.error_too_many_moves
+        "email_required" -> R.string.error_email_required
+        "address_required" -> R.string.error_address_required
+        "note_required" -> R.string.error_note_required
+        "one_per_day" -> R.string.error_one_per_day
+        "coupon_used" -> R.string.error_coupon_used
+        "coupon_first_visit" -> R.string.error_coupon_first_visit
+        "business_day_full" -> R.string.error_business_day_full
+        "week_limit" -> R.string.error_week_limit
         "policy_not_accepted" -> R.string.error_policy_not_accepted
         "out_of_stock" -> R.string.error_out_of_stock
         "product_inactive" -> R.string.error_product_inactive

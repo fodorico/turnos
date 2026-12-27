@@ -1266,6 +1266,34 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api(`/api/services/${pet.data.id}`, { __method: "PATCH", is_active: false }, cookie);
   await api("/api/business", { __method: "PATCH", tip_percents: [], frequent_visits: 0, cancel_reasons: [] }, cookie);
 }
+// Round 26: weekly and daily online caps, the waiting-room screen, running late, editing the
+// note, the review delay, the expense budget, phone contacts, reviews CSV and the unanswered badge.
+{
+  await api("/api/business", { __method: "PATCH", expense_budget_minor: 10000000, review_delay_hours: 2 }, cookie);
+  w = await open("/panel/pantalla", cookie);
+  await waitFor(w, () => w.document.querySelector(".screen-board"), "the screen");
+  check(w.document.querySelector(".screen-clock").textContent.length > 0, "the waiting-room screen shows the time and what's next");
+  const vcf = await fetch(`${BASE}/api/customers/export.vcf`, { headers: { cookie } });
+  check(vcf.status === 200 && (await vcf.text()).includes("BEGIN:VCARD"), "customers download as phone contacts");
+  const csv = await fetch(`${BASE}/api/reviews/export.csv`, { headers: { cookie } });
+  check(csv.status === 200, "reviews download as CSV");
+  w = await open("/panel/reportes", cookie);
+  await waitFor(w, () => w.document.querySelector(".goal.budget"), "the budget");
+  check(text(w).includes("Presupuesto de gastos"), "the report compares expenses with the budget");
+  const capped = await api(`/api/services/${service.data.id}`, { __method: "PATCH", max_per_week: 3 }, cookie);
+  check(capped.data.max_per_week === 3, "a service caps bookings per week per customer");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", max_per_week: 0 }, cookie);
+  const days = (await api(`/api/public/businesses/${slug}/days?service_id=${service.data.id}&days=30`)).data.days.filter((d) => d.free > 0);
+  const free = (await api(`/api/public/businesses/${slug}/availability?service_id=${service.data.id}&day=${days[days.length - 1].date}`)).data.slots;
+  const made = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[free.length - 1].starts_at, customer: { full_name: "Uma Rey", phone: "1155550654" }, answers: ["Alto"] });
+  const mine = await open(`/turno/${made.data.manage_token}`);
+  await waitFor(mine, () => mine.document.querySelector(".note-edit") || mine.document.querySelector(".pay-box") || mine.document.querySelector("h1"), "the booking");
+  const noted = await api(`/api/public/bookings/${made.data.manage_token}/note`, { note: "Voy con raqueta" });
+  check(noted.status === 200 && noted.data.note === "Voy con raqueta", "the customer changes the note");
+  const late = await api(`/api/public/bookings/${made.data.manage_token}/late`, { minutes: 10 });
+  check(late.status === 409, "running late is only near the time");
+  await api("/api/business", { __method: "PATCH", expense_budget_minor: 0, review_delay_hours: 0 }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

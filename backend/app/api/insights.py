@@ -5,11 +5,12 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 
 from app.auth import CurrentUser, DbSession, OwnerUser
 from app.availability import day_bounds
+from app.csvfile import csv_response
 from app.models import (
     Booking,
     BookingSource,
@@ -30,6 +31,7 @@ from app.schemas import (
     BusyHour,
     CategoryReport,
     ErrorRead,
+    ExpenseBudget,
     ExpenseCategoryReport,
     MonthGoal,
     MonthTotals,
@@ -340,6 +342,20 @@ async def get_report(
         month_goal = MonthGoal(
             month=first, goal_minor=business.monthly_goal_minor, revenue_minor=month_revenue or 0
         )
+    expense_budget = None
+    if business.expense_budget_minor > 0:
+        first = to_day.replace(day=1)
+        next_first = (first + timedelta(days=32)).replace(day=1)
+        spent = await db.scalar(
+            select(func.coalesce(func.sum(Expense.amount_minor), 0)).where(
+                Expense.business_id == business.id,
+                Expense.day >= first,
+                Expense.day < next_first,
+            )
+        )
+        expense_budget = ExpenseBudget(
+            month=first, budget_minor=business.expense_budget_minor, expenses_minor=int(spent or 0)
+        )
     average, review_count = (
         await db.execute(
             select(func.avg(Review.rating), func.count(Review.id)).where(
@@ -413,6 +429,7 @@ async def get_report(
         top_customers=top_customers,
         previous=previous,
         month_goal=month_goal,
+        expense_budget=expense_budget,
         categories=categories,
         customers_came=len(came_ids),
         returning_customers=returning,
@@ -463,6 +480,36 @@ async def get_report(
             ExpenseCategoryReport(category=category, amount_minor=amount)
             for category, amount in sorted(spent_by.items(), key=lambda kv: (-kv[1], kv[0]))
         ],
+    )
+
+
+@router.get("/api/reviews/export.csv", responses={403: {"model": ErrorRead}})
+async def export_reviews(user: OwnerUser, db: DbSession) -> Response:
+    """Every review as a CSV, newest first: date, customer, service, stars, comment, reply and
+    whether it's hidden."""
+    rows = await db.execute(
+        select(Review, Customer.full_name, Service.name)
+        .join(Customer, Customer.id == Review.customer_id)
+        .join(Booking, Booking.id == Review.booking_id)
+        .join(Service, Service.id == Booking.service_id)
+        .where(Review.business_id == user.business_id)
+        .order_by(Review.created_at.desc())
+    )
+    return csv_response(
+        "resenas.csv",
+        ("fecha", "cliente", "servicio", "estrellas", "comentario", "respuesta", "oculta"),
+        (
+            (
+                review.created_at.date().isoformat(),
+                name,
+                service_name,
+                review.rating,
+                review.comment,
+                review.reply,
+                "si" if review.hidden else "no",
+            )
+            for review, name, service_name in rows.all()
+        ),
     )
 
 

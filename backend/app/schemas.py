@@ -209,6 +209,9 @@ class BusinessRead(BaseModel):
     door_check_in: bool = False
     one_per_day: bool = False
     frequent_visits: int = 0
+    daily_online_limit: int = 0
+    review_delay_hours: int = 0
+    expense_budget_minor: int = 0
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
 
@@ -323,6 +326,9 @@ class BusinessUpdate(BaseModel):
     door_check_in: bool | None = None
     one_per_day: bool | None = None
     frequent_visits: int | None = Field(default=None, ge=0, le=500)
+    daily_online_limit: int | None = Field(default=None, ge=0, le=1000)
+    review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
+    expense_budget_minor: int | None = Field(default=None, ge=0)
     tip_percents: list[Annotated[int, Field(ge=1, le=100)]] | None = Field(
         default=None, max_length=5
     )
@@ -545,6 +551,7 @@ class ServiceCreate(_DepositRules):
     note_hint: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
     note_required: bool = False
     asks_attendee: bool = False
+    max_per_week: int = Field(default=0, ge=0, le=50)
     category: Category = ""
     # Off: only the team books it, from the panel.
     online: bool = True
@@ -594,6 +601,7 @@ class ServiceUpdate(_DepositRules):
     )
     note_required: bool | None = None
     asks_attendee: bool | None = None
+    max_per_week: int | None = Field(default=None, ge=0, le=50)
     category: Category | None = None
     online: bool | None = None
     daily_limit: int | None = Field(default=None, ge=0, le=500)
@@ -633,6 +641,7 @@ class ServiceRead(BaseModel):
     note_hint: str = ""
     note_required: bool = False
     asks_attendee: bool = False
+    max_per_week: int = 0
     category: str = ""
     online: bool = True
     daily_limit: int = 0
@@ -752,6 +761,8 @@ class PublicServiceRead(BaseModel):
     note_required: bool = False
     # Asks who it's for, when it isn't the one booking.
     asks_attendee: bool = False
+    # The most of it a customer can book in a week; 0 is no limit.
+    max_per_week: int = 0
 
 
 class ServiceOrder(BaseModel):
@@ -986,6 +997,8 @@ class PublicBookingRead(BaseModel):
     meeting_url: str = ""
     customer_address: str = ""
     attendee_name: str = ""
+    note: str = ""
+    late_minutes: int | None = None
     # How many more times the customer can move it; null is no limit.
     moves_left: int | None = None
     # Whether cancelling now gives the paid deposit back.
@@ -1094,6 +1107,8 @@ class BookingRead(BaseModel):
     heard_from: str = ""
     move_count: int = 0
     attendee_name: str = ""
+    late_minutes: int | None = None
+    late_at: datetime | None = None
     # What's left to pay of the price, in the agenda's list.
     rest_due_minor: int = 0
     # In the agenda: how many times the customer came before this booking.
@@ -1419,6 +1434,14 @@ class PeriodTotals(BaseModel):
     revenue_minor: int
 
 
+class ExpenseBudget(BaseModel):
+    """The month of the report's last day: its expenses against the business's budget."""
+
+    month: date
+    budget_minor: int
+    expenses_minor: int
+
+
 class MonthGoal(BaseModel):
     """The month of the report's last day against the business's goal."""
 
@@ -1514,6 +1537,7 @@ class ReportRead(BaseModel):
     previous: PeriodTotals | None = None
     # The month of the last day, against the monthly goal; null when there's no goal.
     month_goal: MonthGoal | None = None
+    expense_budget: ExpenseBudget | None = None
     # The services by their category, most revenue first; empty when no service has one.
     categories: list[CategoryReport] = []
     # Customers with an attended booking in the period, and how many of them had come before.
@@ -2142,3 +2166,11 @@ class UnpaidBooking(BaseModel):
     service_name: str
     price_minor: int
     due_minor: int
+
+
+class NoteChange(BaseModel):
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class RunningLate(BaseModel):
+    minutes: int = Field(ge=5, le=120)
