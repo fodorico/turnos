@@ -96,6 +96,23 @@ class LoginCreate(BaseModel):
     password: str
 
 
+class PasswordChange(BaseModel):
+    current_password: Annotated[str, StringConstraints(max_length=200)]
+    new_password: Password
+
+
+class SessionRead(BaseModel):
+    id: int
+    created_at: datetime
+    expires_at: datetime
+    device: str
+    current: bool
+
+
+class SessionsClosed(BaseModel):
+    closed: int
+
+
 class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -275,6 +292,8 @@ class ResourceUpdate(BaseModel):
     is_active: bool | None = None
     commission_percent: int | None = Field(default=None, ge=0, le=100)
     bio: Bio | None = None
+    # #RRGGBB, or empty to take it off.
+    color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
 
 
 class HoursRange(BaseModel):
@@ -349,6 +368,7 @@ class ResourceRead(BaseModel):
     commission_percent: int = 0
     hours: list[HoursRange] = []
     bio: str = ""
+    color: str = ""
 
 
 class TimeOffCreate(BaseModel):
@@ -1234,6 +1254,9 @@ class ResourceReport(BaseModel):
     # What its attended bookings earned, and the professional's commission on it.
     revenue_minor: int = 0
     commission_minor: int = 0
+    # The stars of reviews left in the period for its bookings; null with none.
+    rating_average: float | None = None
+    reviews: int = 0
 
 
 class PeriodTotals(BaseModel):
@@ -1896,3 +1919,15 @@ class TagRenamed(BaseModel):
 
 class GiftCardCheck(BaseModel):
     code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=4, max_length=30)]
+
+
+class DayCompleted(BaseModel):
+    completed: int
+
+
+class PublicReviewsPage(BaseModel):
+    rating_average: float | None
+    rating_count: int
+    reviews: list[PublicReviewRead]
+    # Where the next page starts; null at the end.
+    next_offset: int | None

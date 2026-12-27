@@ -618,3 +618,10 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .methods-set .row { gap: 1rem; flex-wrap: wrap; }
 .gift-check { display: flex; flex-direction: column; gap: .75rem; max-width: 26rem; }
 .low-stock-banner a { font-weight: 600; }
+
+/* Round 21: account, review filters, professional colors */
+.agenda-column h3.pro-colored { border-left: 4px solid var(--pro); padding-left: .5rem; }
+.review-filters { margin: .5rem 0; }
+.password-form { display: flex; flex-direction: column; gap: .5rem; max-width: 28rem; }
+.session-item .small { grid-column: span 2; }
+.account-link { color: inherit; }

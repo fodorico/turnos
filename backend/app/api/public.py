@@ -92,6 +92,7 @@ from app.schemas import (
     PublicClosureRead,
     PublicResourceRead,
     PublicReviewRead,
+    PublicReviewsPage,
     PublicServiceRead,
     Question,
     QuoteCreate,
@@ -936,4 +937,42 @@ async def check_gift_card(
         usable=card.is_active
         and card.balance_minor > 0
         and (card.expires_at is None or card.expires_at >= today),
+    )
+
+
+@router.get("/businesses/{slug}/reviews", responses=NOT_FOUND)
+async def public_reviews(
+    slug: str, db: DbSession, offset: Annotated[int, Query(ge=0, le=100_000)] = 0
+) -> PublicReviewsPage:
+    """Every visible review of the business, newest first, 20 at a time."""
+    business = await _business(db, slug)
+    visible = (Review.business_id == business.id) & Review.hidden.is_(False)
+    average, count = (
+        await db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(visible))
+    ).one()
+    rows = (
+        await db.execute(
+            select(Review, Customer.full_name)
+            .join(Customer, Customer.id == Review.customer_id)
+            .where(visible)
+            .order_by(Review.created_at.desc(), Review.id.desc())
+            .offset(offset)
+            .limit(21)
+        )
+    ).all()
+    return PublicReviewsPage(
+        rating_average=round(float(average), 2) if average is not None else None,
+        rating_count=count,
+        reviews=[
+            PublicReviewRead(
+                first_name=name.split()[0] if name.split() else "",
+                rating=review.rating,
+                comment=review.comment,
+                created_at=review.created_at,
+                reply=review.reply,
+                replied_at=review.replied_at,
+            )
+            for review, name in rows[:20]
+        ],
+        next_offset=offset + 20 if len(rows) > 20 else None,
     )

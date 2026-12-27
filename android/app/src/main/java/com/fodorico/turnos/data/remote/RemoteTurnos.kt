@@ -248,6 +248,9 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
     override suspend fun sendDayNotice(day: LocalDate, body: String): Int =
         (api.post("/api/days/$day/notice", JSONObject().put("body", body.trim()), token) as JSONObject).getInt("recipients")
 
+    override suspend fun completePast(day: LocalDate): Int =
+        (api.post("/api/days/$day/complete-past", JSONObject(), token) as JSONObject).getInt("completed")
+
     override suspend fun bookings(day: LocalDate): List<Booking> {
         val zone = (cached ?: business()).timezone
         val from = day.atStartOfDay(zone).toInstant()

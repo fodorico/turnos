@@ -1886,3 +1886,18 @@ class DemoRound20Test {
         assertTrue(page.services.count { it.popular } <= 1)
     }
 }
+
+/** Marking the day's finished bookings attended at once, in the demo. */
+class DemoRound21Test {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T23:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theFinishedConfirmedBookingsAreMarkedAttended() = runTest {
+        val demo = DemoTurnos(clock)
+        val day = LocalDate.of(2027, 3, 1)
+        val confirmed = demo.bookings(day).count { it.status == BookingStatus.CONFIRMED && !it.endsAt.isAfter(clock.instant()) }
+        assertEquals(confirmed, demo.completePast(day))
+        assertEquals(0, demo.bookings(day).count { it.status == BookingStatus.CONFIRMED && !it.endsAt.isAfter(clock.instant()) })
+        assertEquals(0, demo.completePast(day))
+    }
+}

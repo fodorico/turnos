@@ -98,6 +98,9 @@ interface Panel {
     /** A message now to each customer booked that day (simulated); how many it reached. */
     suspend fun sendDayNotice(day: LocalDate, body: String): Int
 
+    /** Marks every confirmed booking of the day that already ended as attended; how many. */
+    suspend fun completePast(day: LocalDate): Int
+
     /** Bookings of customers whose name, phone or email holds the text: upcoming first, then past. */
     suspend fun searchBookings(text: String): List<Booking>
 

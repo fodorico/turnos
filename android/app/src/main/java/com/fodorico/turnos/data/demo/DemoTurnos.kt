@@ -1157,6 +1157,23 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         replace(b.copy(staffNote = text))
     }
 
+    override suspend fun completePast(day: LocalDate): Int = mutex.withLock {
+        expireHolds()
+        val from = day.atStartOfDay(zone).toInstant()
+        val to = day.plusDays(1).atStartOfDay(zone).toInstant()
+        val at = now()
+        val done = bookings.map { current(it.booking) }.filter {
+            it.status == BookingStatus.CONFIRMED && !it.startsAt.isBefore(from) && it.startsAt.isBefore(to) && !it.endsAt.isAfter(at)
+        }
+        done.forEach { b ->
+            val attended = b.copy(status = BookingStatus.COMPLETED, holdExpiresAt = null)
+            replace(attended)
+            changed(attended, BookingStatus.CONFIRMED)
+            logActivity("status_changed", attended, attended.status.api)
+        }
+        done.size
+    }
+
     override suspend fun setStatus(id: Int, status: BookingStatus, depositPaid: Boolean?, refundDue: Boolean?, cancelReason: String): Booking = mutex.withLock {
         expireHolds()
         var b = bookings.firstOrNull { it.booking.id == id }?.booking ?: fail(404, "booking_not_found")
