@@ -717,4 +717,5 @@
     <string name="brand_color_title">Color de tu marca</string>
     <string name="brand_color_hint">Se ve en tu página y en la app de tus clientes.</string>
     <string name="brand_color_none">El de Turnos</string>
+    <string name="error_too_many_requests">Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.</string>
 </resources>

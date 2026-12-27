@@ -290,6 +290,8 @@ const TRANSLATIONS = {
     "completo": "full",
     "Los horarios son los de {0}, donde está el negocio.": "Times are in {0}, where the business is.",
     "Reservar de nuevo": "Book again",
+    "No pudimos tomar la reserva. Probá de nuevo.": "We couldn't take the booking. Try again.",
+    "Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.": "Too many requests in a row. Wait a few minutes and try again.",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -530,6 +532,8 @@ const TRANSLATIONS = {
     "completo": "lotado",
     "Los horarios son los de {0}, donde está el negocio.": "Os horários são de {0}, onde fica o estabelecimento.",
     "Reservar de nuevo": "Agendar de novo",
+    "No pudimos tomar la reserva. Probá de nuevo.": "Não conseguimos fazer o agendamento. Tente de novo.",
+    "Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.": "Muitos pedidos seguidos. Espere alguns minutos e tente de novo.",
   },
 };
 
@@ -566,6 +570,8 @@ const ERRORS = {
   invalid_extra: "Ese extra ya no está disponible.",
   extra_time_class: "En una clase grupal los extras no pueden sumar tiempo.",
   full_payment_off: "Este negocio no acepta el pago total online.",
+  spam_suspected: "No pudimos tomar la reserva. Probá de nuevo.",
+  too_many_requests: "Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.",
 };
 
 const STATUS = {
@@ -1454,6 +1460,7 @@ async function bookPage(slug, serviceId) {
   const promos = el("input", { type: "checkbox" });
   const remember = el("input", { type: "checkbox", checked: me ? true : null });
   const policy = el("input", { type: "checkbox", id: "accept-policy" });
+  const honey = el("input", { type: "text", name: "website", tabindex: "-1", autocomplete: "off" });
   const customer = () => ({
     full_name: name.input.value.trim(),
     phone: phone.input.value.trim(),
@@ -1536,6 +1543,7 @@ async function bookPage(slug, serviceId) {
           ...codes(),
           ...(usePackage.checked ? { use_package: true } : {}),
           ...(business.booking_policy ? { accept_policy: policy.checked } : {}),
+          ...(honey.value ? { website: honey.value } : {}),
         });
         saveToken(created.manage_token);
         forget(`${businessUrl(slug)}/availability`);
@@ -1572,6 +1580,8 @@ async function bookPage(slug, serviceId) {
         ? el("p", { class: "small muted" }, t("El negocio tiene que aceptar tu pedido. Te avisamos cuando lo haga."))
         : service.deposit_minor > 0 && el("p", { class: "small muted" }, t("Para confirmar el turno pagás una seña de {0}. Te guardamos el horario mientras pagás.", money(service.deposit_minor, business.currency))),
       waitlist,
+      // A field people never see: bots fill everything, so anything in it marks one.
+      el("label", { class: "trap", "aria-hidden": "true" }, "Website", honey),
       // Last of the form's boxes, after the ones the customer fills in.
       el("label", { class: "check small" }, remember, el("span", {}, t(" Recordar mis datos en este navegador"),
         el("small", { class: "field-hint block" }, t("Así la próxima vez no los escribís de nuevo."))))),

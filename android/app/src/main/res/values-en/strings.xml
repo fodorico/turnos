@@ -693,4 +693,5 @@
     <string name="brand_color_title">Your brand color</string>
     <string name="brand_color_hint">It shows on your page and in your customers\' app.</string>
     <string name="brand_color_none">Turnos\'s own</string>
+    <string name="error_too_many_requests">Too many requests in a row. Wait a few minutes and try again.</string>
 </resources>

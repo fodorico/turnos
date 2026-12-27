@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     login_max_failures: int = Field(default=5, ge=0)
     login_window_minutes: int = Field(default=15, gt=0)
 
+    # At most this many online bookings and waitlist sign-ups from one address within the window,
+    # against bots and floods; 0 turns the limit off. Kept in memory, per server process.
+    public_bookings_per_window: int = Field(default=30, ge=0)
+    public_bookings_window_minutes: int = Field(default=10, gt=0)
+
     # Who charges the deposits. "mock" charges nothing: its checkout page is this app's own, with
     # an approve and a reject button. "mercadopago" needs the business's credentials.
     payment_provider: Literal["mock", "mercadopago"] = "mock"

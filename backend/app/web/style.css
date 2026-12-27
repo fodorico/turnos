@@ -340,6 +340,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 h1:focus { outline: none; }
 .skip { position: absolute; left: -9999px; top: 8px; background: var(--surface); color: var(--fg); padding: 8px 12px; border-radius: 8px; z-index: 100; }
 .skip:focus { left: 8px; }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @keyframes spin { to { transform: rotate(360deg); } }

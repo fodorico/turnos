@@ -1,12 +1,13 @@
 """The booking page: no account needed. Customers find a business by its slug, see free times,
 book, pay the deposit and manage their booking with the private link they get."""
 
+import time
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
 import segno
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -39,6 +40,8 @@ from app.bookings import (
     take_seats,
     window,
 )
+from app.config import Settings
+from app.limits import RateLimiter
 from app.models import (
     ACTIVE_STATUSES,
     Booking,
@@ -97,6 +100,18 @@ from app.security import hash_token
 router = APIRouter(prefix="/api/public", tags=["public"])
 
 NOT_FOUND: dict[int | str, dict[str, object]] = {404: {"model": ErrorRead}}
+
+
+def _guard(request: Request, settings: Settings, website: str) -> None:
+    """Against bots: a hidden field people never see must stay empty (400 spam_suspected), and
+    one address gets so many bookings and sign-ups a window (429 too_many_requests)."""
+    if website:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "spam_suspected")
+    limiter: RateLimiter = request.app.state.booking_limiter
+    address = request.client.host if request.client else "unknown"
+    window = settings.public_bookings_window_minutes * 60
+    if not limiter.allow(address, settings.public_bookings_per_window, window, time.monotonic()):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_requests")
 
 
 async def _business(db: DbSession, slug: str) -> Business:
@@ -381,10 +396,16 @@ async def _free_times(
     },
 )
 async def create_booking(
-    slug: str, body: PublicBookingCreate, db: DbSession, settings: AppSettings, payments: Payments
+    slug: str,
+    body: PublicBookingCreate,
+    db: DbSession,
+    settings: AppSettings,
+    payments: Payments,
+    request: Request,
 ) -> PublicBookingCreated:
     """Book a free time. Without a deposit the booking is confirmed; with one it holds the time
     for the business's hold minutes and `checkout_url` is where to pay it."""
+    _guard(request, settings, body.website)
     at = now()
     business = await _business(db, slug)
     service = await bookable_service(db, business, body.service_id)
@@ -629,9 +650,12 @@ async def confirm_attendance(token: str, db: DbSession) -> PublicBookingRead:
     status_code=status.HTTP_201_CREATED,
     responses={403: {"model": ErrorRead}, 404: {"model": ErrorRead}},
 )
-async def join_waitlist(slug: str, body: WaitlistCreate, db: DbSession) -> WaitlistJoined:
+async def join_waitlist(
+    slug: str, body: WaitlistCreate, db: DbSession, settings: AppSettings, request: Request
+) -> WaitlistJoined:
     """Wait for a time on a day with none free; the customer hears as soon as one frees up.
     Asking twice for the same service and day counts once."""
+    _guard(request, settings, "")
     business = await _business(db, slug)
     service = await bookable_service(db, business, body.service_id)
     customer = await customer_for(db, business, body.customer)
