@@ -933,4 +933,18 @@
     <string name="again_title">What you booked last</string>
     <string name="again_with">%1$s with %2$s</string>
     <string name="again_book">Book it again</string>
+    <string name="copy">Copy</string>
+    <string name="day_few">Few left</string>
+    <string name="book_asap">As soon as possible</string>
+    <string name="step_numbered">%1$d. %2$s</string>
+    <string name="switch_service">Change service</string>
+    <string name="book_for_other">It\'s for someone else</string>
+    <string name="recap_rest">At the place: %1$s</string>
+    <string name="recap_cancel_until">You can cancel or change it until %1$s at %2$s.</string>
+    <string name="recap_cancel_closed">It can\'t be cancelled online anymore: the booking is close.</string>
+    <string name="booking_tell_business">Tell them on WhatsApp</string>
+    <string name="booking_tell_text">Hi, I booked %1$s for %2$s.</string>
+    <string name="booking_tell_code">Code %1$s.</string>
+    <string name="booking_code_label">Booking code: %1$s</string>
+    <string name="booking_code_copied">Code copied</string>
 </resources>

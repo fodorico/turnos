@@ -243,7 +243,7 @@ const yoga = (await api("/api/services", { name: "Yoga", duration_minutes: 60, p
 w = await open(`/${slug}/reservar/${yoga.id}`);
 await waitFor(w, () => w.document.querySelectorAll(".chip").length > 5 && !text(w).includes("Buscando"), "class slots");
 check(text(w).includes("¿Cuántas personas?") && text(w).includes("por persona"), "a class asks for how many people");
-const seatsBox = w.document.querySelector("#app select");
+const seatsBox = w.document.querySelector("#app select[aria-label=Personas]");
 seatsBox.value = "2";
 seatsBox.dispatchEvent(new w.Event("change", { bubbles: true }));
 await waitFor(w, () => /Total \$\s10\.000 para 2 personas/.test(text(w)), "class total");
@@ -1820,6 +1820,23 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(w.soonSuffix(new Date(Date.now() + 40 * 60_000).toISOString()).includes("en 40 min") && w.soonSuffix(new Date(Date.now() + 5 * 3600_000).toISOString()) === "", "a time soon says how long until it starts");
   const fresh = await open(`/turno/${token}?nuevo=1`);
   await waitFor(fresh, () => fresh.document.querySelector(".ticket"), "the booking");
+}
+// Round 52: as soon as possible, until when it can be cancelled, what's left at the place, another
+// service without going back, for someone else, and the code copied.
+{
+  storage["turnos.me"] = JSON.stringify({ full_name: "Eva Ronda", phone: "1155559050" });
+  w = await open(`/${slug}/reservar/${service.data.id}`);
+  await waitFor(w, () => w.document.querySelector(".asap"), "as soon as possible");
+  w.document.querySelector(".asap").click();
+  await waitFor(w, () => !w.document.querySelector(".recap").hidden, "the soonest time picked");
+  check(w.document.querySelector(".recap-cancel"), "the recap says until when it can be cancelled");
+  check(w.document.querySelector(".recap-rest") && w.document.querySelector(".recap-rest").textContent.startsWith("En el local"), "the recap says what's left to pay at the place");
+  check(w.document.querySelector(".switch-service") === null || w.document.querySelector(".switch-service").options.length > 1, "another service can be picked without going back");
+  const other = w.document.querySelector(".for-other");
+  check(other && w.document.querySelector("form input").value === "Eva Ronda", "the saved details fill in, with a way to book for someone else");
+  other.click();
+  check(w.document.querySelector("form input").value === "", "for someone else the details start empty");
+  delete storage["turnos.me"];
 }
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.

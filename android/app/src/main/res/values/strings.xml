@@ -957,4 +957,18 @@
     <string name="again_title">Lo último que reservaste</string>
     <string name="again_with">%1$s con %2$s</string>
     <string name="again_book">Reservar de nuevo</string>
+    <string name="copy">Copiar</string>
+    <string name="day_few">Pocos</string>
+    <string name="book_asap">Lo antes posible</string>
+    <string name="step_numbered">%1$d. %2$s</string>
+    <string name="switch_service">Cambiar de servicio</string>
+    <string name="book_for_other">Es para otra persona</string>
+    <string name="recap_rest">En el local: %1$s</string>
+    <string name="recap_cancel_until">Podés cancelarlo o cambiarlo hasta el %1$s a las %2$s.</string>
+    <string name="recap_cancel_closed">Ya no se puede cancelar online: falta poco para el turno.</string>
+    <string name="booking_tell_business">Avisar por WhatsApp</string>
+    <string name="booking_tell_text">Hola, reservé %1$s para el %2$s.</string>
+    <string name="booking_tell_code">Código %1$s.</string>
+    <string name="booking_code_label">Código del turno: %1$s</string>
+    <string name="booking_code_copied">Código copiado</string>
 </resources>

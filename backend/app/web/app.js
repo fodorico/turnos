@@ -1774,6 +1774,17 @@ const TRANSLATIONS = {
     "Si podés, agregá tu apellido: así el negocio te encuentra más fácil.": "If you can, add your last name: it helps the business find you.",
     "Sin conexión: revisá internet antes de reservar.": "No connection: check the internet before booking.",
     "Todo el día": "All day",
+    "Cambiar de servicio": "Change service",
+    "Cambiar de servicio…": "Change service…",
+    "Copiar": "Copy",
+    "Código copiado": "Code copied",
+    "Código {0}.": "Code {0}.",
+    "En el local: {0}": "At the place: {0}",
+    "Es para otra persona": "It's for someone else",
+    "Hola, reservé {0} para el {1}.": "Hi, I booked {0} for {1}.",
+    "Lo antes posible": "As soon as possible",
+    "Podés cancelarlo o cambiarlo hasta el {0} a las {1}.": "You can cancel or change it until {0} at {1}.",
+    "Ya no se puede cancelar online: falta poco para el turno.": "It can't be cancelled online anymore: the booking is close.",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -3499,6 +3510,17 @@ const TRANSLATIONS = {
     "Si podés, agregá tu apellido: así el negocio te encuentra más fácil.": "Se puder, coloque seu sobrenome: assim o negócio te encontra mais fácil.",
     "Sin conexión: revisá internet antes de reservar.": "Sem conexão: confira a internet antes de agendar.",
     "Todo el día": "O dia todo",
+    "Cambiar de servicio": "Trocar de serviço",
+    "Cambiar de servicio…": "Trocar de serviço…",
+    "Copiar": "Copiar",
+    "Código copiado": "Código copiado",
+    "Código {0}.": "Código {0}.",
+    "En el local: {0}": "No local: {0}",
+    "Es para otra persona": "É para outra pessoa",
+    "Hola, reservé {0} para el {1}.": "Olá, agendei {0} para {1}.",
+    "Lo antes posible": "O quanto antes",
+    "Podés cancelarlo o cambiarlo hasta el {0} a las {1}.": "Você pode cancelar ou mudar até {0} às {1}.",
+    "Ya no se puede cancelar online: falta poco para el turno.": "Já não dá para cancelar online: falta pouco para o horário.",
   },
 };
 
@@ -8406,7 +8428,8 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   // Only the latest search draws: an earlier one that answers late is dropped.
   let searches = 0;
   // The first day from `from` on with a free time; it moves there.
-  const firstFree = async (button, from) => {
+  const firstFree = async (button, from, pickFirst = false) => {
+    state.pickFirst = pickFirst;
     button.disabled = true;
     const label = button.lastChild.textContent;
     button.lastChild.textContent = t("Buscando…");
@@ -8455,6 +8478,9 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
     markDays(dayChips);
     const next = el("button", { type: "button", class: "linkbtn" }, icon("bolt"), el("span", {}, t("Primer horario libre")));
     next.addEventListener("click", () => firstFree(next, state.day));
+    // The soonest time at all, day and time chosen in one tap.
+    const soonest = el("button", { type: "button", class: "linkbtn asap" }, icon("clock"), el("span", {}, t("Lo antes posible")));
+    soonest.addEventListener("click", () => firstFree(soonest, days[0], true));
     const otherDay = ahead >= 30 && el("label", { class: "other-day small" }, t("Otra fecha"),
       el("input", { type: "date", min: days[0], max: lastDay, value: days.includes(state.day) ? null : state.day, "aria-label": t("Otra fecha"), onchange: (event) => {
         const value = event.target.value;
@@ -8464,7 +8490,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
         onPick(null);
         render();
       } }));
-    const head = el("div", { class: "daybar" }, el("span", { class: "month" }, longDay(state.day)), next, otherDay);
+    const head = el("div", { class: "daybar" }, el("span", { class: "month" }, longDay(state.day)), next, soonest, otherDay);
     box.replaceChildren(head, dayChips,
       el("p", { class: "sr-only", "aria-live": "polite" }, t("Buscando horarios…")),
       el("div", { class: "sk-slots", "aria-hidden": "true" }, Array.from({ length: 8 }, () => el("span", { class: "skeleton" }))));
@@ -8541,6 +8567,10 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       });
       box.replaceChildren(head, dayChips, ...[filter].filter(Boolean), partsBox);
       onPick(null, { day: state.day });
+      if (state.pickFirst && buttons[0]) {
+        state.pickFirst = false;
+        pick(buttons[0].dataset.at);
+      }
       // The next day, fetched ahead: it's the one most often looked at next.
       const following = days[days.indexOf(state.day) + 1];
       if (following) fetchDay(following).catch(() => {});
@@ -8593,6 +8623,15 @@ async function bookPage(slug, serviceId) {
     phone.input.value = me.phone || "";
     email.input.value = me.email || "";
   }
+  // The saved details are the customer's own: booking for someone else starts empty.
+  const forOther = me && el("button", { type: "button", class: "linkbtn for-other" }, t("Es para otra persona"));
+  if (forOther) forOther.addEventListener("click", () => {
+    [name, phone, email].forEach((f) => { f.input.value = ""; });
+    remember.checked = false;
+    forOther.remove();
+    name.input.focus();
+    update();
+  });
   // One word only: the business finds people by their full name.
   const surnameHint = el("p", { class: "field-hint surname-hint", hidden: true }, t("Si podés, agregá tu apellido: así el negocio te encuentra más fácil."));
   name.node.append(surnameHint);
@@ -8780,6 +8819,19 @@ async function bookPage(slug, serviceId) {
         el("p", {}, `${service.name}${seats() > 1 ? ` · ${t("{0} personas", seats())}` : ""}${who ? ` · ${t("con {0}", who.name)}` : ""}`),
         el("p", {}, `${capital(longDay(picker.day()))} · ${service.hide_duration ? clock(picked.starts_at, business.timezone) : t("{0} a {1}", clock(picked.starts_at, business.timezone), clock(endsAt(), business.timezone))}`),
         el("p", {}, `${priceText}${payNow > 0 ? ` · ${t("pagás ahora {0}", money(payNow, business.currency))}` : ""}`),
+        (() => {
+          const total = priceNow ? priceNow.price_minor - (priceNow.discount_minor || 0) : service.price_minor * seats();
+          const rest = total - payNow - (priceNow && priceNow.gift_card_minor ? priceNow.gift_card_minor : 0);
+          return payNow > 0 && rest > 0 && !service.price_from ? el("p", { class: "small recap-rest" }, t("En el local: {0}", money(rest, business.currency))) : null;
+        })(),
+        (() => {
+          const hours = service.cancel_until_hours ?? business.cancel_until_hours;
+          if (hours === null || hours === undefined) return null;
+          const until = new Date(new Date(picked.starts_at).getTime() - hours * 3_600_000).toISOString();
+          return new Date(until).getTime() > Date.now()
+            ? el("p", { class: "small muted recap-cancel" }, t("Podés cancelarlo o cambiarlo hasta el {0} a las {1}.", longDay(localDay(new Date(until), business.timezone)), clock(until, business.timezone)))
+            : el("p", { class: "small muted recap-cancel" }, t("Ya no se puede cancelar online: falta poco para el turno."));
+        })(),
         customer().full_name && el("p", { class: "small muted" }, [customer().full_name, customer().phone].filter(Boolean).join(" · ")));
     }
     const price = priceNow ? money(priceNow.price_minor, business.currency) : priceLabel(service, business.currency);
@@ -8880,6 +8932,7 @@ async function bookPage(slug, serviceId) {
     el("section", { class: "section" },
       el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "2"), t("Tus datos")),
       el("div", { class: "grid-2" }, name.node, phone.node),
+      forOther,
       accessCode && accessCode.node,
       business.require_email && email.node, address && address.node, documentNo && documentNo.node,
       // What's optional waits folded, so the booking needs only a name and a phone.
@@ -8930,6 +8983,14 @@ async function bookPage(slug, serviceId) {
     offline,
     el("a", { class: "back", href: base(slug) }, `← ${business.name}`),
     el("h1", {}, service.name),
+    (() => {
+      const others = business.services.filter((x) => !x.unlisted && x.id !== service.id);
+      if (!others.length || EMBED) return null;
+      const pickOther = el("select", { class: "switch-service", "aria-label": t("Cambiar de servicio") },
+        el("option", { value: "" }, t("Cambiar de servicio…")), others.map((x) => el("option", { value: String(x.id) }, x.name)));
+      pickOther.addEventListener("change", () => { if (pickOther.value) go(`/${slug}/reservar/${pickOther.value}?dia=${picker.day()}`); });
+      return pickOther;
+    })(),
     el("p", { class: "meta" }, `${service.hide_duration ? "" : `${service.duration_minutes} min · `}${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`),
     safeVideo(service.video_url) && el("a", { class: "linkbtn video-link", href: service.video_url, target: "_blank", rel: "noopener noreferrer" }, icon("play"), " ", t("Ver el video")),
     !EMBED && el("button", { class: "btn secondary small-btn share-service no-print", type: "button", onclick: () => share(`${service.name} · ${business.name}`, `${location.origin}/${slug}/reservar/${service.id}`) }, t("Compartir este servicio")),
@@ -8998,7 +9059,10 @@ async function bookingPage(token) {
       el("div", { class: "check-mark", "aria-hidden": "true" }, icon("check")),
       el("p", { class: "muted" }, booking.status === "pending_approval" ? t("¡Pedido enviado!") : t("¡Turno reservado!")),
       business.success_message && el("p", { class: "success-message" }, business.success_message),
-      !EMBED && el("a", { class: "btn secondary small-btn book-another", href: `/${booking.business_slug}?dia=${localDay(new Date(booking.starts_at), zone)}` }, t("Reservar otro turno en {0}", booking.business_name))),
+      !EMBED && el("a", { class: "btn secondary small-btn book-another", href: `/${booking.business_slug}?dia=${localDay(new Date(booking.starts_at), zone)}` }, t("Reservar otro turno en {0}", booking.business_name)),
+      !EMBED && business.whatsapp && el("a", { class: "btn secondary small-btn tell-business", target: "_blank", rel: "noopener",
+        href: `https://wa.me/${business.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(t("Hola, reservé {0} para el {1}.", booking.service_name, longWhen(booking.starts_at, zone)) + (booking.code ? ` ${t("Código {0}.", booking.code)}` : ""))}` },
+        t("Avisar por WhatsApp"))),
     el("h1", {}, booking.business_name),
     el("div", { class: "card ticket" },
       el("div", { class: "row", style: "justify-content: space-between" },
@@ -9007,7 +9071,11 @@ async function bookingPage(token) {
       el("div", { class: "when-big" }, longWhen(booking.starts_at, zone)),
       el("strong", {}, booking.service_name),
       el("div", { class: "small muted" }, `${booking.resource_name} · ${booking.customer_name}` + (booking.seats > 1 ? t(" · {0} personas", booking.seats) : "")),
-      booking.code && el("div", { class: "small" }, t("Código del turno: "), el("span", { class: "booking-code" }, booking.code)),
+      booking.code && el("div", { class: "small" }, t("Código del turno: "), el("span", { class: "booking-code" }, booking.code), " ",
+        el("button", { type: "button", class: "linkbtn copy-code", onclick: async (event) => {
+          try { await navigator.clipboard.writeText(booking.code); toast(t("Código copiado")); } catch { toast(booking.code); }
+          event.currentTarget.blur();
+        } }, t("Copiar"))),
       el("div", { class: "rows small" },
         row(t("Precio {0}", money(booking.price_minor, cur))),
         booking.deposit_minor > 0 && row(t("Seña {0}", money(booking.deposit_minor, cur)) + (booking.deposit_paid ? t(" · pagada") : "")),

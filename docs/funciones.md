@@ -118,6 +118,7 @@ los pagos online y los mensajes (WhatsApp, email) están simulados por ahora.
 - **Modo simple:** switch en la app y el panel web, formularios cortos, servicios de ejemplo por rubro, horarios comunes en un toque, guía para empezar y clientes conocidos al cargar un turno (v0.114.0).
 - **Reserva más rápida:** datos opcionales plegados, resumen con hora de fin, email mal escrito corregido, aviso de turno el mismo día, otra fecha más allá de 30 días, otros profesionales con lugar, calendario del teléfono y minutos para pagar la seña (v0.115.0).
 - **Reserva, segunda tanda:** mañana, tarde o noche, en cuánto empieza un horario cercano, apellido sugerido, otro turno en el mismo negocio, lo último reservado, aviso antes de salir, profesional recordado, compartir el servicio, aviso sin conexión y flechas del teclado (v0.116.0).
+- **Reserva, tercera tanda:** lo antes posible, hasta cuándo se cancela, lo que queda en el local, cambiar de servicio, para otra persona, avisar por WhatsApp, copiar el código y, en la app, pasos, días con pocos lugares y reservar de nuevo (v0.117.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

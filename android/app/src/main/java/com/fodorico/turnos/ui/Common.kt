@@ -253,7 +253,7 @@ fun DayBar(date: LocalDate, onChange: (LocalDate) -> Unit, first: LocalDate? = n
 /** The next [count] days from [from] in a row that scrolls sideways: the weekday (or today,
  * tomorrow) over the day of the month. The chosen one stays in view. */
 @Composable
-fun DayChips(from: LocalDate, count: Int, selected: LocalDate, full: Set<LocalDate> = emptySet(), onSelect: (LocalDate) -> Unit) {
+fun DayChips(from: LocalDate, count: Int, selected: LocalDate, full: Set<LocalDate> = emptySet(), few: Set<LocalDate> = emptySet(), onSelect: (LocalDate) -> Unit) {
     val days = (0 until count).map { from.plusDays(it.toLong()) }
     val state = rememberLazyListState()
     LaunchedEffect(selected) {
@@ -263,6 +263,7 @@ fun DayChips(from: LocalDate, count: Int, selected: LocalDate, full: Set<LocalDa
     val todayLabel = stringResource(R.string.today)
     val tomorrowLabel = stringResource(R.string.tomorrow)
     val fullLabel = stringResource(R.string.day_full)
+    val fewLabel = stringResource(R.string.day_few)
     LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
         items(days) { date ->
             val chosen = date == selected
@@ -291,7 +292,7 @@ fun DayChips(from: LocalDate, count: Int, selected: LocalDate, full: Set<LocalDa
                     )
                     Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge)
                     Text(
-                        if (date in full) fullLabel else DateTimeFormatter.ofPattern("MMM", appLocale()).format(date).trimEnd('.'),
+                        if (date in full) fullLabel else if (date in few) fewLabel else DateTimeFormatter.ofPattern("MMM", appLocale()).format(date).trimEnd('.'),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (chosen) colors.onPrimary.copy(alpha = 0.85f) else colors.onSurfaceVariant,
                     )
