@@ -101,6 +101,8 @@ class AppDeps(
     /** Simple mode, switched from the first screen or the business tab. */
     val simpleMode: () -> Boolean = { false },
     val onSimpleModeChange: (Boolean) -> Unit = {},
+    /** Opens the phone's calendar with the booking filled in. */
+    val onAddToCalendar: (title: String, starts: java.time.Instant, ends: java.time.Instant, place: String) -> Unit = { _, _, _, _ -> },
     /** "" follows the phone; otherwise "es", "en" or "pt". */
     val language: () -> String = { "" },
     val onLanguageChange: (String) -> Unit = {},

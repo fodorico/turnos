@@ -1760,6 +1760,13 @@ const TRANSLATIONS = {
     "Canchas": "Courts",
     "Clases": "Classes",
     "Salas": "Rooms",
+    " (queda 1 minuto)": " (1 minute left)",
+    " (quedan {0} minutos)": " ({0} minutes left)",
+    "Agregar email, nota u otros datos (opcional)": "Add an email, a note or other details (optional)",
+    "Otra fecha": "Another date",
+    "Tu turno": "Your booking",
+    "Ya tenés un turno ese día: {0} a las {1}.": "You already have a booking that day: {0} at {1}.",
+    "¿Quisiste decir {0}?": "Did you mean {0}?",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -3471,6 +3478,13 @@ const TRANSLATIONS = {
     "Canchas": "Quadras",
     "Clases": "Aulas",
     "Salas": "Salas",
+    " (queda 1 minuto)": " (falta 1 minuto)",
+    " (quedan {0} minutos)": " (faltam {0} minutos)",
+    "Agregar email, nota u otros datos (opcional)": "Adicionar e-mail, observação ou outros dados (opcional)",
+    "Otra fecha": "Outra data",
+    "Tu turno": "Seu horário",
+    "Ya tenés un turno ese día: {0} a las {1}.": "Você já tem um horário nesse dia: {0} às {1}.",
+    "¿Quisiste decir {0}?": "Você quis dizer {0}?",
   },
 };
 
@@ -8214,6 +8228,33 @@ async function businessPage(slug) {
 }
 
 // The service's price; "desde" when it's where the price starts.
+// The usual mail domains, to catch a typo like gmial.com before the booking goes out.
+const MAIL_DOMAINS = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "yahoo.com.ar", "icloud.com", "live.com", "hotmail.com.ar"];
+
+function editDistance(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const keep = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = keep;
+    }
+  }
+  return row[b.length];
+}
+
+/** The email as it was likely meant, when its domain is one letter or two off a usual one. */
+function emailSuggestion(value) {
+  const at = value.lastIndexOf("@");
+  if (at < 1) return null;
+  const domain = value.slice(at + 1).toLowerCase();
+  if (!domain || MAIL_DOMAINS.includes(domain)) return null;
+  const best = MAIL_DOMAINS.map((d) => [d, editDistance(domain, d)]).sort((a, b) => a[1] - b[1])[0];
+  return best[1] > 0 && best[1] <= 2 ? `${value.slice(0, at)}@${best[0]}` : null;
+}
+
 function priceLabel(service, currency) {
   const amount = money(service.price_minor, currency);
   return service.price_from ? t("desde {0}", amount) : amount;
@@ -8272,6 +8313,8 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   const ahead = service.max_days_ahead ?? business.max_days_ahead;
   const days = nextDays(zone, Math.min(ahead + 1, 30));
   const today = localDay(new Date(), zone);
+  // Further than the chips: any day up to the last one that can be booked.
+  const lastDay = shiftDay(today, ahead);
   // A professional's own link (?con=id) starts with them chosen.
   const wanted = Number(new URLSearchParams(location.search).get("con"));
   const remembered = Number(localStorage.getItem(`turnos.pro.${business.slug}`));
@@ -8334,7 +8377,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       params.delete("day");
       params.set("from_day", from);
       const found = await api(`${businessUrl(business.slug)}/next-free?${params}`);
-      if (found.date && days.includes(found.date)) {
+      if (found.date && found.date >= days[0] && found.date <= lastDay) {
         userPicked = true;
         kept.set(query(found.date), { at: Date.now(), value: Promise.resolve({ date: found.date, slots: found.slots }) });
         state.day = found.date;
@@ -8373,7 +8416,16 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
     markDays(dayChips);
     const next = el("button", { type: "button", class: "linkbtn" }, icon("bolt"), el("span", {}, t("Primer horario libre")));
     next.addEventListener("click", () => firstFree(next, state.day));
-    const head = el("div", { class: "daybar" }, el("span", { class: "month" }, longDay(state.day)), next);
+    const otherDay = ahead >= 30 && el("label", { class: "other-day small" }, t("Otra fecha"),
+      el("input", { type: "date", min: days[0], max: lastDay, value: days.includes(state.day) ? null : state.day, "aria-label": t("Otra fecha"), onchange: (event) => {
+        const value = event.target.value;
+        if (!value || value < days[0] || value > lastDay) return;
+        userPicked = true;
+        state.day = value;
+        onPick(null);
+        render();
+      } }));
+    const head = el("div", { class: "daybar" }, el("span", { class: "month" }, longDay(state.day)), next, otherDay);
     box.replaceChildren(head, dayChips,
       el("p", { class: "sr-only", "aria-live": "polite" }, t("Buscando horarios…")),
       el("div", { class: "sk-slots", "aria-hidden": "true" }, Array.from({ length: 8 }, () => el("span", { class: "skeleton" }))));
@@ -8384,7 +8436,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       if (search !== searches) return;
       if (!slots.length) {
         const later = el("button", { type: "button", class: "linkbtn" }, icon("bolt"), el("span", {}, t("Ver el próximo día con lugar")));
-        later.addEventListener("click", () => firstFree(later, days[days.indexOf(state.day) + 1] || state.day));
+        later.addEventListener("click", () => firstFree(later, shiftDay(state.day, 1)));
         // The chosen professional has no room that day: say how many times anyone else has.
         let others = null;
         if (state.resource !== null) {
@@ -8402,7 +8454,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
           el("p", { class: "muted" }, t("No hay horarios libres ese día.")),
           business.no_slots_message && el("p", { class: "small no-slots-message" }, business.no_slots_message),
           others,
-          days.indexOf(state.day) < days.length - 1 && later));
+          state.day < lastDay && later));
         onPick(null, { empty: true, day: state.day });
         return;
       }
@@ -8495,15 +8547,28 @@ async function bookPage(slug, serviceId) {
   phone.input.addEventListener("blur", () => checkPhone(true));
   phone.input.addEventListener("input", () => { if (!phoneError.hidden) checkPhone(true); });
   const emailError = el("p", { class: "field-error", hidden: true }, t("Revisá el email."));
-  email.node.append(emailError);
+  const emailFix = el("button", { type: "button", class: "linkbtn email-fix", hidden: true });
+  email.node.append(emailError, emailFix);
   email.input.addEventListener("blur", () => {
     const value = email.input.value.trim();
     const bad = value !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
     email.input.setAttribute("aria-invalid", String(bad));
     emailError.hidden = !bad;
+    const meant = bad ? null : emailSuggestion(value);
+    emailFix.hidden = !meant;
+    if (meant) emailFix.textContent = t("¿Quisiste decir {0}?", meant);
+    emailFix.onclick = () => { email.input.value = meant; emailFix.hidden = true; update(); };
   });
   const questions = service.questions.map((question) =>
     field(question.required ? `${question.label} *` : question.label, { maxlength: 500, required: question.required }));
+  // The customer's own bookings here from this browser, to say when they already have one that day.
+  let mine = [];
+  Promise.all(savedTokens().slice(0, 10).map((token) => keptApi(`/api/public/bookings/${encodeURIComponent(token)}`).catch(() => null)))
+    .then((found) => {
+      mine = found.filter((b) => b && b.business_slug === slug && ACTIVE.includes(b.status) && new Date(b.starts_at).getTime() > Date.now());
+      update();
+    });
+  const sameDay = el("p", { class: "notice small same-day", hidden: true });
   const coupon = field(t("Cupón de descuento"), { autocomplete: "off", maxlength: 30, autocapitalize: "characters" });
   const gift = field(t("Código de gift card"), { autocomplete: "off", maxlength: 30, autocapitalize: "characters" });
   const usePackage = el("input", { type: "checkbox" });
@@ -8612,6 +8677,11 @@ async function bookPage(slug, serviceId) {
   // The bar at the bottom: the time chosen and what's still missing, or what it costs.
   const barTitle = el("strong", {}, t("Elegí un horario"));
   const barLine = el("span", {}, `${service.name} · ${priceLabel(service, business.currency)}`);
+  // What the booking will be, read once more before confirming.
+  const recap = el("div", { class: "card recap", hidden: true, "aria-live": "polite" });
+  const minutes = () => (priceNow && priceNow.extra_minutes ? service.duration_minutes + priceNow.extra_minutes
+    : service.duration_minutes + addOns.filter((a) => a.box.checked).reduce((n, a) => n + (a.extra.minutes || 0), 0));
+  const endsAt = () => new Date(new Date(picked.starts_at).getTime() + minutes() * 60_000).toISOString();
   const steps = el("ol", { class: "steps", "aria-label": t("Pasos") },
     [t("Horario"), t("Tus datos"), t("Confirmar")].map((label) => el("li", {}, label)));
   const update = () => {
@@ -8628,7 +8698,24 @@ async function bookPage(slug, serviceId) {
     waitlist.hidden = !emptyDay;
     waitWhen.hidden = !emptyDay;
     waitlist.disabled = !ready();
-    barTitle.textContent = picked ? `${dayLabel(picker.day())} · ${clock(picked.starts_at, business.timezone)}` : t("Elegí un horario");
+    barTitle.textContent = picked
+      ? `${dayLabel(picker.day())} · ${service.hide_duration ? clock(picked.starts_at, business.timezone) : t("{0} a {1}", clock(picked.starts_at, business.timezone), clock(endsAt(), business.timezone))}`
+      : t("Elegí un horario");
+    const already = picked ? mine.filter((b) => localDay(new Date(b.starts_at), business.timezone) === picker.day()) : [];
+    sameDay.hidden = !already.length;
+    if (already.length) sameDay.textContent = t("Ya tenés un turno ese día: {0} a las {1}.", already[0].service_name || already[0].service?.name || service.name, clock(already[0].starts_at, business.timezone));
+    recap.hidden = !picked;
+    if (picked) {
+      const who = picked.resource_id !== null && picked.resource_id !== undefined ? service.resources.find((r) => r.id === picked.resource_id) : null;
+      const priceText = priceNow ? money(priceNow.price_minor, business.currency) : priceLabel(service, business.currency);
+      const payNow = priceNow ? (priceNow.to_pay_minor ?? priceNow.deposit_minor) : service.deposit_minor * seats();
+      recap.replaceChildren(
+        el("strong", {}, t("Tu turno")),
+        el("p", {}, `${service.name}${seats() > 1 ? ` · ${t("{0} personas", seats())}` : ""}${who ? ` · ${t("con {0}", who.name)}` : ""}`),
+        el("p", {}, `${capital(longDay(picker.day()))} · ${service.hide_duration ? clock(picked.starts_at, business.timezone) : t("{0} a {1}", clock(picked.starts_at, business.timezone), clock(endsAt(), business.timezone))}`),
+        el("p", {}, `${priceText}${payNow > 0 ? ` · ${t("pagás ahora {0}", money(payNow, business.currency))}` : ""}`),
+        customer().full_name && el("p", { class: "small muted" }, [customer().full_name, customer().phone].filter(Boolean).join(" · ")));
+    }
     const price = priceNow ? money(priceNow.price_minor, business.currency) : priceLabel(service, business.currency);
     const pay = priceNow ? (priceNow.to_pay_minor ?? priceNow.deposit_minor) : service.deposit_minor * seats();
     barLine.textContent = missing && picked ? missing
@@ -8640,9 +8727,15 @@ async function bookPage(slug, serviceId) {
     });
   };
   const picker = slotPicker(business, service, (slot, info = {}) => {
+    const first = slot && !picked;
     picked = slot;
     emptyDay = info.empty ? info.day : null;
     update();
+    // A time picked on a phone: the details come next, so they come into view.
+    if (first && window.innerWidth < 900 && !ready()) {
+      const next = form.querySelector(".section");
+      if (next && next.scrollIntoView) setTimeout(() => next.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    }
     if ((service.has_price_rules || ownPrices(service) || business.last_minute_hours > 0) && slot) refreshQuote();
   }, { seats, extraIds });
   addOns.forEach(({ box }) => box.addEventListener("change", () => {
@@ -8721,14 +8814,22 @@ async function bookPage(slug, serviceId) {
       el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "2"), t("Tus datos")),
       el("div", { class: "grid-2" }, name.node, phone.node),
       accessCode && accessCode.node,
-      email.node, address && address.node, attendee && attendee.node, documentNo && documentNo.node, insurance && insurance.node,
-      wantsInvoice && el("label", { class: "check small" }, wantsInvoice, t(" Necesito factura")), taxId && taxId.node, emergency && emergency.node, note.node,
+      business.require_email && email.node, address && address.node, documentNo && documentNo.node,
+      // What's optional waits folded, so the booking needs only a name and a phone.
+      el("details", { class: "optional-data", open: Boolean((!business.require_email && email.input.value) || null) },
+        el("summary", {}, t("Agregar email, nota u otros datos (opcional)")),
+        !business.require_email && email.node, attendee && attendee.node, insurance && insurance.node,
+        wantsInvoice && el("label", { class: "check small" }, wantsInvoice, t(" Necesito factura")), taxId && taxId.node, emergency && emergency.node,
+        !service.note_required && note.node),
+      service.note_required && note.node,
       questions.map((q) => q.node),
       birthday && el("label", { class: "birthday-field" }, t("Tu cumpleaños (opcional)"), birthday, el("small", { class: "field-hint block" }, t("Solo el día y el mes, para saludarte."))),
       heard && el("label", {}, t("¿Cómo nos conociste? (opcional)"), heard),
       el("label", { class: "check small" }, promos, t(" Quiero recibir novedades y promociones de {0}", business.name))),
     el("section", { class: "section" },
       el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "3"), t("Confirmar")),
+      recap,
+      sameDay,
       canPayAll && el("label", { class: "check" }, payAll, business.full_payment_discount_percent > 0 ? t(" Pagar el total ahora ({0}% menos)", business.full_payment_discount_percent) : t(" Pagar el total ahora")),
       extras,
       business.booking_policy && el("div", { class: "notice small" },
@@ -8842,7 +8943,17 @@ async function bookingPage(token) {
         booking.refund_due && row(t("El negocio te tiene que devolver la seña.")))),
   ];
   if (booking.status === "pending_deposit" && !booking.deposit_paid) {
-    if (booking.hold_expires_at) parts.push(el("p", { class: "notice warn small" }, t("Te guardamos el horario hasta las {0}.", clock(booking.hold_expires_at, zone))));
+    if (booking.hold_expires_at) {
+      // The minutes left to pay, counting down while the page is open.
+      const left = el("strong", { class: "hold-left" });
+      const tick = () => {
+        const minutes = Math.max(0, Math.ceil((new Date(booking.hold_expires_at).getTime() - Date.now()) / 60_000));
+        left.textContent = minutes === 1 ? t(" (queda 1 minuto)") : t(" (quedan {0} minutos)", minutes);
+        if (minutes > 0 && left.isConnected !== false) setTimeout(tick, 30_000);
+      };
+      tick();
+      parts.push(el("p", { class: "notice warn small hold-note" }, t("Te guardamos el horario hasta las {0}.", clock(booking.hold_expires_at, zone)), left));
+    }
     if (booking.proposed_starts_at) {
       parts.push(el("div", { class: "card proposal" },
         el("p", {}, el("strong", {}, t("El negocio te propone otro horario:")), " ", longWhen(booking.proposed_starts_at, zone)),

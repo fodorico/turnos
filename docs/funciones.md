@@ -116,6 +116,7 @@ los pagos online y los mensajes (WhatsApp, email) están simulados por ahora.
 - **Etiqueta automática y nota para el cliente:** límite semanal por persona, etiqueta automática por visitas, nota para el cliente, usos por cliente en cupones, quién cargó cada turno, comparación con el año anterior, ingresos online y del panel y clientes nuevos por profesional (v0.112.0).
 - **Instagram del equipo y cuándo vuelve cada cliente:** Instagram por profesional, filtro por especialidad, proveedor de productos, último profesional y fecha de regreso del cliente, filtros con nota y seña paga, propinas y faltas por profesional y días entre visitas (v0.113.0).
 - **Modo simple:** switch en la app y el panel web, formularios cortos, servicios de ejemplo por rubro, horarios comunes en un toque, guía para empezar y clientes conocidos al cargar un turno (v0.114.0).
+- **Reserva más rápida:** datos opcionales plegados, resumen con hora de fin, email mal escrito corregido, aviso de turno el mismo día, otra fecha más allá de 30 días, otros profesionales con lugar, calendario del teléfono y minutos para pagar la seña (v0.115.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

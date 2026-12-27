@@ -721,3 +721,11 @@ body.simple .adv-tab, body.simple .adv-block { display: none; }
 .setup-card li.done { color: var(--muted); text-decoration: line-through; }
 .simple-only { display: none; }
 body.simple .simple-only { display: block; }
+.recap { display: grid; gap: 2px; margin: 8px 0; border-left: 4px solid var(--accent); }
+.recap p { margin: 0; }
+.optional-data { margin: 8px 0; }
+.optional-data > summary { cursor: pointer; color: var(--muted); }
+.optional-data[open] > summary { margin-bottom: 8px; }
+.other-day { display: inline-flex; gap: 6px; align-items: center; }
+.other-day input { width: auto; }
+.email-fix { margin-top: 4px; }

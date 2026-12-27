@@ -76,6 +76,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -535,6 +537,7 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
 }
 
 /** Who, which day and time, and the customer's details; then the booking. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> Unit, go: (Route) -> Unit) {
     val page = rememberLoad(slug) { deps.booker.business(slug) }
@@ -573,6 +576,17 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var wantsInvoice by remember { mutableStateOf(false) }
         var taxId by remember { mutableStateOf("") }
         var payAll by remember { mutableStateOf(false) }
+        // What's optional waits folded, so booking needs only a name and a phone.
+        var moreData by remember { mutableStateOf(saved?.email?.isNotBlank() == true) }
+        var otherDate by remember { mutableStateOf(false) }
+        val formScroll = rememberScrollState()
+        var detailsY by remember { mutableIntStateOf(0) }
+        // The customer's own bookings here from this phone, to say when they already have one that day.
+        val mine = rememberLoad("mine_$slug") {
+            val now = deps.clock.instant()
+            deps.myBookings().take(10).mapNotNull { token -> runCatching { deps.booker.myBooking(token) }.getOrNull() }
+                .filter { it.businessSlug == slug && it.status.active && it.startsAt.isAfter(now) }
+        }
         val isClass = service.capacity > 1
         // Extras the customer adds: more price, and with minutes, longer free times.
         val chosen = remember(service.id) { mutableStateListOf<Int>() }
@@ -624,7 +638,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             else -> null
         }
         Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // A time picked first: the details come next, so they come into view.
+        LaunchedEffect(slot != null) {
+            if (slot != null && name.isBlank() && detailsY > 0) formScroll.animateScrollTo(detailsY)
+        }
+        Column(Modifier.weight(1f).verticalScroll(formScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${business.name} · ${service.name}", style = MaterialTheme.typography.titleLarge)
             Text(
                 stringResource(R.string.minutes, service.durationMinutes) + " · " +
@@ -711,10 +729,54 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 }
             }
             DayChips(today, dayCount, date, full = freeDays.filterValues { it == 0 }.keys) { date = it; slot = null; dayChosen = true }
+            // Further than the chips: any day up to the last one that can be booked.
+            val lastDay = today.plusDays((service.maxDaysAhead ?: business.maxDaysAhead).toLong())
+            if (lastDay >= today.plusDays(30)) {
+                TextButton(onClick = { otherDate = true }, modifier = Modifier.testTag("book_other_date")) {
+                    Text(if (date >= today.plusDays(dayCount.toLong())) stringResource(R.string.book_other_date_chosen, day(date)) else stringResource(R.string.book_other_date))
+                }
+            }
+            if (otherDate) {
+                val utcToday = today.toEpochDay() * 86_400_000L
+                val utcLast = lastDay.toEpochDay() * 86_400_000L
+                val pickerState = androidx.compose.material3.rememberDatePickerState(
+                    initialSelectedDateMillis = date.toEpochDay() * 86_400_000L,
+                    selectableDates = object : androidx.compose.material3.SelectableDates {
+                        override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis in utcToday..utcLast
+                    },
+                )
+                androidx.compose.material3.DatePickerDialog(
+                    onDismissRequest = { otherDate = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            pickerState.selectedDateMillis?.let { date = LocalDate.ofEpochDay(it / 86_400_000L); slot = null; dayChosen = true }
+                            otherDate = false
+                        }, modifier = Modifier.testTag("book_other_date_ok")) { Text(stringResource(R.string.ok)) }
+                    },
+                    dismissButton = { TextButton(onClick = { otherDate = false }) { Text(stringResource(R.string.cancel)) } },
+                ) { androidx.compose.material3.DatePicker(state = pickerState) }
+            }
             Loading(slots) { SlotChips(it, zone, slot?.startsAt, business.currency.takeIf { service.hasPriceRules || ownPrices }) { picked -> slot = picked } }
             val noSlots = (slots.state as? Load.Ready)?.value?.isEmpty() == true
+            // The chosen professional has no room that day: say how many times anyone else has.
+            if (noSlots && resourceId != null) {
+                val others = rememberLoad(date, seats, extraIds, "others") {
+                    runCatching { deps.booker.availability(slug, serviceId, date, null, seats, extraIds) }.getOrDefault(emptyList())
+                }
+                val count = (others.state as? Load.Ready)?.value?.size ?: 0
+                val chosenName = service.resources.firstOrNull { it.id == resourceId }?.name.orEmpty()
+                if (count > 0) {
+                    OutlinedButton(onClick = { resourceId = null; slot = null }, modifier = Modifier.fillMaxWidth().testTag("book_others_free")) {
+                        Text(if (count == 1) stringResource(R.string.book_others_free_one, chosenName) else stringResource(R.string.book_others_free, chosenName, count))
+                    }
+                }
+            }
             if (noSlots) Text(stringResource(R.string.waitlist_join_hint), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.your_details), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.your_details),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.onGloballyPositioned { detailsY = it.positionInParent().y.toInt() },
+            )
             OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.full_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("book_name"))
             OutlinedTextField(
                 phone,
@@ -724,14 +786,23 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 modifier = Modifier.fillMaxWidth().testTag("book_phone"),
             )
-            OutlinedTextField(
-                email,
-                { email = it },
-                label = { Text(stringResource(if (business.requireEmail) R.string.email_required else R.string.email_optional)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            TextButton(onClick = { moreData = !moreData }, modifier = Modifier.testTag("book_more_data")) {
+                Text(stringResource(if (moreData) R.string.book_less_data else R.string.book_more_data))
+            }
+            if (business.requireEmail || moreData) {
+                OutlinedTextField(
+                    email,
+                    { email = it },
+                    label = { Text(stringResource(if (business.requireEmail) R.string.email_required else R.string.email_optional)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth().testTag("book_email"),
+                )
+                // A typo in a usual domain, like gmial.com, fixed with one tap.
+                com.fodorico.turnos.domain.BookingHelp.emailSuggestion(email)?.let { meant ->
+                    TextButton(onClick = { email = meant }, modifier = Modifier.testTag("book_email_fix")) { Text(stringResource(R.string.email_did_you_mean, meant)) }
+                }
+            }
             if (service.atHome) {
                 OutlinedTextField(
                     address,
@@ -762,7 +833,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     modifier = Modifier.fillMaxWidth().testTag("book_document"),
                 )
             }
-            if (business.askEmergency) {
+            if (business.askEmergency && moreData) {
                 OutlinedTextField(
                     emergency,
                     { emergency = it.take(160) },
@@ -771,7 +842,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     modifier = Modifier.fillMaxWidth().testTag("book_emergency"),
                 )
             }
-            if (business.askInvoice) {
+            if (business.askInvoice && moreData) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(wantsInvoice, { wantsInvoice = it }, modifier = Modifier.testTag("book_wants_invoice"))
                     Text(stringResource(R.string.wants_invoice))
@@ -786,7 +857,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     )
                 }
             }
-            if (business.askInsurance) {
+            if (business.askInsurance && moreData) {
                 OutlinedTextField(
                     insurance,
                     { insurance = it.take(120) },
@@ -795,7 +866,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     modifier = Modifier.fillMaxWidth().testTag("book_insurance"),
                 )
             }
-            if (service.asksAttendee) {
+            if (service.asksAttendee && moreData) {
                 OutlinedTextField(
                     attendee,
                     { attendee = it.take(120) },
@@ -804,7 +875,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     modifier = Modifier.fillMaxWidth().testTag("book_attendee"),
                 )
             }
-            OutlinedTextField(
+            if (service.noteRequired || moreData) OutlinedTextField(
                 note,
                 { note = it },
                 label = {
@@ -823,7 +894,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 Switch(rememberMe, { rememberMe = it }, modifier = Modifier.testTag("book_remember").semantics { contentDescription = rememberLabel })
                 Text(rememberLabel, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (moreData) Row(verticalAlignment = Alignment.CenterVertically) {
                 val promosLabel = stringResource(R.string.book_promos, business.name)
                 Switch(promos, { promos = it }, modifier = Modifier.testTag("book_promos").semantics { contentDescription = promosLabel })
                 Text(stringResource(R.string.book_promos, business.name), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
@@ -903,6 +974,26 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_quote"))
                 }
             }
+            // What the booking will be, read once more before confirming.
+            picked?.let { chosen ->
+                val who = (resourceId ?: chosen.resourceIds.singleOrNull())?.let { id -> service.resources.firstOrNull { it.id == id }?.name }
+                BorderCard(modifier = Modifier.fillMaxWidth().testTag("book_recap")) {
+                    Text(stringResource(R.string.book_recap_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(service.name + (if (seats > 1) " · " + stringResource(R.string.seats_count, seats) else "") + (who?.let { " · " + stringResource(R.string.book_recap_with, it) } ?: ""))
+                    Text("${day(date).replaceFirstChar { it.uppercase() }} · " + stringResource(R.string.time_range, time(chosen.startsAt, zone), time(chosen.endsAt, zone)))
+                    val price = quote?.priceMinor ?: service.priceMinor * seats
+                    Text(Money.format(price, business.currency) + if (toPay > 0) " · " + stringResource(R.string.quote_pay_now, Money.format(toPay, business.currency)) else "")
+                    if (name.isNotBlank()) Text(listOf(name.trim(), phone.trim()).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            (mine.state as? Load.Ready)?.value?.firstOrNull { it.startsAt.atZone(zone).toLocalDate() == date }?.let { other ->
+                Text(
+                    stringResource(R.string.book_same_day, other.serviceName, time(other.startsAt, zone)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.testTag("book_same_day"),
+                )
+            }
             if (business.requiresApproval) {
                 Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
             } else if (service.depositMinor > 0) {
@@ -933,7 +1024,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 Text(
-                    picked?.let { "${shortDay(date).replaceFirstChar { c -> c.uppercase() }} · ${time(it.startsAt, zone)}" } ?: stringResource(R.string.pick_a_time),
+                    picked?.let { "${shortDay(date).replaceFirstChar { c -> c.uppercase() }} · " + stringResource(R.string.time_range, time(it.startsAt, zone), time(it.endsAt, zone)) } ?: stringResource(R.string.pick_a_time),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f).testTag("book_bar_time"),
                 )
@@ -1135,7 +1226,22 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             }
             if (booking.status == BookingStatus.PENDING_APPROVAL) Text(stringResource(R.string.booking_waiting_approval))
             if (booking.status == BookingStatus.PENDING_DEPOSIT) {
-                booking.holdExpiresAt?.let { Text(stringResource(R.string.booking_hold, time(it, zone))) }
+                booking.holdExpiresAt?.let { until ->
+                    // The minutes left to pay, counting down while the screen is open.
+                    var now by remember { mutableStateOf(deps.clock.instant()) }
+                    LaunchedEffect(until) {
+                        while (now.isBefore(until)) {
+                            kotlinx.coroutines.delay(30_000)
+                            now = deps.clock.instant()
+                        }
+                    }
+                    val left = com.fodorico.turnos.domain.BookingHelp.minutesLeft(until, now)
+                    Text(
+                        stringResource(R.string.booking_hold, time(until, zone)) + " " +
+                            if (left == 1L) stringResource(R.string.booking_hold_one) else stringResource(R.string.booking_hold_left, left.toInt()),
+                        modifier = Modifier.testTag("booking_hold"),
+                    )
+                }
                 val checkout = booking.checkoutUrl
                 Button(
                     onClick = {
@@ -1231,6 +1337,12 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth().testTag("attend"),
                 ) { Text(stringResource(R.string.attend_confirm)) }
+            }
+            if (booking.status.active && booking.startsAt.isAfter(deps.clock.instant())) {
+                OutlinedButton(
+                    onClick = { deps.onAddToCalendar("${booking.serviceName} · ${booking.businessName}", booking.startsAt, booking.endsAt, booking.businessName) },
+                    modifier = Modifier.fillMaxWidth().testTag("booking_calendar"),
+                ) { Text(stringResource(R.string.booking_add_calendar)) }
             }
             if (booking.status.active && com.fodorico.turnos.domain.ReminderTime.of(booking.startsAt, deps.clock.instant()) != null) {
                 Text(
