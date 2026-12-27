@@ -707,4 +707,10 @@
     <string name="in_hours">en %1$d h</string>
     <string name="in_minutes">en %1$d min</string>
     <string name="tomorrow_lower">mañana</string>
+    <string name="brand_whatsapp">WhatsApp</string>
+    <string name="brand_instagram">Instagram</string>
+    <string name="group_business">Tu negocio</string>
+    <string name="group_customers">Clientes y ventas</string>
+    <string name="group_numbers">Números y caja</string>
+    <string name="group_account">Cuenta</string>
 </resources>

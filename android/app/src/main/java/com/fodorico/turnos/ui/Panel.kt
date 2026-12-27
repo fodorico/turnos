@@ -28,10 +28,29 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -233,12 +252,14 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(business.name, style = MaterialTheme.typography.titleLarge)
+            Text(business.name, style = MaterialTheme.typography.headlineSmall)
             OutlinedTextField(
                 search,
                 { search = it.take(80) },
-                label = { Text(stringResource(R.string.agenda_search)) },
+                placeholder = { Text(stringResource(R.string.agenda_search)) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().testTag("agenda_search"),
             )
             if (searching) {
@@ -322,8 +343,10 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                     }
                 }
             }
-            DayBar(date, { date = it })
-            TextButton(onClick = { date = LocalDate.now(deps.clock.withZone(zone)) }) { Text(stringResource(R.string.today)) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { DayBar(date, { date = it }) }
+                FilledTonalButton(onClick = { date = LocalDate.now(deps.clock.withZone(zone)) }) { Text(stringResource(R.string.today)) }
+            }
             val resources = (people.state as? Load.Ready)?.value?.first.orEmpty()
             if (resources.size > 1) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -337,8 +360,14 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                 val bookings = all.filter { only == null || it.resourceId == only }
                 val summary = DaySummary.of(bookings)
                 if (summary.bookings > 0) {
-                    Card(Modifier.fillMaxWidth().testTag("agenda_summary")) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        modifier = Modifier.fillMaxWidth().testTag("agenda_summary"),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 stringResource(R.string.summary_line, summary.bookings, Money.format(summary.expectedMinor, business.currency)),
                                 style = MaterialTheme.typography.titleSmall,
@@ -393,7 +422,12 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
 @Composable
 private fun BookingCard(booking: Booking, business: Business, onClick: () -> Unit) {
     val zone = business.timezone
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("booking_${booking.id}")) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().testTag("booking_${booking.id}"),
+    ) {
         Row(Modifier.height(IntrinsicSize.Min)) {
         ServiceColors.argb(booking.serviceColor)?.let { argb ->
             Box(Modifier.width(6.dp).fillMaxHeight().background(Color(argb)).testTag("booking_color_${booking.id}"))
@@ -401,7 +435,7 @@ private fun BookingCard(booking: Booking, business: Business, onClick: () -> Uni
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${time(booking.startsAt, zone)} – ${time(booking.endsAt, zone)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(statusLabel(booking.status), style = MaterialTheme.typography.labelLarge)
+                StatusBadge(booking.status)
             }
             Text(booking.customer.fullName, style = MaterialTheme.typography.bodyLarge)
             Text("${booking.serviceName} · ${booking.resourceName}", style = MaterialTheme.typography.bodyMedium)
@@ -1474,22 +1508,36 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(business.name, style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.business_link), style = MaterialTheme.typography.titleMedium)
-        Text(business.slug, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("business_slug"))
-        Text(stringResource(R.string.business_link_hint))
+        BorderCard(modifier = Modifier.fillMaxWidth(), padding = 18.dp) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(business.name)
+                Column(Modifier.weight(1f)) {
+                    Text(business.name, style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(R.string.business_link), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(business.slug, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("business_slug"))
+                }
+            }
+            Text(stringResource(R.string.business_link_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         webLink?.let { link ->
             Text(stringResource(R.string.business_web_hint, link), modifier = Modifier.testTag("business_web"))
             val widget = "<iframe src=\"${link.substringBeforeLast('/')}/embed/${business.slug}\" width=\"100%\" height=\"720\" style=\"border:0\"></iframe>"
             Text(stringResource(R.string.business_poster_hint, "$link/afiche"), style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = { deps.onShare(widget) }) { Text(stringResource(R.string.business_widget_share)) }
         }
-        Button(onClick = { deps.onShare(shareText) }) { Text(stringResource(R.string.business_share)) }
-        Text(stringResource(R.string.business_profile), style = MaterialTheme.typography.titleMedium)
-        with(business.profile) {
-            listOf(description, address, phone, whatsapp, instagram).filter { it.isNotBlank() }.forEach { Text(it) }
+            Button(onClick = { deps.onShare(shareText) }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.business_share))
+            }
         }
-        Text(stringResource(R.string.business_rules), style = MaterialTheme.typography.titleMedium)
+        GroupLabel(stringResource(R.string.business_profile), modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+        BorderCard(modifier = Modifier.fillMaxWidth()) {
+            with(business.profile) {
+                listOf(description, address, phone, whatsapp, instagram).filter { it.isNotBlank() }.forEach { Text(it) }
+            }
+        }
+        GroupLabel(stringResource(R.string.business_rules), modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+        BorderCard(modifier = Modifier.fillMaxWidth()) {
         if (business.requiresApproval) Text(stringResource(R.string.business_approval))
         Text(stringResource(R.string.business_hold, business.depositHoldMinutes))
         Text(stringResource(R.string.business_cancel, business.cancelUntilHours))
@@ -1511,20 +1559,20 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
                 else stringResource(R.string.loyalty_rule_no_reward, business.loyaltyVisits),
             )
         }
-        OutlinedButton(onClick = { editing = true }, modifier = Modifier.testTag("business_edit")) { Text(stringResource(R.string.business_edit)) }
-        OutlinedButton(onClick = { closing = true }) { Text(stringResource(R.string.closures_title)) }
-        OutlinedButton(onClick = { outbox = true }, modifier = Modifier.testTag("business_messages")) { Text(stringResource(R.string.messages_title)) }
-        OutlinedButton(onClick = { waitlist = true }, modifier = Modifier.testTag("business_waitlist")) { Text(stringResource(R.string.waitlist_title)) }
-        OutlinedButton(onClick = { reports = true }, modifier = Modifier.testTag("business_reports")) { Text(stringResource(R.string.reports_title)) }
-        OutlinedButton(onClick = { cashOpen = true }, modifier = Modifier.testTag("business_cash")) { Text(stringResource(R.string.cash_title)) }
-        OutlinedButton(onClick = { productsOpen = true }, modifier = Modifier.testTag("business_products")) { Text(stringResource(R.string.products_title)) }
-        OutlinedButton(onClick = { expensesOpen = true }, modifier = Modifier.testTag("business_expenses")) { Text(stringResource(R.string.expenses_title)) }
-        OutlinedButton(onClick = { activityOpen = true }, modifier = Modifier.testTag("business_activity")) { Text(stringResource(R.string.activity_title)) }
-        OutlinedButton(onClick = { reviewing = true }, modifier = Modifier.testTag("business_reviews")) { Text(stringResource(R.string.reviews_title)) }
-        OutlinedButton(onClick = { sales = true }, modifier = Modifier.testTag("business_sales")) { Text(stringResource(R.string.sales_title)) }
-        OutlinedButton(onClick = { campaigns = true }, modifier = Modifier.testTag("business_campaigns")) { Text(stringResource(R.string.campaigns_title)) }
-        OutlinedButton(
-            onClick = {
+        }
+        MenuGroup(stringResource(R.string.group_business)) {
+            MenuRow(Icons.Filled.Edit, stringResource(R.string.business_edit), Modifier.testTag("business_edit")) { editing = true }
+            MenuRow(Icons.Filled.Lock, stringResource(R.string.closures_title), Modifier.testTag("business_closures")) { closing = true }
+            MenuRow(Icons.Filled.Person, stringResource(R.string.team_title), Modifier.testTag("business_team")) { team = true }
+            MenuRow(Icons.Filled.DateRange, stringResource(R.string.calendar_title), Modifier.testTag("business_calendar")) { calendar = true }
+        }
+        MenuGroup(stringResource(R.string.group_customers)) {
+            MenuRow(Icons.Filled.Email, stringResource(R.string.messages_title), Modifier.testTag("business_messages")) { outbox = true }
+            MenuRow(Icons.Filled.Notifications, stringResource(R.string.waitlist_title), Modifier.testTag("business_waitlist")) { waitlist = true }
+            MenuRow(Icons.AutoMirrored.Filled.Send, stringResource(R.string.campaigns_title), Modifier.testTag("business_campaigns")) { campaigns = true }
+            MenuRow(Icons.Filled.Star, stringResource(R.string.sales_title), Modifier.testTag("business_sales")) { sales = true }
+            MenuRow(Icons.Filled.ThumbUp, stringResource(R.string.reviews_title), Modifier.testTag("business_reviews")) { reviewing = true }
+            MenuRow(Icons.Filled.Share, stringResource(R.string.export_customers), Modifier.testTag("business_export")) {
                 scope.launch {
                     try {
                         deps.onShare(panel.exportCustomers())
@@ -1532,13 +1580,19 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
                         snackbar.showSnackbar(errorMessage(context, e))
                     }
                 }
-            },
-            modifier = Modifier.testTag("business_export"),
-        ) { Text(stringResource(R.string.export_customers)) }
-        OutlinedButton(onClick = { team = true }, modifier = Modifier.testTag("business_team")) { Text(stringResource(R.string.team_title)) }
-        OutlinedButton(onClick = { calendar = true }, modifier = Modifier.testTag("business_calendar")) { Text(stringResource(R.string.calendar_title)) }
+            }
+        }
+        MenuGroup(stringResource(R.string.group_numbers)) {
+            MenuRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reports_title), Modifier.testTag("business_reports")) { reports = true }
+            MenuRow(Icons.Filled.CheckCircle, stringResource(R.string.cash_title), Modifier.testTag("business_cash")) { cashOpen = true }
+            MenuRow(Icons.Filled.ShoppingCart, stringResource(R.string.products_title), Modifier.testTag("business_products")) { productsOpen = true }
+            MenuRow(Icons.Filled.Create, stringResource(R.string.expenses_title), Modifier.testTag("business_expenses")) { expensesOpen = true }
+            MenuRow(Icons.Filled.Info, stringResource(R.string.activity_title), Modifier.testTag("business_activity")) { activityOpen = true }
+        }
         if (deps.account != null) {
-            OutlinedButton(onClick = deps.onSignOut) { Text(stringResource(R.string.sign_out)) }
+            MenuGroup(stringResource(R.string.group_account)) {
+                MenuRow(Icons.AutoMirrored.Filled.ExitToApp, stringResource(R.string.sign_out)) { deps.onSignOut() }
+            }
         }
         TextButton(onClick = back) { Text(stringResource(R.string.back)) }
     }

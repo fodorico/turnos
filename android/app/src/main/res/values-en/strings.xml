@@ -683,4 +683,10 @@
     <string name="in_hours">in %1$d h</string>
     <string name="in_minutes">in %1$d min</string>
     <string name="tomorrow_lower">tomorrow</string>
+    <string name="brand_whatsapp">WhatsApp</string>
+    <string name="brand_instagram">Instagram</string>
+    <string name="group_business">Your business</string>
+    <string name="group_customers">Customers and sales</string>
+    <string name="group_numbers">Numbers and cash</string>
+    <string name="group_account">Account</string>
 </resources>

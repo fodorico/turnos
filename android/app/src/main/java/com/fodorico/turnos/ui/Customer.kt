@@ -35,6 +35,8 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import com.fodorico.turnos.domain.OpeningHours
@@ -268,9 +270,9 @@ private fun HeroBlock(deps: AppDeps, business: PublicBusiness) {
             }
         }
         val actions = buildList<Triple<ImageVector, Int, () -> Unit>> {
-            Contact.whatsappUrl(profile.whatsapp)?.let { url -> add(Triple(Icons.AutoMirrored.Filled.Send, R.string.contact_whatsapp) { deps.onOpenUrl(url) }) }
+            Contact.whatsappUrl(profile.whatsapp)?.let { url -> add(Triple(Icons.AutoMirrored.Filled.Send, R.string.brand_whatsapp) { deps.onOpenUrl(url) }) }
             if (profile.phone.isNotBlank()) add(Triple(Icons.Filled.Call, R.string.contact_call) { deps.onDial(profile.phone) })
-            Contact.instagramUrl(profile.instagram)?.let { url -> add(Triple(Icons.Filled.Favorite, R.string.contact_instagram) { deps.onOpenUrl(url) }) }
+            Contact.instagramUrl(profile.instagram)?.let { url -> add(Triple(Icons.Filled.Favorite, R.string.brand_instagram) { deps.onOpenUrl(url) }) }
             Contact.mapsUrl(profile.address)?.let { url -> add(Triple(Icons.Filled.Place, R.string.map) { deps.onOpenUrl(url) }) }
         }
         if (actions.isNotEmpty()) {
@@ -325,9 +327,9 @@ private fun OpeningHoursBlock(hours: List<HoursRange>, zone: ZoneId, clock: Cloc
 private fun ServiceCard(service: PublicService, currency: String, onClick: () -> Unit) {
     val stripe = ServiceColors.argb(service.color)?.let { Color(it) }
     BorderCard(onClick = onClick, padding = 0.dp, modifier = Modifier.fillMaxWidth().testTag("service_${service.id}")) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(4.dp).fillMaxHeight().background(stripe ?: Color.Transparent))
-            Row(Modifier.weight(1f).padding(start = 12.dp, end = 16.dp, top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // The service's color as a thin line on the left, drawn behind so the card sizes to its text.
+        Row(Modifier.drawBehind { if (stripe != null) drawRect(stripe, size = Size(4.dp.toPx(), size.height)) }) {
+            Row(Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(service.name, style = MaterialTheme.typography.titleMedium)
                     if (service.description.isNotBlank()) {
@@ -341,7 +343,7 @@ private fun ServiceCard(service: PublicService, currency: String, onClick: () ->
                         else Tag(stringResource(R.string.no_deposit))
                     }
                 }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxHeight()) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val price = Money.format(service.priceMinor, currency)
                     Text(
                         if (service.priceFrom) stringResource(R.string.price_from, price) else price,

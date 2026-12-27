@@ -2,6 +2,10 @@ package com.fodorico.turnos.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,16 +78,16 @@ fun StatusBadge(status: BookingStatus, modifier: Modifier = Modifier) {
 
 /** A white card with a thin line around it, as on the web. */
 @Composable
-fun BorderCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
+fun BorderCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 16.dp, spacing: Dp = 6.dp, content: @Composable ColumnScope.() -> Unit) {
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
     val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     if (onClick != null) {
         Card(onClick = onClick, modifier = modifier, colors = colors, border = border) {
-            Column(Modifier.padding(padding), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+            Column(Modifier.padding(padding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
         }
     } else {
         Card(modifier = modifier, colors = colors, border = border) {
-            Column(Modifier.padding(padding), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+            Column(Modifier.padding(padding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
         }
     }
 }
@@ -118,4 +122,34 @@ fun ActionTile(icon: ImageVector, label: String, modifier: Modifier = Modifier, 
 @Composable
 fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     Text(text.uppercase(appLocale()), style = SectionLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
+}
+
+/** A row of a menu: an icon, what it opens, and an arrow. */
+@Composable
+fun MenuRow(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Menu rows under a small heading, in one card. */
+@Composable
+fun MenuGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    GroupLabel(title, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+    BorderCard(modifier = Modifier.fillMaxWidth(), padding = 0.dp, spacing = 0.dp, content = content)
+}
+
+/** A big number with what it counts under it, for a day's or a month's summary. */
+@Composable
+fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(value, style = MaterialTheme.typography.headlineSmall)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
