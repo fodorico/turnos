@@ -573,6 +573,7 @@ object TurnosJson {
                 unlisted = service.optBoolean("unlisted"),
                 includes = service.optJSONArray("includes")?.let { items -> (0 until items.length()).map(items::getString) }.orEmpty(),
                 depositNonRefundable = service.optBoolean("deposit_non_refundable"),
+                keywords = service.optString("keywords"),
                 videoUrl = service.optString("video_url").takeIf { it.startsWith("https://") }.orEmpty(),
                 wasPriceMinor = service.optLong("was_price_minor"),
                 onlineMeeting = service.optBoolean("online_meeting"),

@@ -134,6 +134,7 @@ def _read(row: Any, business: Business) -> CustomerRead:
         emergency_contact=customer.emergency_contact,
         address=customer.address,
         company=customer.company,
+        archived=customer.archived,
         referral_code=customer.referral_code,
         referrals=referrals or 0,
         referred_by_name=referred_by or "",
@@ -177,6 +178,7 @@ async def list_customers(
     search: str | None = None,
     tag: str | None = None,
     inactive_days: Annotated[int | None, Query(ge=1, le=3650)] = None,
+    archived: bool = False,
     sort: Literal[
         "name", "last_visit", "spent", "visits", "newest", "no_shows", "cancellations"
     ] = "name",
@@ -209,7 +211,11 @@ async def list_customers(
         ],
     }
     order = orders[sort]
-    query = _stats().where(Customer.business_id == user.business_id).order_by(*order)
+    query = (
+        _stats()
+        .where(Customer.business_id == user.business_id, Customer.archived.is_(archived))
+        .order_by(*order)
+    )
     if inactive_days is not None:
         query = query.having(inactive_since(now() - timedelta(days=inactive_days)))
     if search:

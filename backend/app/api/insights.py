@@ -299,6 +299,10 @@ async def get_report(
                 revenue_minor=earned,
                 commission_minor=commission,
                 attended_minutes=attended_minutes,
+                revenue_per_hour_minor=round(earned * 60 / attended_minutes)
+                if attended_minutes
+                else None,
+                goal_minor=resource.monthly_goal_minor,
                 average_ticket_minor=round(earned / len(attended)) if attended else None,
                 customers=len({b.customer_id for b in attended}),
                 rating_average=(
@@ -609,6 +613,9 @@ async def get_report(
         categories=categories,
         customers_came=len(came_ids),
         returning_customers=returning,
+        repeat_customers=sum(
+            1 for count in Counter(b.customer_id for b in came).values() if count >= 2
+        ),
         online_bookings=sum(
             1
             for b in bookings

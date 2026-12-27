@@ -253,6 +253,13 @@ class ReceiptsTest {
         assertTrue(ServiceSearch.matches(service, "  "))
         assertFalse(ServiceSearch.matches(service, "barba"))
     }
+
+    @Test
+    fun aServiceIsFoundByItsHiddenKeywordsToo() {
+        val service = PublicService(1, "Color", "", 60, priceMinor = 100, depositMinor = 0, resources = emptyList(), keywords = "tintura mechas")
+        assertTrue(ServiceSearch.matches(service, "mechas"))
+        assertFalse(ServiceSearch.matches(service, "barba"))
+    }
 }
 
 class TodaySummaryTest {

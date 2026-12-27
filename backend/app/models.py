@@ -228,6 +228,9 @@ class Business(Base):
     show_packages: Mapped[bool] = mapped_column(default=False, server_default="false")
     # A welcome discount on a new customer's first online booking; 0 is none.
     first_visit_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The most bookings going on at the same time across the business (a small space); 0 is
+    # no limit.
+    max_parallel: Mapped[int] = mapped_column(default=0, server_default="0")
     quick_notes: Mapped[list[str]] = mapped_column(
         ARRAY(String(60)), default=list, server_default="{}"
     )
@@ -399,6 +402,8 @@ class Resource(Base):
     weekly_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     # Their phone, for the team to write to them; never shown on the page.
     phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # Its own revenue goal for the month, in minor units; 0 is none.
+    monthly_goal_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # The days it takes bookings, for someone who starts or leaves; null is open.
     available_from: Mapped[date | None] = mapped_column(Date)
     available_until: Mapped[date | None] = mapped_column(Date)
@@ -560,6 +565,8 @@ class Service(Base):
     # The deposit stays with the business whenever the customer cancels.
     deposit_non_refundable: Mapped[bool] = mapped_column(default=False, server_default="false")
     # What it includes, a line each, for the page.
+    # Other words people search it by.
+    keywords: Mapped[str] = mapped_column(String(200), default="", server_default="")
     includes: Mapped[list[str]] = mapped_column(
         ARRAY(String(80)), default=list, server_default="{}"
     )
@@ -675,6 +682,8 @@ class Customer(Base):
     address: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # The company they come from or bill to; empty is none.
     company: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    # Kept but out of the way: left off the list unless asked for.
+    archived: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Who to call in an emergency, with their phone, as they wrote it.
     emergency_contact: Mapped[str] = mapped_column(String(160), default="", server_default="")
     # Their code to bring friends: a friend's first booking with it gets the business's percent.

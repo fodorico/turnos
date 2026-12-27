@@ -467,6 +467,8 @@ data class PublicService(
     val includes: List<String> = emptyList(),
     /** The deposit isn't returned when the customer cancels. */
     val depositNonRefundable: Boolean = false,
+    /** Other words people search it by; never shown. */
+    val keywords: String = "",
     /** The price before, crossed out as an offer; 0 is none. */
     val wasPriceMinor: Long = 0,
     /** Given by video call: the link comes with the booking. */
@@ -494,7 +496,7 @@ object ServiceSearch {
 
     fun matches(service: PublicService, query: String): Boolean {
         val words = plain(query).split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val text = plain("${service.name} ${service.description} ${service.category}")
+        val text = plain("${service.name} ${service.description} ${service.category} ${service.keywords}")
         return words.all { it in text }
     }
 }
