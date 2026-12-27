@@ -863,4 +863,5 @@
     <string name="error_no_proposal">There\'s no proposed time for this booking anymore.</string>
     <string name="birthday_promo">In your birthday month you get %1$d%% off your first booking.</string>
     <string name="booking_suggestion">Want to add %1$s? Book it</string>
+    <string name="error_coupon_tag">This coupon is only for some of the business\'s customers.</string>
 </resources>

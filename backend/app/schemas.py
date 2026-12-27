@@ -239,6 +239,9 @@ class BusinessRead(BaseModel):
     success_message: str = ""
     show_reviews: bool = True
     show_team: bool = True
+    quick_notes: list[str] = []
+    returning_skip_approval: bool = False
+    map_in_reminder: bool = False
     approval_expiry_hours: int = 0
     birthday_percent: int = 0
     tip_percents: list[int] = []
@@ -396,6 +399,19 @@ class BusinessUpdate(BaseModel):
     ) = None
     show_reviews: bool | None = None
     show_team: bool | None = None
+    quick_notes: (
+        Annotated[
+            list[
+                Annotated[
+                    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)
+                ]
+            ],
+            Field(max_length=10),
+        ]
+        | None
+    ) = None
+    returning_skip_approval: bool | None = None
+    map_in_reminder: bool | None = None
     approval_expiry_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     birthday_percent: int | None = Field(default=None, ge=0, le=100)
     review_delay_hours: int | None = Field(default=None, ge=0, le=24 * 14)
@@ -647,6 +663,8 @@ class ServiceCreate(_DepositRules):
     suggest_service_id: int | None = None
     commission_percent: int = Field(default=0, ge=0, le=100)
     price_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    badge: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] = ""
+    reminder_hours: int = Field(default=0, ge=0, le=24 * 7)
     arrive_early_minutes: int = Field(default=0, ge=0, le=120)
     followup_days: int = Field(default=0, ge=0, le=365)
     followup_message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
@@ -716,6 +734,8 @@ class ServiceUpdate(_DepositRules):
     price_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = (
         None
     )
+    badge: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
+    reminder_hours: int | None = Field(default=None, ge=0, le=24 * 7)
     arrive_early_minutes: int | None = Field(default=None, ge=0, le=120)
     followup_days: int | None = Field(default=None, ge=0, le=365)
     followup_message: (
@@ -778,6 +798,8 @@ class ServiceRead(BaseModel):
     suggest_service_id: int | None = None
     commission_percent: int = 0
     price_note: str = ""
+    badge: str = ""
+    reminder_hours: int = 0
     arrive_early_minutes: int = 0
     followup_days: int = 0
     followup_message: str = ""
@@ -914,6 +936,8 @@ class PublicServiceRead(BaseModel):
     # Online, only customers who attended this other service before can book it.
     requires_service_name: str = ""
     price_note: str = ""
+    # The business's own short tag for it.
+    badge: str = ""
     # The most booked online in the last 60 days (3 bookings at least).
     popular: bool = False
     # The price before, to show crossed out as an offer; 0 is none.
@@ -1342,6 +1366,7 @@ class BookingRead(BaseModel):
     gift_card_minor: int
     credit_minor: int = 0
     proposed_starts_at: datetime | None = None
+    flagged: bool = False
     customer_package_id: int | None
     cancelled_by: CancelledBy | None
     created_at: datetime
@@ -1397,6 +1422,10 @@ class TodoRead(BaseModel):
     due_on: date | None
     done_at: datetime | None
     created_at: datetime
+
+
+class FlagUpdate(BaseModel):
+    flagged: bool
 
 
 class Proposal(BaseModel):
@@ -1801,6 +1830,10 @@ class ResourceReport(BaseModel):
     reviews: int = 0
     # The time of its attended bookings (a group class counts once).
     attended_minutes: int = 0
+    # What its attended bookings were worth on average; null without any.
+    average_ticket_minor: int | None = None
+    # Different customers it attended in the period.
+    customers: int = 0
 
 
 class PeriodTotals(BaseModel):
@@ -2024,6 +2057,7 @@ class CouponCreate(BaseModel):
     first_visit_only: bool = False
     min_price_minor: int = Field(default=0, ge=0)
     public: bool = False
+    only_tag: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
     weekdays: Annotated[list[Annotated[int, Field(ge=0, le=6)]], Field(max_length=7)] = []
 
     @model_validator(mode="after")
@@ -2050,6 +2084,7 @@ class CouponRead(BaseModel):
     min_price_minor: int = 0
     weekdays: list[int] = []
     public: bool = False
+    only_tag: str = ""
 
 
 class ActiveUpdate(BaseModel):

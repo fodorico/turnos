@@ -294,6 +294,8 @@ async def get_report(
                 revenue_minor=earned,
                 commission_minor=commission,
                 attended_minutes=attended_minutes,
+                average_ticket_minor=round(earned / len(attended)) if attended else None,
+                customers=len({b.customer_id for b in attended}),
                 rating_average=(
                     round(sum(stars[resource.id]) / len(stars[resource.id]), 2)
                     if stars[resource.id]

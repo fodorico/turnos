@@ -566,6 +566,7 @@ object TurnosJson {
                 onlyTag = service.optString("only_tag"),
                 requiresServiceName = service.optString("requires_service_name"),
                 priceNote = service.optString("price_note"),
+                badge = service.optString("badge"),
                 wasPriceMinor = service.optLong("was_price_minor"),
                 onlineMeeting = service.optBoolean("online_meeting"),
                 atHome = service.optBoolean("at_home"),

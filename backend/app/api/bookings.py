@@ -61,6 +61,7 @@ from app.schemas import (
     CompletedCount,
     DurationChange,
     ErrorRead,
+    FlagUpdate,
     LabelsUpdate,
     NotificationRead,
     PanelBookingCreate,
@@ -803,6 +804,18 @@ async def propose_time(
         now(),
         booking,
     )
+    await db.commit()
+    return await _read(db, user.business_id, booking.id)
+
+
+@router.put("/{booking_id}/flag", responses={404: {"model": ErrorRead}})
+async def set_flag(
+    booking_id: int, body: FlagUpdate, user: CurrentUser, db: DbSession
+) -> BookingRead:
+    """Mark a booking to keep an eye on it, or take the mark off; the agenda can show only
+    the marked ones."""
+    booking = await _owned(db, user.business_id, booking_id)
+    booking.flagged = body.flagged
     await db.commit()
     return await _read(db, user.business_id, booking.id)
 

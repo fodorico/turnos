@@ -5,6 +5,7 @@ as sent (simulated) once their time comes, and the business reads them in the pa
 provider in later means sending what's due instead of only showing it."""
 
 from datetime import date, datetime, time, timedelta
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select, update
@@ -31,6 +32,11 @@ WEEKDAYS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 def called(customer: Customer) -> str:
     """How messages greet a customer: what they like to be called, or their name."""
     return customer.preferred_name or customer.full_name
+
+
+def map_link(address: str) -> str:
+    """A link that opens the address on a map."""
+    return f"https://www.google.com/maps/search/?api=1&query={quote(address)}"
 
 
 def first_called(customer: Customer) -> str:
@@ -143,13 +149,15 @@ async def schedule_reminder(
 ) -> None:
     """The reminder for the booking's current time, replacing one not yet sent."""
     await cancel_reminders(db, booking, at)
-    if business.reminder_hours <= 0:
+    service = await db.get_one(Service, booking.service_id)
+    # A service's own hours win over the business's.
+    hours = service.reminder_hours or business.reminder_hours
+    if hours <= 0:
         return
-    send_at = booking.starts_at - timedelta(hours=business.reminder_hours)
+    send_at = booking.starts_at - timedelta(hours=hours)
     if send_at <= at:
         return
     customer = await db.get_one(Customer, booking.customer_id)
-    service = await db.get_one(Service, booking.service_id)
     body = (
         f"Hola {called(customer)}, te recordamos tu turno de {service.name} en "
         f"{business.name}: {when(business, booking.starts_at)}. Si no podés venir, cancelalo "
@@ -159,9 +167,11 @@ async def schedule_reminder(
         body += f" Tené en cuenta: {service.customer_note}"
     if business.reminder_message:
         body += f" {business.reminder_message}"
+    if business.map_in_reminder and business.address:
+        body += f" Cómo llegar: {map_link(business.address)}"
     await queue(db, business, customer, NotificationKind.REMINDER, body, send_at, booking)
     second = business.second_reminder_hours
-    if second > 0 and second != business.reminder_hours:
+    if second > 0 and second != hours:
         again_at = booking.starts_at - timedelta(hours=second)
         if again_at > at:
             again = (
