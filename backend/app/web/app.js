@@ -770,6 +770,28 @@ function field(label, attrs) {
   return { node: el("label", {}, label, input), input };
 }
 
+// Answers kept for a short while, so going back and forth is instant. The server still checks
+// every booking, so a time taken meanwhile is refused there.
+const FRESH_MS = 30_000;
+const kept = new Map();
+function keptApi(url, ms = FRESH_MS) {
+  const hit = kept.get(url);
+  if (hit && Date.now() - hit.at < ms) return hit.value;
+  const value = api(url).catch((error) => { kept.delete(url); throw error; });
+  kept.set(url, { at: Date.now(), value });
+  return value;
+}
+function forget(prefix) {
+  [...kept.keys()].filter((url) => url.startsWith(prefix)).forEach((url) => kept.delete(url));
+}
+const businessUrl = (slug) => `/api/public/businesses/${encodeURIComponent(slug)}`;
+
+/** The free times of a service's first day, fetched ahead when the customer points at it. */
+function prefetchSlots(business, service) {
+  const day = nextDays(business.timezone, 1)[0];
+  keptApi(`${businessUrl(business.slug)}/availability?${new URLSearchParams({ service_id: service.id, day })}`).catch(() => {});
+}
+
 function failed(error) {
   show(el("p", {}, message(error)), el("button", { class: "btn secondary", onclick: route }, t("Reintentar")));
 }
@@ -820,7 +842,8 @@ function nowAt(timeZone) {
 
 function serviceCard(slug, business, service) {
   const color = safeColor(service.color);
-  return el("button", { class: "card service", style: color ? `--svc: ${color}` : null, onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
+  const ahead = () => prefetchSlots(business, service);
+  return el("button", { class: "card service", style: color ? `--svc: ${color}` : null, onpointerenter: ahead, onfocus: ahead, ontouchstart: ahead, onclick: () => go(`${base(slug)}/reservar/${service.id}`) },
     el("span", { class: "svc-main" },
       el("span", { class: "svc-name" }, service.name),
       service.description && el("span", { class: "svc-desc" }, service.description),
@@ -972,7 +995,7 @@ async function myBookingsPage() {
 }
 
 async function businessPage(slug) {
-  const business = await api(`/api/public/businesses/${encodeURIComponent(slug)}`);
+  const business = await keptApi(businessUrl(slug), 60_000);
   document.title = `${business.name} · Turnos`;
   const action = (href, iconName, label, extra = {}) => el("a", { class: "action", href, ...extra }, icon(iconName), label);
   const actions = el("div", { class: "actions no-print" },
@@ -1119,14 +1142,9 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
     extraIds().forEach((id) => params.append("extra_ids", id));
     return `/api/public/businesses/${encodeURIComponent(business.slug)}/availability?${params}`;
   };
-  // Answers already fetched, so going back to a day is instant; a change of who or extras
-  // clears them.
-  const cache = new Map();
-  const fetchDay = async (day) => {
-    const url = query(day);
-    if (!cache.has(url)) cache.set(url, api(url).then((data) => data.slots).catch((error) => { cache.delete(url); throw error; }));
-    return cache.get(url);
-  };
+  // Answers already fetched, so going back to a day is instant.
+  const fetchDay = async (day) => (await keptApi(query(day))).slots;
+  const forgetSlots = () => forget(`${businessUrl(business.slug)}/availability?service_id=${service.id}&`);
   // Only the latest search draws: an earlier one that answers late is dropped.
   let searches = 0;
   // The first day from `from` on with a free time; it moves there.
@@ -1135,13 +1153,17 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
     const label = button.lastChild.textContent;
     button.lastChild.textContent = t("Buscando…");
     try {
-      for (const day of days.slice(days.indexOf(from))) {
-        if ((await fetchDay(day)).length) {
-          state.day = day;
-          onPick(null);
-          render();
-          return;
-        }
+      // The server looks day by day and answers with the first one that has room.
+      const params = new URLSearchParams(query(from).split("?")[1]);
+      params.delete("day");
+      params.set("from_day", from);
+      const found = await api(`${businessUrl(business.slug)}/next-free?${params}`);
+      if (found.date && days.includes(found.date)) {
+        kept.set(query(found.date), { at: Date.now(), value: Promise.resolve({ date: found.date, slots: found.slots }) });
+        state.day = found.date;
+        onPick(null);
+        render();
+        return;
       }
       toast(t("No hay horarios libres en los próximos días."));
     } catch (error) {
@@ -1157,7 +1179,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       // The professional chosen, with their few words when they have them.
       const chosen = service.resources.find((r) => r.id === state.resource);
       resources.replaceChildren(...[el("label", {}, t("¿Con quién?")),
-        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => { state.resource = value; cache.clear(); onPick(null); render(); }),
+        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => { state.resource = value; onPick(null); render(); }),
         chosen && chosen.bio ? el("p", { class: "small muted bio" }, chosen.bio) : null].filter(Boolean));
     }
     const dayChips = chips(days.map((day, i) => [day, dayChipLabel(day, i, today), { "aria-label": longDay(day), "data-day": day }]), state.day,
@@ -1207,19 +1229,22 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       });
       box.replaceChildren(head, dayChips, el("div", { class: "parts" }, parts.filter(Boolean)));
       onPick(null, { day: state.day });
+      // The next day, fetched ahead: it's the one most often looked at next.
+      const following = days[days.indexOf(state.day) + 1];
+      if (following) fetchDay(following).catch(() => {});
     } catch (error) {
       if (search === searches) box.replaceChildren(head, dayChips, el("p", {}, message(error)));
     }
   }
   render();
   const node = el("div", {}, resources, box);
-  node.refresh = () => { cache.clear(); onPick(null); render(); };
+  node.refresh = () => { forgetSlots(); onPick(null); render(); };
   node.day = () => state.day;
   return node;
 }
 
 async function bookPage(slug, serviceId) {
-  const business = await api(`/api/public/businesses/${encodeURIComponent(slug)}`);
+  const business = await keptApi(businessUrl(slug), 60_000);
   const service = business.services.find((item) => String(item.id) === String(serviceId));
   if (!service) throw new ApiError(404, "business_not_found");
   document.title = `${service.name} · ${business.name}`;
@@ -1429,6 +1454,7 @@ async function bookPage(slug, serviceId) {
           ...(business.booking_policy ? { accept_policy: policy.checked } : {}),
         });
         saveToken(created.manage_token);
+        forget(`${businessUrl(slug)}/availability`);
         saveMe(remember.checked ? customer() : null);
         if (EMBED) embedDone(created, business);
         else if (created.checkout_url) location.assign(created.checkout_url);
@@ -1497,7 +1523,7 @@ async function bookPage(slug, serviceId) {
 
 async function bookingPage(token) {
   const booking = await api(`/api/public/bookings/${encodeURIComponent(token)}`);
-  const business = await api(`/api/public/businesses/${encodeURIComponent(booking.business_slug)}`);
+  const business = await keptApi(businessUrl(booking.business_slug), 60_000);
   saveToken(token);
   const zone = business.timezone;
   const fresh = new URLSearchParams(location.search).has("nuevo");
@@ -1507,6 +1533,7 @@ async function bookingPage(token) {
     if (button) button.classList.add("busy");
     try {
       await api(`/api/public/bookings/${encodeURIComponent(token)}/${path}`, body);
+      forget(`${businessUrl(booking.business_slug)}/availability`);
       await reload();
     } catch (error) {
       toast(message(error));
@@ -1736,6 +1763,7 @@ function movePage(token, booking, business) {
         starts_at: picked.starts_at,
         ...(picked.resource_id !== null && picked.resource_id !== undefined ? { resource_id: picked.resource_id } : {}),
       });
+      forget(`${businessUrl(business.slug)}/availability`);
       toast(t("Listo, cambiamos tu turno."));
       bookingPage(token).catch(failed);
     } catch (error) {

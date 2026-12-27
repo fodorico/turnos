@@ -287,7 +287,11 @@ await waitFor(w, () => /Total \$\s10\.000 \(Mañanas\) · 90 min · seña \$\s5\
 check(true, "a morning time with the extra costs the lower price plus the extra");
 const t = w.document.querySelectorAll("form input");
 set(t[0], "Gael Ruiz"); set(t[1], "1155550013");
+const rememberBox = [...w.document.querySelectorAll("label.check")].find((l) => l.textContent.includes("Recordar mis datos")).querySelector("input");
+rememberBox.checked = true;
 w.document.querySelector("form button[type=submit]").click();
+await waitFor(w, () => w.localStorage.getItem("turnos.me"), "details remembered");
+check(JSON.parse(w.localStorage.getItem("turnos.me")).full_name === "Gael Ruiz", "the customer's details are remembered when they ask");
 await waitFor(w, () => w.assigned, "tennis checkout");
 const tennisToken = JSON.parse(w.localStorage.getItem("turnos.bookings"))[0];
 w = await open(`/turno/${tennisToken}`);
@@ -419,6 +423,15 @@ await api(`/api/services/${lesson.data.id}`, { __method: "PATCH", customer_note:
 w = await open(`/${slug}/reservar/${lesson.data.id}`);
 await waitFor(w, () => text(w).includes("Antes de venir: Traé tu paleta."), "the service's note shows");
 check(true, "the booking page shows what to know before coming");
+
+// From a closed day, the button jumps to the next day with room
+w = await open(`/${slug}/reservar/${service.data.id}`);
+await waitFor(w, () => w.document.querySelectorAll(".days .chip").length > 5, "days for the jump");
+w.document.querySelectorAll(".days .chip")[3].click();
+await waitFor(w, () => text(w).includes("No hay horarios libres"), "the closed day");
+button(w, "Ver el próximo día con lugar").click();
+await waitFor(w, () => w.document.querySelectorAll(".days .chip")[4].getAttribute("aria-pressed") === "true" && w.document.querySelectorAll(".slots .chip").length > 0, "jumped to the next day");
+check(true, "from a closed day the customer jumps to the next one with room");
 
 // Other languages: the header picks it, and the pages and receipt follow
 storage = { ...storage, "turnos.lang": "en" };

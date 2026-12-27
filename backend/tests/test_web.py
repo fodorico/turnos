@@ -15,12 +15,28 @@ async def test_the_booking_web_is_served_on_every_customer_link(client: AsyncCli
         response = await client.get(path)
         assert response.status_code == 200, path
         assert response.headers["content-type"].startswith("text/html")
-        assert '<script type="module" src="/static/app.js">' in response.text
+        assert '<script type="module" src="/static/app.js?v=' in response.text
+        assert response.headers["cache-control"] == "no-cache"
         assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
     script = await client.get("/static/app.js")
     assert script.status_code == 200
     assert "javascript" in script.headers["content-type"]
     assert (await client.get("/static/style.css")).status_code == 200
+
+
+async def test_the_web_files_are_kept_by_version_and_compressed(client: AsyncClient) -> None:
+    """The page names its script by version, which the browser keeps for a year; asked for
+    without one, it checks each time. Both travel compressed."""
+    page = (await client.get("/")).text
+    src = page.split('<script type="module" src="')[1].split('"')[0]
+    kept = await client.get(src, headers={"Accept-Encoding": "gzip"})
+    assert kept.status_code == 200
+    assert kept.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert kept.headers["content-encoding"] == "gzip"
+    assert "max-age" not in (await client.get("/static/app.js")).headers["cache-control"]
+    tag = (await client.get("/static/app.js")).headers["etag"]
+    again = await client.get("/static/app.js", headers={"If-None-Match": tag})
+    assert again.status_code == 304
 
 
 async def test_the_api_keeps_its_routes(client: AsyncClient) -> None:

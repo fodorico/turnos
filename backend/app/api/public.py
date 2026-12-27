@@ -3,10 +3,12 @@ book, pay the deposit and manage their booking with the private link they get.""
 
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 import segno
 from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app import ics
@@ -35,6 +37,7 @@ from app.bookings import (
     start_checkout,
     start_rest_checkout,
     take_seats,
+    window,
 )
 from app.models import (
     ACTIVE_STATUSES,
@@ -70,6 +73,7 @@ from app.schemas import (
     ErrorRead,
     ExtraRead,
     HoursRange,
+    NextFreeRead,
     PublicBookingCreate,
     PublicBookingCreated,
     PublicBookingRead,
@@ -258,6 +262,45 @@ async def get_availability(
     business = await _business(db, slug)
     # A service only the team books still lists its times, for a customer moving a booking.
     service = await bookable_service(db, business, service_id, online_only=False)
+    return await _free_times(db, business, service, day, resource_id, seats, extra_ids)
+
+
+@router.get("/businesses/{slug}/next-free", responses=NOT_FOUND)
+async def get_next_free(
+    slug: str,
+    service_id: int,
+    db: DbSession,
+    from_day: date | None = None,
+    resource_id: int | None = None,
+    seats: Annotated[int, Query(ge=1, le=50)] = 1,
+    extra_ids: Annotated[list[int], Query(max_length=10)] = [],  # noqa: B006
+) -> NextFreeRead:
+    """The first day from `from_day` (today when left out) to the last one customers can book
+    with a free time, and its times, as in availability; no day when none has one."""
+    business = await _business(db, slug)
+    service = await bookable_service(db, business, service_id, online_only=False)
+    at = now()
+    today = at.astimezone(ZoneInfo(business.timezone)).date()
+    last = window(business, at, service).last_day
+    day = max(from_day or today, today)
+    while day <= last:
+        found = await _free_times(db, business, service, day, resource_id, seats, extra_ids)
+        if found.slots:
+            return NextFreeRead(date=day, slots=found.slots)
+        day += timedelta(days=1)
+    return NextFreeRead(date=None, slots=[])
+
+
+async def _free_times(
+    db: AsyncSession,
+    business: Business,
+    service: Service,
+    day: date,
+    resource_id: int | None,
+    seats: int,
+    extra_ids: list[int],
+) -> AvailabilityRead:
+    """The service's free times on `day`, with who is free and the price of each."""
     ids = active_resource_ids(service, resource_id)
     chosen = await chosen_extras(db, service, extra_ids)
     added = sum(extra.minutes for extra in chosen)
