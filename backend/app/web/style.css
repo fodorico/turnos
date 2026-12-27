@@ -655,3 +655,17 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .tip-chips { margin: 0.25rem 0 0.5rem; }
 .pro-hours { font-weight: 400; opacity: 0.75; }
 .cancel-reason { margin-bottom: 0.5rem; }
+
+/* Round 26: the waiting-room screen, running late, budgets. */
+.screen-mode .screen-head h1 { font-size: 2rem; }
+.screen-clock { font-size: 2rem; font-weight: 700; }
+.screen-board { display: grid; gap: 0.6rem; }
+.screen-row { display: grid; grid-template-columns: 6rem 1fr 1fr 6rem; align-items: center; font-size: 1.5rem; padding: 0.9rem 1.2rem; }
+.screen-row.on { outline: 3px solid var(--accent); }
+.screen-row.here .screen-state { color: var(--ok, #2e7d32); }
+.screen-state { text-align: right; font-weight: 600; }
+.screen-empty { font-size: 1.4rem; text-align: center; margin-top: 3rem; }
+.tab-badge { display: inline-block; margin-left: 0.3rem; padding: 0 0.4rem; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); font-size: 0.75em; }
+.goal.budget.over .bar span { background: var(--danger, #c62828); }
+.late-box { margin: 0.5rem 0; }
+.note-edit { margin: 0.5rem 0; }

@@ -764,6 +764,8 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         meeting_url=service.meeting_url if booking.status in ACTIVE_STATUSES else "",
         customer_address=booking.customer_address,
         attendee_name=booking.attendee_name,
+        note=booking.note,
+        late_minutes=booking.late_minutes,
         moves_left=max(0, business.max_moves - booking.move_count) if business.max_moves else None,
         refund_if_cancelled=booking.deposit_paid and refund_on_cancel(business, booking, at),
         customer_note=service.customer_note,
@@ -921,6 +923,49 @@ async def check_one_per_day(
     )
     if taken is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "one_per_day")
+
+
+async def check_online_caps(
+    db: AsyncSession,
+    business: Business,
+    service: Service,
+    customer: Customer,
+    starts_at: datetime,
+) -> None:
+    """409 business_day_full when the business took its online bookings for that local day (all
+    services, only online ones count); 409 week_limit when the customer already has the
+    service's weekly most that week, Monday to Sunday (not cancelled or expired)."""
+    tz = ZoneInfo(business.timezone)
+    day = starts_at.astimezone(tz).date()
+    lasting = Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED))
+    if business.daily_online_limit > 0:
+        start, end = day_bounds(day, tz)
+        taken = await db.scalar(
+            select(func.count(Booking.id)).where(
+                Booking.business_id == business.id,
+                Booking.source == BookingSource.ONLINE,
+                Booking.starts_at >= start,
+                Booking.starts_at < end,
+                lasting,
+            )
+        )
+        if (taken or 0) >= business.daily_online_limit:
+            raise HTTPException(status.HTTP_409_CONFLICT, "business_day_full")
+    if service.max_per_week > 0:
+        monday = day - timedelta(days=day.weekday())
+        start, _ = day_bounds(monday, tz)
+        end, _ = day_bounds(monday + timedelta(days=7), tz)
+        booked = await db.scalar(
+            select(func.count(Booking.id)).where(
+                Booking.customer_id == customer.id,
+                Booking.service_id == service.id,
+                Booking.starts_at >= start,
+                Booking.starts_at < end,
+                lasting,
+            )
+        )
+        if (booked or 0) >= service.max_per_week:
+            raise HTTPException(status.HTTP_409_CONFLICT, "week_limit")
 
 
 async def check_first_visit(db: AsyncSession, service: Service, customer: Customer) -> None:

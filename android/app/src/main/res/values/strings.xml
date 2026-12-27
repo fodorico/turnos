@@ -835,4 +835,14 @@
     <string name="missing_note">Falta la nota</string>
     <string name="attendee_optional">¿Para quién es? (opcional)</string>
     <string name="note_required_label">Nota para el negocio</string>
+    <string name="error_returning_only">Este servicio es para clientes que ya vinieron. Elegí otro servicio.</string>
+    <string name="error_too_many_moves">Ya cambiaste este turno las veces que permite el negocio.</string>
+    <string name="error_email_required">El negocio pide un email para reservar.</string>
+    <string name="error_address_required">Escribí la dirección donde te atendemos.</string>
+    <string name="error_note_required">Falta la nota.</string>
+    <string name="error_one_per_day">Ya tenés un turno ese día: el negocio toma uno por día por cliente.</string>
+    <string name="error_coupon_used">Ya usaste este cupón.</string>
+    <string name="error_coupon_first_visit">Este cupón es solo para la primera visita.</string>
+    <string name="error_business_day_full">Ese día el negocio ya no toma más turnos online. Probá otro día.</string>
+    <string name="error_week_limit">Ya tenés los turnos de este servicio que se pueden reservar esa semana.</string>
 </resources>

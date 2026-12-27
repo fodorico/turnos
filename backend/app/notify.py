@@ -313,7 +313,10 @@ async def booking_changed(
                 text += f" {business.cancelled_message}"
             body = (NotificationKind.CANCELLED, text)
     if body is not None:
-        await queue(db, business, customer, body[0], body[1], at, booking)
+        send_at = at
+        if body[0] == NotificationKind.REVIEW_REQUEST and business.review_delay_hours > 0:
+            send_at = at + timedelta(hours=business.review_delay_hours)
+        await queue(db, business, customer, body[0], body[1], send_at, booking)
     if now_status == BookingStatus.COMPLETED and before != now_status and business.loyalty_visits:
         stamps, _ = card(business, await completed_visits(db, customer), customer.rewards_used)
         if stamps == business.loyalty_visits:

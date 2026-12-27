@@ -129,6 +129,12 @@ class Business(Base):
     # A customer who cancels later than this many hours before loses the deposit; 0 always
     # gets it back.
     refund_until_hours: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The most bookings it takes online in one day, all services; 0 is no limit.
+    daily_online_limit: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The review request goes out this many hours after the visit; 0 at once.
+    review_delay_hours: Mapped[int] = mapped_column(default=0, server_default="0")
+    # What the business means to spend a month, for its reports; 0 is none.
+    expense_budget_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # One booking a day per customer online (bookings not cancelled or expired).
     one_per_day: Mapped[bool] = mapped_column(default=False, server_default="false")
     # From this many attended visits a customer shows as frequent in the agenda; 0 never.
@@ -395,6 +401,8 @@ class Service(Base):
     # What the booking form says to write in the note, and whether the note is needed.
     note_hint: Mapped[str] = mapped_column(String(120), default="", server_default="")
     note_required: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The most online bookings of it a customer can have in one week; 0 is no limit.
+    max_per_week: Mapped[int] = mapped_column(default=0, server_default="0")
     # Asks who the booking is for (a child, a pet) when it isn't the one booking.
     asks_attendee: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Only a first visit pays the deposit; customers who already came book without one.
@@ -577,6 +585,9 @@ class Booking(Base):
     heard_from: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # How many times the customer moved it with their link.
     move_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The customer said they're running this many minutes late, and when they said it.
+    late_minutes: Mapped[int | None] = mapped_column()
+    late_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Who it's for, when it isn't the customer who booked (a child, a pet).
     attendee_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
     # When it was cancelled, by anyone.

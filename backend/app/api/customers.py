@@ -155,6 +155,40 @@ async def list_customers(
     return [_read(row, business) for row in (await db.execute(query.limit(500))).all()]
 
 
+@router.get("/export.vcf", responses={403: {"model": ErrorRead}})
+async def export_contacts(user: OwnerUser, db: DbSession) -> Response:
+    """All the customers as contacts (vCard 3.0) to add to a phone, with name, phone and
+    email."""
+
+    def escape(text: str) -> str:
+        return (
+            text.replace("\\", "\\\\")
+            .replace(",", "\\,")
+            .replace(";", "\\;")
+            .replace("\n", " ")
+            .replace("\r", " ")
+        )
+
+    cards = []
+    for customer in await db.scalars(
+        select(Customer)
+        .where(Customer.business_id == user.business_id)
+        .order_by(Customer.full_name)
+    ):
+        lines = ["BEGIN:VCARD", "VERSION:3.0", f"FN:{escape(customer.full_name)}"]
+        lines.append(f"N:{escape(customer.full_name)};;;;")
+        lines.append(f"TEL;TYPE=CELL:{escape(customer.phone)}")
+        if customer.email:
+            lines.append(f"EMAIL:{escape(customer.email)}")
+        lines.append("END:VCARD")
+        cards.append("\r\n".join(lines))
+    return Response(
+        content="\r\n".join(cards) + ("\r\n" if cards else ""),
+        media_type="text/vcard; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="clientes.vcf"'},
+    )
+
+
 @router.get("/export.csv", responses={403: {"model": ErrorRead}})
 async def export_customers(user: OwnerUser, db: DbSession) -> Response:
     """All the customers as a CSV, with their visits, spending and whether they accept
