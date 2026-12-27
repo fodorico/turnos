@@ -133,6 +133,16 @@ class Business(Base):
     website: Mapped[str] = mapped_column(String(200), default="", server_default="")
     facebook: Mapped[str] = mapped_column(String(100), default="", server_default="")
     tiktok: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    # A second reminder this many hours before (2 for the same morning, say); 0 sends none.
+    second_reminder_hours: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The business's own words added to the message that confirms a booking; empty adds none.
+    booked_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # The business's own words added to every reminder; empty adds none.
+    reminder_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # From this local time on, online bookings for the same day close; null keeps them open.
+    same_day_until: Mapped[time | None] = mapped_column(Time)
+    # How the business uses customers' data, in its own words, for its page; empty shows none.
+    privacy_policy: Mapped[str] = mapped_column(String(3000), default="", server_default="")
     # How customers can pay at the business, as counter methods, for its page.
     accepted_methods: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     no_show_rule: Mapped[NoShowRule] = mapped_column(
@@ -239,6 +249,8 @@ class Resource(Base):
     kind: Mapped[str] = mapped_column(String(40), default="")
     # Its color in the agenda, #RRGGBB; empty is none.
     color: Mapped[str] = mapped_column(String(7), default="", server_default="")
+    # The most bookings it takes online in one day; 0 is no limit. The team can book more.
+    daily_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     is_active: Mapped[bool] = mapped_column(default=True)
     # The share of what it earns (bookings attended) that goes to the professional, in percent.
     commission_percent: Mapped[int] = mapped_column(default=0, server_default="0")
@@ -336,6 +348,9 @@ class Service(Base):
     # cancelled or expired can't book it.
     new_customers_only: Mapped[bool] = mapped_column(default=False, server_default="false")
     # A color for the agenda, as #RRGGBB; empty uses none.
+    # The price before, shown crossed out on the booking page as an offer; 0, or no higher than
+    # the price, shows none.
+    was_price_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     # A group to show it under on the booking page ("Cortes", "Color"); empty shows it first.
     category: Mapped[str] = mapped_column(String(60), default="", server_default="")

@@ -98,6 +98,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Ficha del cliente:** cada cliente tiene su página con próximos turnos, historial y números.
 - **Gastos fijos:** el alquiler y los gastos de todos los meses se copian solos al mes siguiente con un toque.
 - **Mi cuenta:** cambiar la contraseña y cerrar la sesión en otros dispositivos.
+- **Precios y oferta:** subir todos los precios de una por porcentaje y mostrar el precio anterior tachado.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

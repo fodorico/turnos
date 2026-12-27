@@ -185,6 +185,11 @@ class BusinessRead(BaseModel):
     facebook: str = ""
     tiktok: str = ""
     accepted_methods: list[CounterMethod] = []
+    second_reminder_hours: int = 0
+    booked_message: str = ""
+    privacy_policy: str = ""
+    reminder_message: str = ""
+    same_day_until: time | None = None
 
 
 class BusinessUpdate(BaseModel):
@@ -265,6 +270,18 @@ class BusinessUpdate(BaseModel):
         | None
     ) = None
     accepted_methods: list[CounterMethod] | None = Field(default=None, max_length=4)
+    second_reminder_hours: int | None = Field(default=None, ge=0, le=24 * 7)
+    booked_message: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+    ) = None
+    privacy_policy: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)] | None
+    ) = None
+    reminder_message: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+    ) = None
+    # Null keeps same-day bookings open all day.
+    same_day_until: time | None = None
     # Ready messages for WhatsApp; {nombre}, {dia} and {hora} are filled in.
     quick_replies: (
         list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]]
@@ -294,6 +311,8 @@ class ResourceUpdate(BaseModel):
     bio: Bio | None = None
     # #RRGGBB, or empty to take it off.
     color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
+    # The most bookings online in one day; 0 is no limit.
+    daily_limit: int | None = Field(default=None, ge=0, le=200)
 
 
 class HoursRange(BaseModel):
@@ -369,6 +388,7 @@ class ResourceRead(BaseModel):
     hours: list[HoursRange] = []
     bio: str = ""
     color: str = ""
+    daily_limit: int = 0
 
 
 class TimeOffCreate(BaseModel):
@@ -468,6 +488,7 @@ class ServiceCreate(_DepositRules):
     rebook_days: int = Field(default=0, ge=0, le=365)
     new_customers_only: bool = False
     color: ServiceColor = ""
+    was_price_minor: int = Field(default=0, ge=0)
     category: Category = ""
     # Off: only the team books it, from the panel.
     online: bool = True
@@ -506,6 +527,7 @@ class ServiceUpdate(_DepositRules):
     rebook_days: int | None = Field(default=None, ge=0, le=365)
     new_customers_only: bool | None = None
     color: ServiceColor | None = None
+    was_price_minor: int | None = Field(default=None, ge=0)
     category: Category | None = None
     online: bool | None = None
     daily_limit: int | None = Field(default=None, ge=0, le=500)
@@ -536,6 +558,7 @@ class ServiceRead(BaseModel):
     rebook_days: int = 0
     new_customers_only: bool = False
     color: str = ""
+    was_price_minor: int = 0
     category: str = ""
     online: bool = True
     daily_limit: int = 0
@@ -638,6 +661,8 @@ class PublicServiceRead(BaseModel):
     is_new: bool = False
     # The most booked online in the last 60 days (3 bookings at least).
     popular: bool = False
+    # The price before, to show crossed out as an offer; 0 is none.
+    was_price_minor: int = 0
 
 
 class ServiceOrder(BaseModel):
@@ -687,6 +712,8 @@ class PublicBusinessRead(BaseModel):
     tiktok: str = ""
     # How customers can pay at the business: cash, transfer, card, other.
     accepted_methods: list[str] = []
+    # The business's own words on how it uses customers' data; empty shows none.
+    privacy_policy: str = ""
     # When it will be closed soon (the next 60 days), so customers know before looking.
     closures: list[PublicClosureRead] = []
 
@@ -1878,6 +1905,8 @@ class MonthTotals(BaseModel):
     completed: int
     revenue_minor: int
     expenses_minor: int
+    # Customers the business got that month.
+    new_customers: int = 0
 
 
 class YearReportRead(BaseModel):
@@ -1931,3 +1960,19 @@ class PublicReviewsPage(BaseModel):
     reviews: list[PublicReviewRead]
     # Where the next page starts; null at the end.
     next_offset: int | None
+
+
+class BulkPrice(BaseModel):
+    # How much to raise (or, below 0, lower) the prices, in percent.
+    percent: float = Field(ge=-90, le=500)
+    # Only the services of that category; empty is all of them.
+    category: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+    # Round each new price to this many whole units (1, 10, 100, 500, 1000); 1 is none.
+    round_to: Literal[1, 10, 100, 500, 1000] = 1
+    # Change what each professional charges for those services too.
+    include_professionals: bool = True
+
+
+class BulkPriced(BaseModel):
+    services: int
+    professional_prices: int

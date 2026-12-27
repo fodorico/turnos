@@ -58,6 +58,9 @@ async def update_business(body: BusinessUpdate, user: OwnerUser, db: DbSession) 
         changes["tiktok"] = changes["tiktok"].lstrip("@")
     for field, value in changes.items():
         setattr(business, field, value)
+    if "same_day_until" in body.model_fields_set:
+        # Null opens same-day bookings all day again.
+        business.same_day_until = body.same_day_until
     if "online_paused" in changes:
         # A pause takes the end date sent with it, or none; opening again clears it.
         business.online_paused_until = body.online_paused_until if body.online_paused else None

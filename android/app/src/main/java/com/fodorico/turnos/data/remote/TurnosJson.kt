@@ -556,6 +556,7 @@ object TurnosJson {
                 color = service.optString("color"),
                 isNew = service.optBoolean("is_new"),
                 popular = service.optBoolean("popular"),
+                wasPriceMinor = service.optLong("was_price_minor"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),

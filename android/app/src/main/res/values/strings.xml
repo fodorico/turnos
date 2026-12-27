@@ -821,4 +821,5 @@
         <item quantity="many">Marqué %d turnos como atendidos</item>
         <item quantity="other">Marqué %d turnos como atendidos</item>
     </plurals>
+    <string name="service_offer">Oferta</string>
 </resources>
