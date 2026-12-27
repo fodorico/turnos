@@ -28,6 +28,17 @@ from app.sales import release_credits
 WEEKDAYS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 
 
+def called(customer: Customer) -> str:
+    """How messages greet a customer: what they like to be called, or their name."""
+    return customer.preferred_name or customer.full_name
+
+
+def first_called(customer: Customer) -> str:
+    """For a short greeting: what they like to be called, or their first name."""
+    words = customer.full_name.split()
+    return customer.preferred_name or (words[0] if words else "")
+
+
 def when(business: Business, at: datetime) -> str:
     """ "mar 2/3 09:30", in the business's time zone."""
     local = at.astimezone(ZoneInfo(business.timezone))
@@ -140,7 +151,7 @@ async def schedule_reminder(
     customer = await db.get_one(Customer, booking.customer_id)
     service = await db.get_one(Service, booking.service_id)
     body = (
-        f"Hola {customer.full_name}, te recordamos tu turno de {service.name} en "
+        f"Hola {called(customer)}, te recordamos tu turno de {service.name} en "
         f"{business.name}: {when(business, booking.starts_at)}. Si no podés venir, cancelalo "
         f"o confirmá que venís con el link de tu reserva."
     )
@@ -154,7 +165,7 @@ async def schedule_reminder(
         again_at = booking.starts_at - timedelta(hours=second)
         if again_at > at:
             again = (
-                f"Hola {customer.full_name}, en {second} h es tu turno de {service.name} en "
+                f"Hola {called(customer)}, en {second} h es tu turno de {service.name} en "
                 f"{business.name}: {when(business, booking.starts_at)}. ¡Te esperamos!"
             )
             await queue(db, business, customer, NotificationKind.REMINDER, again, again_at, booking)
@@ -182,7 +193,7 @@ async def schedule_deposit_reminder(
         return
     until = booking.hold_expires_at.astimezone(ZoneInfo(business.timezone))
     body = (
-        f"Hola {customer.full_name}, tu turno de {service.name} en {business.name} sigue "
+        f"Hola {called(customer)}, tu turno de {service.name} en {business.name} sigue "
         f"reservado hasta las {until:%H:%M}. Si no se paga la seña antes, el horario se "
         f"libera.{link}"
     )
@@ -217,7 +228,7 @@ async def schedule_rebook(
         return
     send_at = max(at, booking.ends_at) + timedelta(days=service.rebook_days)
     body = (
-        f"Hola {customer.full_name}, ya pasaron {service.rebook_days} días desde tu "
+        f"Hola {called(customer)}, ya pasaron {service.rebook_days} días desde tu "
         f"{service.name} en {business.name}. Si querés repetir, reservá acá: "
         f"{page_url(settings, business)}"
     )
@@ -266,7 +277,7 @@ async def offer_freed_time(
     for entry in waiting:
         customer = await db.get_one(Customer, entry.customer_id)
         body = (
-            f"Hola {customer.full_name}, se liberó un horario de {service.name} en "
+            f"Hola {called(customer)}, se liberó un horario de {service.name} en "
             f"{business.name} para el {when(business, starts_at)}. Reservalo en "
             f"{page_url(settings, business)} antes de que lo tome otro."
         )
@@ -291,7 +302,7 @@ async def booking_changed(
     business = await db.get_one(Business, booking.business_id)
     customer = await db.get_one(Customer, booking.customer_id)
     service = await db.get_one(Service, booking.service_id)
-    hello = f"Hola {customer.full_name}"
+    hello = f"Hola {called(customer)}"
     what = f"{service.name} en {business.name}, {when(business, booking.starts_at)}"
     link = f" Tu reserva: {manage_url(settings, token)}" if token else ""
     own = f" {business.booked_message}" if business.booked_message else ""
@@ -442,7 +453,7 @@ async def resend_booking(db: AsyncSession, booking: Booking, at: datetime) -> No
     what = f"{service.name} en {business.name}, {when(business, booking.starts_at)}"
     extra = f" Link de la videollamada: {service.meeting_url}" if service.meeting_url else ""
     body = (
-        f"Hola {customer.full_name}, te reenviamos los datos de tu turno: {what}. "
+        f"Hola {called(customer)}, te reenviamos los datos de tu turno: {what}. "
         f"Código {booking.code}.{extra}"
     )
     return await queue(

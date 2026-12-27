@@ -11,7 +11,7 @@ from app.api.customers import _stats, inactive_since
 from app.auth import CurrentUser, DbSession, OwnerUser
 from app.bookings import now
 from app.models import Business, Campaign, Customer, NotificationKind
-from app.notify import queue
+from app.notify import first_called, queue
 from app.schemas import AudienceRead, CampaignAudience, CampaignCreate, CampaignRead, ErrorRead
 
 router = APIRouter(prefix="/api/campaigns", tags=["campaigns"])
@@ -72,7 +72,7 @@ async def send_campaign(body: CampaignCreate, user: OwnerUser, db: DbSession) ->
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "too_many_recipients")
     at = now()
     for customer in customers:
-        first = customer.full_name.split()[0] if customer.full_name.split() else ""
+        first = first_called(customer)
         text = body.body.replace("{nombre}", first)
         await queue(
             db,

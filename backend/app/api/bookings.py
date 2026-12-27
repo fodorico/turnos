@@ -44,6 +44,7 @@ from app.models import (
 )
 from app.notify import (
     booking_changed,
+    first_called,
     notification_status,
     queue,
     resend_booking,
@@ -796,7 +797,7 @@ async def propose_time(
         business,
         customer,
         NotificationKind.NOTICE,
-        f"Hola {customer.full_name.split(' ')[0]}, {business.name} te propone pasar tu turno "
+        f"Hola {first_called(customer)}, {business.name} te propone pasar tu turno "
         f"del {when(business, booking.starts_at)} al {when(business, starts_at)}. Respondé "
         "desde el link de tu turno; si no, queda como está.",
         now(),
