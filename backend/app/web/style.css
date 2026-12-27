@@ -530,3 +530,22 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 @media (max-width: 520px) { .activity-item { grid-template-columns: 1fr; } }
 .pause-until { margin-top: 8px; }
 .rules-block .grid-2 label, .profile-block label { display: grid; gap: 4px; }
+/* Round 15: services, extras, packages, price rules, birthdays and importing customers. */
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 640px) { .grid-3 { grid-template-columns: 1fr; } }
+.service-form { display: grid; gap: 10px; margin-top: 10px; }
+.service-form label { display: grid; gap: 4px; }
+.service-form label.check { display: flex; }
+.service-form input[type="color"] { width: 48px; height: 32px; padding: 0; border: 0; background: none; }
+.givers, .questions { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.questions { display: grid; }
+.question-edit { display: grid; gap: 6px; }
+.question-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+@media (max-width: 520px) { .question-row { grid-template-columns: 1fr; } }
+.service-card.off { opacity: .7; }
+.service-card h2 { margin: 0; }
+.new-service > summary { cursor: pointer; }
+.weekday-picks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; }
+.import-block > summary { cursor: pointer; }
+.import-block textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
+.away-chip { margin-top: 6px; }

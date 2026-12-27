@@ -751,6 +751,91 @@ const TRANSLATIONS = {
     "vencido": "expired",
     "atendido": "attended",
     "no vino": "no-show",
+    " Color en la agenda": " Color on the agenda",
+    " Obligatoria": " Required",
+    "+{0} min": "+{0} min",
+    "Agregar extra": "Add extra",
+    "Archivo CSV": "CSV file",
+    "Bajar clientes (CSV)": "Download customers (CSV)",
+    "Bono creado": "Package created",
+    "Bonos de sesiones": "Session packages",
+    "Color en la agenda": "Color on the agenda",
+    "Con columnas nombre y telefono; email, etiquetas y notas son opcionales. Un teléfono que ya está actualiza a ese cliente.": "With nombre and telefono columns; email, etiquetas and notas are optional. A phone already there updates that customer.",
+    "Cortes, color, clases...": "Cuts, color, classes...",
+    "Crear bono": "Create package",
+    "Crear regla": "Create rule",
+    "Crear servicio": "Create service",
+    "Cualquier servicio": "Any service",
+    "Cumpleaños que vienen": "Upcoming birthdays",
+    "Duplicar": "Duplicate",
+    "Duración (minutos)": "Length (minutes)",
+    "Días para usarlo": "Days to use it",
+    "El cliente paga varias sesiones juntas y las usa al reservar. Se venden desde el cliente en la app.": "The customer pays several sessions at once and uses them when booking. They're sold from the customer in the app.",
+    "El porcentaje va de -90 a 200, sin el 0.": "The percentage goes from -90 to 200, not 0.",
+    "Elegí al menos un día.": "Pick at least one day.",
+    "Elegí quién da el servicio.": "Pick who gives the service.",
+    "Elegí un archivo o pegá las filas.": "Pick a file or paste the rows.",
+    "En {0} días": "In {0} days",
+    "Extra": "Extra",
+    "Extra agregado": "Extra added",
+    "Extras": "Extras",
+    "Filas CSV": "CSV rows",
+    "Guardar servicio": "Save service",
+    "Hace más de 60 días que no vienen": "Haven't come in over 60 days",
+    "Hasta 10 preguntas.": "Up to 10 questions.",
+    "Hasta {0} personas": "Up to {0} people",
+    "Hola {0}, hace mucho que no te vemos en {1}. Reservá tu próximo turno en {2}": "Hi {0}, we haven't seen you at {1} in a while. Book your next visit at {2}",
+    "Importar clientes": "Import customers",
+    "Importar o bajar clientes": "Import or download customers",
+    "Indicaciones para el cliente": "Instructions for the customer",
+    "Invitar a volver": "Invite back",
+    "La duración va de 5 a 1440 minutos.": "The length goes from 5 to 1440 minutes.",
+    "La seña en porcentaje va de 1 a 100.": "A percentage deposit goes from 1 to 100.",
+    "Lavado, barba, alquiler de paleta...": "Wash, beard, paddle rental...",
+    "Lo que el cliente puede sumar al reservar.": "What the customer can add when booking.",
+    "Mañanas más baratas": "Cheaper mornings",
+    "Minutos": "Minutes",
+    "Minutos que suma": "Minutes it adds",
+    "No hay bonos.": "No packages.",
+    "No hay reglas de precio.": "No price rules.",
+    "Nombre de la regla": "Rule name",
+    "Nombre del bono": "Package name",
+    "Nombre del extra": "Extra's name",
+    "Nombre del servicio": "Service name",
+    "Nuevo servicio": "New service",
+    "Pack 4 clases": "4-class pack",
+    "Para qué servicio": "For which service",
+    "Pausa después (minutos)": "Break after (minutes)",
+    "Personas a la vez": "People at once",
+    "Porcentaje (negativo baja)": "Percentage (negative lowers)",
+    "Porcentaje del precio": "Percentage of the price",
+    "Precio del bono": "Package price",
+    "Precio del extra": "Extra's price",
+    "Precios por horario": "Prices by time",
+    "Preguntas al reservar": "Questions when booking",
+    "Quién lo da": "Who gives it",
+    "Regla creada": "Rule created",
+    "Revisá la seña.": "Check the deposit.",
+    "Saludar": "Send greeting",
+    "Servicio creado": "Service created",
+    "Servicio duplicado": "Service duplicated",
+    "Sesiones": "Sessions",
+    "Seña": "Deposit",
+    "Sin extras.": "No extras.",
+    "Solo desde el panel": "Panel only",
+    "Todavía no hay servicios.": "No services yet.",
+    "Todos los servicios": "All services",
+    "Un porcentaje más o menos según el día y la hora del turno. La página muestra el precio que corresponde.": "A percentage up or down by the booking's day and time. The page shows the right price.",
+    "Valor de la seña": "Deposit value",
+    "Valor de la seña (% o $)": "Deposit value (% or $)",
+    "Vení con el pelo limpio, traé ropa cómoda...": "Come with clean hair, bring comfortable clothes...",
+    "cualquier servicio": "any service",
+    "todos los servicios": "all services",
+    "{0} días": "{0} days",
+    "{0} nuevos, {1} actualizados, {2} filas salteadas.": "{0} new, {1} updated, {2} rows skipped.",
+    "{0} sesiones": "{0} sessions",
+    "¡Feliz cumpleaños, {0}! Te saluda {1}.": "Happy birthday, {0}! From {1}.",
+    "¿Tenés alguna alergia?": "Any allergies?",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -1453,6 +1538,91 @@ const TRANSLATIONS = {
     "vencido": "vencido",
     "atendido": "atendido",
     "no vino": "não veio",
+    " Color en la agenda": " Cor na agenda",
+    " Obligatoria": " Obrigatória",
+    "+{0} min": "+{0} min",
+    "Agregar extra": "Adicionar extra",
+    "Archivo CSV": "Arquivo CSV",
+    "Bajar clientes (CSV)": "Baixar clientes (CSV)",
+    "Bono creado": "Pacote criado",
+    "Bonos de sesiones": "Pacotes de sessões",
+    "Color en la agenda": "Cor na agenda",
+    "Con columnas nombre y telefono; email, etiquetas y notas son opcionales. Un teléfono que ya está actualiza a ese cliente.": "Com colunas nombre e telefono; email, etiquetas e notas são opcionais. Um telefone que já existe atualiza esse cliente.",
+    "Cortes, color, clases...": "Cortes, cor, aulas...",
+    "Crear bono": "Criar pacote",
+    "Crear regla": "Criar regra",
+    "Crear servicio": "Criar serviço",
+    "Cualquier servicio": "Qualquer serviço",
+    "Cumpleaños que vienen": "Próximos aniversários",
+    "Duplicar": "Duplicar",
+    "Duración (minutos)": "Duração (minutos)",
+    "Días para usarlo": "Dias para usar",
+    "El cliente paga varias sesiones juntas y las usa al reservar. Se venden desde el cliente en la app.": "O cliente paga várias sessões juntas e usa ao agendar. São vendidos pelo cliente no app.",
+    "El porcentaje va de -90 a 200, sin el 0.": "A porcentagem vai de -90 a 200, sem o 0.",
+    "Elegí al menos un día.": "Escolha pelo menos um dia.",
+    "Elegí quién da el servicio.": "Escolha quem faz o serviço.",
+    "Elegí un archivo o pegá las filas.": "Escolha um arquivo ou cole as linhas.",
+    "En {0} días": "Em {0} dias",
+    "Extra": "Extra",
+    "Extra agregado": "Extra adicionado",
+    "Extras": "Extras",
+    "Filas CSV": "Linhas CSV",
+    "Guardar servicio": "Salvar serviço",
+    "Hace más de 60 días que no vienen": "Não vêm há mais de 60 dias",
+    "Hasta 10 preguntas.": "Até 10 perguntas.",
+    "Hasta {0} personas": "Até {0} pessoas",
+    "Hola {0}, hace mucho que no te vemos en {1}. Reservá tu próximo turno en {2}": "Oi {0}, faz tempo que não te vemos em {1}. Agende seu próximo horário em {2}",
+    "Importar clientes": "Importar clientes",
+    "Importar o bajar clientes": "Importar ou baixar clientes",
+    "Indicaciones para el cliente": "Instruções para o cliente",
+    "Invitar a volver": "Convidar a voltar",
+    "La duración va de 5 a 1440 minutos.": "A duração vai de 5 a 1440 minutos.",
+    "La seña en porcentaje va de 1 a 100.": "O sinal em porcentagem vai de 1 a 100.",
+    "Lavado, barba, alquiler de paleta...": "Lavagem, barba, aluguel de raquete...",
+    "Lo que el cliente puede sumar al reservar.": "O que o cliente pode somar ao agendar.",
+    "Mañanas más baratas": "Manhãs mais baratas",
+    "Minutos": "Minutos",
+    "Minutos que suma": "Minutos que soma",
+    "No hay bonos.": "Não há pacotes.",
+    "No hay reglas de precio.": "Não há regras de preço.",
+    "Nombre de la regla": "Nome da regra",
+    "Nombre del bono": "Nome do pacote",
+    "Nombre del extra": "Nome do extra",
+    "Nombre del servicio": "Nome do serviço",
+    "Nuevo servicio": "Novo serviço",
+    "Pack 4 clases": "Pacote 4 aulas",
+    "Para qué servicio": "Para qual serviço",
+    "Pausa después (minutos)": "Intervalo depois (minutos)",
+    "Personas a la vez": "Pessoas ao mesmo tempo",
+    "Porcentaje (negativo baja)": "Porcentagem (negativa baixa)",
+    "Porcentaje del precio": "Porcentagem do preço",
+    "Precio del bono": "Preço do pacote",
+    "Precio del extra": "Preço do extra",
+    "Precios por horario": "Preços por horário",
+    "Preguntas al reservar": "Perguntas ao agendar",
+    "Quién lo da": "Quem faz",
+    "Regla creada": "Regra criada",
+    "Revisá la seña.": "Confira o sinal.",
+    "Saludar": "Cumprimentar",
+    "Servicio creado": "Serviço criado",
+    "Servicio duplicado": "Serviço duplicado",
+    "Sesiones": "Sessões",
+    "Seña": "Sinal",
+    "Sin extras.": "Sem extras.",
+    "Solo desde el panel": "Só pelo painel",
+    "Todavía no hay servicios.": "Ainda não há serviços.",
+    "Todos los servicios": "Todos os serviços",
+    "Un porcentaje más o menos según el día y la hora del turno. La página muestra el precio que corresponde.": "Uma porcentagem a mais ou a menos conforme o dia e a hora. A página mostra o preço certo.",
+    "Valor de la seña": "Valor do sinal",
+    "Valor de la seña (% o $)": "Valor do sinal (% ou R$)",
+    "Vení con el pelo limpio, traé ropa cómoda...": "Venha com o cabelo limpo, traga roupa confortável...",
+    "cualquier servicio": "qualquer serviço",
+    "todos los servicios": "todos os serviços",
+    "{0} días": "{0} dias",
+    "{0} nuevos, {1} actualizados, {2} filas salteadas.": "{0} novos, {1} atualizados, {2} linhas puladas.",
+    "{0} sesiones": "{0} sessões",
+    "¡Feliz cumpleaños, {0}! Te saluda {1}.": "Feliz aniversário, {0}! Um abraço de {1}.",
+    "¿Tenés alguna alergia?": "Tem alguma alergia?",
   },
 };
 
@@ -2330,7 +2500,7 @@ function businessesPage() {
 function panelTabs(active, owner) {
   const tab = (key, label) => el("a", { class: `tab${key === active ? " on" : ""}`, href: key === "agenda" ? "/panel" : `/panel/${key}`, "aria-current": key === active ? "page" : null }, label);
   return el("nav", { class: "panel-tabs no-print", "aria-label": t("Secciones del panel") },
-    tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), tab("caja", t("Caja")), tab("productos", t("Productos")), tab("espera", t("Espera")),
+    tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), tab("caja", t("Caja")), tab("servicios", t("Servicios")), tab("productos", t("Productos")), tab("espera", t("Espera")),
     tab("equipo", t("Equipo")), tab("mensajes", t("Mensajes")), tab("resenas", t("Reseñas")),
     owner && tab("promos", t("Promos")), owner && tab("actividad", t("Actividad")),
     owner && tab("reportes", t("Reportes")), owner && tab("negocio", t("Negocio")));
@@ -2345,12 +2515,14 @@ async function panelCustomersPage() {
     throw error;
   }
   const business = await api("/api/business");
+  const owner = me.role === "owner";
   const list = el("div", { class: "customer-list" });
-  const state = { search: "", tag: null };
+  const state = { search: "", tag: null, inactive: false };
   const draw = async () => {
     const params = new URLSearchParams();
     if (state.search.trim().length >= 2) params.set("search", state.search.trim());
     if (state.tag) params.set("tag", state.tag);
+    if (state.inactive) params.set("inactive_days", "60");
     const customers = await api(`/api/customers?${params}`);
     list.replaceChildren(
       el("p", { class: "small muted" }, customers.length === 1 ? t("1 cliente") : t("{0} clientes", customers.length)),
@@ -2377,9 +2549,19 @@ async function panelCustomersPage() {
               body.append(customerEditor(c, () => draw().catch(failed)));
             } }, t("Editar")),
             el("a", { class: "btn secondary small-btn", href: `tel:${c.phone.replace(/[^\d+]/g, "")}` }, t("Llamar")),
-            c.phone.replace(/\D/g, "").length >= 8 && el("a", { class: "btn secondary small-btn", href: `https://wa.me/${c.phone.replace(/\D/g, "")}`, target: "_blank", rel: "noopener" }, "WhatsApp"))))));
+            c.phone.replace(/\D/g, "").length >= 8 && el("a", { class: "btn secondary small-btn", href: `https://wa.me/${c.phone.replace(/\D/g, "")}`, target: "_blank", rel: "noopener" }, "WhatsApp"),
+            state.inactive && c.phone.replace(/\D/g, "").length >= 8 && el("a", {
+              class: "btn secondary small-btn invite-back", target: "_blank", rel: "noopener",
+              href: `https://wa.me/${c.phone.replace(/\D/g, "")}?text=${encodeURIComponent(t("Hola {0}, hace mucho que no te vemos en {1}. Reservá tu próximo turno en {2}", c.full_name.split(" ")[0], business.name, `${location.origin}/${business.slug}`))}`,
+            }, t("Invitar a volver")))))));
   };
-  const all = await api("/api/customers");
+  const away = el("button", { type: "button", class: "chip away-chip", "aria-pressed": "false", onclick: () => {
+    state.inactive = !state.inactive;
+    away.classList.toggle("on", state.inactive);
+    away.setAttribute("aria-pressed", String(state.inactive));
+    draw().catch(failed);
+  } }, t("Hace más de 60 días que no vienen"));
+  const [all, birthdays] = await Promise.all([api("/api/customers"), api("/api/customers/birthdays?days=30")]);
   const tags = [...new Set(all.flatMap((c) => c.tags))].sort();
   const filters = tags.length > 0 && el("div", { class: "filters", role: "group", "aria-label": t("Etiquetas") },
     [[null, t("Todos")], ...tags.map((tag) => [tag, tag])].map(([value, label]) => el("button", {
@@ -2403,7 +2585,10 @@ async function panelCustomersPage() {
         clearTimeout(timer);
         timer = setTimeout(() => draw().catch(failed), 250);
       } })),
+    el("div", { class: "filters" }, away),
     filters,
+    birthdaysBlock(birthdays, all, business),
+    owner && importBlock(),
     list,
   );
   document.body.classList.add("wide");
@@ -3240,7 +3425,7 @@ async function panelPromosPage() {
   const cur = business.currency;
   const head = [el("div", { class: "panel-head" }, el("h1", {}, business.name)), panelTabs("promos", owner)];
   if (!owner) return show(...head, el("p", { class: "notice" }, t("Las promociones las maneja el dueño del negocio.")));
-  const [coupons, cards, campaigns, customers] = await Promise.all([api("/api/coupons"), api("/api/gift-cards"), api("/api/campaigns"), api("/api/customers")]);
+  const [coupons, cards, campaigns, customers, packages, rules, services] = await Promise.all([api("/api/coupons"), api("/api/gift-cards"), api("/api/campaigns"), api("/api/customers"), api("/api/packages"), api("/api/price-rules"), api("/api/services")]);
   const toggle = (path, item, label) => el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
     if (await busyDo(event.currentTarget, () => api(path, { is_active: !item.is_active }, "PATCH"), item.is_active ? t("{0} apagado", label) : t("{0} activo", label))) route();
   } }, item.is_active ? t("Apagar") : t("Activar"));
@@ -3317,6 +3502,8 @@ async function panelPromosPage() {
       el("div", { class: "grid-2" }, el("label", {}, t("Monto"), amount), el("label", {}, t("Vence (opcional)"), expires)),
       el("label", {}, t("Para quién"), recipient),
       el("div", { class: "agenda-actions" }, addCard)),
+    packagesBlock(packages, services, cur),
+    priceRulesBlock(rules, services),
     el("section", { class: "card settings-block campaign-block" },
       el("h2", {}, t("Campañas")),
       el("p", { class: "notice small" }, t("Simuladas: no le llegan a nadie todavía. Solo van a clientes que aceptan promociones.")),
@@ -3417,6 +3604,272 @@ function pausedText(business) {
   return business.online_paused_until
     ? t("{0} no toma reservas online hasta el {1}. Escribile o llamá para pedir un turno.", business.name, longDay(business.online_paused_until))
     : t("Por ahora {0} no toma reservas online. Escribile o llamá para pedir un turno.", business.name);
+}
+
+function serviceForm(service, resources, cur, done) {
+  const s = service || { name: "", description: "", duration_minutes: 30, buffer_minutes: 0, category: "", color: "", price_minor: 0, deposit_kind: "none", deposit_value: 0, online: true, capacity: 1, resource_ids: resources.filter((r) => r.is_active).map((r) => r.id).slice(0, 1), questions: [], customer_note: "" };
+  const name = el("input", { maxlength: 80, value: s.name, "aria-label": t("Nombre del servicio") });
+  const description = el("textarea", { rows: 2, maxlength: 500, "aria-label": t("Descripción") });
+  description.value = s.description || "";
+  const duration = el("input", { type: "number", min: 5, max: 1440, step: "5", value: String(s.duration_minutes), "aria-label": t("Duración (minutos)") });
+  const buffer = el("input", { type: "number", min: 0, max: 240, step: "5", value: String(s.buffer_minutes || 0), "aria-label": t("Pausa después (minutos)") });
+  const category = el("input", { maxlength: 60, value: s.category || "", placeholder: t("Cortes, color, clases..."), "aria-label": t("Categoría") });
+  const ownColor = el("input", { type: "checkbox" });
+  ownColor.checked = Boolean(s.color);
+  const color = el("input", { type: "color", value: s.color || "#3949ab", "aria-label": t("Color en la agenda") });
+  const price = el("input", { type: "number", min: 0, step: "1", value: String(s.price_minor / 100), "aria-label": t("Precio") });
+  const kind = el("select", { "aria-label": t("Seña") }, [["none", t("Sin seña")], ["percent", t("Porcentaje del precio")], ["fixed", t("Monto fijo")]].map(([value, label]) => el("option", { value }, label)));
+  kind.value = s.deposit_kind;
+  const deposit = el("input", { type: "number", min: 0, step: "1", value: String(s.deposit_kind === "fixed" ? s.deposit_value / 100 : s.deposit_value || ""), "aria-label": t("Valor de la seña") });
+  const syncDeposit = () => { deposit.disabled = kind.value === "none"; };
+  kind.addEventListener("change", syncDeposit);
+  syncDeposit();
+  const capacity = el("input", { type: "number", min: 1, max: 200, step: "1", value: String(s.capacity || 1), "aria-label": t("Personas a la vez") });
+  const online = el("input", { type: "checkbox" });
+  online.checked = s.online !== false;
+  const note = el("textarea", { rows: 2, maxlength: 500, placeholder: t("Vení con el pelo limpio, traé ropa cómoda..."), "aria-label": t("Indicaciones para el cliente") });
+  note.value = s.customer_note || "";
+  const givers = resources.map((r) => {
+    const box = el("input", { type: "checkbox", value: String(r.id) });
+    box.checked = s.resource_ids.includes(r.id);
+    return el("label", { class: "check small" }, box, ` ${r.name}`);
+  });
+  const questions = el("div", { class: "question-edit" });
+  const questionRow = (q = { label: "", required: false }) => {
+    const label = el("input", { maxlength: 120, value: q.label, placeholder: t("¿Tenés alguna alergia?"), "aria-label": t("Pregunta") });
+    const required = el("input", { type: "checkbox" });
+    required.checked = q.required;
+    const row = el("div", { class: "question-row" }, label, el("label", { class: "check small" }, required, t(" Obligatoria")),
+      el("button", { class: "btn secondary small-btn", type: "button", onclick: () => row.remove() }, t("Quitar")));
+    return row;
+  };
+  (s.questions || []).forEach((q) => questions.append(questionRow(q)));
+  const addQuestion = el("button", { class: "btn secondary small-btn", type: "button", onclick: () => {
+    if (questions.children.length >= 10) return toast(t("Hasta 10 preguntas."));
+    questions.append(questionRow());
+  } }, t("Agregar pregunta"));
+  const save = el("button", { class: "btn small-btn", type: "button", onclick: () => {
+    const minutes = Number(duration.value);
+    const minor = Math.round(Number(price.value) * 100);
+    const ids = givers.map((g) => g.querySelector("input")).filter((b) => b.checked).map((b) => Number(b.value));
+    if (!name.value.trim()) return toast(t("Poné un nombre."));
+    if (!Number.isInteger(minutes) || minutes < 5 || minutes > 1440) return toast(t("La duración va de 5 a 1440 minutos."));
+    if (!Number.isFinite(minor) || minor < 0) return toast(t("Revisá el precio."));
+    if (ids.length === 0) return toast(t("Elegí quién da el servicio."));
+    let depositValue = 0;
+    if (kind.value === "percent") {
+      depositValue = Math.round(Number(deposit.value));
+      if (!(depositValue >= 1 && depositValue <= 100)) return toast(t("La seña en porcentaje va de 1 a 100."));
+    } else if (kind.value === "fixed") {
+      depositValue = Math.round(Number(deposit.value) * 100);
+      if (!(depositValue > 0)) return toast(t("Revisá la seña."));
+    }
+    const asked = [...questions.querySelectorAll(".question-row")].map((row) => ({ label: row.querySelector("input").value.trim(), required: row.querySelector("input[type=checkbox]").checked })).filter((q) => q.label);
+    const body = {
+      name: name.value.trim(), description: description.value.trim(), duration_minutes: minutes,
+      buffer_minutes: Math.max(0, Math.round(Number(buffer.value) || 0)), category: category.value.trim(),
+      color: ownColor.checked ? color.value.toUpperCase() : "", price_minor: minor, deposit_kind: kind.value,
+      deposit_value: depositValue, online: online.checked, capacity: Math.max(1, Math.round(Number(capacity.value) || 1)),
+      resource_ids: ids, questions: asked, customer_note: note.value.trim(),
+    };
+    busyDo(save, async () => {
+      done(service ? await api(`/api/services/${service.id}`, body, "PATCH") : await api("/api/services", body));
+    }, service ? t("{0} guardado", body.name) : t("Servicio creado"));
+  } }, service ? t("Guardar servicio") : t("Crear servicio"));
+  return el("div", { class: "service-form" },
+    el("div", { class: "grid-2" }, el("label", {}, t("Nombre del servicio"), name), el("label", {}, t("Categoría"), category)),
+    el("label", {}, t("Descripción"), description),
+    el("div", { class: "grid-2" }, el("label", {}, t("Duración (minutos)"), duration), el("label", {}, t("Pausa después (minutos)"), buffer)),
+    el("div", { class: "grid-2" }, el("label", {}, t("Precio"), price), el("label", {}, t("Personas a la vez"), capacity)),
+    el("div", { class: "grid-2" }, el("label", {}, t("Seña"), kind), el("label", {}, t("Valor de la seña (% o $)"), deposit)),
+    el("div", { class: "row" }, el("label", { class: "check small" }, ownColor, t(" Color en la agenda")), color),
+    el("fieldset", { class: "givers" }, el("legend", { class: "small" }, t("Quién lo da")), givers),
+    el("label", {}, t("Indicaciones para el cliente"), note),
+    el("fieldset", { class: "questions" }, el("legend", { class: "small" }, t("Preguntas al reservar")), questions, addQuestion),
+    el("label", { class: "check small" }, online, t(" Se reserva online")),
+    el("div", { class: "agenda-actions" }, save));
+}
+
+function extrasBlock(service, cur, owner) {
+  const list = el("ul", { class: "cash-list" });
+  const draw = async () => {
+    const extras = await api(`/api/services/${service.id}/extras`);
+    list.replaceChildren(...(extras.length ? extras.map((x) => el("li", { class: `card cash-item promo-item${x.is_active ? "" : " off"}` },
+      el("strong", {}, x.name),
+      el("span", {}, [money(x.price_minor, cur), x.minutes > 0 && t("+{0} min", x.minutes)].filter(Boolean).join(" · ")),
+      el("span", { class: "tag" }, x.is_active ? t("Activo") : t("Apagado")),
+      owner && el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+        if (await busyDo(event.currentTarget, () => api(`/api/extras/${x.id}`, { is_active: !x.is_active }, "PATCH"))) draw().catch(failed);
+      } }, x.is_active ? t("Apagar") : t("Activar")))) : [el("li", { class: "small muted" }, t("Sin extras."))]));
+  };
+  const name = el("input", { maxlength: 80, placeholder: t("Lavado, barba, alquiler de paleta..."), "aria-label": t("Nombre del extra") });
+  const price = el("input", { type: "number", min: 0, step: "1", "aria-label": t("Precio del extra") });
+  const minutes = el("input", { type: "number", min: 0, max: 240, step: "5", value: "0", "aria-label": t("Minutos que suma") });
+  const add = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    const minor = Math.round(Number(price.value) * 100);
+    if (!name.value.trim()) return toast(t("Poné un nombre."));
+    if (price.value === "" || !Number.isFinite(minor) || minor < 0) return toast(t("Revisá el precio."));
+    if (await busyDo(add, () => api(`/api/services/${service.id}/extras`, { name: name.value.trim(), price_minor: minor, minutes: Math.max(0, Math.round(Number(minutes.value) || 0)) }), t("Extra agregado"))) {
+      name.value = "";
+      price.value = "";
+      draw().catch(failed);
+    }
+  } }, t("Agregar extra"));
+  draw().catch(failed);
+  return el("details", { class: "edit-block extras-block" },
+    el("summary", {}, t("Extras")),
+    el("p", { class: "small muted" }, t("Lo que el cliente puede sumar al reservar.")),
+    list,
+    owner && el("div", { class: "grid-3" }, el("label", {}, t("Extra"), name), el("label", {}, t("Precio"), price), el("label", {}, t("Minutos"), minutes)),
+    owner && el("div", { class: "agenda-actions" }, add));
+}
+
+async function panelServicesPage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { business, owner } = session;
+  const cur = business.currency;
+  const [services, resources] = await Promise.all([api("/api/services"), api("/api/resources")]);
+  const names = new Map(resources.map((r) => [r.id, r.name]));
+  const depositText = (s) => (s.deposit_kind === "none" ? t("sin seña") : t("seña {0}", money(s.deposit_minor, cur)));
+  const card = (s) => el("section", { class: `card settings-block service-card${s.is_active ? "" : " off"}`, "data-service": s.id },
+    el("div", { class: "row between" },
+      el("h2", {}, s.name),
+      el("span", { class: "small muted" }, [t("{0} min", s.duration_minutes), money(s.price_minor, cur), depositText(s)].join(" · "))),
+    el("div", { class: "tags" },
+      s.category && el("span", { class: "tag" }, s.category),
+      !s.online && el("span", { class: "tag warn" }, t("Solo desde el panel")),
+      !s.is_active && el("span", { class: "tag warn" }, t("Apagado")),
+      s.capacity > 1 && el("span", { class: "tag accent" }, t("Hasta {0} personas", s.capacity)),
+      el("span", { class: "tag" }, s.resource_ids.map((id) => names.get(id)).filter(Boolean).join(", "))),
+    owner && el("details", { class: "edit-block" }, el("summary", {}, t("Editar")), serviceForm(s, resources, cur, () => route())),
+    extrasBlock(s, cur, owner),
+    owner && el("div", { class: "agenda-actions" },
+      el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+        if (await busyDo(event.currentTarget, () => api(`/api/services/${s.id}/duplicate`, {}), t("Servicio duplicado"))) route();
+      } }, t("Duplicar")),
+      el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+        if (await busyDo(event.currentTarget, () => api(`/api/services/${s.id}`, { is_active: !s.is_active }, "PATCH"), s.is_active ? t("{0} apagado", s.name) : t("{0} activo", s.name))) route();
+      } }, s.is_active ? t("Apagar") : t("Activar"))));
+  show(
+    el("div", { class: "panel-head" }, el("h1", {}, business.name)),
+    panelTabs("servicios", owner),
+    owner && el("details", { class: "card settings-block new-service" },
+      el("summary", {}, el("strong", {}, t("Nuevo servicio"))),
+      serviceForm(null, resources, cur, () => route())),
+    services.length === 0
+      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "✂️"), t("Todavía no hay servicios."))
+      : services.map(card),
+  );
+  document.body.classList.add("wide");
+}
+
+function packagesBlock(packages, services, cur) {
+  const name = el("input", { maxlength: 80, placeholder: t("Pack 4 clases"), "aria-label": t("Nombre del bono") });
+  const sessions = el("input", { type: "number", min: 1, max: 500, step: "1", value: "4", "aria-label": t("Sesiones") });
+  const price = el("input", { type: "number", min: 0, step: "1", "aria-label": t("Precio del bono") });
+  const days = el("input", { type: "number", min: 1, max: 730, step: "1", value: "30", "aria-label": t("Días para usarlo") });
+  const which = el("select", { "aria-label": t("Para qué servicio") }, el("option", { value: "" }, t("Cualquier servicio")), services.map((s) => el("option", { value: String(s.id) }, s.name)));
+  const add = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    const minor = Math.round(Number(price.value) * 100);
+    if (!name.value.trim()) return toast(t("Poné un nombre."));
+    if (price.value === "" || !Number.isFinite(minor) || minor < 0) return toast(t("Revisá el precio."));
+    const body = { name: name.value.trim(), sessions: Number(sessions.value), price_minor: minor, valid_days: Number(days.value), service_ids: which.value ? [Number(which.value)] : [] };
+    if (await busyDo(add, () => api("/api/packages", body), t("Bono creado"))) route();
+  } }, t("Crear bono"));
+  const serviceNames = new Map(services.map((s) => [s.id, s.name]));
+  return el("section", { class: "card settings-block packages-block" },
+    el("h2", {}, t("Bonos de sesiones")),
+    el("p", { class: "small muted" }, t("El cliente paga varias sesiones juntas y las usa al reservar. Se venden desde el cliente en la app.")),
+    packages.length === 0 ? el("p", { class: "small muted" }, t("No hay bonos.")) : el("ul", { class: "cash-list" }, packages.map((p) => el("li", { class: `card cash-item promo-item${p.is_active ? "" : " off"}`, "data-package": p.id },
+      el("strong", {}, p.name),
+      el("span", {}, [t("{0} sesiones", p.sessions), money(p.price_minor, cur), t("{0} días", p.valid_days), p.service_ids.length ? p.service_ids.map((id) => serviceNames.get(id)).filter(Boolean).join(", ") : t("cualquier servicio")].join(" · ")),
+      el("span", { class: "tag" }, p.is_active ? t("Activo") : t("Apagado")),
+      el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+        if (await busyDo(event.currentTarget, () => api(`/api/packages/${p.id}`, { is_active: !p.is_active }, "PATCH"))) route();
+      } }, p.is_active ? t("Apagar") : t("Activar"))))),
+    el("div", { class: "grid-2" }, el("label", {}, t("Nombre"), name), el("label", {}, t("Para qué servicio"), which)),
+    el("div", { class: "grid-3" }, el("label", {}, t("Sesiones"), sessions), el("label", {}, t("Precio"), price), el("label", {}, t("Días para usarlo"), days)),
+    el("div", { class: "agenda-actions" }, add));
+}
+
+function priceRulesBlock(rules, services) {
+  const serviceNames = new Map(services.map((s) => [s.id, s.name]));
+  const hm = (value) => value.slice(0, 5);
+  const name = el("input", { maxlength: 80, placeholder: t("Mañanas más baratas"), "aria-label": t("Nombre de la regla") });
+  const percent = el("input", { type: "number", min: -90, max: 200, step: "1", placeholder: "-20", "aria-label": t("Porcentaje (negativo baja)") });
+  const from = el("input", { type: "time", value: "09:00", "aria-label": t("Desde") });
+  const to = el("input", { type: "time", value: "12:00", "aria-label": t("Hasta") });
+  const which = el("select", { "aria-label": t("Para qué servicio") }, el("option", { value: "" }, t("Todos los servicios")), services.map((s) => el("option", { value: String(s.id) }, s.name)));
+  const days = [0, 1, 2, 3, 4, 5, 6].map((d) => {
+    const box = el("input", { type: "checkbox", value: String(d) });
+    box.checked = d < 5;
+    return el("label", { class: "check small" }, box, ` ${capital(weekdayNames([d]).slice(0, 3))}`);
+  });
+  const add = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    const value = Math.round(Number(percent.value));
+    const weekdays = days.map((d) => d.querySelector("input")).filter((b) => b.checked).map((b) => Number(b.value));
+    if (!name.value.trim()) return toast(t("Poné un nombre."));
+    if (!Number.isFinite(value) || value === 0 || value < -90 || value > 200) return toast(t("El porcentaje va de -90 a 200, sin el 0."));
+    if (weekdays.length === 0) return toast(t("Elegí al menos un día."));
+    if (!from.value || !to.value || from.value >= to.value) return toast(t("Cada horario tiene que empezar antes de terminar."));
+    const body = { name: name.value.trim(), percent: value, weekdays, starts: from.value, ends: to.value };
+    if (which.value) body.service_id = Number(which.value);
+    if (await busyDo(add, () => api("/api/price-rules", body), t("Regla creada"))) route();
+  } }, t("Crear regla"));
+  return el("section", { class: "card settings-block price-rules-block" },
+    el("h2", {}, t("Precios por horario")),
+    el("p", { class: "small muted" }, t("Un porcentaje más o menos según el día y la hora del turno. La página muestra el precio que corresponde.")),
+    rules.length === 0 ? el("p", { class: "small muted" }, t("No hay reglas de precio.")) : el("ul", { class: "cash-list" }, rules.map((r) => el("li", { class: `card cash-item promo-item${r.is_active ? "" : " off"}`, "data-rule": r.id },
+      el("strong", {}, `${r.percent > 0 ? "+" : ""}${r.percent}%`),
+      el("span", {}, [r.name, weekdayNames(r.weekdays), t("{0} a {1}", hm(r.starts), hm(r.ends)), r.service_id ? serviceNames.get(r.service_id) : t("todos los servicios")].filter(Boolean).join(" · ")),
+      el("span", { class: "tag" }, r.is_active ? t("Activo") : t("Apagado")),
+      el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+        if (await busyDo(event.currentTarget, () => api(`/api/price-rules/${r.id}`, { is_active: !r.is_active }, "PATCH"))) route();
+      } }, r.is_active ? t("Apagar") : t("Activar"))))),
+    el("div", { class: "grid-2" }, el("label", {}, t("Nombre"), name), el("label", {}, t("Porcentaje (negativo baja)"), percent)),
+    el("div", { class: "weekday-picks" }, days),
+    el("div", { class: "grid-3" }, el("label", {}, t("Desde"), from), el("label", {}, t("Hasta"), to), el("label", {}, t("Para qué servicio"), which)),
+    el("div", { class: "agenda-actions" }, add));
+}
+
+function birthdaysBlock(birthdays, customers, business) {
+  if (birthdays.length === 0) return null;
+  const phones = new Map(customers.map((c) => [c.id, c.phone]));
+  return el("section", { class: "card settings-block birthdays-block" },
+    el("h2", {}, t("Cumpleaños que vienen")),
+    el("ul", { class: "cash-list" }, birthdays.map((b) => {
+      const digits = (phones.get(b.customer_id) || "").replace(/\D/g, "");
+      const text = t("¡Feliz cumpleaños, {0}! Te saluda {1}.", b.full_name.split(" ")[0], business.name);
+      return el("li", { class: "card cash-item" },
+        el("strong", {}, b.days_until === 0 ? t("Hoy") : b.days_until === 1 ? t("Mañana") : t("En {0} días", b.days_until)),
+        el("span", {}, b.full_name),
+        el("span"),
+        digits.length >= 8 ? el("a", { class: "btn secondary small-btn", href: `https://wa.me/${digits}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" }, t("Saludar")) : el("span"));
+    })));
+}
+
+function importBlock() {
+  const file = el("input", { type: "file", accept: ".csv,text/csv", "aria-label": t("Archivo CSV") });
+  const pasted = el("textarea", { rows: 4, placeholder: "nombre,telefono,email\nAna Gómez,1155550000,ana@mail.com", "aria-label": t("Filas CSV") });
+  const result = el("p", { class: "small", "aria-live": "polite" });
+  file.addEventListener("change", async () => {
+    if (file.files && file.files[0]) pasted.value = await file.files[0].text();
+  });
+  const send = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+    if (!pasted.value.trim()) return toast(t("Elegí un archivo o pegá las filas."));
+    let done = null;
+    await busyDo(send, async () => { done = await api("/api/customers/import", { csv: pasted.value }); });
+    if (!done) return;
+    result.textContent = t("{0} nuevos, {1} actualizados, {2} filas salteadas.", done.created, done.updated, done.skipped.length);
+    if (done.created + done.updated > 0) setTimeout(() => route(), 1200);
+  } }, t("Importar clientes"));
+  return el("details", { class: "card settings-block import-block no-print" },
+    el("summary", {}, el("strong", {}, t("Importar o bajar clientes"))),
+    el("p", { class: "small muted" }, t("Con columnas nombre y telefono; email, etiquetas y notas son opcionales. Un teléfono que ya está actualiza a ese cliente.")),
+    file, pasted, result,
+    el("div", { class: "agenda-actions" }, send,
+      el("a", { class: "btn secondary small-btn", href: "/api/customers/export.csv", target: "_blank", rel: "noopener" }, t("Bajar clientes (CSV)"))));
 }
 
 // Pages
@@ -4467,6 +4920,7 @@ async function routeTo() {
     if (path === "/panel/mensajes") return await panelMessagesPage();
     if (path === "/panel/resenas") return await panelReviewsPage();
     if (path === "/panel/productos") return await panelProductsPage();
+    if (path === "/panel/servicios") return await panelServicesPage();
     if (path === "/panel/promos") return await panelPromosPage();
     if (path === "/panel/actividad") return await panelActivityPage();
     if (path === "/negocios") return businessesPage();

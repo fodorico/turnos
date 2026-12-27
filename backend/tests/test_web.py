@@ -104,5 +104,6 @@ async def test_the_panel_pages_are_served(client: AsyncClient) -> None:
         "/panel/productos",
         "/panel/promos",
         "/panel/actividad",
+        "/panel/servicios",
     ):
         assert (await client.get(path)).status_code == 200
