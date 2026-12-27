@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 import segno
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -55,6 +55,7 @@ from app.models import (
     Business,
     CancelledBy,
     Closure,
+    Coupon,
     Customer,
     GiftCard,
     NoShowRule,
@@ -112,6 +113,7 @@ from app.schemas import (
     PublicBookingRead,
     PublicBusinessRead,
     PublicClosureRead,
+    PublicPromo,
     PublicResourceRead,
     PublicReviewRead,
     PublicReviewsPage,
@@ -187,7 +189,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
             select(Service)
             .where(Service.business_id == business.id, Service.is_active, Service.online)
             .options(selectinload(Service.resources))
-            .order_by(Service.sort_order, Service.id)
+            .order_by(Service.featured.desc(), Service.sort_order, Service.id)
         )
     )
     since = now() - timedelta(days=60)
@@ -285,6 +287,31 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         else 0,
         late_tolerance_minutes=business.late_tolerance_minutes,
         ask_invoice=business.ask_invoice,
+        ask_emergency=business.ask_emergency,
+        promos=[
+            PublicPromo(
+                code=coupon.code,
+                kind=coupon.kind,
+                value=coupon.value,
+                valid_until=coupon.valid_until,
+                min_price_minor=coupon.min_price_minor,
+            )
+            for coupon in await db.scalars(
+                select(Coupon)
+                .where(
+                    Coupon.business_id == business.id,
+                    Coupon.public,
+                    Coupon.is_active,
+                    or_(
+                        Coupon.valid_until.is_(None),
+                        Coupon.valid_until >= now().astimezone(ZoneInfo(business.timezone)).date(),
+                    ),
+                    or_(Coupon.max_uses.is_(None), Coupon.uses < Coupon.max_uses),
+                )
+                .order_by(Coupon.id)
+                .limit(5)
+            )
+        ],
         cancel_reason_required=business.cancel_reason_required,
         gallery=list(business.gallery),
         no_slots_message=business.no_slots_message,
@@ -364,6 +391,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 starts_from=service.starts_from,
                 starts_until=service.starts_until,
                 arrive_early_minutes=service.arrive_early_minutes,
+                featured=service.featured,
                 at_home=service.at_home,
                 requires_approval=service.requires_approval,
                 deposit_first_visit_only=service.deposit_first_visit_only,
@@ -673,6 +701,8 @@ async def create_booking(
         customer.insurance = body.insurance
     if business.ask_document:
         customer.document = body.document
+    if business.ask_emergency and body.emergency_contact:
+        customer.emergency_contact = body.emergency_contact
     if body.customer.birth_month and business.birthday_greeting:
         await schedule_birthday(db, business, customer, at)
     await booking_changed(db, settings, booking, None, at, token=token)

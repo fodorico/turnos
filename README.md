@@ -109,6 +109,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Ritmo y seguimiento:** días mínimos entre turnos del mismo servicio, mensaje de seguimiento después del turno, franja de inicio por servicio y QR del turno para avisar que llegaste.
 - **Etiquetas y reglas de faltas:** etiquetas propias en cada turno con filtro, día por día en reportes, motivo obligatorio al cancelar y cancelaciones tardías que cuentan como faltas.
 - **Pendientes y factura:** lista de pendientes del equipo en la agenda, descuento por pagar todo online, tolerancia de llegada y pedido de factura con CUIT al reservar.
+- **Promos y contacto de emergencia:** cupones a la vista en la página, servicios recomendados, contacto de emergencia, lugares online en clases grupales, cambiar el precio de un turno, firma y horas sin mensajes, WhatsApp con el código y cancelar los próximos turnos de un cliente (v0.98.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

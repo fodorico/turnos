@@ -846,4 +846,7 @@
     <string name="wants_invoice">I need an invoice</string>
     <string name="invoice_tax_id">Tax ID for the invoice</string>
     <string name="late_tolerance">Grace period: we wait up to %1$d minutes after your time.</string>
+    <string name="emergency_field">Emergency contact (name and phone, optional)</string>
+    <string name="service_featured">Recommended</string>
+    <string name="promo_line">Promo: use code %1$s for %2$s off</string>
 </resources>

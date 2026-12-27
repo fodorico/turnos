@@ -1,5 +1,6 @@
 package com.fodorico.turnos.data.remote
 
+import com.fodorico.turnos.domain.Promo
 import com.fodorico.turnos.domain.FaqItem
 import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
@@ -559,6 +560,7 @@ object TurnosJson {
                 color = service.optString("color"),
                 isNew = service.optBoolean("is_new"),
                 popular = service.optBoolean("popular"),
+                featured = service.optBoolean("featured"),
                 wasPriceMinor = service.optLong("was_price_minor"),
                 onlineMeeting = service.optBoolean("online_meeting"),
                 atHome = service.optBoolean("at_home"),
@@ -595,6 +597,16 @@ object TurnosJson {
         faq = faq(json),
         closures = json.optJSONArray("closures")?.map {
             Block(0, it.instant("starts_at"), it.instant("ends_at"), it.optString("reason"))
+        }.orEmpty(),
+        askEmergency = json.optBoolean("ask_emergency"),
+        promos = json.optJSONArray("promos")?.map {
+            Promo(
+                it.getString("code"),
+                it.optString("kind") == "percent",
+                it.optLong("value"),
+                it.dateOrNull("valid_until"),
+                if (it.isNull("min_price_minor")) null else it.optLong("min_price_minor"),
+            )
         }.orEmpty(),
     )
 
@@ -789,6 +801,7 @@ object TurnosJson {
         if (codes.insurance.isNotBlank()) body.put("insurance", codes.insurance.trim())
         if (codes.document.isNotBlank()) body.put("document", codes.document.trim())
         if (codes.invoiceTaxId.isNotBlank()) body.put("invoice_tax_id", codes.invoiceTaxId.trim())
+        if (codes.emergencyContact.isNotBlank()) body.put("emergency_contact", codes.emergencyContact.trim())
         return body
     }
 

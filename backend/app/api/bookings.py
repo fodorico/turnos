@@ -52,6 +52,7 @@ from app.schemas import (
     LabelsUpdate,
     NotificationRead,
     PanelBookingCreate,
+    PriceChange,
     ReceiptRead,
     RecurringBookingCreate,
     RecurringBookingsRead,
@@ -675,6 +676,29 @@ async def resend_confirmation(
     )
     await db.commit()
     return read
+
+
+@router.put(
+    "/{booking_id}/price",
+    responses={403: {"model": ErrorRead}, 404: {"model": ErrorRead}, 409: {"model": ErrorRead}},
+)
+async def change_price(
+    booking_id: int, body: PriceChange, user: OwnerUser, db: DbSession
+) -> BookingRead:
+    """The owner changes one booking's price (a courtesy, a surcharge), not below what was
+    already paid online; the difference counts as a discount (or the discount shrinks). The
+    reason goes in the team's note. 409 below_paid."""
+    booking = await _owned(db, user.business_id, booking_id)
+    paid = booking.deposit_minor if booking.deposit_paid else 0
+    if body.price_minor < paid:
+        raise HTTPException(status.HTTP_409_CONFLICT, "below_paid")
+    booking.discount_minor = max(0, booking.discount_minor + booking.price_minor - body.price_minor)
+    booking.price_minor = body.price_minor
+    if body.reason:
+        line = f"Precio cambiado: {body.reason}"
+        booking.staff_note = f"{booking.staff_note}\n{line}".strip()[:1000]
+    await db.commit()
+    return await _read(db, user.business_id, booking.id)
 
 
 @router.put("/{booking_id}/labels", responses={404: {"model": ErrorRead}})

@@ -202,6 +202,22 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 }
             }
             HeroBlock(deps, business)
+            business.promos.forEach { promo ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    modifier = Modifier.fillMaxWidth().testTag("business_promo_${promo.code}"),
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.promo_line,
+                            promo.code,
+                            if (promo.percent) "${promo.value}%" else Money.format(promo.value, business.currency),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
+            }
             if (business.requiresApproval) Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
             if (business.loyaltyVisits > 0) {
                 Card(
@@ -411,6 +427,7 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         Tag(stringResource(R.string.minutes, service.durationMinutes))
                         if (service.capacity > 1) Tag(stringResource(R.string.class_badge, service.capacity), Tone.BRAND)
                         if (service.newCustomersOnly) Tag(stringResource(R.string.first_visit_badge), Tone.BRAND)
+                        if (service.featured) Tag(stringResource(R.string.service_featured), Tone.BRAND, modifier = Modifier.testTag("service_featured_${service.id}"))
                         if (service.popular) Tag(stringResource(R.string.service_popular), Tone.OK, modifier = Modifier.testTag("service_popular_${service.id}"))
                         if (service.isNew) Tag(stringResource(R.string.service_new_badge), Tone.BRAND, modifier = Modifier.testTag("service_new_${service.id}"))
                         if (service.wasPriceMinor > service.priceMinor) Tag(stringResource(R.string.service_offer), Tone.OK, modifier = Modifier.testTag("service_offer_${service.id}"))
@@ -489,6 +506,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var accessCode by remember { mutableStateOf("") }
         var insurance by remember { mutableStateOf("") }
         var document by remember { mutableStateOf("") }
+        var emergency by remember { mutableStateOf("") }
         var wantsInvoice by remember { mutableStateOf(false) }
         var taxId by remember { mutableStateOf("") }
         var payAll by remember { mutableStateOf(false) }
@@ -673,6 +691,15 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     label = { Text(stringResource(R.string.document_field)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("book_document"),
+                )
+            }
+            if (business.askEmergency) {
+                OutlinedTextField(
+                    emergency,
+                    { emergency = it.take(160) },
+                    label = { Text(stringResource(R.string.emergency_field)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("book_emergency"),
                 )
             }
             if (business.askInvoice) {
@@ -860,7 +887,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 note.trim(),
                                 answers.map { it.trim() },
                                 BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee, accessCode = accessCode, insurance = insurance, document = document,
-                                    invoiceTaxId = if (wantsInvoice && taxId.count { it.isDigit() } >= 8) taxId else ""),
+                                    invoiceTaxId = if (wantsInvoice && taxId.count { it.isDigit() } >= 8) taxId else "", emergencyContact = emergency),
                                 seats,
                                 extraIds,
                                 payAll && !usePackage,
