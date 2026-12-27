@@ -805,4 +805,11 @@
     <string name="cash_count_again">Contar de nuevo</string>
     <string name="quick_replies">Respuestas rápidas</string>
     <string name="report_source">De dónde vienen: %1$d online y %2$d desde el panel (%3$s online)</string>
+    <string name="agenda_first_visit">Primera vez</string>
+    <string name="agenda_visit_number">Visita %1$d</string>
+    <string name="report_average_ticket">Ticket promedio: %1$s</string>
+    <string name="report_lead_hours">Reservan online con %1$d h de anticipación en promedio</string>
+    <string name="report_lead_days">Reservan online con %1$d días de anticipación en promedio</string>
+    <string name="report_cancel_reasons">Motivos de cancelación</string>
+    <string name="report_no_reason">Sin motivo</string>
 </resources>

@@ -17,6 +17,9 @@ from app.models import (
     Business,
     Closure,
     Customer,
+    Expense,
+    Product,
+    ProductSale,
     Resource,
     Review,
     Service,
@@ -27,8 +30,11 @@ from app.schemas import (
     BusyHour,
     CategoryReport,
     ErrorRead,
+    ExpenseCategoryReport,
     MonthGoal,
     PeriodTotals,
+    ProductReport,
+    ReasonCount,
     ReportRead,
     ResourceReport,
     ReviewRead,
@@ -310,6 +316,47 @@ async def get_report(
             )
         )
     ).one()
+    weekdays = [0] * 7
+    for booking in bookings:
+        if booking.status not in (BookingStatus.CANCELLED, BookingStatus.EXPIRED):
+            weekdays[booking.starts_at.astimezone(tz).weekday()] += 1
+    leads = [
+        (b.starts_at - b.created_at).total_seconds() / 3600
+        for b in bookings
+        if b.source == BookingSource.ONLINE
+        and b.status != BookingStatus.EXPIRED
+        and b.starts_at > b.created_at
+    ]
+    reasons: dict[str, int] = defaultdict(int)
+    for booking in bookings:
+        if booking.status == BookingStatus.CANCELLED:
+            reasons[booking.cancel_reason.strip()] += 1
+    sold: dict[int, list[int]] = defaultdict(lambda: [0, 0])
+    for product_id, quantity, price in await db.execute(
+        select(ProductSale.product_id, ProductSale.quantity, ProductSale.unit_price_minor).where(
+            ProductSale.business_id == business.id,
+            ProductSale.created_at >= start,
+            ProductSale.created_at < end,
+        )
+    ):
+        sold[product_id][0] += quantity
+        sold[product_id][1] += quantity * price
+    product_names = dict(
+        (
+            await db.execute(
+                select(Product.id, Product.name).where(Product.business_id == business.id)
+            )
+        ).all()
+    )
+    spent_by: dict[str, int] = defaultdict(int)
+    for category, amount in await db.execute(
+        select(Expense.category, Expense.amount_minor).where(
+            Expense.business_id == business.id,
+            Expense.day >= from_day,
+            Expense.day <= to_day,
+        )
+    ):
+        spent_by[category] += amount
     return ReportRead(
         from_day=from_day,
         to_day=to_day,
@@ -346,6 +393,29 @@ async def get_report(
             for b in bookings
             if b.source == BookingSource.PANEL and b.status != BookingStatus.EXPIRED
         ),
+        average_ticket_minor=round(sum(b.price_minor for b in came) / len(came)) if came else None,
+        weekdays=weekdays,
+        average_lead_hours=round(sum(leads) / len(leads), 1) if leads else None,
+        cancel_reasons=[
+            ReasonCount(reason=reason, count=count)
+            for reason, count in sorted(reasons.items(), key=lambda kv: (-kv[1], kv[0]))
+        ],
+        products=sorted(
+            (
+                ProductReport(
+                    product_id=pid,
+                    name=product_names.get(pid, ""),
+                    quantity=quantity,
+                    revenue_minor=revenue,
+                )
+                for pid, (quantity, revenue) in sold.items()
+            ),
+            key=lambda row: (-row.revenue_minor, -row.quantity),
+        ),
+        expense_categories=[
+            ExpenseCategoryReport(category=category, amount_minor=amount)
+            for category, amount in sorted(spent_by.items(), key=lambda kv: (-kv[1], kv[0]))
+        ],
     )
 
 

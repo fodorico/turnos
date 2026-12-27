@@ -569,7 +569,7 @@ check(w.document.querySelectorAll(".faq-row").length === 1 && text(w).includes("
 }
 w = await open("/panel/reportes", cookie);
 await waitFor(w, () => w.document.querySelector(".agenda-summary.report"), "the panel's reports");
-check(w.document.querySelectorAll(".agenda-summary.report .stat").length === 6, "the owner sees the month's numbers");
+check(w.document.querySelectorAll(".agenda-summary.report .stat").length >= 6, "the owner sees the month's numbers");
 // Round 13: cash, waitlist, reviews, team, messages and pausing online bookings.
 w = await open("/panel/caja", cookie);
 await waitFor(w, () => w.document.querySelector(".cash-summary"), "the panel's cash");
@@ -978,6 +978,17 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   const prices = await open(`/${slug}/precios`);
   await waitFor(prices, () => prices.document.querySelector(".price-row"), "the price list");
   check(text(prices).includes("Hora de pádel"), "the business's price list");
+}
+// Round 18: visit tags, state chips and the fuller report.
+{
+  const later = new Date(Date.now() + 12 * 86400_000).toISOString().slice(0, 10);
+  w = await open(`/panel?dia=${later}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".visit-tag"), "the visit tags");
+  check(w.document.querySelector(".visit-tag").textContent.length > 0, "each booking says if it's the customer's first time");
+  const month = later.slice(0, 7);
+  w = await open(`/panel/reportes?mes=${month}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".weekday-bars"), "the weekday bars");
+  check(text(w).includes("ticket promedio") || text(w).includes("reservan con anticipación"), "the report adds the average ticket or the lead time");
 }
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.

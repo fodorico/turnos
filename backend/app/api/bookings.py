@@ -142,7 +142,26 @@ async def list_bookings(
         query = query.where(Booking.resource_id == resource_id)
     if status_in:
         query = query.where(Booking.status.in_(status_in))
-    return [BookingRead.model_validate(booking) for booking in await db.scalars(query)]
+    found = list(await db.scalars(query))
+    came: dict[int, list[datetime]] = {}
+    if found:
+        for customer_id, starts_at in await db.execute(
+            select(Booking.customer_id, Booking.starts_at).where(
+                Booking.customer_id.in_({b.customer_id for b in found}),
+                Booking.status == BookingStatus.COMPLETED,
+            )
+        ):
+            came.setdefault(customer_id, []).append(starts_at)
+    return [
+        BookingRead.model_validate(booking).model_copy(
+            update={
+                "visits_before": sum(
+                    1 for at in came.get(booking.customer_id, []) if at < booking.starts_at
+                )
+            }
+        )
+        for booking in found
+    ]
 
 
 @router.get("/review")

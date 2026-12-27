@@ -934,6 +934,22 @@ const TRANSLATIONS = {
     "{0}% online": "{0}% online",
     "{0}: {1} turnos": "{0}: {1} bookings",
     "¿Juntar a {0} con {1}? Sus turnos, notas y etiquetas pasan a {1}.": "Join {0} with {1}? Their bookings, notes and tags go to {1}.",
+    "1 día": "1 day",
+    "Cumple años": "Birthday",
+    "Gastos por categoría": "Expenses by category",
+    "Motivos de cancelación": "Cancellation reasons",
+    "Primera vez": "First time",
+    "Sin motivo": "No reason",
+    "Turnos por día de la semana": "Bookings by weekday",
+    "Visita {0}": "Visit {0}",
+    "reservan con anticipación": "booked ahead",
+    "ticket promedio": "average ticket",
+    "{0} h": "{0} h",
+    "{0} unidades": "{0} units",
+    "Por confirmar": "To confirm",
+    "Confirmados": "Confirmed",
+    "No vinieron": "Didn't come",
+    "Cancelados": "Cancelled",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -1819,6 +1835,22 @@ const TRANSLATIONS = {
     "{0}% online": "{0}% online",
     "{0}: {1} turnos": "{0}: {1} horários",
     "¿Juntar a {0} con {1}? Sus turnos, notas y etiquetas pasan a {1}.": "Unir {0} com {1}? Os horários, notas e etiquetas passam para {1}.",
+    "1 día": "1 dia",
+    "Cumple años": "Faz aniversário",
+    "Gastos por categoría": "Despesas por categoria",
+    "Motivos de cancelación": "Motivos de cancelamento",
+    "Primera vez": "Primeira vez",
+    "Sin motivo": "Sem motivo",
+    "Turnos por día de la semana": "Horários por dia da semana",
+    "Visita {0}": "Visita {0}",
+    "reservan con anticipación": "reservam com antecedência",
+    "ticket promedio": "ticket médio",
+    "{0} h": "{0} h",
+    "{0} unidades": "{0} unidades",
+    "Por confirmar": "A confirmar",
+    "Confirmados": "Confirmados",
+    "No vinieron": "Não vieram",
+    "Cancelados": "Cancelados",
   },
 };
 
@@ -1872,6 +1904,16 @@ const STATUS = {
   completed: "Atendido",
   no_show: "No asistió",
 };
+
+// The agenda's state chips: each groups the states that mean the same to the team.
+const STATUS_GROUPS = {
+  waiting: ["pending_approval", "pending_deposit"],
+  confirmed: ["confirmed"],
+  completed: ["completed"],
+  missed: ["no_show"],
+  cancelled: ["cancelled", "expired"],
+};
+const STATUS_GROUP_LABELS = { waiting: "Por confirmar", confirmed: "Confirmados", completed: "Atendidos", missed: "No vinieron", cancelled: "Cancelados" };
 
 // How a payment was made, for the receipt.
 const METHODS = { mock: "online", cash: "efectivo", transfer: "transferencia", card: "tarjeta", other: "otro medio" };
@@ -2359,6 +2401,8 @@ async function panelPage() {
   const banner = el("div");
   const several = resources.filter((r) => r.is_active).length > 1;
   let columns = several && localStorage.getItem("turnos.panel.columns") === "1";
+  const statusChips = el("div", { class: "filters status-chips no-print", role: "group", "aria-label": t("Estado") });
+  let shownStatus = null;
   // The week around the day: how many bookings each day has, one tap to open it.
   const drawWeek = async () => {
     const start = shiftDay(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
@@ -2417,8 +2461,10 @@ async function panelPage() {
       el("div", { class: "stat" }, el("strong", {}, money(income, business.currency)), el("span", {}, t("del día"))));
     const card = (b) => panelCard(b, zone, b === current ? t("Ahora") : b === following ? t("Sigue") : null, draw, business.name, business.quick_replies || []);
     list.classList.toggle("by-columns", columns);
-    list.replaceChildren(...(bookings.length
-      ? (columns ? [agendaColumns(bookings, resources, card)] : bookings.map(card))
+    statusChips.replaceChildren(...statusFilter(bookings, shownStatus, (next) => { shownStatus = next; draw().catch(failed); }));
+    const shown = bookings.filter((b) => shownStatus === null || STATUS_GROUPS[shownStatus].includes(b.status));
+    list.replaceChildren(...(shown.length
+      ? (columns ? [agendaColumns(shown, resources, card)] : shown.map(card))
       : [el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("No hay turnos este día."))]));
   };
   const goDay = (next) => {
@@ -2485,6 +2531,7 @@ async function panelPage() {
     title,
     summary,
     tools,
+    statusChips,
     list,
     el("p", { class: "small muted" }, t("Los horarios son los de {0}.", zone.split("/").pop().replace(/_/g, " "))),
     el("p", { class: "small muted keys no-print" }, t("Atajos: ← y → cambian el día, T vuelve a hoy, N carga un turno.")),
@@ -2538,6 +2585,8 @@ function panelCard(booking, zone, badge, redraw, businessName = "", quick = []) 
     !booking.arrived_at && booking.attendance_confirmed_at && el("span", { class: "tag" }, t("Confirmó que viene")),
     booking.deposit_paid && el("span", { class: "tag" }, t("Seña pagada")),
     booking.customer.alert && el("span", { class: "tag warn" }, booking.customer.alert),
+    visitTag(booking),
+    birthdayTag(booking, zone),
     ...booking.customer.tags.map((tag) => el("span", { class: "tag" }, tag)),
   ].filter(Boolean);
   const moves = PANEL_MOVES[booking.status] || [];
@@ -2861,8 +2910,11 @@ async function panelReportsPage() {
       stat(String(report.bookings), t("turnos")),
       stat(percent(report.no_show_rate), t("faltas")),
       stat(percent(report.occupancy), t("ocupación")),
-      stat(String(report.new_customers), t("clientes nuevos"))),
+      stat(String(report.new_customers), t("clientes nuevos")),
+      report.average_ticket_minor !== null && report.average_ticket_minor !== undefined && stat(money(report.average_ticket_minor, report.currency), t("ticket promedio")),
+      report.average_lead_hours !== null && report.average_lead_hours !== undefined && stat(leadText(report.average_lead_hours), t("reservan con anticipación"))),
     sourceBlock(report),
+    weekdayBars(report.weekdays),
     goal && goal.goal_minor > 0 && el("div", { class: "card goal" },
       el("div", { class: "row between" }, el("strong", {}, t("Meta del mes")), el("span", {}, `${money(goal.revenue_minor, report.currency)} / ${money(goal.goal_minor, report.currency)}`)),
       el("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.min(100, Math.round((goal.revenue_minor / goal.goal_minor) * 100))) },
@@ -2875,6 +2927,9 @@ async function panelReportsPage() {
     report.services.length > 0 && el("div", { class: "card table-card" }, el("table", {},
       el("thead", {}, el("tr", {}, el("th", {}, t("Servicio")), el("th", {}, t("Turnos")), el("th", {}, t("Atendidos")), el("th", {}, t("Ingresos")))),
       el("tbody", {}, report.services.map((s) => el("tr", {}, el("td", {}, s.name), el("td", {}, String(s.bookings)), el("td", {}, String(s.completed)), el("td", {}, money(s.revenue_minor, report.currency))))))),
+    reportTable(t("Motivos de cancelación"), (report.cancel_reasons || []).map((r) => [r.reason || t("Sin motivo"), String(r.count)])),
+    reportTable(t("Productos vendidos"), (report.products || []).map((p) => [p.name, t("{0} unidades", p.quantity), money(p.revenue_minor, report.currency)])),
+    reportTable(t("Gastos por categoría"), (report.expense_categories || []).map((c) => [c.category, money(c.amount_minor, report.currency)])),
     report.top_customers.length > 0 && el("h2", {}, t("Mejores clientes")),
     report.top_customers.length > 0 && el("div", { class: "card table-card" }, el("table", {},
       el("tbody", {}, report.top_customers.map((c) => el("tr", {}, el("td", {}, c.name), el("td", {}, t("{0} visitas", c.visits)), el("td", {}, money(c.spent_minor, report.currency))))))),
@@ -4463,6 +4518,54 @@ function sourceBlock(report) {
     el("div", { class: "row between" }, el("strong", {}, t("De dónde vienen los turnos")), el("span", {}, t("{0}% online", share))),
     el("div", { class: "bar", role: "img", "aria-label": t("{0} online y {1} desde el panel", online, panel) }, el("span", { style: `width: ${share}%` })),
     el("p", { class: "small muted" }, t("{0} online y {1} desde el panel", online, panel)));
+}
+
+function statusFilter(bookings, current, pick) {
+  const groups = Object.keys(STATUS_GROUPS).filter((key) => bookings.some((b) => STATUS_GROUPS[key].includes(b.status)));
+  if (groups.length < 2) return [];
+  const chip = (key, label, count) => el("button", {
+    type: "button", class: `chip${current === key ? " on" : ""}`, "aria-pressed": String(current === key),
+    onclick: () => pick(current === key ? null : key),
+  }, count === null ? label : `${label} · ${count}`);
+  return [chip(null, t("Todos"), null), ...groups.map((key) => chip(key, t(STATUS_GROUP_LABELS[key]), bookings.filter((b) => STATUS_GROUPS[key].includes(b.status)).length))];
+}
+
+function visitTag(booking) {
+  if (booking.visits_before === null || booking.visits_before === undefined || ["cancelled", "expired"].includes(booking.status)) return null;
+  return booking.visits_before === 0
+    ? el("span", { class: "tag accent visit-tag" }, t("Primera vez"))
+    : el("span", { class: "tag visit-tag" }, t("Visita {0}", booking.visits_before + 1));
+}
+
+function birthdayTag(booking, zone) {
+  const c = booking.customer;
+  if (!c.birth_month || !c.birth_day) return null;
+  const day = localDay(new Date(booking.starts_at), zone);
+  return Number(day.slice(5, 7)) === c.birth_month && Number(day.slice(8)) === c.birth_day
+    ? el("span", { class: "tag ok birthday-tag" }, t("Cumple años"))
+    : null;
+}
+
+function weekdayBars(counts) {
+  if (!counts || counts.reduce((a, b) => a + b, 0) === 0) return null;
+  const most = Math.max(...counts);
+  return el("div", { class: "card weekday-bars" },
+    el("strong", {}, t("Turnos por día de la semana")),
+    el("div", { class: "bars" }, counts.map((n, d) => el("div", { class: "bar-col", title: String(n) },
+      el("span", { class: "bar-fill", style: `height: ${Math.round((n / most) * 100)}%` }),
+      el("span", { class: "small" }, String(n)),
+      el("span", { class: "small muted" }, new Date(Date.UTC(2024, 0, 1 + d, 12)).toLocaleDateString(LOCALE, { weekday: "short", timeZone: "UTC" }))))));
+}
+
+function reportTable(title, rows) {
+  if (!rows || rows.length === 0) return null;
+  return [el("h2", {}, title), el("div", { class: "card table-card" }, el("table", {}, el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c) => el("td", {}, c)))))))];
+}
+
+function leadText(hours) {
+  if (hours < 24) return t("{0} h", Math.round(hours));
+  const days = Math.round(hours / 24);
+  return days === 1 ? t("1 día") : t("{0} días", days);
 }
 
 // Pages

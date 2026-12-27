@@ -1856,3 +1856,21 @@ class DemoRound17Test {
         assertEquals(report.bookings - report.expired, report.onlineBookings + report.panelBookings)
     }
 }
+
+/** The agenda's visit counts and the report's ticket, lead time and cancel reasons, in the demo. */
+class DemoRound18Test {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theAgendaCountsVisitsAndTheReportAddsTicketsAndReasons() = runTest {
+        val demo = DemoTurnos(clock)
+        val day = LocalDate.of(2027, 3, 1)
+        val agenda = demo.bookings(day)
+        assertTrue(agenda.all { it.visitsBefore != null })
+        val report = demo.report(day.minusDays(30), day.plusDays(30))
+        assertEquals(7, report.weekdays.size)
+        assertEquals(report.bookings - report.cancelled - report.expired, report.weekdays.sum())
+        if (report.completed > 0) assertTrue((report.averageTicketMinor ?: 0) > 0)
+        assertEquals(report.cancelled, report.cancelReasons.sumOf { it.count })
+    }
+}

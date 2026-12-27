@@ -1143,8 +1143,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         expireHolds()
         val from = day.atStartOfDay(zone).toInstant()
         val to = day.plusDays(1).atStartOfDay(zone).toInstant()
-        bookings.map { current(it.booking) }.filter { !it.startsAt.isBefore(from) && it.startsAt.isBefore(to) }
+        val all = bookings.map { current(it.booking) }
+        all.filter { !it.startsAt.isBefore(from) && it.startsAt.isBefore(to) }
             .sortedWith(compareBy({ it.startsAt }, { it.id }))
+            .map { b -> b.copy(visitsBefore = all.count { it.customer.id == b.customer.id && it.status == BookingStatus.COMPLETED && it.startsAt.isBefore(b.startsAt) }) }
     }
 
     override suspend fun setStaffNote(id: Int, note: String): Booking = mutex.withLock {
@@ -1550,6 +1552,13 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             },
             resources = resourceRows,
             onlineBookings = inRange.count { it.online && it.status != BookingStatus.EXPIRED },
+            averageTicketMinor = came.takeIf { it.isNotEmpty() }?.let { list -> Math.round(list.sumOf { it.priceMinor }.toDouble() / list.size) },
+            averageLeadHours = inRange.filter { it.online && it.status != BookingStatus.EXPIRED && it.createdAt != null && it.startsAt.isAfter(it.createdAt) }
+                .map { Duration.between(it.createdAt, it.startsAt).toMinutes() / 60.0 }
+                .takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it * 10) / 10.0 },
+            weekdays = (0..6).map { d -> inRange.count { it.status != BookingStatus.CANCELLED && it.status != BookingStatus.EXPIRED && it.startsAt.atZone(zone).dayOfWeek.value - 1 == d } },
+            cancelReasons = inRange.filter { it.status == BookingStatus.CANCELLED }.groupingBy { it.cancelReason.trim() }.eachCount()
+                .entries.sortedWith(compareBy({ -it.value }, { it.key })).map { com.fodorico.turnos.domain.ReasonCount(it.key, it.value) },
             panelBookings = inRange.count { !it.online && it.status != BookingStatus.EXPIRED },
             busyHours = BusyHours.of(inRange, zone),
             topCustomers = com.fodorico.turnos.domain.TopCustomers.of(inRange),

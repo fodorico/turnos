@@ -116,6 +116,22 @@ private fun ReportBody(report: Report) {
                 modifier = Modifier.testTag("report_returning"),
             )
         }
+        report.averageTicketMinor?.let {
+            Text(stringResource(R.string.report_average_ticket, Money.format(it, report.currency)), modifier = Modifier.testTag("report_average_ticket"))
+        }
+        report.averageLeadHours?.let { hours ->
+            Text(
+                if (hours < 24) stringResource(R.string.report_lead_hours, Math.round(hours).toInt())
+                else stringResource(R.string.report_lead_days, Math.round(hours / 24).toInt()),
+                modifier = Modifier.testTag("report_lead"),
+            )
+        }
+        if (report.cancelReasons.isNotEmpty()) {
+            Text(stringResource(R.string.report_cancel_reasons), style = MaterialTheme.typography.titleSmall)
+            report.cancelReasons.forEach {
+                Text("${it.reason.ifBlank { stringResource(R.string.report_no_reason) }}: ${it.count}", style = MaterialTheme.typography.bodySmall)
+            }
+        }
         report.onlineShare?.let { share ->
             Text(
                 stringResource(R.string.report_source, report.onlineBookings, report.panelBookings, percent(share)),

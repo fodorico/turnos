@@ -827,6 +827,8 @@ class BookingCustomerRead(BaseModel):
     tags: list[str]
     trusted: bool
     alert: str = ""
+    birth_month: int | None = None
+    birth_day: int | None = None
 
 
 class AnswerRead(BaseModel):
@@ -882,6 +884,8 @@ class BookingRead(BaseModel):
     staff_note: str = ""
     policy_accepted_at: datetime | None = None
     cancel_reason: str = ""
+    # In the agenda: how many times the customer came before this booking.
+    visits_before: int | None = None
 
 
 class StaffNoteUpdate(BaseModel):
@@ -1208,6 +1212,23 @@ class MonthGoal(BaseModel):
     revenue_minor: int
 
 
+class ReasonCount(BaseModel):
+    reason: str
+    count: int
+
+
+class ProductReport(BaseModel):
+    product_id: int
+    name: str
+    quantity: int
+    revenue_minor: int
+
+
+class ExpenseCategoryReport(BaseModel):
+    category: str
+    amount_minor: int
+
+
 class TopCustomer(BaseModel):
     """A customer by what their attended bookings in the period came to."""
 
@@ -1281,6 +1302,18 @@ class ReportRead(BaseModel):
     # or the panel.
     online_bookings: int = 0
     panel_bookings: int = 0
+    # What the bookings that came were worth on average; null when nobody came.
+    average_ticket_minor: int | None = None
+    # Bookings by weekday, Monday first; cancelled and expired ones don't count.
+    weekdays: list[int] = []
+    # How far ahead online bookings were made, on average, in hours; null with none.
+    average_lead_hours: float | None = None
+    # Why bookings were cancelled, most first; "" is no reason given.
+    cancel_reasons: list[ReasonCount] = []
+    # Products sold at the counter in the period, most revenue first.
+    products: list[ProductReport] = []
+    # The period's expenses by category, most first.
+    expense_categories: list[ExpenseCategoryReport] = []
 
 
 # Team and calendar

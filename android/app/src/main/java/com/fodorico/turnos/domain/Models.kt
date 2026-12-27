@@ -369,6 +369,8 @@ data class Booking(
     val serviceColor: String = "",
     /** Why it was cancelled, when someone said. */
     val cancelReason: String = "",
+    /** In the agenda: how many times the customer came before this booking. */
+    val visitsBefore: Int? = null,
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */
@@ -731,6 +733,14 @@ data class Report(
     /** Where the bookings that weren't left to expire came from. */
     val onlineBookings: Int = 0,
     val panelBookings: Int = 0,
+    /** What the bookings that came were worth on average; null when nobody came. */
+    val averageTicketMinor: Long? = null,
+    /** How far ahead online bookings were made, on average, in hours; null with none. */
+    val averageLeadHours: Double? = null,
+    /** Bookings by weekday, Monday first, without cancelled or expired ones. */
+    val weekdays: List<Int> = emptyList(),
+    /** Why bookings were cancelled, most first; an empty reason is none given. */
+    val cancelReasons: List<ReasonCount> = emptyList(),
 ) {
     /** The share of those bookings made online; null when there were none. */
     val onlineShare: Double? get() = (onlineBookings + panelBookings).let { if (it == 0) null else onlineBookings.toDouble() / it }
@@ -738,6 +748,8 @@ data class Report(
     /** The share of the customers who came that had come before; null when nobody came. */
     val returnRate: Double? get() = if (customersCame == 0) null else returningCustomers.toDouble() / customersCame
 }
+
+data class ReasonCount(val reason: String, val count: Int)
 
 /** A month's attended revenue against the business's goal. */
 data class MonthGoal(val month: java.time.LocalDate, val goalMinor: Long, val revenueMinor: Long) {
