@@ -99,3 +99,21 @@ async def test_a_rejected_request_frees_the_time(
     rejected = await client.post(f"/api/bookings/{item['id']}/status", json={"status": "cancelled"})
     assert rejected.json()["status"] == "cancelled"
     assert any(same_time(t, at(day, 10)) for t in await free_times(other_client, setup, day))
+
+
+async def test_the_page_says_when_the_business_will_be_closed(
+    client: AsyncClient, other_client: AsyncClient
+) -> None:
+    setup = await set_up_business(client)
+    day = a_week_ahead()
+    await client.post(
+        "/api/business/closures",
+        json={
+            "starts_at": at(day, 0),
+            "ends_at": at(day + timedelta(days=2), 0),
+            "reason": "Vacaciones",
+        },
+    )
+    page = (await other_client.get(f"/api/public/businesses/{setup['slug']}")).json()
+    [closure] = page["closures"]
+    assert closure["reason"] == "Vacaciones"

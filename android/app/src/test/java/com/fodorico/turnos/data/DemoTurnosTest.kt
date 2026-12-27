@@ -1767,3 +1767,17 @@ class DemoArriveTest {
         assertTrue(demo.bookings(LocalDate.of(2027, 3, 2)).any { it.serviceName == "Barba" && it.arrivedAt != null })
     }
 }
+
+/** The business page says when the business will be closed. */
+class DemoClosuresOnThePageTest {
+    @Test
+    fun thePageListsTheNextClosures() = runTest {
+        val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+        val demo = DemoTurnos(clock)
+        val from = Instant.parse("2027-03-10T03:00:00Z")
+        demo.addClosure(from, from.plusSeconds(2 * 86_400), "Vacaciones")
+        demo.addClosure(Instant.parse("2027-08-01T03:00:00Z"), Instant.parse("2027-08-02T03:00:00Z"), "Lejos")
+        val closures = demo.business(DemoTurnos.SLUG).closures
+        assertEquals(listOf("Vacaciones"), closures.map { it.reason })
+    }
+}

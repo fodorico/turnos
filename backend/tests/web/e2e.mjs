@@ -23,6 +23,11 @@ await api(`/api/resources/${resource.data.id}/hours`, { __method: "PUT", hours: 
 const service = await api("/api/services", { name: "Hora de pádel", duration_minutes: 60, price_minor: 2000000, deposit_kind: "percent", deposit_value: 50, resource_ids: [resource.data.id], questions: [{ label: "¿Nivel?", required: true }] }, cookie);
 const slug = (await api("/api/business", undefined, cookie)).data.slug;
 await api("/api/business", { __method: "PATCH", faq: [{ question: "¿Hay vestuarios?", answer: "Sí, con duchas." }] }, cookie);
+{
+  const far = new Date(Date.now() + 40 * 86400_000);
+  far.setUTCHours(12, 0, 0, 0);
+  await api("/api/business/closures", { starts_at: far.toISOString(), ends_at: new Date(far.getTime() + 2 * 86400_000).toISOString(), reason: "Vacaciones" }, cookie);
+}
 
 // The browser here says English; the checks read the web in Spanish, its own language.
 let storage = { "turnos.lang": "es" };
@@ -59,6 +64,7 @@ const hours = w.document.querySelector("details.hours");
 check(hours && hours.querySelectorAll("li").length === 7 && hours.textContent.includes("00:00 a 23:45"), "the business page shows its opening hours");
 await waitFor(w, () => { const soon = w.document.querySelector(".service .soon"); return soon && !soon.hidden; }, "the first free time on the card");
 check(/^(Hoy|Mañana) \d\d:\d\d$|\d\d:\d\d$/.test(w.document.querySelector(".service .soon").textContent), "each service says its first free time");
+check([...w.document.querySelectorAll(".closure")].some((n) => /^Cerrado del .+ al .+: Vacaciones\.$/.test(n.textContent)), "the page says when the business will be closed");
 check([...w.document.querySelectorAll(".faq-item summary")].some((q) => q.textContent === "¿Hay vestuarios?"), "the business page answers its common questions");
 storage["turnos.recent"] = w.localStorage.getItem("turnos.recent");
 {
@@ -471,6 +477,9 @@ w = await open(`/${slug}`);
 await waitFor(w, () => text(w).includes("Servicios"), "back in Spanish");
 check(w.document.documentElement.dataset.theme === "dark", "the dark theme chosen stays");
 check(w.document.activeElement && w.document.activeElement.tagName === "H1", "the page title takes the focus for screen readers");
+w = await open("/negocios");
+await waitFor(w, () => text(w).includes("Tus clientes reservan solos"), "the page for businesses");
+check(w.document.querySelectorAll(".feature").length === 8 && text(w).includes("simulados"), "the page for businesses says what Turnos does, and that payments are simulated");
 // The business's panel on the web: without a session it asks to sign in; with one, the day's agenda.
 storage = { "turnos.lang": "es" };
 w = await open("/panel");
@@ -484,6 +493,35 @@ await waitFor(w, () => w.document.querySelector(".agenda-card"), "the panel's ag
 check(text(w).includes("Cancha Web") && w.document.querySelectorAll(".agenda-summary .stat").length === 3, "the panel shows the business and the day's summary");
 const agendaCard = w.document.querySelector(".agenda-card");
 check(agendaCard.querySelector(".status") && agendaCard.querySelectorAll(".agenda-actions button").length > 0, "each booking shows its status and what can be done");
+await waitFor(w, () => w.document.querySelectorAll(".week-strip .week-day").length === 7, "the week strip");
+check([...w.document.querySelectorAll(".week-day")].some((d) => d.classList.contains("on")), "the week marks the day shown");
+{
+  const box = w.document.querySelector(".search input");
+  box.value = "Ana";
+  box.dispatchEvent(new w.Event("input", { bubbles: true }));
+  await waitFor(w, () => !w.document.querySelector(".found").hidden, "search results");
+  check(w.document.querySelectorAll(".found-item").length > 0, "the panel finds a customer's bookings");
+}
+{
+  // A booking taken by phone, from the panel's form, at a free time it suggests.
+  const before = w.document.querySelectorAll(".agenda-card").length;
+  w.document.querySelector(".new-booking-open").click();
+  await waitFor(w, () => w.document.querySelector(".new-booking .slots .chip"), "free times in the new booking form");
+  const chips = w.document.querySelectorAll(".new-booking .slots .chip");
+  chips[chips.length - 1].click();
+  const inputs = w.document.querySelectorAll(".new-booking input:not([type=time])");
+  set(inputs[0], "Carla Ruiz");
+  set(inputs[1], "1155550003");
+  w.document.querySelector(".new-booking button[type=submit]").click();
+  await waitFor(w, () => w.document.querySelectorAll(".agenda-card").length === before + 1, "the new booking on the agenda");
+  check(text(w).includes("Carla Ruiz"), "the panel takes a booking by phone");
+  const carla = [...w.document.querySelectorAll(".agenda-card")].find((c) => c.textContent.includes("Carla Ruiz"));
+  check(carla.querySelector("a[href^='https://wa.me/']"), "each booking has a WhatsApp link with a message");
+  w.prompt = () => "20:30";
+  carla.querySelector(".move-time").click();
+  await waitFor(w, () => [...w.document.querySelectorAll(".agenda-card")].some((c) => c.textContent.includes("Carla Ruiz") && c.querySelector(".agenda-time strong").textContent === "20:30"), "the moved booking");
+  check(true, "the panel moves a booking to another time");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

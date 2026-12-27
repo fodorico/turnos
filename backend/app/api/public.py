@@ -48,6 +48,7 @@ from app.models import (
     BookingStatus,
     Business,
     CancelledBy,
+    Closure,
     Customer,
     NoShowRule,
     PriceRule,
@@ -84,6 +85,7 @@ from app.schemas import (
     PublicBookingCreated,
     PublicBookingRead,
     PublicBusinessRead,
+    PublicClosureRead,
     PublicResourceRead,
     PublicReviewRead,
     PublicServiceRead,
@@ -203,6 +205,19 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         announcement=business.announcement,
         brand_color=business.brand_color,
         faq=[FaqItem.model_validate(item) for item in business.faq],
+        closures=[
+            PublicClosureRead.model_validate(closure)
+            for closure in await db.scalars(
+                select(Closure)
+                .where(
+                    Closure.business_id == business.id,
+                    Closure.ends_at > now(),
+                    Closure.starts_at < now() + timedelta(days=60),
+                )
+                .order_by(Closure.starts_at)
+                .limit(5)
+            )
+        ],
         name=business.name,
         slug=business.slug,
         description=business.description,

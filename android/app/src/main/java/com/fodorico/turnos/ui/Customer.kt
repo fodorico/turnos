@@ -150,6 +150,11 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
         val soonLoad = rememberLoad(slug, "soonest") { runCatching { deps.booker.soonest(slug) }.getOrDefault(emptyMap()) }
         val soon = (soonLoad.state as? Load.Ready)?.value.orEmpty()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            business.closures.forEach { closure ->
+                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().testTag("business_closure")) {
+                    Text(closureText(closure, business.timezone), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
+                }
+            }
             if (business.announcement.isNotBlank()) {
                 Card(
                     colors = CardDefaults.cardColors(
@@ -249,6 +254,18 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
             }
         }
     } }
+}
+
+/** "Cerrado del lunes 4 al miércoles 6 de enero: Vacaciones", in the business's time zone. */
+@Composable
+private fun closureText(closure: com.fodorico.turnos.domain.Block, zone: ZoneId): String {
+    val first = closure.startsAt.atZone(zone).toLocalDate()
+    val end = closure.endsAt.atZone(zone)
+    // The end is when it opens again: a closure to midnight leaves the day before as the last one.
+    val last = if (end.toLocalTime() == java.time.LocalTime.MIDNIGHT) end.toLocalDate().minusDays(1) else end.toLocalDate()
+    val why = closure.reason.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty()
+    return if (first >= last) stringResource(R.string.closed_on, day(first), why)
+    else stringResource(R.string.closed_from_to, day(first), day(last), why)
 }
 
 /** One question with its answer, which opens with a tap. */

@@ -330,6 +330,56 @@ const TRANSLATIONS = {
     "El email o la contraseña no coinciden.": "The email or the password doesn't match.",
     "Demasiados intentos. Esperá unos minutos y probá de nuevo.": "Too many tries. Wait a few minutes and try again.",
     "Nuevo": "New",
+    "La semana": "The week",
+    "Buscar turnos por cliente": "Search bookings by customer",
+    "Imprimir el día": "Print the day",
+    "{0} turnos encontrados": "{0} bookings found",
+    "No hay turnos de ese cliente.": "No bookings for that customer.",
+    "Primero cargá un servicio desde la app.": "First add a service from the app.",
+    "Servicio": "Service",
+    "Profesional o recurso": "Professional or resource",
+    "Hora": "Time",
+    "Nota (opcional)": "Note (optional)",
+    "Ese servicio no tiene quién lo dé.": "Nobody gives that service.",
+    "Guardar turno": "Save booking",
+    "Turno guardado": "Booking saved",
+    "Nuevo turno · {0}": "New booking · {0}",
+    "Con quién": "With whom",
+    "Horarios libres, o elegí cualquier hora:": "Free times, or pick any time:",
+    "Nuevo turno": "New booking",
+    "¿A qué hora lo pasás? (HH:MM, el mismo día)": "What time do you move it to? (HH:MM, same day)",
+    "Escribí la hora como 14:30.": "Write the time like 14:30.",
+    "Turno movido a las {0}": "Booking moved to {0}",
+    "Cambiar hora": "Change time",
+    "Hola {0}, te escribo de {1} por tu turno de {2} del {3} a las {4}.": "Hi {0}, this is {1} about your {2} booking on {3} at {4}.",
+    "Ahora, sin turno ({0})": "Now, walk-in ({0})",
+    "Turnos para tu negocio": "Turnos for your business",
+    "Tus clientes reservan solos, a cualquier hora": "Your customers book on their own, any time",
+    "Una página de reservas con tu marca, la seña para que no te falten, y la agenda del día en el celular y en la computadora. Para peluquerías, consultorios, canchas, estudios, talleres y cualquier negocio con turnos.": "A booking page with your brand, a deposit so they show up, and the day's agenda on your phone and your computer. For salons, practices, courts, studios, workshops and any business with appointments.",
+    "Entrar al panel": "Open the panel",
+    "Ver cómo reserva un cliente": "See how a customer books",
+    "Para tus clientes": "For your customers",
+    "Reservan en un minuto": "They book in a minute",
+    "Eligen servicio, profesional, día y hora. Ven primero el horario libre más cercano y los días llenos.": "They pick the service, the professional, the day and the time, seeing the nearest free time and the full days first.",
+    "Seña al reservar": "A deposit when booking",
+    "Pagan una seña o el total, y el turno queda guardado mientras pagan.": "They pay a deposit or the whole price, and the time is held while they pay.",
+    "Cambian o cancelan solos": "They change or cancel on their own",
+    "Con su link, hasta las horas que vos digas. Avisan que van, y que ya llegaron.": "With their link, up to the hours you set. They say they're coming, and that they've arrived.",
+    "Recordatorios": "Reminders",
+    "Antes del turno, después para dejar una reseña, y en su cumpleaños si aceptan promociones.": "Before the booking, after it to leave a review, and on their birthday if they accept promotions.",
+    "Para tu negocio": "For your business",
+    "La agenda del día": "The day's agenda",
+    "Quién viene ahora, quién sigue y quién llegó. Atendido, no vino o cancelar en un toque, y deshacer.": "Who's on now, who's next and who arrived. Done, no-show or cancel in one tap, and undo.",
+    "Clientes": "Customers",
+    "Historial, notas, etiquetas, alertas, faltas, fidelidad y los que hace mucho no vienen.": "History, notes, tags, alerts, no-shows, loyalty and those who haven't come in a while.",
+    "Tu marca": "Your brand",
+    "Tu color, tu link, afiche con QR, widget para tu web, preguntas frecuentes y reseñas con respuesta.": "Your color, your link, a QR poster, a widget for your website, FAQ and reviews you can answer.",
+    "Caja y reportes": "Cash and reports",
+    "Cobros en el local, gastos, meta del mes, horarios más pedidos y mejores clientes.": "Payments at the counter, expenses, the month's goal, the busiest times and the best customers.",
+    "Esta versión es de prueba: los pagos y los mensajes a clientes están simulados.": "This is a trial version: payments and messages to customers are simulated.",
+    "Mirá qué hace Turnos": "See what Turnos does",
+    "Cerrado el {0}{1}.": "Closed on {0}{1}.",
+    "Cerrado del {0} al {1}{2}.": "Closed from {0} to {1}{2}.",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -611,6 +661,56 @@ const TRANSLATIONS = {
     "El email o la contraseña no coinciden.": "O email ou a senha não conferem.",
     "Demasiados intentos. Esperá unos minutos y probá de nuevo.": "Muitas tentativas. Espere alguns minutos e tente de novo.",
     "Nuevo": "Novo",
+    "La semana": "A semana",
+    "Buscar turnos por cliente": "Buscar horários por cliente",
+    "Imprimir el día": "Imprimir o dia",
+    "{0} turnos encontrados": "{0} horários encontrados",
+    "No hay turnos de ese cliente.": "Não há horários desse cliente.",
+    "Primero cargá un servicio desde la app.": "Primeiro cadastre um serviço pelo app.",
+    "Servicio": "Serviço",
+    "Profesional o recurso": "Profissional ou recurso",
+    "Hora": "Hora",
+    "Nota (opcional)": "Nota (opcional)",
+    "Ese servicio no tiene quién lo dé.": "Ninguém faz esse serviço.",
+    "Guardar turno": "Salvar horário",
+    "Turno guardado": "Horário salvo",
+    "Nuevo turno · {0}": "Novo horário · {0}",
+    "Con quién": "Com quem",
+    "Horarios libres, o elegí cualquier hora:": "Horários livres, ou escolha qualquer hora:",
+    "Nuevo turno": "Novo horário",
+    "¿A qué hora lo pasás? (HH:MM, el mismo día)": "Para que hora você muda? (HH:MM, no mesmo dia)",
+    "Escribí la hora como 14:30.": "Escreva a hora como 14:30.",
+    "Turno movido a las {0}": "Horário movido para {0}",
+    "Cambiar hora": "Mudar hora",
+    "Hola {0}, te escribo de {1} por tu turno de {2} del {3} a las {4}.": "Olá {0}, aqui é {1} sobre seu horário de {2} em {3} às {4}.",
+    "Ahora, sin turno ({0})": "Agora, sem horário ({0})",
+    "Turnos para tu negocio": "Turnos para o seu negócio",
+    "Tus clientes reservan solos, a cualquier hora": "Seus clientes reservam sozinhos, a qualquer hora",
+    "Una página de reservas con tu marca, la seña para que no te falten, y la agenda del día en el celular y en la computadora. Para peluquerías, consultorios, canchas, estudios, talleres y cualquier negocio con turnos.": "Uma página de reservas com a sua marca, o sinal para que não faltem, e a agenda do dia no celular e no computador. Para salões, consultórios, quadras, estúdios, oficinas e qualquer negócio com horários.",
+    "Entrar al panel": "Entrar no painel",
+    "Ver cómo reserva un cliente": "Ver como um cliente reserva",
+    "Para tus clientes": "Para seus clientes",
+    "Reservan en un minuto": "Reservam em um minuto",
+    "Eligen servicio, profesional, día y hora. Ven primero el horario libre más cercano y los días llenos.": "Escolhem serviço, profissional, dia e hora. Veem primeiro o horário livre mais próximo e os dias lotados.",
+    "Seña al reservar": "Sinal ao reservar",
+    "Pagan una seña o el total, y el turno queda guardado mientras pagan.": "Pagam um sinal ou o total, e o horário fica guardado enquanto pagam.",
+    "Cambian o cancelan solos": "Mudam ou cancelam sozinhos",
+    "Con su link, hasta las horas que vos digas. Avisan que van, y que ya llegaron.": "Com o link, até as horas que você definir. Avisam que vão, e que já chegaram.",
+    "Recordatorios": "Lembretes",
+    "Antes del turno, después para dejar una reseña, y en su cumpleaños si aceptan promociones.": "Antes do horário, depois para deixar uma avaliação, e no aniversário se aceitarem promoções.",
+    "Para tu negocio": "Para o seu negócio",
+    "La agenda del día": "A agenda do dia",
+    "Quién viene ahora, quién sigue y quién llegó. Atendido, no vino o cancelar en un toque, y deshacer.": "Quem está agora, quem vem depois e quem chegou. Atendido, não veio ou cancelar com um toque, e desfazer.",
+    "Clientes": "Clientes",
+    "Historial, notas, etiquetas, alertas, faltas, fidelidad y los que hace mucho no vienen.": "Histórico, notas, etiquetas, alertas, faltas, fidelidade e os que não vêm há tempo.",
+    "Tu marca": "Sua marca",
+    "Tu color, tu link, afiche con QR, widget para tu web, preguntas frecuentes y reseñas con respuesta.": "Sua cor, seu link, cartaz com QR, widget para o seu site, perguntas frequentes e avaliações com resposta.",
+    "Caja y reportes": "Caixa e relatórios",
+    "Cobros en el local, gastos, meta del mes, horarios más pedidos y mejores clientes.": "Pagamentos no local, despesas, meta do mês, horários mais procurados e melhores clientes.",
+    "Esta versión es de prueba: los pagos y los mensajes a clientes están simulados.": "Esta é uma versão de teste: os pagamentos e as mensagens aos clientes são simulados.",
+    "Mirá qué hace Turnos": "Veja o que o Turnos faz",
+    "Cerrado el {0}{1}.": "Fechado em {0}{1}.",
+    "Cerrado del {0} al {1}{2}.": "Fechado de {0} a {1}{2}.",
   },
 };
 
@@ -970,6 +1070,18 @@ function applyBrand(color) {
   root.setProperty("--accent-ink", `color-mix(in srgb, ${brand} 70%, #000)`);
 }
 
+/** "Cerrado del lunes 4 al miércoles 6 de enero: Vacaciones", in the business's time zone. */
+function closureText(closure, timeZone) {
+  const first = localDay(new Date(closure.starts_at), timeZone);
+  // The end is when it opens again; the last closed day is the one before, unless it ends mid-day.
+  const endAt = new Date(closure.ends_at);
+  const endClock = clock(closure.ends_at, timeZone);
+  const last = endClock === "00:00" ? localDay(new Date(endAt.getTime() - 60_000), timeZone) : localDay(endAt, timeZone);
+  const why = closure.reason ? `: ${closure.reason}` : "";
+  if (first === last) return t("Cerrado el {0}{1}.", longDay(first), why);
+  return t("Cerrado del {0} al {1}{2}.", longDay(first), longDay(last), why);
+}
+
 /** When a first free time is, short: "hoy 15:30", "mañana 9:00", "jue 9:00". */
 function soonLabel(iso, timeZone) {
   const day = localDay(new Date(iso), timeZone);
@@ -1105,7 +1217,31 @@ async function panelPage() {
   const list = el("div", { class: "agenda-list", "aria-live": "polite" });
   const title = el("h2", { class: "agenda-day" });
   const summary = el("div", { class: "agenda-summary" });
+  const week = el("div", { class: "week-strip no-print", role: "group", "aria-label": t("La semana") });
+  const found = el("div", { class: "agenda-list found", hidden: true });
+  const adding = el("div", { class: "no-print" });
+  // The week around the day: how many bookings each day has, one tap to open it.
+  const drawWeek = async () => {
+    const start = shiftDay(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
+    const days = [0, 1, 2, 3, 4, 5, 6].map((n) => shiftDay(start, n));
+    const from = new Date(`${shiftDay(start, -1)}T00:00:00Z`).toISOString();
+    const to = new Date(`${shiftDay(start, 8)}T00:00:00Z`).toISOString();
+    const all = await api(`/api/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    const counts = {};
+    all.filter((b) => !["cancelled", "expired"].includes(b.status)).forEach((b) => {
+      const d = localDay(new Date(b.starts_at), zone);
+      counts[d] = (counts[d] || 0) + 1;
+    });
+    const today = localDay(new Date(), zone);
+    week.replaceChildren(...days.map((d) => el("button", {
+      class: `week-day${d === day ? " on" : ""}${d === today ? " today" : ""}`,
+      "aria-pressed": String(d === day),
+      onclick: () => goDay(d),
+    }, el("span", { class: "wd" }, dayLabel(d).split(/[\s,]+/)[0]), el("strong", {}, String(Number(d.slice(8)))),
+      el("span", { class: "count" }, counts[d] ? String(counts[d]) : "–"))));
+  };
   const draw = async () => {
+    drawWeek().catch(() => {});
     const label = longDay(day);
     title.textContent = label.charAt(0).toUpperCase() + label.slice(1);
     // Two days around the asked one, kept to the day in the business's own time zone.
@@ -1124,13 +1260,34 @@ async function panelPage() {
       el("div", { class: "stat" }, el("strong", {}, String(bookings.filter((b) => b.status === "completed").length)), el("span", {}, t("atendidos"))),
       el("div", { class: "stat" }, el("strong", {}, money(income, business.currency)), el("span", {}, t("del día"))));
     list.replaceChildren(...(bookings.length
-      ? bookings.map((b) => panelCard(b, zone, b === current ? t("Ahora") : b === following ? t("Sigue") : null, draw))
+      ? bookings.map((b) => panelCard(b, zone, b === current ? t("Ahora") : b === following ? t("Sigue") : null, draw, business.name))
       : [el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("No hay turnos este día."))]));
   };
   const goDay = (next) => {
     day = next;
     history.replaceState(null, "", `/panel?dia=${day}`);
     draw().catch(failed);
+  };
+  // Bookings of a customer, any day: upcoming first.
+  let searchTimer = null;
+  const searchFor = (event) => {
+    const text = event.target.value.trim();
+    clearTimeout(searchTimer);
+    if (text.length < 2) { found.hidden = true; found.replaceChildren(); return; }
+    searchTimer = setTimeout(async () => {
+      try {
+        const results = await api(`/api/bookings/search?q=${encodeURIComponent(text)}`);
+        found.hidden = false;
+        found.replaceChildren(
+          el("h3", { class: "category" }, results.length ? t("{0} turnos encontrados", results.length) : t("No hay turnos de ese cliente.")),
+          ...results.slice(0, 20).map((b) => el("button", { class: "card found-item", onclick: () => goDay(localDay(new Date(b.starts_at), zone)) },
+            el("strong", {}, b.customer.full_name),
+            el("span", { class: "small muted" }, `${longDay(localDay(new Date(b.starts_at), zone))} · ${clock(b.starts_at, zone)} · ${b.service.name}`),
+            el("span", { class: "status", "data-status": b.status }, t(STATUS[b.status] || b.status)))));
+      } catch (error) {
+        toast(message(error));
+      }
+    }, 250);
   };
   const logout = async () => {
     try { await api("/api/auth/logout", {}); } catch { /* already out */ }
@@ -1141,12 +1298,23 @@ async function panelPage() {
       el("div", {},
         el("h1", {}, business.name),
         el("p", { class: "muted small" }, t("Hola, {0}", me.full_name))),
-      el("button", { class: "btn secondary small-btn", onclick: logout }, t("Salir"))),
-    el("div", { class: "day-nav" },
+      el("button", { class: "btn secondary small-btn no-print", onclick: logout }, t("Salir"))),
+    el("div", { class: "search no-print" }, icon("search"),
+      el("input", { type: "search", placeholder: t("Buscar turnos por cliente"), "aria-label": t("Buscar turnos por cliente"), oninput: searchFor })),
+    found,
+    el("div", { class: "day-nav no-print" },
       el("button", { class: "btn secondary small-btn", "aria-label": t("Día anterior"), onclick: () => goDay(shiftDay(day, -1)) }, "‹"),
       el("button", { class: "btn secondary small-btn", onclick: () => goDay(localDay(new Date(), zone)) }, t("Hoy")),
       el("button", { class: "btn secondary small-btn", "aria-label": t("Día siguiente"), onclick: () => goDay(shiftDay(day, 1)) }, "›"),
-      el("input", { type: "date", class: "day-pick", value: day, "aria-label": t("Elegir día"), onchange: (event) => event.target.value && goDay(event.target.value) })),
+      el("input", { type: "date", class: "day-pick", value: day, "aria-label": t("Elegir día"), onchange: (event) => event.target.value && goDay(event.target.value) }),
+      el("button", { class: "btn secondary small-btn", onclick: () => window.print() }, t("Imprimir el día")),
+      el("button", { class: "btn small-btn new-booking-open", onclick: async () => {
+        if (adding.firstChild) return adding.replaceChildren();
+        const form = await newBookingForm(business.slug, zone, day, () => { adding.replaceChildren(); draw().catch(failed); });
+        if (form) adding.replaceChildren(form);
+      } }, t("Nuevo turno"))),
+    adding,
+    week,
     title,
     summary,
     list,
@@ -1161,7 +1329,7 @@ async function panelPage() {
   }, 60_000);
 }
 
-function panelCard(booking, zone, badge, redraw) {
+function panelCard(booking, zone, badge, redraw, businessName = "") {
   const change = (status) => async (event) => {
     let reason = "";
     if (status === "cancelled") {
@@ -1192,6 +1360,26 @@ function panelCard(booking, zone, badge, redraw) {
     ...booking.customer.tags.map((tag) => el("span", { class: "tag" }, tag)),
   ].filter(Boolean);
   const moves = PANEL_MOVES[booking.status] || [];
+  // Another time the same day, for an active booking; only another booking stops it.
+  const moveTime = async (event) => {
+    const answer = window.prompt(t("¿A qué hora lo pasás? (HH:MM, el mismo día)"), clock(booking.starts_at, zone));
+    if (answer === null) return;
+    if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(answer.trim())) return toast(t("Escribí la hora como 14:30."));
+    const button = event.currentTarget;
+    button.classList.add("busy");
+    try {
+      const startsAt = zonedInstant(localDay(new Date(booking.starts_at), zone), answer.trim().padStart(5, "0"), zone);
+      await api(`/api/bookings/${booking.id}/move`, { starts_at: startsAt });
+      toast(t("Turno movido a las {0}", answer.trim()));
+      await redraw();
+    } catch (error) {
+      button.classList.remove("busy");
+      toast(message(error));
+    }
+  };
+  const digits = booking.customer.phone.replace(/\D/g, "");
+  const hello = t("Hola {0}, te escribo de {1} por tu turno de {2} del {3} a las {4}.", booking.customer.full_name, businessName,
+    booking.service.name, longDay(localDay(new Date(booking.starts_at), zone)), clock(booking.starts_at, zone));
   return el("article", { class: "card agenda-card", "data-booking": booking.id, style: safeColor(booking.service.color) ? `--svc: ${booking.service.color}` : null },
     el("div", { class: "agenda-time" },
       el("strong", {}, clock(booking.starts_at, zone)),
@@ -1204,8 +1392,11 @@ function panelCard(booking, zone, badge, redraw) {
       el("a", { class: "small", href: `tel:${booking.customer.phone.replace(/[^\d+]/g, "")}` }, booking.customer.phone),
       booking.note && el("p", { class: "small pre" }, booking.note),
       tags.length > 0 && el("div", { class: "tags" }, tags),
-      moves.length > 0 && el("div", { class: "agenda-actions" }, moves.map((status) =>
-        el("button", { class: `btn small-btn ${status === "cancelled" ? "danger-btn" : status === "completed" || status === "confirmed" ? "" : "secondary"}`, onclick: change(status) }, t(MOVE_LABELS[status]))))));
+      el("div", { class: "agenda-actions no-print" },
+        moves.map((status) =>
+          el("button", { class: `btn small-btn ${status === "cancelled" ? "danger-btn" : status === "completed" || status === "confirmed" ? "" : "secondary"}`, onclick: change(status) }, t(MOVE_LABELS[status]))),
+        ACTIVE.includes(booking.status) && el("button", { class: "btn secondary small-btn move-time", onclick: moveTime }, t("Cambiar hora")),
+        digits.length >= 8 && el("a", { class: "btn secondary small-btn", href: `https://wa.me/${digits}?text=${encodeURIComponent(hello)}`, target: "_blank", rel: "noopener" }, "WhatsApp"))));
 }
 
 function panelLogin() {
@@ -1230,6 +1421,122 @@ function panelLogin() {
       el("p", { class: "muted" }, t("Entrá con el email y la contraseña de tu cuenta para ver la agenda."))),
     form,
     el("p", { class: "small muted center" }, t("¿Todavía no tenés cuenta? Creala desde la app de Turnos.")));
+}
+
+function zonedInstant(isoDay, hhmm, timeZone) {
+  const [y, m, d] = isoDay.split("-").map(Number);
+  const [h, min] = hhmm.split(":").map(Number);
+  const wanted = Date.UTC(y, m - 1, d, h, min);
+  // How far the zone is from UTC at that moment, read back from the clock it shows.
+  const offsetAt = (at) => {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(at)).map((part) => [part.type, part.value]));
+    return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute) - at;
+  };
+  let at = wanted - offsetAt(wanted);
+  at = wanted - offsetAt(at);
+  return new Date(at).toISOString();
+}
+
+async function newBookingForm(slug, zone, day, onDone) {
+  const [services, resources] = await Promise.all([api("/api/services"), api("/api/resources")]);
+  const active = services.filter((s) => s.is_active);
+  if (active.length === 0) {
+    toast(t("Primero cargá un servicio desde la app."));
+    return null;
+  }
+  const serviceBox = el("select", { "aria-label": t("Servicio") }, active.map((s) => el("option", { value: s.id }, s.name)));
+  const resourceBox = el("select", { "aria-label": t("Profesional o recurso") });
+  const timeBox = el("input", { type: "time", step: 300, value: "10:00", "aria-label": t("Hora") });
+  const name = field(t("Nombre y apellido"), { required: true, maxlength: 120, autocapitalize: "words" });
+  const phone = field(t("Teléfono"), { type: "tel", inputmode: "tel", required: true, maxlength: 30 });
+  const note = field(t("Nota (opcional)"), { maxlength: 500 });
+  const free = el("div", { class: "slots compact" });
+  const fillResources = () => {
+    const service = active.find((s) => String(s.id) === serviceBox.value);
+    const giving = resources.filter((r) => r.is_active && service.resource_ids.includes(r.id));
+    resourceBox.replaceChildren(...giving.map((r) => el("option", { value: r.id }, r.name)));
+  };
+  // Someone who walked in: right now, rounded down to five minutes.
+  const nowChip = () => {
+    if (day !== localDay(new Date(), zone)) return null;
+    const [h, m] = clock(new Date().toISOString(), zone).split(":").map(Number);
+    const at = `${String(h).padStart(2, "0")}:${String(m - (m % 5)).padStart(2, "0")}`;
+    return el("button", { type: "button", class: "chip now-chip", onclick: () => { timeBox.value = at; } }, t("Ahora, sin turno ({0})", at));
+  };
+  const fillFree = async () => {
+    free.replaceChildren(...[nowChip()].filter(Boolean));
+    try {
+      const found = await api(`/api/public/businesses/${slug}/availability?service_id=${serviceBox.value}&day=${day}&resource_id=${resourceBox.value}`);
+      free.replaceChildren(...[nowChip()].filter(Boolean), ...found.slots.slice(0, 24).map((slot) => el("button", {
+        type: "button", class: "chip", onclick: () => { timeBox.value = clock(slot.starts_at, zone); },
+      }, clock(slot.starts_at, zone))));
+    } catch { /* a service only for the panel has no free times to suggest */ }
+  };
+  serviceBox.addEventListener("change", () => { fillResources(); fillFree(); });
+  resourceBox.addEventListener("change", fillFree);
+  fillResources();
+  fillFree();
+  const submit = el("button", { class: "btn", type: "submit" }, t("Guardar turno"));
+  const form = el("form", { class: "card new-booking", onsubmit: async (event) => {
+    event.preventDefault();
+    if (!resourceBox.value) return toast(t("Ese servicio no tiene quién lo dé."));
+    submit.classList.add("busy");
+    try {
+      await api("/api/bookings", {
+        service_id: Number(serviceBox.value),
+        resource_id: Number(resourceBox.value),
+        starts_at: zonedInstant(day, timeBox.value, zone),
+        customer: { full_name: name.input.value.trim(), phone: phone.input.value.trim() },
+        note: note.input.value.trim(),
+      });
+      toast(t("Turno guardado"));
+      onDone();
+    } catch (error) {
+      submit.classList.remove("busy");
+      toast(message(error));
+    }
+  } },
+    el("h3", {}, t("Nuevo turno · {0}", longDay(day))),
+    el("div", { class: "grid-2" },
+      el("label", { class: "field" }, el("span", {}, t("Servicio")), serviceBox),
+      el("label", { class: "field" }, el("span", {}, t("Con quién")), resourceBox)),
+    el("label", { class: "field" }, el("span", {}, t("Hora")), timeBox),
+    el("p", { class: "small muted" }, t("Horarios libres, o elegí cualquier hora:")),
+    free,
+    el("div", { class: "grid-2" }, name.node, phone.node),
+    note.node,
+    el("div", { class: "btn-row" }, submit, el("button", { class: "btn secondary", type: "button", onclick: onDone }, t("Cancelar"))));
+  return form;
+}
+
+function businessesPage() {
+  document.title = t("Turnos para tu negocio");
+  const feature = (name, title, text) => el("div", { class: "card feature" },
+    el("span", { class: "feature-icon" }, icon(name)), el("h3", {}, title), el("p", { class: "small muted" }, text));
+  show(
+    el("section", { class: "landing-hero" },
+      el("div", { class: "mark", "aria-hidden": "true" }),
+      el("h1", {}, t("Tus clientes reservan solos, a cualquier hora")),
+      el("p", { class: "muted" }, t("Una página de reservas con tu marca, la seña para que no te falten, y la agenda del día en el celular y en la computadora. Para peluquerías, consultorios, canchas, estudios, talleres y cualquier negocio con turnos.")),
+      el("div", { class: "btn-row center-row" },
+        el("a", { class: "btn", href: "/panel" }, t("Entrar al panel")),
+        el("a", { class: "btn secondary", href: "/" }, t("Ver cómo reserva un cliente")))),
+    el("h2", {}, t("Para tus clientes")),
+    el("div", { class: "features" },
+      feature("calendar", t("Reservan en un minuto"), t("Eligen servicio, profesional, día y hora. Ven primero el horario libre más cercano y los días llenos.")),
+      feature("check", t("Seña al reservar"), t("Pagan una seña o el total, y el turno queda guardado mientras pagan.")),
+      feature("clock", t("Cambian o cancelan solos"), t("Con su link, hasta las horas que vos digas. Avisan que van, y que ya llegaron.")),
+      feature("chat", t("Recordatorios"), t("Antes del turno, después para dejar una reseña, y en su cumpleaños si aceptan promociones."))),
+    el("h2", {}, t("Para tu negocio")),
+    el("div", { class: "features" },
+      feature("bolt", t("La agenda del día"), t("Quién viene ahora, quién sigue y quién llegó. Atendido, no vino o cancelar en un toque, y deshacer.")),
+      feature("search", t("Clientes"), t("Historial, notas, etiquetas, alertas, faltas, fidelidad y los que hace mucho no vienen.")),
+      feature("qr", t("Tu marca"), t("Tu color, tu link, afiche con QR, widget para tu web, preguntas frecuentes y reseñas con respuesta.")),
+      feature("share", t("Caja y reportes"), t("Cobros en el local, gastos, meta del mes, horarios más pedidos y mejores clientes."))),
+    el("p", { class: "notice small" }, t("Esta versión es de prueba: los pagos y los mensajes a clientes están simulados.")),
+  );
+  document.body.classList.add("wide");
 }
 
 // Pages
@@ -1267,7 +1574,7 @@ function homePage() {
     installCard(),
     saved > 0 && el("p", { class: "small", style: "text-align: center; margin-top: 18px" },
       el("a", { href: "/mis-turnos" }, saved === 1 ? t("Tenés 1 turno guardado en este navegador") : t("Tenés {0} turnos guardados en este navegador", saved))),
-    el("p", { class: "small muted center owner-link" }, t("¿Tenés un negocio? "), el("a", { href: "/panel" }, t("Entrá al panel"))),
+    el("p", { class: "small muted center owner-link" }, t("¿Tenés un negocio? "), el("a", { href: "/negocios" }, t("Mirá qué hace Turnos")), " · ", el("a", { href: "/panel" }, t("Entrá al panel"))),
   );
 }
 
@@ -1395,6 +1702,7 @@ async function businessPage(slug) {
 
   show(
     business.announcement && el("p", { class: "notice warn announcement" }, business.announcement),
+    ...(business.closures || []).map((closure) => el("p", { class: "notice small closure" }, closureText(closure, business.timezone))),
     hero,
     business.requires_approval && el("p", { class: "notice small" }, t("El negocio confirma cada pedido de turno antes de que quede reservado.")),
     business.loyalty_visits > 0 && el("p", { class: "notice small" },
@@ -2250,6 +2558,7 @@ async function routeTo() {
     if (path === "/") return homePage();
     if (path === "/mis-turnos") return await myBookingsPage();
     if (path === "/panel") return await panelPage();
+    if (path === "/negocios") return businessesPage();
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)$/))) return await bookingPage(match[1]);
     if ((match = path.match(/^\/turno\/([A-Za-z0-9_-]+)\/comprobante$/))) return await receiptPage(match[1]);
     if ((match = path.match(/^\/pagar\/([A-Za-z0-9_-]+)$/))) return await payPage(match[1]);

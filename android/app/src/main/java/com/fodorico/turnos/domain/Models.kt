@@ -468,6 +468,8 @@ data class PublicBusiness(
     val brandColor: String = "",
     /** Questions customers ask, with the business's answers. */
     val faq: List<FaqItem> = emptyList(),
+    /** When it will be closed soon (the next 60 days). */
+    val closures: List<Block> = emptyList(),
 )
 
 /** When a business attends, from several people's weekly hours. */

@@ -415,3 +415,38 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .agenda-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .login { display: grid; gap: 10px; max-width: 420px; margin: 0 auto; }
 @media (min-width: 960px) { .agenda-list { grid-template-columns: 1fr 1fr; } }
+.week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 8px 0 4px; }
+.week-day { display: grid; justify-items: center; gap: 1px; padding: 8px 2px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; cursor: pointer; }
+.week-day .wd { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.week-day strong { font-size: 1.05rem; }
+.week-day .count { font-size: .78rem; color: var(--muted); }
+.week-day.today { border-color: var(--accent); }
+.week-day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.week-day.on .wd, .week-day.on .count { color: inherit; opacity: .9; }
+.found { margin-bottom: 14px; }
+.found-item { display: grid; gap: 2px; text-align: left; font: inherit; color: var(--fg); cursor: pointer; margin: 0; }
+.found-item .status { justify-self: start; margin-top: 4px; }
+@media print {
+  body.wide main { max-width: none; }
+  .agenda-list { grid-template-columns: 1fr !important; }
+  .agenda-card { break-inside: avoid; border: 1px solid #ccc; }
+  .agenda-summary .stat { border: 1px solid #ccc; }
+}
+.new-booking { margin-bottom: 14px; }
+.new-booking h3 { margin: 0 0 4px; }
+.slots.compact { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); max-height: 168px; overflow: auto; }
+
+/* What Turnos does, for business owners. */
+.landing-hero { text-align: center; padding: 30px 0 10px; }
+.landing-hero .mark { width: 80px; height: 80px; margin: 0 auto 16px; border-radius: 22px; background: url("/static/icon.svg") center / cover; box-shadow: var(--shadow-2); }
+.landing-hero h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); max-width: 720px; margin: 0 auto 10px; }
+.landing-hero p { max-width: 620px; margin: 0 auto; }
+.center-row { justify-content: center; max-width: 520px; margin: 18px auto 0; }
+.features { display: grid; gap: 12px; }
+@media (min-width: 640px) { .features { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 960px) { .features { grid-template-columns: repeat(4, 1fr); } }
+.feature { margin: 0; }
+.feature h3 { margin: 10px 0 4px; font-size: 1.02rem; }
+.feature p { margin: 0; }
+.feature-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
+.feature-icon .ico { width: 20px; height: 20px; }

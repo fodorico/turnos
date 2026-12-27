@@ -719,4 +719,7 @@
     <string name="services_count_one">1 serviço</string>
     <string name="services_count">%1$d serviços</string>
     <string name="agenda_new_badge">Novo</string>
+    <string name="walk_in_now">Agora, sem horário (%1$s)</string>
+    <string name="closed_on">Fechado em %1$s%2$s.</string>
+    <string name="closed_from_to">Fechado de %1$s a %2$s%3$s.</string>
 </resources>

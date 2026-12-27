@@ -234,6 +234,18 @@ async def panel() -> HTMLResponse:
     return _page()
 
 
+@router.get("/negocios")
+async def for_businesses() -> HTMLResponse:
+    """What Turnos does, for business owners."""
+    return _page(
+        title="Turnos para tu negocio",
+        about=(
+            "Reservas online con seña, recordatorios y la agenda del día en el celular y "
+            "la computadora."
+        ),
+    )
+
+
 @router.get("/mis-turnos")
 async def my_bookings() -> HTMLResponse:
     return _page()

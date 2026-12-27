@@ -609,6 +609,16 @@ class PublicBusinessRead(BaseModel):
     brand_color: str = ""
     # Questions customers ask, with the business's answers.
     faq: list[FaqItem] = []
+    # When it will be closed soon (the next 60 days), so customers know before looking.
+    closures: list[PublicClosureRead] = []
+
+
+class PublicClosureRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    starts_at: datetime
+    ends_at: datetime
+    reason: str
 
 
 class SlotRead(BaseModel):
