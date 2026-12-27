@@ -24,6 +24,7 @@ from app.bookings import (
     can_pay_rest,
     check_booking_limit,
     check_daily_limit,
+    check_days_between,
     check_first_visit,
     check_one_per_day,
     check_online_caps,
@@ -352,6 +353,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 online_meeting=bool(service.meeting_url),
                 photo_url=service.photo_url,
                 max_seats=service.max_seats,
+                starts_from=service.starts_from,
+                starts_until=service.starts_until,
                 at_home=service.at_home,
                 requires_approval=service.requires_approval,
                 deposit_first_visit_only=service.deposit_first_visit_only,
@@ -536,7 +539,7 @@ async def _free_times(
             "too_many_bookings: the customer already has the most upcoming bookings the "
             "business allows; online_paused: the business stopped online bookings for now; "
             "month_limit: the customer has the most online bookings that month the business "
-            "allows",
+            "allows; too_soon: the service needs more days since their last one",
         },
         404: {"model": ErrorRead},
         422: {
@@ -613,6 +616,7 @@ async def create_booking(
     if business.one_per_day:
         await check_one_per_day(db, business, customer, body.starts_at)
     await check_online_caps(db, business, service, customer, body.starts_at)
+    await check_days_between(db, service, customer, body.starts_at)
     answers = answers_for(service, body.answers)
     credits = Credits(
         coupon=await find_coupon(db, business, body.coupon_code, service, at)
@@ -970,7 +974,8 @@ async def arrive(token: str, db: DbSession) -> PublicBookingRead:
 async def check_in(
     slug: str, body: CheckIn, db: DbSession, settings: AppSettings, request: Request
 ) -> CheckedIn:
-    """A customer at the door types their phone: their confirmed booking from half an hour
+    """A customer at the door types their phone (or their booking's code, or scans its QR): their
+    confirmed booking from half an hour
     before its time until it ends is marked arrived, for the team's agenda. Only for a business
     that turned on the screen at the door. It answers with the first name and the booking, so a
     wrong number shows nobody else's details beyond a first name."""
@@ -979,22 +984,36 @@ async def check_in(
     business = await _business(db, slug)
     if not business.door_check_in:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
-    customer = await db.scalar(
-        select(Customer).where(Customer.business_id == business.id, Customer.phone == body.phone)
-    )
+    customer = None
     booking = None
-    if customer is not None:
+    now_and_confirmed = (
+        Booking.business_id == business.id,
+        Booking.status == BookingStatus.CONFIRMED,
+        Booking.starts_at <= at + ARRIVE_EARLY,
+        Booking.ends_at >= at,
+    )
+    if body.code:
         booking = await db.scalar(
             select(Booking)
-            .where(
-                Booking.customer_id == customer.id,
-                Booking.status == BookingStatus.CONFIRMED,
-                Booking.starts_at <= at + ARRIVE_EARLY,
-                Booking.ends_at >= at,
-            )
+            .where(Booking.code == body.code.upper(), *now_and_confirmed)
             .order_by(Booking.starts_at)
             .limit(1)
         )
+        if booking is not None:
+            customer = await db.get_one(Customer, booking.customer_id)
+    elif body.phone:
+        customer = await db.scalar(
+            select(Customer).where(
+                Customer.business_id == business.id, Customer.phone == body.phone
+            )
+        )
+        if customer is not None:
+            booking = await db.scalar(
+                select(Booking)
+                .where(Booking.customer_id == customer.id, *now_and_confirmed)
+                .order_by(Booking.starts_at)
+                .limit(1)
+            )
     if customer is None or booking is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no_booking_now")
     if booking.arrived_at is None:
@@ -1158,6 +1177,20 @@ async def my_booking_calendar(token: str, db: DbSession) -> Response:
         ics.calendar(business.name, [event]),
         media_type="text/calendar; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="turno.ics"'},
+    )
+
+
+@router.get("/bookings/{token}/qr.svg", responses=NOT_FOUND)
+async def my_booking_qr(token: str, db: DbSession, settings: AppSettings) -> Response:
+    """A QR of the business's door page with the booking's code, to scan when arriving."""
+    booking = await _booking(db, token)
+    business = await db.get_one(Business, booking.business_id)
+    web = settings.public_web_url.rstrip("/")
+    qr = segno.make(f"{web}/{business.slug}/llegue?codigo={booking.code}", error="m")
+    return Response(
+        qr.svg_inline(scale=6, border=2, dark="#1d1d1b", light="#ffffff"),
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "private, max-age=3600"},
     )
 
 

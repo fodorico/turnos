@@ -1401,6 +1401,40 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   }
   await api("/api/business", { __method: "PATCH", gallery: [], no_slots_message: "", google_review_url: "" }, cookie);
 }
+// Round 30: days between visits, follow-up, start times, door by code and QR, product cost and
+// margin, insurance and cancellations in reports, search by ID number.
+{
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", min_days_between: 2, followup_days: 2, followup_message: "¿Cómo te fue?", starts_from: "08:00", starts_until: "21:00" }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".service"), "the services");
+  check(text(home).includes("De 08:00 a 21:00"), "a service shows its start times");
+  await api("/api/business", { __method: "PATCH", door_check_in: true }, cookie);
+  const days = (await api(`/api/public/businesses/${slug}/days?service_id=${service.data.id}&days=30`)).data.days.filter((d) => d.free > 0);
+  const free = (await api(`/api/public/businesses/${slug}/availability?service_id=${service.data.id}&day=${days[days.length - 4].date}`)).data.slots;
+  const who = { full_name: "Teo Vidal", phone: "1155550777" };
+  const made = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[0].starts_at, customer: who, answers: ["Alto"] });
+  check(made.status === 201, "the booking goes through");
+  const again = await api(`/api/public/bookings/${made.data.manage_token}`);
+  if (again.data.status === "confirmed") {
+    const mine = await open(`/turno/${made.data.manage_token}`);
+    await waitFor(mine, () => mine.document.querySelector(".booking-qr img"), "the booking QR");
+    check(mine.document.querySelector(".booking-qr img").getAttribute("src").endsWith("/qr.svg"), "the booking page has a QR for the door");
+  }
+  const qr = await fetch(`${BASE}/api/public/bookings/${made.data.manage_token}/qr.svg`);
+  check(qr.status === 200 && (await qr.text()).includes("<svg"), "the booking's QR draws");
+  const soon = free.length > 1 ? await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[free.length - 1].starts_at, customer: who, answers: ["Alto"] }) : null;
+  check(!soon || soon.data.detail === "too_soon", "the same customer waits the service's days");
+  const door = await open(`/${slug}/llegue?codigo=${made.data.code}`);
+  await waitFor(door, () => door.document.querySelector(".door-answer p"), "the door answer");
+  check(text(door).includes("No encontramos un turno para ahora"), "the door page checks in by the code in the link");
+  const product = await api("/api/products", { name: "Grip", price_minor: 300000, cost_minor: 100000 }, cookie);
+  check(product.data.cost_minor === 100000, "a product has its cost");
+  w = await open("/panel/productos", cookie);
+  await waitFor(w, () => w.document.querySelector(".product-row .margin"), "the margin");
+  check(text(w).includes("Ganás"), "the products page shows the margin per unit");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", min_days_between: 0, followup_days: 0, followup_message: "", starts_from: null, starts_until: null }, cookie);
+  await api("/api/business", { __method: "PATCH", door_check_in: false }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

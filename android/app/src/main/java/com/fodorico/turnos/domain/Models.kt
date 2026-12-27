@@ -408,6 +408,9 @@ data class PublicService(
     val capacity: Int = 1,
     /** The most people one booking can be for; 0 is up to [capacity]. */
     val maxSeats: Int = 0,
+    /** Online it starts only between these local times; null is any time. */
+    val startsFrom: LocalTime? = null,
+    val startsUntil: LocalTime? = null,
     val extras: List<Extra> = emptyList(),
     /** Some times cost more or less; each slot says its price. */
     val hasPriceRules: Boolean = false,

@@ -323,9 +323,40 @@ async def class_slots(
                 elif slot < group_until and group_start < slot + length:
                     # Another time of the same class overlaps this one.
                     clash = True
-            if not clash and left >= seats:
+            if not clash and left >= seats and starts_in_window(service, slot, tz):
                 slots[slot].append((resource_id, left))
     return dict(sorted(slots.items()))
+
+
+def starts_in_window(service: Service, slot: datetime, tz: ZoneInfo) -> bool:
+    """Whether the service can start then online: within its start times, when it has them."""
+    clock = slot.astimezone(tz).time().replace(tzinfo=None)
+    if service.starts_from is not None and clock < service.starts_from:
+        return False
+    return not (service.starts_until is not None and clock > service.starts_until)
+
+
+async def check_days_between(
+    db: AsyncSession, service: Service, customer: Customer, starts_at: datetime
+) -> None:
+    """409 too_soon when the service needs some days between one visit and the next and the
+    customer has another of it (not cancelled or expired) closer than that."""
+    if service.min_days_between <= 0:
+        return
+    gap = timedelta(days=service.min_days_between)
+    near = await db.scalar(
+        select(Booking.id)
+        .where(
+            Booking.customer_id == customer.id,
+            Booking.service_id == service.id,
+            Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+            Booking.starts_at > starts_at - gap,
+            Booking.starts_at < starts_at + gap,
+        )
+        .limit(1)
+    )
+    if near is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "too_soon")
 
 
 async def bookable_service(

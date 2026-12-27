@@ -415,6 +415,13 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         if (service.atHome) Tag(stringResource(R.string.service_at_home), Tone.BRAND, modifier = Modifier.testTag("service_home_${service.id}"))
                         if (service.returningOnly) Tag(stringResource(R.string.service_returning))
                         if (service.requiresApproval) Tag(stringResource(R.string.service_needs_approval))
+                        val from = service.startsFrom
+                        val until = service.startsUntil
+                        when {
+                            from != null && until != null -> Tag(stringResource(R.string.service_starts_between, from.toString().take(5), until.toString().take(5)), modifier = Modifier.testTag("service_window_${service.id}"))
+                            from != null -> Tag(stringResource(R.string.service_starts_from, from.toString().take(5)), modifier = Modifier.testTag("service_window_${service.id}"))
+                            until != null -> Tag(stringResource(R.string.service_starts_until, until.toString().take(5)), modifier = Modifier.testTag("service_window_${service.id}"))
+                        }
                         if (service.depositFirstVisitOnly && service.depositMinor > 0) Tag(stringResource(R.string.service_deposit_first_only), Tone.OK, modifier = Modifier.testTag("service_first_deposit_${service.id}"))
                         if (service.depositMinor > 0) Tag(stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)), Tone.WARN)
                         else Tag(stringResource(R.string.no_deposit))

@@ -152,6 +152,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "business_day_full" -> R.string.error_business_day_full
         "week_limit" -> R.string.error_week_limit
         "month_limit" -> R.string.error_month_limit
+        "too_soon" -> R.string.error_too_soon
         "document_required" -> R.string.error_document_required
         "too_many_seats" -> R.string.error_too_many_seats
         "code_required" -> R.string.error_code_required

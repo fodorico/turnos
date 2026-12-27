@@ -1332,6 +1332,31 @@ const TRANSLATIONS = {
     "Cambiar el link": "Change the link",
     "Copiá el link:": "Copy the link:",
     "Link copiado": "Link copied",
+    "Tu teléfono o el código del turno": "Your phone or the booking code",
+    "No encontramos un turno para ahora con ese dato. Avisale a alguien del equipo.": "We couldn't find a booking for now with that. Tell someone on the team.",
+    "Falta tu teléfono o el código": "Your phone or the code is missing",
+    "Escribí el teléfono con el que reservaste o el código del turno": "Type the phone you booked with or the booking code",
+    "Todavía no pasaron los días que este servicio necesita desde tu último turno.": "The days this service needs since your last booking haven't passed yet.",
+    "QR para avisar que llegaste": "QR to say you arrived",
+    "QR del turno {0}": "QR of booking {0}",
+    "Mostralo o escanealo en la entrada.": "Show it or scan it at the entrance.",
+    "De {0} a {1}": "From {0} to {1}",
+    "Desde las {0}": "From {0}",
+    "Hasta las {0}": "Until {0}",
+    "Buscar por nombre, teléfono, email o DNI": "Search by name, phone, email or ID",
+    "Días entre turnos del mismo cliente": "Days between bookings of the same customer",
+    "Mensaje de seguimiento (días después)": "Follow-up message (days after)",
+    "Por ejemplo: ¿cómo seguís? Si te molesta, escribinos.": "For example: how are you doing? If it bothers you, write to us.",
+    "Texto del seguimiento": "Follow-up text",
+    "Empieza desde las": "Starts from",
+    "Empieza hasta las": "Starts until",
+    "Online solo se reserva con inicio en esa franja. Vacío es todo el horario.": "Online it's only booked to start in that window. Empty is all hours.",
+    "Por ejemplo 21 para un color o 30 para un control. 0 no pide nada.": "For example 21 for a color or 30 for a check-up. 0 asks nothing.",
+    "Costo de {0}": "Cost of {0}",
+    "Costo": "Cost",
+    "Ganás {0} por unidad": "You make {0} per unit",
+    " · ganancia {0}": " · profit {0}",
+    "Por obra social": "By health insurance",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -2615,6 +2640,31 @@ const TRANSLATIONS = {
     "Cambiar el link": "Trocar o link",
     "Copiá el link:": "Copie o link:",
     "Link copiado": "Link copiado",
+    "Tu teléfono o el código del turno": "Seu telefone ou o código da reserva",
+    "No encontramos un turno para ahora con ese dato. Avisale a alguien del equipo.": "Não encontramos uma reserva para agora com esse dado. Avise alguém da equipe.",
+    "Falta tu teléfono o el código": "Falta seu telefone ou o código",
+    "Escribí el teléfono con el que reservaste o el código del turno": "Digite o telefone com que reservou ou o código da reserva",
+    "Todavía no pasaron los días que este servicio necesita desde tu último turno.": "Ainda não passaram os dias que este serviço precisa desde sua última reserva.",
+    "QR para avisar que llegaste": "QR para avisar que chegou",
+    "QR del turno {0}": "QR da reserva {0}",
+    "Mostralo o escanealo en la entrada.": "Mostre ou escaneie na entrada.",
+    "De {0} a {1}": "Das {0} às {1}",
+    "Desde las {0}": "A partir das {0}",
+    "Hasta las {0}": "Até as {0}",
+    "Buscar por nombre, teléfono, email o DNI": "Buscar por nome, telefone, email ou documento",
+    "Días entre turnos del mismo cliente": "Dias entre reservas do mesmo cliente",
+    "Mensaje de seguimiento (días después)": "Mensagem de acompanhamento (dias depois)",
+    "Por ejemplo: ¿cómo seguís? Si te molesta, escribinos.": "Por exemplo: como você está? Se incomodar, escreva pra gente.",
+    "Texto del seguimiento": "Texto do acompanhamento",
+    "Empieza desde las": "Começa a partir das",
+    "Empieza hasta las": "Começa até as",
+    "Online solo se reserva con inicio en esa franja. Vacío es todo el horario.": "Online só se reserva com início nessa faixa. Vazio é o horário todo.",
+    "Por ejemplo 21 para un color o 30 para un control. 0 no pide nada.": "Por exemplo 21 para uma coloração ou 30 para um controle. 0 não pede nada.",
+    "Costo de {0}": "Custo de {0}",
+    "Costo": "Custo",
+    "Ganás {0} por unidad": "Você ganha {0} por unidade",
+    " · ganancia {0}": " · lucro {0}",
+    "Por obra social": "Por plano de saúde",
   },
 };
 
@@ -2653,6 +2703,7 @@ const ERRORS = {
   business_day_full: "Ese día el negocio ya no toma más turnos online. Probá otro día.",
   code_required: "Este negocio pide un código para reservar. Pedíselo al negocio.",
   week_limit: "Ya tenés los turnos de este servicio que se pueden reservar esa semana.",
+  too_soon: "Todavía no pasaron los días que este servicio necesita desde tu último turno.",
   month_limit: "Ya tenés los turnos online que el negocio toma por persona en ese mes.",
   document_required: "Falta tu DNI o documento.",
   too_many_seats: "Es para menos personas por reserva. Bajá la cantidad.",
@@ -3074,6 +3125,9 @@ function serviceCard(slug, business, service, suffix = "") {
         el("span", { class: "tag" }, `${service.duration_minutes} min`),
         service.capacity > 1 && el("span", { class: "tag accent" }, t("Clase grupal, hasta {0} personas", service.capacity)),
         service.capacity > 1 && service.max_seats > 0 && el("span", { class: "tag" }, t("Hasta {0} por reserva", service.max_seats)),
+        (service.starts_from || service.starts_until) && el("span", { class: "tag" }, service.starts_from && service.starts_until
+          ? t("De {0} a {1}", service.starts_from.slice(0, 5), service.starts_until.slice(0, 5))
+          : service.starts_from ? t("Desde las {0}", service.starts_from.slice(0, 5)) : t("Hasta las {0}", service.starts_until.slice(0, 5))),
         service.new_customers_only && el("span", { class: "tag accent" }, t("Solo para la primera visita")),
         service.popular && el("span", { class: "tag ok popular-tag" }, t("El más pedido")),
         service.is_new && el("span", { class: "tag accent new-tag" }, t("Nuevo")),
@@ -3706,7 +3760,7 @@ async function panelCustomersPage() {
     el("div", { class: "panel-head" }, el("h1", {}, business.name)),
     panelTabs("clientes", me.role === "owner"),
     el("div", { class: "search" }, icon("search"),
-      el("input", { type: "search", placeholder: t("Buscar por nombre, teléfono o email"), "aria-label": t("Buscar por nombre, teléfono o email"), oninput: (event) => {
+      el("input", { type: "search", placeholder: t("Buscar por nombre, teléfono, email o DNI"), "aria-label": t("Buscar por nombre, teléfono, email o DNI"), oninput: (event) => {
         state.search = event.target.value;
         clearTimeout(timer);
         timer = setTimeout(() => draw().catch(failed), 250);
@@ -3784,14 +3838,15 @@ async function panelReportsPage() {
     }, t("Bajar los turnos del mes (CSV)"))),
     report.services.length > 0 && el("h2", {}, t("Servicios")),
     report.services.length > 0 && el("div", { class: "card table-card" }, el("table", {},
-      el("thead", {}, el("tr", {}, el("th", {}, t("Servicio")), el("th", {}, t("Turnos")), el("th", {}, t("Atendidos")), el("th", {}, t("Ingresos")))),
-      el("tbody", {}, report.services.map((s) => el("tr", {}, el("td", {}, s.name), el("td", {}, String(s.bookings)), el("td", {}, String(s.completed)), el("td", {}, money(s.revenue_minor, report.currency))))))),
+      el("thead", {}, el("tr", {}, el("th", {}, t("Servicio")), el("th", {}, t("Turnos")), el("th", {}, t("Atendidos")), el("th", {}, t("Cancelados")), el("th", {}, t("Ingresos")))),
+      el("tbody", {}, report.services.map((s) => el("tr", {}, el("td", {}, s.name), el("td", {}, String(s.bookings)), el("td", {}, String(s.completed)), el("td", {}, String(s.cancelled || 0)), el("td", {}, money(s.revenue_minor, report.currency))))))),
     yearBlock(Number(month.slice(0, 4)), report.currency),
     reportTable(t("Motivos de cancelación"), (report.cancel_reasons || []).map((r) => [r.reason || t("Sin motivo"), String(r.count)])),
     reportTable(t("Por link de origen"), (report.refs || []).map((r) => [r.reason, String(r.count)])),
     reportTable(t("Cómo los conocieron"), (report.heard_from || []).map((r) => [t(HEARD_FROM[r.reason] || r.reason), String(r.count)])),
     reportTable(t("Los que más faltaron"), (report.top_no_shows || []).map((r) => [el("a", { href: `/panel/clientes/${r.customer_id}` }, r.name), String(r.no_shows)])),
-    reportTable(t("Productos vendidos"), (report.products || []).map((p) => [p.name, t("{0} unidades", p.quantity), money(p.revenue_minor, report.currency)])),
+    reportTable(t("Productos vendidos"), (report.products || []).map((p) => [p.name, t("{0} unidades", p.quantity), money(p.revenue_minor, report.currency) + (p.margin_minor !== null && p.margin_minor !== undefined ? t(" · ganancia {0}", money(p.margin_minor, report.currency)) : "")])),
+    reportTable(t("Por obra social"), (report.insurances || []).map((r) => [r.reason, t("{0} clientes", r.count)])),
     reportTable(t("Gastos por categoría"), (report.expense_categories || []).map((c) => [c.category, money(c.amount_minor, report.currency)])),
     reportTable(t("Cobros por medio de pago"), (report.methods || []).map((m) => [capital(t(METHODS[m.method] || m.method)), t("{0} cobros", m.count), money(m.amount_minor, report.currency) + (m.tip_minor ? t(" + {0} de propina", money(m.tip_minor, report.currency)) : "")])),
     reportTable(t("Por profesional"), (report.resources || []).map((r) => [r.name, t("{0} turnos", r.bookings), r.occupancy === null ? "–" : `${Math.round(r.occupancy * 100)}%`, money(r.revenue_minor, report.currency),
@@ -4727,6 +4782,7 @@ async function panelProductsPage() {
   const products = await api("/api/products");
   const row = (p) => {
     const price = el("input", { type: "number", min: 0, step: "1", value: String(p.price_minor / 100), disabled: !owner, "aria-label": t("Precio de {0}", p.name) });
+    const cost = el("input", { type: "number", min: 0, step: "1", value: p.cost_minor ? String(p.cost_minor / 100) : "", placeholder: t("Opcional"), disabled: !owner, "aria-label": t("Costo de {0}", p.name) });
     const counts = el("input", { type: "checkbox", disabled: !owner });
     counts.checked = p.stock !== null;
     const stock = el("input", { type: "number", min: 0, step: "1", value: p.stock === null ? "" : String(p.stock), disabled: !owner || p.stock === null, "aria-label": t("Stock de {0}", p.name) });
@@ -4737,7 +4793,9 @@ async function panelProductsPage() {
     const save = owner && el("button", { class: "btn small-btn", type: "button", onclick: () => {
       const minor = Math.round(Number(price.value) * 100);
       if (!Number.isFinite(minor) || minor < 0) return toast(t("Revisá el precio."));
-      const body = { price_minor: minor, is_active: active.checked, track_stock: counts.checked };
+      const costMinor = Math.round(Number(cost.value || 0) * 100);
+      if (!Number.isFinite(costMinor) || costMinor < 0) return toast(t("Revisá el precio."));
+      const body = { price_minor: minor, cost_minor: costMinor, is_active: active.checked, track_stock: counts.checked };
       if (counts.checked) {
         const units = Number(stock.value);
         if (!Number.isInteger(units) || units < 0) return toast(t("Revisá el stock."));
@@ -4753,6 +4811,8 @@ async function panelProductsPage() {
         p.stock !== null && (p.low_stock || p.stock === 0) ? el("span", { class: "tag warn low-stock" }, p.stock === 0 ? t("Sin stock") : t("Quedan {0}", p.stock)) : el("span", { class: "small muted" }, money(p.price_minor, cur))),
       el("div", { class: "service-fields" },
         el("label", {}, t("Precio"), price),
+        el("label", {}, t("Costo"), cost),
+        p.cost_minor > 0 && p.price_minor > 0 && el("span", { class: "small muted margin" }, t("Ganás {0} por unidad", money(p.price_minor - p.cost_minor, cur))),
         el("label", { class: "check small" }, counts, t(" Cuento stock")),
         el("label", {}, t("Stock"), stock),
         el("label", {}, t("Avisar cuando queden"), warnAt),
@@ -5040,6 +5100,11 @@ function serviceForm(service, resources, cur, done) {
   const meeting = el("input", { type: "url", maxlength: 300, value: s.meeting_url || "", placeholder: "https://meet.google.com/...", "aria-label": t("Link de videollamada") });
   const photo = el("input", { type: "url", maxlength: 300, value: s.photo_url || "", placeholder: "https://...", "aria-label": t("Foto del servicio") });
   const maxSeats = el("input", { type: "number", min: 0, max: 500, step: "1", value: String(s.max_seats || 0), "aria-label": t("Personas por reserva") });
+  const gapDays = el("input", { type: "number", min: 0, max: 365, step: "1", value: String(s.min_days_between || 0), "aria-label": t("Días entre turnos del mismo cliente") });
+  const followDays = el("input", { type: "number", min: 0, max: 365, step: "1", value: String(s.followup_days || 0), "aria-label": t("Mensaje de seguimiento (días después)") });
+  const followText = el("input", { maxlength: 300, value: s.followup_message || "", placeholder: t("Por ejemplo: ¿cómo seguís? Si te molesta, escribinos."), "aria-label": t("Texto del seguimiento") });
+  const startFrom = el("input", { type: "time", value: s.starts_from ? s.starts_from.slice(0, 5) : "", "aria-label": t("Empieza desde las") });
+  const startUntil = el("input", { type: "time", value: s.starts_until ? s.starts_until.slice(0, 5) : "", "aria-label": t("Empieza hasta las") });
   const atHome = el("input", { type: "checkbox" });
   atHome.checked = Boolean(s.at_home);
   const returning = el("input", { type: "checkbox" });
@@ -5108,6 +5173,9 @@ function serviceForm(service, resources, cur, done) {
       resource_ids: ids, questions: asked, customer_note: note.value.trim(),
       meeting_url: meeting.value.trim(), at_home: atHome.checked, returning_only: returning.checked,
       photo_url: photo.value.trim(), max_seats: Math.max(0, Math.round(Number(maxSeats.value) || 0)),
+      min_days_between: Math.max(0, Math.round(Number(gapDays.value) || 0)),
+      followup_days: Math.max(0, Math.round(Number(followDays.value) || 0)), followup_message: followText.value.trim(),
+      starts_from: startFrom.value ? `${startFrom.value}:00` : null, starts_until: startUntil.value ? `${startUntil.value}:00` : null,
       requires_approval: approve.checked, deposit_first_visit_only: firstDeposit.checked,
       note_hint: noteHint.value.trim(), note_required: noteNeeded.checked, asks_attendee: attendee.checked,
       max_per_week: Math.max(0, Math.min(50, Math.round(Number(perWeek.value) || 0))),
@@ -5123,6 +5191,14 @@ function serviceForm(service, resources, cur, done) {
     el("div", { class: "grid-2" }, el("label", {}, t("Duración (minutos)"), duration), el("label", {}, t("Pausa después (minutos)"), buffer)),
     el("div", { class: "grid-2" }, el("label", {}, t("Precio"), price), el("label", {}, t("Personas a la vez"), capacity)),
     el("label", {}, t("Personas por reserva"), maxSeats, el("small", { class: "field-hint block" }, t("En una clase grupal, cuántos lugares toma una sola reserva como máximo. 0 es hasta el cupo."))),
+    el("div", { class: "grid-2" },
+      el("label", {}, t("Empieza desde las"), startFrom),
+      el("label", {}, t("Empieza hasta las"), startUntil)),
+    el("small", { class: "field-hint block" }, t("Online solo se reserva con inicio en esa franja. Vacío es todo el horario.")),
+    el("label", {}, t("Días entre turnos del mismo cliente"), gapDays, el("small", { class: "field-hint block" }, t("Por ejemplo 21 para un color o 30 para un control. 0 no pide nada."))),
+    el("div", { class: "grid-2" },
+      el("label", {}, t("Mensaje de seguimiento (días después)"), followDays),
+      el("label", {}, t("Texto del seguimiento"), followText)),
     el("label", {}, t("Foto del servicio"), photo, el("small", { class: "field-hint block" }, t("Un link https a una imagen; se ve en la página de reservas."))),
     el("label", {}, t("Precio anterior (oferta)"), wasPrice, el("small", { class: "field-hint block" }, t("Se ve tachado al lado del precio, como oferta."))),
     el("label", {}, t("Link de videollamada"), meeting, el("small", { class: "field-hint block" }, t("Para un servicio online: el cliente lo recibe al reservar. Vacío es en persona."))),
@@ -6117,35 +6193,46 @@ async function doorPage(slug) {
     show(el("h1", {}, business.name), el("p", { class: "muted" }, t("Este negocio no usa el aviso de llegada en la puerta.")));
     return;
   }
-  const phone = el("input", { type: "tel", inputmode: "tel", autocomplete: "off", maxlength: 30, placeholder: "11 5555 0000", "aria-label": t("Tu teléfono") });
+  const phone = el("input", { type: "tel", inputmode: "tel", autocomplete: "off", maxlength: 30, placeholder: "11 5555 0000", "aria-label": t("Tu teléfono o el código del turno") });
   const answer = el("div", { class: "door-answer", "aria-live": "polite" });
   const honey = el("input", { type: "text", name: "website", tabindex: "-1", autocomplete: "off" });
   let clearing = null;
-  const form = el("form", { class: "card door-form", onsubmit: async (event) => {
-    event.preventDefault();
-    if (phone.value.replace(/\D/g, "").length < 6) return toast(t("Falta tu teléfono"));
-    const button = form.querySelector("button");
-    button.classList.add("busy");
+  // Six letters and digits are a booking's code; anything else is read as a phone.
+  const isCode = (text) => /^[A-Za-z0-9]{6}$/.test(text) && /[A-Za-z]/.test(text);
+  const send = async (value, button) => {
+    if (button) button.classList.add("busy");
     try {
-      const done = await api(`${businessUrl(slug)}/check-in`, { phone: phone.value.trim(), ...(honey.value ? { website: honey.value } : {}) });
+      const done = await api(`${businessUrl(slug)}/check-in`, { ...(isCode(value) ? { code: value.toUpperCase() } : { phone: value }), ...(honey.value ? { website: honey.value } : {}) });
       answer.replaceChildren(el("p", { class: "door-ok" }, t("¡Hola {0}! Ya avisamos que llegaste.", done.first_name)),
         el("p", { class: "small muted" }, t("{0} con {1}, a las {2}.", done.service_name, done.resource_name, clock(done.starts_at, business.timezone))));
     } catch (error) {
       answer.replaceChildren(el("p", { class: "door-bad" }, error instanceof ApiError && error.status === 404
-        ? t("No encontramos un turno para ahora con ese teléfono. Avisale a alguien del equipo.")
+        ? t("No encontramos un turno para ahora con ese dato. Avisale a alguien del equipo.")
         : message(error)));
     } finally {
-      button.classList.remove("busy");
+      if (button) button.classList.remove("busy");
       phone.value = "";
       // The screen stays at the door: the answer clears for the next person.
       clearTimeout(clearing);
       clearing = setTimeout(() => answer.replaceChildren(), 12_000);
     }
+  };
+  const form = el("form", { class: "card door-form", onsubmit: (event) => {
+    event.preventDefault();
+    const value = phone.value.trim();
+    if (!isCode(value) && value.replace(/\D/g, "").length < 6) return toast(t("Falta tu teléfono o el código"));
+    send(value, form.querySelector("button"));
   } },
-    el("label", {}, t("Escribí el teléfono con el que reservaste"), phone),
+    el("label", {}, t("Escribí el teléfono con el que reservaste o el código del turno"), phone),
     el("label", { class: "trap", "aria-hidden": "true" }, "Website", honey),
     el("button", { class: "btn", type: "submit" }, t("Avisar que llegué")));
   show(el("h1", {}, business.name), el("p", { class: "muted" }, t("¿Tenés turno? Avisá que llegaste.")), form, answer);
+  // Scanning the QR on the booking page opens this page with its code.
+  const scanned = new URLSearchParams(location.search).get("codigo");
+  if (scanned && isCode(scanned)) {
+    history.replaceState(null, "", location.pathname);
+    send(scanned, null);
+  }
 }
 
 function chargeBox(booking, redraw) {
@@ -7183,6 +7270,13 @@ async function bookingPage(token) {
       t("{0} en {1}, {2}", booking.service_name, booking.business_name, longWhen(booking.starts_at, zone)),
       `${location.origin}/${booking.business_slug}`,
     ) }, icon("share"), el("span", {}, t("Compartir día y lugar"))));
+    // At a business with a screen at the door: a QR to scan on arriving.
+    if (business.door_check_in && booking.status === "confirmed" && booking.code) {
+      parts.push(el("details", { class: "booking-qr" },
+        el("summary", {}, t("QR para avisar que llegaste")),
+        el("img", { src: `/api/public/bookings/${encodeURIComponent(token)}/qr.svg`, alt: t("QR del turno {0}", booking.code), width: 180, height: 180 }),
+        el("p", { class: "small muted" }, t("Mostralo o escanealo en la entrada."))));
+    }
     if (business.address) {
       parts.push(el("p", { class: "small where" }, business.address, " · ",
         el("a", { class: "directions", href: mapsUrl(business.address), target: "_blank", rel: "noopener" }, t("Cómo llegar"))));

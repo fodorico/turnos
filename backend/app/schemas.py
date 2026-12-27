@@ -576,6 +576,11 @@ class ServiceCreate(_DepositRules):
     meeting_url: HttpsUrl = ""
     photo_url: HttpsUrl = ""
     max_seats: int = Field(default=0, ge=0, le=500)
+    min_days_between: int = Field(default=0, ge=0, le=365)
+    followup_days: int = Field(default=0, ge=0, le=365)
+    followup_message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    starts_from: time | None = None
+    starts_until: time | None = None
     at_home: bool = False
     requires_approval: bool = False
     deposit_first_visit_only: bool = False
@@ -628,6 +633,13 @@ class ServiceUpdate(_DepositRules):
     meeting_url: HttpsUrl | None = None
     photo_url: HttpsUrl | None = None
     max_seats: int | None = Field(default=None, ge=0, le=500)
+    min_days_between: int | None = Field(default=None, ge=0, le=365)
+    followup_days: int | None = Field(default=None, ge=0, le=365)
+    followup_message: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
+    ) = None
+    starts_from: time | None = None
+    starts_until: time | None = None
     at_home: bool | None = None
     requires_approval: bool | None = None
     deposit_first_visit_only: bool | None = None
@@ -674,6 +686,11 @@ class ServiceRead(BaseModel):
     meeting_url: str = ""
     photo_url: str = ""
     max_seats: int = 0
+    min_days_between: int = 0
+    followup_days: int = 0
+    followup_message: str = ""
+    starts_from: time | None = None
+    starts_until: time | None = None
     at_home: bool = False
     requires_approval: bool = False
     deposit_first_visit_only: bool = False
@@ -790,6 +807,9 @@ class PublicServiceRead(BaseModel):
     photo_url: str = ""
     # The most people one booking can be for; 0 is up to the capacity.
     max_seats: int = 0
+    # Online it starts only between these local times; null is any time.
+    starts_from: time | None = None
+    starts_until: time | None = None
     # The most booked online in the last 60 days (3 bookings at least).
     popular: bool = False
     # The price before, to show crossed out as an offer; 0 is none.
@@ -1492,6 +1512,7 @@ class ServiceReport(BaseModel):
     bookings: int
     completed: int
     revenue_minor: int
+    cancelled: int = 0
 
 
 class CategoryReport(BaseModel):
@@ -1557,6 +1578,8 @@ class ProductReport(BaseModel):
     name: str
     quantity: int
     revenue_minor: int
+    # The revenue less what they cost at today's cost; null when the cost isn't set.
+    margin_minor: int | None = None
 
 
 class ExpenseCategoryReport(BaseModel):
@@ -1664,6 +1687,8 @@ class ReportRead(BaseModel):
     products: list[ProductReport] = []
     # The period's expenses by category, most first.
     expense_categories: list[ExpenseCategoryReport] = []
+    # The health insurance of the customers who came, each customer once.
+    insurances: list[ReasonCount] = []
     # What came in by payment method: at the counter (with products) and "online".
     methods: list[CashMethodTotal] = []
 
@@ -1955,6 +1980,7 @@ class CashResourceTotal(BaseModel):
 class ProductCreate(BaseModel):
     name: ShortName
     price_minor: int = Field(ge=0)
+    cost_minor: int = Field(default=0, ge=0)
     stock: int | None = Field(default=None, ge=0, le=1_000_000)
 
 
@@ -1963,6 +1989,7 @@ class ProductUpdate(BaseModel):
 
     name: ShortName | None = None
     price_minor: int | None = Field(default=None, ge=0)
+    cost_minor: int | None = Field(default=None, ge=0)
     stock: int | None = Field(default=None, ge=0, le=1_000_000)
     track_stock: bool | None = None
     is_active: bool | None = None
@@ -1975,6 +2002,7 @@ class ProductRead(BaseModel):
     id: int
     name: str
     price_minor: int
+    cost_minor: int = 0
     stock: int | None
     is_active: bool
     low_stock_at: int = 3
@@ -2252,9 +2280,10 @@ class BulkPriced(BaseModel):
 
 
 class CheckIn(BaseModel):
-    """A customer at the door, by the phone they booked with."""
+    """A customer at the door, by the phone they booked with or their booking's code."""
 
-    phone: Phone
+    phone: Phone | None = None
+    code: Annotated[str, StringConstraints(strip_whitespace=True, max_length=8)] = ""
     # A field people never see on the page; anything in it is a bot's.
     website: Annotated[str, StringConstraints(max_length=200)] = ""
 

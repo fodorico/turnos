@@ -151,6 +151,7 @@ async def list_customers(
                 Customer.full_name.ilike(pattern),
                 Customer.phone.ilike(pattern),
                 Customer.email.ilike(pattern),
+                Customer.document.ilike(pattern),
             )
         )
     if tag:
@@ -215,6 +216,8 @@ async def export_customers(user: OwnerUser, db: DbSession) -> Response:
                 f"{int(spent) / 100:.2f}",
                 last_visit.date().isoformat() if last_visit else "",
                 "si" if customer.accepts_marketing else "no",
+                customer.document,
+                customer.insurance,
             )
         )
     header = (
@@ -230,6 +233,8 @@ async def export_customers(user: OwnerUser, db: DbSession) -> Response:
         "gastado",
         "ultima_visita",
         "acepta_promociones",
+        "dni",
+        "obra_social",
     )
     return csv_response("clientes.csv", header, rows)
 
