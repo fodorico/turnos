@@ -57,3 +57,15 @@ async def test_links_sent_to_customers_open_pages_of_this_web(
     assert '<main id="app"' in page.text
     manage = created["manage_url"].split("://", 1)[1].split("/", 1)[1]
     assert (await other_client.get("/" + manage)).status_code == 200
+
+
+async def test_the_service_worker_keeps_this_version(client: AsyncClient) -> None:
+    """The worker is served from the root, with the current version written in, and is checked
+    each time so a new release takes over."""
+    page = (await client.get("/")).text
+    version = page.split("/static/app.js?v=")[1].split('"')[0]
+    worker = await client.get("/sw.js")
+    assert worker.status_code == 200
+    assert "javascript" in worker.headers["content-type"]
+    assert worker.headers["cache-control"] == "no-cache"
+    assert f'const VERSION = "{version}";' in worker.text

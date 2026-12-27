@@ -282,6 +282,11 @@ const TRANSLATIONS = {
     "Pasados ({0})": "Past ({0})",
     "¡Pedido enviado!": "Request sent!",
     "¡Turno reservado!": "Booked!",
+    "Tené tus turnos a mano": "Keep your bookings at hand",
+    "Instalá Turnos en tu teléfono: abre al toque, también sin conexión.": "Install Turnos on your phone: it opens right away, even offline.",
+    "Instalar": "Install",
+    "Sin conexión: te mostramos lo último que guardaste.": "Offline: showing what you last saw.",
+    "Volvió la conexión.": "Back online.",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -514,6 +519,11 @@ const TRANSLATIONS = {
     "Pasados ({0})": "Passados ({0})",
     "¡Pedido enviado!": "Pedido enviado!",
     "¡Turno reservado!": "Horário agendado!",
+    "Tené tus turnos a mano": "Tenha seus horários à mão",
+    "Instalá Turnos en tu teléfono: abre al toque, también sin conexión.": "Instale o Turnos no seu celular: abre na hora, mesmo sem conexão.",
+    "Instalar": "Instalar",
+    "Sin conexión: te mostramos lo último que guardaste.": "Sem conexão: mostramos o que você viu por último.",
+    "Volvió la conexión.": "A conexão voltou.",
   },
 };
 
@@ -940,6 +950,7 @@ function homePage() {
     el("div", { class: "card" },
       token.node,
       el("button", { class: "btn secondary", onclick: openBooking }, t("Ver mi turno"))),
+    installCard(),
     saved > 0 && el("p", { class: "small", style: "text-align: center; margin-top: 18px" },
       el("a", { href: "/mis-turnos" }, saved === 1 ? t("Tenés 1 turno guardado en este navegador") : t("Tenés {0} turnos guardados en este navegador", saved))),
   );
@@ -991,7 +1002,7 @@ async function myBookingsPage() {
   [["next", t("Próximos ({0})", upcoming.length)], ["past", t("Pasados ({0})", past.length)]].forEach(([key, label]) =>
     tabs.append(el("button", { type: "button", role: "tab", "data-tab": key, onclick: () => pick(key) }, label)));
   pick(upcoming.length || !past.length ? "next" : "past");
-  show(el("h1", {}, t("Mis turnos")), tabs, list);
+  show(el("h1", {}, t("Mis turnos")), tabs, list, installCard());
 }
 
 async function businessPage(slug) {
@@ -1859,5 +1870,44 @@ document.addEventListener("click", (event) => {
   }
 });
 window.addEventListener("popstate", route);
+
+// Installable, and it opens without a connection: the service worker keeps the page and the
+// last bookings seen. Not inside other sites' pages.
+let installPrompt = null;
+if (!EMBED && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => { /* no service worker here */ });
+}
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  document.body.classList.add("can-install");
+});
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  document.body.classList.remove("can-install");
+});
+/** A card that installs the web as an app, shown only where the browser offers it. */
+function installCard() {
+  return el("div", { class: "card install" },
+    el("div", { class: "row", style: "justify-content: space-between; flex-wrap: nowrap" },
+      el("div", {}, el("strong", { class: "block" }, t("Tené tus turnos a mano")), el("span", { class: "small muted" }, t("Instalá Turnos en tu teléfono: abre al toque, también sin conexión."))),
+      el("button", {
+        type: "button", class: "btn", style: "width: auto; margin: 0",
+        onclick: async () => {
+          if (!installPrompt) return;
+          installPrompt.prompt();
+          await installPrompt.userChoice.catch(() => null);
+          installPrompt = null;
+          document.body.classList.remove("can-install");
+        },
+      }, t("Instalar"))));
+}
+const offline = () => {
+  document.body.classList.toggle("offline", !navigator.onLine);
+  if (!navigator.onLine) toast(t("Sin conexión: te mostramos lo último que guardaste."));
+};
+window.addEventListener("offline", offline);
+window.addEventListener("online", () => { document.body.classList.remove("offline"); toast(t("Volvió la conexión.")); });
+
 setUpHeader();
 route();

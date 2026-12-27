@@ -72,6 +72,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Clientes que volvieron:** los reportes cuentan cuántos de los clientes atendidos en el período ya habían venido antes, con el porcentaje.
 - **Nuevo diseño de la web:** portada del negocio, buscador de servicios, reserva por pasos con barra fija abajo, primer horario libre, horarios por parte del día, recordar mis datos y mis turnos con próximos y pasados.
 - **Web más rápida:** compresión, caché por versión, horarios traídos de antemano y primer horario libre en una sola consulta.
+- **Web instalable y sin conexión:** se instala como app y muestra los últimos turnos vistos aunque no haya señal.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.
