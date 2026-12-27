@@ -849,4 +849,12 @@
     <string name="booking_code">Código para reservar</string>
     <string name="insurance_optional">Obra social o prepaga y número (opcional)</string>
     <string name="error_code_required">Este negocio pide un código para reservar. Pedíselo al negocio.</string>
+    <string name="error_month_limit">Ya tenés los turnos online que el negocio toma por persona en ese mes.</string>
+    <string name="error_document_required">Falta tu DNI o documento.</string>
+    <string name="error_too_many_seats">Es para menos personas por reserva. Bajá la cantidad.</string>
+    <string name="missing_document">Falta tu DNI o documento</string>
+    <string name="document_field">DNI o documento</string>
+    <string name="booking_code_line">Código del turno: %1$s</string>
+    <string name="last_minute_one">Último momento: %1$d%% menos en los turnos de la próxima hora.</string>
+    <string name="last_minute_many">Último momento: %1$d%% menos en los turnos de las próximas %2$d horas.</string>
 </resources>

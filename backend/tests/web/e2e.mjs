@@ -1330,6 +1330,48 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   const checked = await api(`/api/public/businesses/${slug}/gift-cards/check`, { code: card.data.code });
   check(checked.data.message === "¡Feliz cumple!", "a gift card carries its message");
 }
+// Round 28: last-minute discount, ID number, monthly cap, booking code, resend, the customer's
+// other bookings, no messages from the booking page, service photo and seats, payments by method.
+{
+  await api("/api/business", { __method: "PATCH", last_minute_hours: 3, last_minute_percent: 15, ask_document: true }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".last-minute"), "the last-minute notice");
+  check(text(home).includes("15% menos"), "the page announces the last-minute discount");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", photo_url: "https://example.com/padel.jpg" }, cookie);
+  const withPhoto = await open(`/${slug}`);
+  await waitFor(withPhoto, () => withPhoto.document.querySelector(".svc-photo"), "the service photo");
+  check(withPhoto.document.querySelector(".svc-photo").getAttribute("src") === "https://example.com/padel.jpg", "a service shows its photo");
+  const form = await open(`/${slug}/reservar/${service.data.id}`);
+  await waitFor(form, () => form.document.querySelector("form textarea"), "the booking form");
+  check(text(form).includes("DNI o documento"), "the form asks the ID number");
+  const days = (await api(`/api/public/businesses/${slug}/days?service_id=${service.data.id}&days=30`)).data.days.filter((d) => d.free > 1);
+  const free = (await api(`/api/public/businesses/${slug}/availability?service_id=${service.data.id}&day=${days[days.length - 3].date}`)).data.slots;
+  const who = { full_name: "Lía Sosa", phone: "1155550321" };
+  const noDoc = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[0].starts_at, customer: who, answers: ["Alto"] });
+  check(noDoc.status === 422 && noDoc.data.detail === "document_required", "without the ID number it doesn't book");
+  const one = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[0].starts_at, customer: who, answers: ["Alto"], document: "40111222" });
+  const two = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: free[1].starts_at, customer: who, answers: ["Alto"], document: "40111222" });
+  check(one.status === 201 && two.status === 201 && one.data.code.length === 6, "bookings get a short code");
+  const mine = await open(`/turno/${one.data.manage_token}`);
+  await waitFor(mine, () => mine.document.querySelector(".other-bookings"), "the other bookings");
+  check(text(mine).includes(one.data.code) && text(mine).includes(two.data.code), "the booking page shows its code and the other bookings");
+  const quiet = mine.document.querySelector(".messages-off input");
+  quiet.checked = true;
+  quiet.dispatchEvent(new mine.Event("change", { bubbles: true }));
+  const after = await (async () => { for (let i = 0; i < 40; i++) { const b = await api(`/api/public/bookings/${one.data.manage_token}`); if (b.data.messages_off) return b; await sleep(100); } return null; })();
+  check(after && after.data.messages_off, "the customer turns messages off from the booking page");
+  const found = await api(`/api/bookings/search?q=${one.data.code}`, undefined, cookie);
+  check(found.data.length === 1 && found.data[0].customer.document === "40111222", "the panel finds a booking by its code, with the ID number");
+  const resent = await api(`/api/bookings/${found.data[0].id}/resend`, {}, cookie);
+  check(resent.status === 200 && resent.data.body.includes(one.data.code), "the panel sends the booking's details again");
+  w = await open(`/panel/negocio`, cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block"), "the rules");
+  check(text(w).includes("Último momento: horas antes") && text(w).includes("Turnos online por persona en el mes"), "the rules have the last-minute discount and the monthly cap");
+  w = await open("/panel/reportes", cookie);
+  await waitFor(w, () => w.document.querySelector("h1"), "the report");
+  await api("/api/business", { __method: "PATCH", last_minute_hours: 0, last_minute_percent: 0, ask_document: false }, cookie);
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", photo_url: "" }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

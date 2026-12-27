@@ -825,4 +825,12 @@
     <string name="booking_code">Booking code</string>
     <string name="insurance_optional">Health insurance and member number (optional)</string>
     <string name="error_code_required">This business asks for a code to book. Ask the business for it.</string>
+    <string name="error_month_limit">You already have the online bookings the business takes per person that month.</string>
+    <string name="error_document_required">Your ID number is missing.</string>
+    <string name="error_too_many_seats">It takes fewer people per booking. Lower the number.</string>
+    <string name="missing_document">Your ID number is missing</string>
+    <string name="document_field">ID number</string>
+    <string name="booking_code_line">Booking code: %1$s</string>
+    <string name="last_minute_one">Last minute: %1$d%% off bookings in the next hour.</string>
+    <string name="last_minute_many">Last minute: %1$d%% off bookings in the next %2$d hours.</string>
 </resources>

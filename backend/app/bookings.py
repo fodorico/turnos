@@ -777,6 +777,8 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         adjustment_minor=booking.adjustment_minor,
         paid_in_full=booking.paid_in_full,
         review_rating=await db.scalar(select(Review.rating).where(Review.booking_id == booking.id)),
+        code=booking.code,
+        messages_off=customer.no_messages,
     )
 
 
@@ -935,7 +937,8 @@ async def check_online_caps(
 ) -> None:
     """409 business_day_full when the business took its online bookings for that local day (all
     services, only online ones count); 409 week_limit when the customer already has the
-    service's weekly most that week, Monday to Sunday (not cancelled or expired)."""
+    service's weekly most that week, Monday to Sunday (not cancelled or expired); 409
+    month_limit when they have the business's monthly most of online bookings that month."""
     tz = ZoneInfo(business.timezone)
     day = starts_at.astimezone(tz).date()
     lasting = Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED))
@@ -967,6 +970,21 @@ async def check_online_caps(
         )
         if (booked or 0) >= service.max_per_week:
             raise HTTPException(status.HTTP_409_CONFLICT, "week_limit")
+    if business.monthly_limit > 0:
+        first = day.replace(day=1)
+        start, _ = day_bounds(first, tz)
+        end, _ = day_bounds((first + timedelta(days=32)).replace(day=1), tz)
+        booked = await db.scalar(
+            select(func.count(Booking.id)).where(
+                Booking.customer_id == customer.id,
+                Booking.source == BookingSource.ONLINE,
+                Booking.starts_at >= start,
+                Booking.starts_at < end,
+                lasting,
+            )
+        )
+        if (booked or 0) >= business.monthly_limit:
+            raise HTTPException(status.HTTP_409_CONFLICT, "month_limit")
 
 
 async def check_first_visit(db: AsyncSession, service: Service, customer: Customer) -> None:

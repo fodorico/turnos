@@ -17,8 +17,11 @@ from app.models import (
     BookingStatus,
     Business,
     Closure,
+    CounterPayment,
     Customer,
     Expense,
+    Payment,
+    PaymentStatus,
     Product,
     ProductSale,
     Resource,
@@ -29,6 +32,7 @@ from app.models import (
 )
 from app.schemas import (
     BusyHour,
+    CashMethodTotal,
     CategoryReport,
     ErrorRead,
     ExpenseBudget,
@@ -397,6 +401,38 @@ async def get_report(
             )
         ).all()
     )
+    methods: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
+    for method, amount, tip in await db.execute(
+        select(CounterPayment.method, CounterPayment.amount_minor, CounterPayment.tip_minor).where(
+            CounterPayment.business_id == business.id,
+            CounterPayment.created_at >= start,
+            CounterPayment.created_at < end,
+        )
+    ):
+        methods[method.value][0] += amount
+        methods[method.value][1] += tip
+        methods[method.value][2] += 1
+    for method, quantity, price in await db.execute(
+        select(ProductSale.method, ProductSale.quantity, ProductSale.unit_price_minor).where(
+            ProductSale.business_id == business.id,
+            ProductSale.created_at >= start,
+            ProductSale.created_at < end,
+        )
+    ):
+        methods[method.value][0] += quantity * price
+        methods[method.value][2] += 1
+    for amount in await db.scalars(
+        select(Payment.amount_minor)
+        .join(Booking, Booking.id == Payment.booking_id)
+        .where(
+            Booking.business_id == business.id,
+            Payment.status == PaymentStatus.APPROVED,
+            Payment.updated_at >= start,
+            Payment.updated_at < end,
+        )
+    ):
+        methods["online"][0] += amount
+        methods["online"][2] += 1
     spent_by: dict[str, int] = defaultdict(int)
     for category, amount in await db.execute(
         select(Expense.category, Expense.amount_minor).where(
@@ -454,6 +490,10 @@ async def get_report(
             and b.starts_at - b.cancelled_at < timedelta(hours=24)
         ),
         top_no_shows=top_no_shows,
+        methods=[
+            CashMethodTotal(method=method, amount_minor=a, tip_minor=t, count=c)
+            for method, (a, t, c) in sorted(methods.items(), key=lambda item: -item[1][0])
+        ],
         refs=[
             ReasonCount(reason=reason, count=count)
             for reason, count in Counter(

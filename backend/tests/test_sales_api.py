@@ -45,6 +45,7 @@ async def test_a_coupon_lowers_the_price_and_the_deposit(
         "adjustment_minor": 0,
         "rule_name": "",
         "extra_minutes": 0,
+        "last_minute": False,
     }
     day = a_week_ahead()
     booked = await _book(other_client, setup, at(day, 9), coupon_code="verano20")

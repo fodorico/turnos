@@ -675,3 +675,9 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .gift-message { font-style: italic; margin: 0.25rem 0; }
 .message-item .small { white-space: normal; }
 .away { margin-top: 0.25rem; }
+.svc-photo { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+.last-minute { display: flex; align-items: center; gap: 6px; }
+.booking-code { font-family: ui-monospace, monospace; letter-spacing: 0.12em; font-weight: 600; }
+.other-bookings { list-style: none; padding: 0; margin: 4px 0 0; }
+.other-bookings li { padding: 6px 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); }
+.methods-list li { display: flex; justify-content: space-between; gap: 8px; }

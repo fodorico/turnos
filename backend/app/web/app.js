@@ -1268,6 +1268,37 @@ const TRANSLATIONS = {
     "{0} está de vacaciones hasta el {1}.": "{0} is on vacation until {1}.",
     "No se manda: pidió no recibir mensajes": "Not sent: asked for no messages",
     "Este negocio pide un código para reservar. Pedíselo al negocio.": "This business asks for a code to book. Ask the business for it.",
+    "Ya tenés los turnos online que el negocio toma por persona en ese mes.": "You already have the online bookings the business takes per person that month.",
+    "Falta tu DNI o documento.": "Your ID number is missing.",
+    "Es para menos personas por reserva. Bajá la cantidad.": "It takes fewer people per booking. Lower the number.",
+    "DNI o documento": "ID number",
+    " (último momento, {0}% menos)": " (last minute, {0}% off)",
+    "Último momento: {0}% menos en los turnos de la próxima hora.": "Last minute: {0}% off bookings in the next hour.",
+    "Último momento: {0}% menos en los turnos de las próximas {1} horas.": "Last minute: {0}% off bookings in the next {1} hours.",
+    "Hasta {0} por reserva": "Up to {0} per booking",
+    "Código del turno: ": "Booking code: ",
+    "Tus otros turnos acá": "Your other bookings here",
+    "Para cambiarlos, usá el link que te llegó con cada uno.": "To change them, use the link you got with each one.",
+    " No quiero recibir mensajes de {0} (recordatorios ni promociones)": " I don't want messages from {0} (no reminders or promotions)",
+    "Le reenviamos los datos del turno (simulado)": "We sent the booking details again (simulated)",
+    "Reenviar confirmación": "Resend confirmation",
+    "Código: ": "Code: ",
+    "DNI: {0}": "ID: {0}",
+    "Último momento: horas antes": "Last minute: hours before",
+    "Último momento: descuento (%)": "Last minute: discount (%)",
+    "Turnos online por persona en el mes": "Online bookings per person a month",
+    "Para que nadie acapare la agenda. 0 no pone límite.": "So no one takes up the whole agenda. 0 is no limit.",
+    "Los turnos online que empiezan dentro de estas horas salen más baratos. 0 lo apaga.": "Online bookings that start within these hours cost less. 0 turns it off.",
+    "La página lo anuncia y el precio ya lo trae.": "The page announces it and the price already includes it.",
+    " Pedir DNI o documento al reservar (obligatorio)": " Ask for an ID number when booking (required)",
+    "Foto del servicio": "Service photo",
+    "Personas por reserva": "People per booking",
+    "En una clase grupal, cuántos lugares toma una sola reserva como máximo. 0 es hasta el cupo.": "In a group class, the most places one booking takes. 0 is up to the capacity.",
+    "Un link https a una imagen; se ve en la página de reservas.": "An https link to a picture; it shows on the booking page.",
+    "Cobros por medio de pago": "Payments by method",
+    "{0} cobros": "{0} payments",
+    " + {0} de propina": " + {0} tip",
+    "Buscar turnos por cliente o código": "Search bookings by customer or code",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -2487,6 +2518,37 @@ const TRANSLATIONS = {
     "{0} está de vacaciones hasta el {1}.": "{0} está de férias até {1}.",
     "No se manda: pidió no recibir mensajes": "Não é enviada: pediu para não receber mensagens",
     "Este negocio pide un código para reservar. Pedíselo al negocio.": "Este negócio pede um código para reservar. Peça ao negócio.",
+    "Ya tenés los turnos online que el negocio toma por persona en ese mes.": "Você já tem as reservas online que o negócio aceita por pessoa nesse mês.",
+    "Falta tu DNI o documento.": "Falta seu documento.",
+    "Es para menos personas por reserva. Bajá la cantidad.": "É para menos pessoas por reserva. Diminua a quantidade.",
+    "DNI o documento": "Documento",
+    " (último momento, {0}% menos)": " (última hora, {0}% a menos)",
+    "Último momento: {0}% menos en los turnos de la próxima hora.": "Última hora: {0}% a menos nos horários da próxima hora.",
+    "Último momento: {0}% menos en los turnos de las próximas {1} horas.": "Última hora: {0}% a menos nos horários das próximas {1} horas.",
+    "Hasta {0} por reserva": "Até {0} por reserva",
+    "Código del turno: ": "Código da reserva: ",
+    "Tus otros turnos acá": "Suas outras reservas aqui",
+    "Para cambiarlos, usá el link que te llegó con cada uno.": "Para alterá-las, use o link que você recebeu com cada uma.",
+    " No quiero recibir mensajes de {0} (recordatorios ni promociones)": " Não quero receber mensagens de {0} (nem lembretes nem promoções)",
+    "Le reenviamos los datos del turno (simulado)": "Reenviamos os dados da reserva (simulado)",
+    "Reenviar confirmación": "Reenviar confirmação",
+    "Código: ": "Código: ",
+    "DNI: {0}": "Documento: {0}",
+    "Último momento: horas antes": "Última hora: horas antes",
+    "Último momento: descuento (%)": "Última hora: desconto (%)",
+    "Turnos online por persona en el mes": "Reservas online por pessoa no mês",
+    "Para que nadie acapare la agenda. 0 no pone límite.": "Para ninguém ocupar a agenda toda. 0 não tem limite.",
+    "Los turnos online que empiezan dentro de estas horas salen más baratos. 0 lo apaga.": "As reservas online que começam dentro dessas horas saem mais baratas. 0 desliga.",
+    "La página lo anuncia y el precio ya lo trae.": "A página anuncia e o preço já inclui.",
+    " Pedir DNI o documento al reservar (obligatorio)": " Pedir documento ao reservar (obrigatório)",
+    "Foto del servicio": "Foto do serviço",
+    "Personas por reserva": "Pessoas por reserva",
+    "En una clase grupal, cuántos lugares toma una sola reserva como máximo. 0 es hasta el cupo.": "Numa aula em grupo, quantos lugares uma reserva ocupa no máximo. 0 é até a lotação.",
+    "Un link https a una imagen; se ve en la página de reservas.": "Um link https para uma imagem; aparece na página de reservas.",
+    "Cobros por medio de pago": "Recebimentos por meio de pagamento",
+    "{0} cobros": "{0} recebimentos",
+    " + {0} de propina": " + {0} de gorjeta",
+    "Buscar turnos por cliente o código": "Buscar reservas por cliente ou código",
   },
 };
 
@@ -2525,6 +2587,9 @@ const ERRORS = {
   business_day_full: "Ese día el negocio ya no toma más turnos online. Probá otro día.",
   code_required: "Este negocio pide un código para reservar. Pedíselo al negocio.",
   week_limit: "Ya tenés los turnos de este servicio que se pueden reservar esa semana.",
+  month_limit: "Ya tenés los turnos online que el negocio toma por persona en ese mes.",
+  document_required: "Falta tu DNI o documento.",
+  too_many_seats: "Es para menos personas por reserva. Bajá la cantidad.",
   one_per_day: "Ya tenés un turno ese día: el negocio toma uno por día por cliente.",
   coupon_used: "Ya usaste este cupón.",
   coupon_first_visit: "Este cupón es solo para la primera visita.",
@@ -2933,12 +2998,14 @@ function serviceCard(slug, business, service, suffix = "") {
   const color = safeColor(service.color);
   const ahead = () => prefetchSlots(business, service);
   return el("button", { class: "card service", "data-service": service.id, style: color ? `--svc: ${color}` : null, onpointerenter: ahead, onfocus: ahead, ontouchstart: ahead, onclick: () => go(`${base(slug)}/reservar/${service.id}${suffix}`) },
+    safePhoto(service.photo_url) && el("img", { class: "svc-photo", src: service.photo_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (event) => event.currentTarget.remove() }),
     el("span", { class: "svc-main" },
       el("span", { class: "svc-name" }, service.name),
       service.description && el("span", { class: "svc-desc" }, service.description),
       el("span", { class: "tags" },
         el("span", { class: "tag" }, `${service.duration_minutes} min`),
         service.capacity > 1 && el("span", { class: "tag accent" }, t("Clase grupal, hasta {0} personas", service.capacity)),
+        service.capacity > 1 && service.max_seats > 0 && el("span", { class: "tag" }, t("Hasta {0} por reserva", service.max_seats)),
         service.new_customers_only && el("span", { class: "tag accent" }, t("Solo para la primera visita")),
         service.popular && el("span", { class: "tag ok popular-tag" }, t("El más pedido")),
         service.is_new && el("span", { class: "tag accent new-tag" }, t("Nuevo")),
@@ -3179,7 +3246,7 @@ async function panelPage() {
       el("button", { class: "btn secondary small-btn no-print", onclick: logout }, t("Salir"))),
     panelTabs("agenda", me.role === "owner"),
     el("div", { class: "search no-print" }, icon("search"),
-      el("input", { type: "search", placeholder: t("Buscar turnos por cliente"), "aria-label": t("Buscar turnos por cliente"), oninput: searchFor })),
+      el("input", { type: "search", placeholder: t("Buscar turnos por cliente o código"), "aria-label": t("Buscar turnos por cliente"), oninput: searchFor })),
     found,
     el("div", { class: "day-nav no-print" },
       el("button", { class: "btn secondary small-btn", "aria-label": t("Día anterior"), onclick: () => goDay(shiftDay(day, -1)) }, "‹"),
@@ -3658,6 +3725,7 @@ async function panelReportsPage() {
     reportTable(t("Los que más faltaron"), (report.top_no_shows || []).map((r) => [el("a", { href: `/panel/clientes/${r.customer_id}` }, r.name), String(r.no_shows)])),
     reportTable(t("Productos vendidos"), (report.products || []).map((p) => [p.name, t("{0} unidades", p.quantity), money(p.revenue_minor, report.currency)])),
     reportTable(t("Gastos por categoría"), (report.expense_categories || []).map((c) => [c.category, money(c.amount_minor, report.currency)])),
+    reportTable(t("Cobros por medio de pago"), (report.methods || []).map((m) => [capital(t(METHODS[m.method] || m.method)), t("{0} cobros", m.count), money(m.amount_minor, report.currency) + (m.tip_minor ? t(" + {0} de propina", money(m.tip_minor, report.currency)) : "")])),
     reportTable(t("Por profesional"), (report.resources || []).map((r) => [r.name, t("{0} turnos", r.bookings), r.occupancy === null ? "–" : `${Math.round(r.occupancy * 100)}%`, money(r.revenue_minor, report.currency),
       r.rating_average === null || r.rating_average === undefined ? "–" : `${r.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ★ (${r.reviews})`])),
     report.top_customers.length > 0 && el("h2", {}, t("Mejores clientes")),
@@ -3873,7 +3941,20 @@ function bookingDetails(booking) {
       save.classList.remove("busy");
     }
   } }, t("Guardar nota"));
+  const resend = ACTIVE.includes(booking.status) && el("button", { class: "btn secondary small-btn resend-btn", type: "button", onclick: async () => {
+    resend.classList.add("busy");
+    try {
+      await api(`/api/bookings/${booking.id}/resend`, {});
+      toast(t("Le reenviamos los datos del turno (simulado)"));
+    } catch (error) {
+      toast(message(error));
+    } finally {
+      resend.classList.remove("busy");
+    }
+  } }, t("Reenviar confirmación"));
   const lines = [
+    booking.code && el("li", {}, t("Código: "), el("span", { class: "booking-code" }, booking.code)),
+    booking.customer.document && el("li", {}, t("DNI: {0}", booking.customer.document)),
     el("li", {}, t("Precio: {0}", money(booking.price_minor + (booking.adjustment_minor || 0), currency))),
     booking.deposit_minor > 0 && el("li", {}, booking.deposit_paid ? t("Seña pagada: {0}", money(booking.deposit_minor, currency)) : t("Seña: {0}", money(booking.deposit_minor, currency))),
     booking.counter_paid_minor > 0 && el("li", {}, t("Cobrado en el local: {0}", money(booking.counter_paid_minor, currency))),
@@ -3899,7 +3980,7 @@ function bookingDetails(booking) {
     el("ul", { class: "small plain" }, lines),
     el("label", {}, t("Nota interna (no la ve el cliente)"), note),
     chips,
-    save);
+    el("div", { class: "btn-row" }, save, resend));
 }
 
 function customerEditor(customer, onSaved) {
@@ -3914,6 +3995,7 @@ function customerEditor(customer, onSaved) {
   const quiet = el("input", { type: "checkbox" });
   quiet.checked = Boolean(customer.no_messages);
   const insurance = el("input", { maxlength: 120, value: customer.insurance || "", placeholder: t("Obra social y número") });
+  const documentNo = el("input", { maxlength: 20, value: customer.document || "", inputmode: "numeric", pattern: "[A-Za-z0-9. \\-]{0,20}" });
   const save = el("button", { class: "btn small-btn", type: "submit" }, t("Guardar"));
   return el("form", { class: "customer-edit", onsubmit: async (event) => {
     event.preventDefault();
@@ -3927,6 +4009,7 @@ function customerEditor(customer, onSaved) {
         blocked: blocked.checked,
         no_messages: quiet.checked,
         insurance: insurance.value.trim(),
+        document: documentNo.value.trim(),
       }, "PATCH");
       toast(t("Cliente guardado"));
       onSaved();
@@ -3942,6 +4025,7 @@ function customerEditor(customer, onSaved) {
     el("label", { class: "check small" }, blocked, t(" No puede reservar online")),
     el("label", { class: "check small" }, quiet, t(" No quiere recibir mensajes")),
     el("label", {}, t("Obra social o prepaga"), insurance),
+    el("label", {}, t("DNI o documento"), documentNo),
     el("div", { class: "agenda-actions" }, save,
       el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => event.currentTarget.closest(".customer-edit").remove() }, t("Cancelar"))));
 }
@@ -4459,6 +4543,11 @@ function businessRulesBlock(business, saved) {
   const code = el("input", { maxlength: 30, value: business.booking_code || "", placeholder: t("Vacío: página abierta"), "aria-label": t("Código para reservar") });
   const askInsurance = el("input", { type: "checkbox" });
   askInsurance.checked = Boolean(business.ask_insurance);
+  const askDocument = el("input", { type: "checkbox" });
+  askDocument.checked = Boolean(business.ask_document);
+  const lastHours = number(business.last_minute_hours || 0, 0, 72, t("Último momento: horas antes"));
+  const lastPercent = number(business.last_minute_percent || 0, 0, 90, t("Último momento: descuento (%)"));
+  const monthCap = number(business.monthly_limit || 0, 0, 100, t("Turnos online por persona en el mes"));
   const dayCap = number(business.daily_online_limit || 0, 0, 1000, t("Turnos online por día (todo el negocio)"));
   const reviewDelay = number(business.review_delay_hours || 0, 0, 336, t("Pedir reseña (horas después)"));
   const budget = el("input", { type: "number", min: 0, step: "1", value: String((business.expense_budget_minor || 0) / 100), "aria-label": t("Presupuesto de gastos del mes") });
@@ -4478,9 +4567,9 @@ function businessRulesBlock(business, saved) {
       const value = Number(input.value);
       return Number.isFinite(value) && value >= min && value <= max ? value : null;
     };
-    const values = [read(notice, 0, 720), read(days, 1, 365), read(cancel, 0, 720), read(hold, 5, 1440), read(reminder, 0, 168), read(limit, 0, 50), read(second, 0, 168), read(moves, 0, 20), read(refundHours, 0, 720), read(frequent, 0, 500), read(dayCap, 0, 1000), read(reviewDelay, 0, 336)];
+    const values = [read(notice, 0, 720), read(days, 1, 365), read(cancel, 0, 720), read(hold, 5, 1440), read(reminder, 0, 168), read(limit, 0, 50), read(second, 0, 168), read(moves, 0, 20), read(refundHours, 0, 720), read(frequent, 0, 500), read(dayCap, 0, 1000), read(reviewDelay, 0, 336), read(lastHours, 0, 72), read(lastPercent, 0, 90), read(monthCap, 0, 100)];
     if (values.some((v) => v === null)) return toast(t("Revisá los números."));
-    const [n, d, c, h, r, l, s2, mv, rf, fq, dc, rd] = values;
+    const [n, d, c, h, r, l, s2, mv, rf, fq, dc, rd, lh, lp, mc] = values;
     if (!/^[A-Za-z0-9-]{0,30}$/.test(code.value.trim())) return toast(t("El código lleva letras, números o guiones."));
     const budgetMinor = Math.round(Number(budget.value || 0) * 100);
     if (!Number.isFinite(budgetMinor) || budgetMinor < 0) return toast(t("Revisá los números."));
@@ -4501,6 +4590,8 @@ function businessRulesBlock(business, saved) {
         one_per_day: onePerDay.checked, frequent_visits: Math.round(fq), tip_percents: tipPercents, cancel_reasons: cancelReasons,
         daily_online_limit: Math.round(dc), review_delay_hours: Math.round(rd), expense_budget_minor: budgetMinor,
         booking_code: code.value.trim(), ask_insurance: askInsurance.checked,
+        ask_document: askDocument.checked, last_minute_hours: Math.round(lh), last_minute_percent: Math.round(lp),
+        monthly_limit: Math.round(mc),
       }, "PATCH"));
     }, t("Reglas guardadas"));
   } }, t("Guardar reglas"));
@@ -4522,10 +4613,14 @@ function businessRulesBlock(business, saved) {
       row(t("Propinas sugeridas (%)"), tipList, t("Botones al cobrar, separados por coma.")),
       row(t("Turnos online por día (todo el negocio)"), dayCap, t("Sumando todos los servicios. 0 no pone límite.")),
       row(t("Pedir reseña (horas después)"), reviewDelay, t("Cuánto después del turno le pedimos la reseña. 0 al terminar.")),
-      row(t("Presupuesto de gastos del mes"), budget, t("Los reportes lo comparan con lo gastado. 0 no compara."))),
+      row(t("Presupuesto de gastos del mes"), budget, t("Los reportes lo comparan con lo gastado. 0 no compara.")),
+      row(t("Turnos online por persona en el mes"), monthCap, t("Para que nadie acapare la agenda. 0 no pone límite.")),
+      row(t("Último momento: horas antes"), lastHours, t("Los turnos online que empiezan dentro de estas horas salen más baratos. 0 lo apaga.")),
+      row(t("Último momento: descuento (%)"), lastPercent, t("La página lo anuncia y el precio ya lo trae."))),
     row(t("Motivos para cancelar"), reasonList, t("El cliente elige uno al cancelar. Vacío le pide que lo escriba.")),
     el("label", { class: "check small" }, onePerDay, t(" Un turno por día por cliente")),
     el("label", { class: "check small" }, askInsurance, t(" Preguntar obra social o prepaga (opcional para el cliente)")),
+    el("label", { class: "check small" }, askDocument, t(" Pedir DNI o documento al reservar (obligatorio)")),
     row(t("Código para reservar"), code, t("Página privada: solo reserva quien tiene el código. Podés compartir el link con ?codigo= al final.")),
     row(t("Texto en el recordatorio"), reminderText, t("Se suma al final de cada recordatorio.")),
     row(t("Texto al confirmar"), bookedText, t("Se suma al mensaje que confirma el turno.")),
@@ -4847,6 +4942,8 @@ function serviceForm(service, resources, cur, done) {
   const online = el("input", { type: "checkbox" });
   online.checked = s.online !== false;
   const meeting = el("input", { type: "url", maxlength: 300, value: s.meeting_url || "", placeholder: "https://meet.google.com/...", "aria-label": t("Link de videollamada") });
+  const photo = el("input", { type: "url", maxlength: 300, value: s.photo_url || "", placeholder: "https://...", "aria-label": t("Foto del servicio") });
+  const maxSeats = el("input", { type: "number", min: 0, max: 500, step: "1", value: String(s.max_seats || 0), "aria-label": t("Personas por reserva") });
   const atHome = el("input", { type: "checkbox" });
   atHome.checked = Boolean(s.at_home);
   const returning = el("input", { type: "checkbox" });
@@ -4896,6 +4993,7 @@ function serviceForm(service, resources, cur, done) {
     if (was > 0 && was <= minor) return toast(t("El precio anterior tiene que ser mayor que el precio."));
     if (ids.length === 0) return toast(t("Elegí quién da el servicio."));
     if (meeting.value.trim() && !/^https:\/\/\S+$/.test(meeting.value.trim())) return toast(t("El link tiene que empezar con https://"));
+    if (photo.value.trim() && !safePhoto(photo.value.trim())) return toast(t("El link tiene que empezar con https://"));
     if (fromDay.value && untilDay.value && fromDay.value > untilDay.value) return toast(t("La fecha de inicio tiene que ser antes del final."));
     let depositValue = 0;
     if (kind.value === "percent") {
@@ -4913,6 +5011,7 @@ function serviceForm(service, resources, cur, done) {
       deposit_value: depositValue, online: online.checked, capacity: Math.max(1, Math.round(Number(capacity.value) || 1)),
       resource_ids: ids, questions: asked, customer_note: note.value.trim(),
       meeting_url: meeting.value.trim(), at_home: atHome.checked, returning_only: returning.checked,
+      photo_url: photo.value.trim(), max_seats: Math.max(0, Math.round(Number(maxSeats.value) || 0)),
       requires_approval: approve.checked, deposit_first_visit_only: firstDeposit.checked,
       note_hint: noteHint.value.trim(), note_required: noteNeeded.checked, asks_attendee: attendee.checked,
       max_per_week: Math.max(0, Math.min(50, Math.round(Number(perWeek.value) || 0))),
@@ -4927,6 +5026,8 @@ function serviceForm(service, resources, cur, done) {
     el("label", {}, t("Descripción"), description),
     el("div", { class: "grid-2" }, el("label", {}, t("Duración (minutos)"), duration), el("label", {}, t("Pausa después (minutos)"), buffer)),
     el("div", { class: "grid-2" }, el("label", {}, t("Precio"), price), el("label", {}, t("Personas a la vez"), capacity)),
+    el("label", {}, t("Personas por reserva"), maxSeats, el("small", { class: "field-hint block" }, t("En una clase grupal, cuántos lugares toma una sola reserva como máximo. 0 es hasta el cupo."))),
+    el("label", {}, t("Foto del servicio"), photo, el("small", { class: "field-hint block" }, t("Un link https a una imagen; se ve en la página de reservas."))),
     el("label", {}, t("Precio anterior (oferta)"), wasPrice, el("small", { class: "field-hint block" }, t("Se ve tachado al lado del precio, como oferta."))),
     el("label", {}, t("Link de videollamada"), meeting, el("small", { class: "field-hint block" }, t("Para un servicio online: el cliente lo recibe al reservar. Vacío es en persona."))),
     el("label", { class: "check small" }, atHome, t(" A domicilio: pedir la dirección del cliente al reservar")),
@@ -6227,6 +6328,9 @@ async function businessPage(slug) {
   show(
     business.online_paused && el("p", { class: "notice warn paused" }, pausedText(business)),
     business.announcement && el("p", { class: "notice warn announcement" }, business.announcement),
+    business.last_minute_hours > 0 && business.last_minute_percent > 0 && el("p", { class: "notice ok last-minute" }, icon("clock"), " ", business.last_minute_hours === 1
+      ? t("Último momento: {0}% menos en los turnos de la próxima hora.", business.last_minute_percent)
+      : t("Último momento: {0}% menos en los turnos de las próximas {1} horas.", business.last_minute_percent, business.last_minute_hours)),
     ...(business.closures || []).map((closure) => el("p", { class: "notice small closure" }, closureText(closure, business.timezone))),
     hero,
     business.requires_approval && el("p", { class: "notice small" }, t("El negocio confirma cada pedido de turno antes de que quede reservado.")),
@@ -6505,6 +6609,7 @@ async function bookPage(slug, serviceId) {
   const accessCode = business.needs_code ? field(t("Código para reservar"), { maxlength: 30, autocapitalize: "characters", autocomplete: "off", required: true }) : null;
   if (accessCode) accessCode.input.value = new URLSearchParams(location.search).get("codigo") || sessionStorage.getItem(`turnos.code.${slug}`) || "";
   const insurance = business.ask_insurance ? field(t("Obra social o prepaga y número (opcional)"), { maxlength: 120, autocomplete: "off" }) : null;
+  const documentNo = business.ask_document ? field(t("DNI o documento"), { maxlength: 20, inputmode: "numeric", autocomplete: "off", required: true, pattern: "[A-Za-z0-9. \\-]{1,20}" }) : null;
   const birthday = business.ask_birthday ? el("input", { type: "date", class: "birthday-input", "aria-label": t("Tu cumpleaños (opcional)") }) : null;
   const heard = business.ask_heard_from ? el("select", { class: "heard-select", "aria-label": t("¿Cómo nos conociste? (opcional)") },
     [["", t("Elegí una opción")], ["instagram", "Instagram"], ["google", "Google"], ["friend", t("Me lo recomendaron")], ["walked_by", t("Pasé por la puerta")], ["other", t("Otro")]].map(([value, label]) => el("option", { value }, label))) : null;
@@ -6549,7 +6654,7 @@ async function bookPage(slug, serviceId) {
   // A group class can be booked for several people; the price is per person.
   const isClass = service.capacity > 1;
   const seatsBox = el("select", { "aria-label": t("Personas") },
-    Array.from({ length: Math.min(service.capacity, 10) }, (_, i) => el("option", { value: String(i + 1) }, i === 0 ? t("1 persona") : t("{0} personas", i + 1))));
+    Array.from({ length: Math.min(service.capacity, service.max_seats > 0 ? service.max_seats : 10, 10) }, (_, i) => el("option", { value: String(i + 1) }, i === 0 ? t("1 persona") : t("{0} personas", i + 1))));
   const seats = () => (isClass ? Number(seatsBox.value) : 1);
   const total = el("p", { class: "small", hidden: true, "aria-live": "polite" });
   const apply = el("button", { class: "btn secondary", type: "button" }, t("Aplicar"));
@@ -6566,7 +6671,8 @@ async function bookPage(slug, serviceId) {
   const refreshQuote = async () => {
     const asked = ++quotes;
     const given = codes();
-    const timed = (service.has_price_rules || ownPrices(service)) && picked;
+    const lastMinute = picked && business.last_minute_hours > 0 && new Date(picked.starts_at).getTime() - Date.now() <= business.last_minute_hours * 3600_000;
+    const timed = (service.has_price_rules || ownPrices(service) || lastMinute) && picked;
     if (!given.coupon_code && !given.gift_card_code && seats() === 1 && !extraIds().length && !timed && !payAll.checked) {
       summary.hidden = true;
       total.hidden = true;
@@ -6590,6 +6696,7 @@ async function bookPage(slug, serviceId) {
       if (!given.coupon_code && !given.gift_card_code) {
         total.textContent = t("Total {0}", money(quote.price_minor, business.currency)) + (seats() > 1 ? t(" para {0} personas", seats()) : "")
           + (quote.rule_name ? ` (${quote.rule_name})` : "")
+          + (quote.last_minute ? t(" (último momento, {0}% menos)", business.last_minute_percent) : "")
           + (quote.extra_minutes ? ` · ${service.duration_minutes + quote.extra_minutes} min` : "")
           + (quote.deposit_minor ? (payAll.checked ? t(" · pagás ahora {0}", money(quote.deposit_minor, business.currency)) : t(" · seña {0}", money(quote.deposit_minor, business.currency))) : "");
         total.hidden = false;
@@ -6715,6 +6822,7 @@ async function bookPage(slug, serviceId) {
           ...(attendee && attendee.input.value.trim() ? { attendee_name: attendee.input.value.trim() } : {}),
           ...(accessCode ? { access_code: accessCode.input.value.trim() } : {}),
           ...(insurance && insurance.input.value.trim() ? { insurance: insurance.input.value.trim() } : {}),
+          ...(documentNo ? { document: documentNo.input.value.trim() } : {}),
           ...(linkOrigin(slug) ? { ref: linkOrigin(slug) } : {}),
           ...(heard && heard.value ? { heard_from: heard.value } : {}),
           ...(honey.value ? { website: honey.value } : {}),
@@ -6740,7 +6848,7 @@ async function bookPage(slug, serviceId) {
       el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "2"), t("Tus datos")),
       el("div", { class: "grid-2" }, name.node, phone.node),
       accessCode && accessCode.node,
-      email.node, address && address.node, attendee && attendee.node, insurance && insurance.node, note.node,
+      email.node, address && address.node, attendee && attendee.node, documentNo && documentNo.node, insurance && insurance.node, note.node,
       questions.map((q) => q.node),
       birthday && el("label", { class: "birthday-field" }, t("Tu cumpleaños (opcional)"), birthday, el("small", { class: "field-hint block" }, t("Solo el día y el mes, para saludarte."))),
       heard && el("label", {}, t("¿Cómo nos conociste? (opcional)"), heard),
@@ -6836,6 +6944,7 @@ async function bookingPage(token) {
       el("div", { class: "when-big" }, longWhen(booking.starts_at, zone)),
       el("strong", {}, booking.service_name),
       el("div", { class: "small muted" }, `${booking.resource_name} · ${booking.customer_name}` + (booking.seats > 1 ? t(" · {0} personas", booking.seats) : "")),
+      booking.code && el("div", { class: "small" }, t("Código del turno: "), el("span", { class: "booking-code" }, booking.code)),
       el("div", { class: "rows small" },
         row(t("Precio {0}", money(booking.price_minor, cur))),
         booking.deposit_minor > 0 && row(t("Seña {0}", money(booking.deposit_minor, cur)) + (booking.deposit_paid ? t(" · pagada") : "")),
@@ -6914,10 +7023,6 @@ async function bookingPage(token) {
     }
   }
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload));
-  // A finished or cancelled booking can be booked again: the same service, a new time.
-  if (!active && business.services.some((item) => item.id === booking.service_id)) {
-    parts.push(el("a", { class: "btn", href: `/${booking.business_slug}/reservar/${booking.service_id}` }, t("Reservar de nuevo")));
-  }
   if (active) {
     parts.push(calendarLinks(token, booking, business));
     // To send to whoever comes along or picks them up: the business's page, not the private link.
@@ -6955,9 +7060,24 @@ async function bookingPage(token) {
     );
   }
   // Done or cancelled: the same service again, one tap away.
-  if (["completed", "cancelled", "expired"].includes(booking.status)) {
+  if (["completed", "cancelled", "expired"].includes(booking.status) && business.services.some((item) => item.id === booking.service_id)) {
     parts.push(el("a", { class: "btn rebook", href: `/${booking.business_slug}/reservar/${booking.service_id}` }, t("Reservar de nuevo")));
   }
+  // Their other upcoming bookings at the same place, so one link shows them all.
+  const others = el("div", { class: "others-box", hidden: true });
+  parts.push(others);
+  api(`/api/public/bookings/${encodeURIComponent(token)}/others`).then((list) => {
+    if (!list.length) return;
+    others.append(el("h2", { class: "section-title" }, t("Tus otros turnos acá")),
+      el("ul", { class: "other-bookings small" }, list.map((item) => el("li", {},
+        el("strong", {}, longWhen(item.starts_at, zone)), ` · ${item.service_name} · ${item.resource_name} · `,
+        el("span", { class: "booking-code" }, item.code)))),
+      el("p", { class: "small muted" }, t("Para cambiarlos, usá el link que te llegó con cada uno.")));
+    others.hidden = false;
+  }).catch(() => {});
+  parts.push(el("label", { class: "check small messages-off" },
+    el("input", { type: "checkbox", checked: Boolean(booking.messages_off), onchange: (event) => act("messages", { off: event.currentTarget.checked })() }),
+    t(" No quiero recibir mensajes de {0} (recordatorios ni promociones)", booking.business_name)));
   parts.push(
     el("button", { class: "btn secondary", onclick: reload }, t("Actualizar")),
     el("p", { class: "row small", style: "justify-content: space-between; margin-top: 16px" },
@@ -7040,6 +7160,7 @@ async function receiptPage(token) {
       (r.business_address || r.business_phone) && el("p", { class: "small muted" }, [r.business_address, r.business_phone].filter(Boolean).join(" · ")),
       r.business_tax_id && el("p", { class: "small muted tax-id" }, t("CUIT o número fiscal: {0}", r.business_tax_id)),
       el("h2", {}, t("Comprobante {0}", r.number)),
+      r.code && el("p", { class: "small" }, t("Código del turno: "), el("span", { class: "booking-code" }, r.code)),
       el("p", { class: "small" }, `${r.customer_name} · ${r.customer_phone}`),
       el("p", {}, t("{0} con {1}", r.service_name, r.resource_name), el("br"), when(r.starts_at, r.timezone)
         + (r.seats > 1 ? t(" · {0} personas", r.seats) : "")),

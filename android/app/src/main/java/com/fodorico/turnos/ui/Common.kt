@@ -149,6 +149,9 @@ fun errorMessage(context: Context, error: Throwable): String {
         "coupon_first_visit" -> R.string.error_coupon_first_visit
         "business_day_full" -> R.string.error_business_day_full
         "week_limit" -> R.string.error_week_limit
+        "month_limit" -> R.string.error_month_limit
+        "document_required" -> R.string.error_document_required
+        "too_many_seats" -> R.string.error_too_many_seats
         "code_required" -> R.string.error_code_required
         "policy_not_accepted" -> R.string.error_policy_not_accepted
         "out_of_stock" -> R.string.error_out_of_stock

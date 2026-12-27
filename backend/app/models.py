@@ -3,6 +3,7 @@
 Each business is a tenant: everything below a business (people, services, resources, customers,
 bookings) carries its business_id, and no query from the panel crosses it."""
 
+import secrets
 from datetime import date, datetime, time
 from enum import StrEnum
 
@@ -27,6 +28,13 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, ExcludeConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+
+CODE_LETTERS = "ACDEFGHJKLMNPQRTUVWXY34679"
+
+
+def booking_code() -> str:
+    """Six letters and digits that can't be mistaken for each other when read aloud."""
+    return "".join(secrets.choice(CODE_LETTERS) for _ in range(6))
 
 
 def _enum(enum: type[StrEnum], length: int) -> Enum:
@@ -133,6 +141,13 @@ class Business(Base):
     booking_code: Mapped[str] = mapped_column(String(30), default="", server_default="")
     # The booking form asks for the customer's health insurance (optional for them).
     ask_insurance: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The booking form asks for the customer's ID number (DNI), required when on.
+    ask_document: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Online bookings starting within this many hours cost last_minute_percent less; 0 is off.
+    last_minute_hours: Mapped[int] = mapped_column(default=0, server_default="0")
+    last_minute_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The most online bookings one customer can have in a calendar month; 0 is no limit.
+    monthly_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     # The most bookings it takes online in one day, all services; 0 is no limit.
     daily_online_limit: Mapped[int] = mapped_column(default=0, server_default="0")
     # The review request goes out this many hours after the visit; 0 at once.
@@ -402,6 +417,10 @@ class Service(Base):
     returning_only: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Given online (a video call): the link the customer gets once booked; empty is in person.
     meeting_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # A picture of the service for the booking page (https only).
+    photo_url: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # The most people one booking of a group class can be for; 0 is up to the capacity.
+    max_seats: Mapped[int] = mapped_column(default=0, server_default="0")
     # Given at the customer's place: booking asks for their address.
     at_home: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The business accepts each online booking of this service before it's taken.
@@ -500,6 +519,8 @@ class Customer(Base):
     no_messages: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Their health insurance (obra social, prepaga) and member number, when the business asks.
     insurance: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    # Their ID number (DNI), when the business asks for it.
+    document: Mapped[str] = mapped_column(String(20), default="", server_default="")
     marketing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Loyalty rewards they already got.
     rewards_used: Mapped[int] = mapped_column(default=0, server_default="0")
@@ -602,6 +623,8 @@ class Booking(Base):
     move_count: Mapped[int] = mapped_column(default=0, server_default="0")
     # The link's origin it was booked from (?origen=instagram), for the reports.
     ref: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # A short code to tell the business over the phone or at the door; not secret.
+    code: Mapped[str] = mapped_column(String(8), default=lambda: booking_code(), server_default="")
     # The customer said they're running this many minutes late, and when they said it.
     late_minutes: Mapped[int | None] = mapped_column()
     late_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

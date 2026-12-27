@@ -97,6 +97,8 @@ data class BookingCodes(
     val accessCode: String = "",
     /** Their health insurance and member number, when the business asks. */
     val insurance: String = "",
+    /** Their ID number, when the business needs it. */
+    val document: String = "",
 )
 
 /** What a booking would cost with the codes given, before booking. */

@@ -84,6 +84,7 @@ def _read(row: Any, business: Business) -> CustomerRead:
         accepts_marketing=customer.accepts_marketing,
         no_messages=customer.no_messages,
         insurance=customer.insurance,
+        document=customer.document,
         loyalty_stamps=stamps,
         reward_ready=ready,
         id=customer.id,

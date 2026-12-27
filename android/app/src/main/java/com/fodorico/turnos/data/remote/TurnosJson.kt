@@ -544,6 +544,7 @@ object TurnosJson {
                 },
                 questions = questions(service.optJSONArray("questions")),
                 capacity = service.optInt("capacity", 1),
+                maxSeats = service.optInt("max_seats"),
                 extras = service.optJSONArray("extras")?.map(::extra).orEmpty(),
                 hasPriceRules = service.optBoolean("has_price_rules"),
                 newCustomersOnly = service.optBoolean("new_customers_only"),
@@ -576,6 +577,9 @@ object TurnosJson {
         requireEmail = json.optBoolean("require_email"),
         needsCode = json.optBoolean("needs_code"),
         askInsurance = json.optBoolean("ask_insurance"),
+        askDocument = json.optBoolean("ask_document"),
+        lastMinuteHours = json.optInt("last_minute_hours"),
+        lastMinutePercent = json.optInt("last_minute_percent"),
         announcement = json.optString("announcement"),
         onlinePaused = json.optBoolean("online_paused"),
         onlinePausedUntil = json.dateOrNull("online_paused_until"),
@@ -647,6 +651,7 @@ object TurnosJson {
         restDueMinor = json.optLong("rest_due_minor"),
         canPayRest = json.optBoolean("can_pay_rest"),
         restCheckoutUrl = json.stringOrNull("rest_checkout_url"),
+        code = json.optString("code"),
     )
 
     fun receipt(json: JSONObject) = Receipt(
@@ -773,6 +778,7 @@ object TurnosJson {
         if (codes.attendeeName.isNotBlank()) body.put("attendee_name", codes.attendeeName.trim())
         if (codes.accessCode.isNotBlank()) body.put("access_code", codes.accessCode.trim())
         if (codes.insurance.isNotBlank()) body.put("insurance", codes.insurance.trim())
+        if (codes.document.isNotBlank()) body.put("document", codes.document.trim())
         return body
     }
 

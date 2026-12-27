@@ -825,4 +825,12 @@
     <string name="booking_code">Código para reservar</string>
     <string name="insurance_optional">Plano de saúde e número (opcional)</string>
     <string name="error_code_required">Este negócio pede um código para reservar. Peça ao negócio.</string>
+    <string name="error_month_limit">Você já tem as reservas online que o negócio aceita por pessoa nesse mês.</string>
+    <string name="error_document_required">Falta seu documento.</string>
+    <string name="error_too_many_seats">É para menos pessoas por reserva. Diminua a quantidade.</string>
+    <string name="missing_document">Falta seu documento</string>
+    <string name="document_field">Documento</string>
+    <string name="booking_code_line">Código da reserva: %1$s</string>
+    <string name="last_minute_one">Última hora: %1$d%% a menos nos horários da próxima hora.</string>
+    <string name="last_minute_many">Última hora: %1$d%% a menos nos horários das próximas %2$d horas.</string>
 </resources>
