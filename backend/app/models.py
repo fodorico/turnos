@@ -222,6 +222,8 @@ class Business(Base):
     # The team section shows on the business's page; off hides it.
     show_team: Mapped[bool] = mapped_column(default=True, server_default="true")
     # Short phrases the team adds to a booking's note with one tap ("Trajo estudios").
+    # The page says how many bookings the business already attended.
+    show_count: Mapped[bool] = mapped_column(default=False, server_default="false")
     quick_notes: Mapped[list[str]] = mapped_column(
         ARRAY(String(60)), default=list, server_default="{}"
     )
@@ -520,6 +522,12 @@ class Service(Base):
     price_note: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # A short tag of the business's own on the page, like "-20%" or "Nuevo"; empty is none.
     badge: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    # Each customer books it online only once (a trial class, a free first consultation).
+    once_per_customer: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The page doesn't say how long it takes (when it varies).
+    hide_duration: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The most coming bookings of it a customer can have at once online; 0 is no limit.
+    max_upcoming: Mapped[int] = mapped_column(default=0, server_default="0")
     # Hours before its bookings that the reminder goes out; 0 uses the business's.
     reminder_hours: Mapped[int] = mapped_column(default=0, server_default="0")
     # Customers are asked to arrive this many minutes before; 0 says nothing.

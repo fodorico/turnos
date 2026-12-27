@@ -306,6 +306,14 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         transfer_info=business.transfer_info,
         success_message=business.success_message,
         show_team=business.show_team,
+        tax_percent=business.tax_percent,
+        attended_count=await db.scalar(
+            select(func.count(Booking.id)).where(
+                Booking.business_id == business.id, Booking.status == BookingStatus.COMPLETED
+            )
+        )
+        if business.show_count
+        else None,
         birthday_percent=business.birthday_percent,
         promos=[
             PublicPromo(
@@ -416,6 +424,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 requires_service_name=names.get(service.requires_service_id or 0, ""),
                 price_note=service.price_note,
                 badge=service.badge,
+                once_per_customer=service.once_per_customer,
+                hide_duration=service.hide_duration,
                 at_home=service.at_home,
                 requires_approval=service.requires_approval,
                 deposit_first_visit_only=service.deposit_first_visit_only,
@@ -659,6 +669,7 @@ async def create_booking(
     customer = await customer_for(db, business, body.customer)
     if service.only_tag and service.only_tag not in customer.tags:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "members_only")
+    await check_service_caps(db, service, customer, at)
     if service.requires_service_id and not await db.scalar(
         select(Booking.id)
         .where(
@@ -776,6 +787,35 @@ async def create_booking(
         manage_url=manage_url(settings, token),
         manage_token=token,
     )
+
+
+async def check_service_caps(
+    db: DbSession, service: Service, customer: Customer, at: datetime
+) -> None:
+    """409 service_once when the service is once per customer and they already have one of it
+    (not cancelled or expired); 409 service_upcoming when they already have the most coming
+    bookings of it the service allows."""
+    if service.once_per_customer and await db.scalar(
+        select(Booking.id)
+        .where(
+            Booking.customer_id == customer.id,
+            Booking.service_id == service.id,
+            Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+        )
+        .limit(1)
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, "service_once")
+    if service.max_upcoming > 0:
+        coming = await db.scalar(
+            select(func.count(Booking.id)).where(
+                Booking.customer_id == customer.id,
+                Booking.service_id == service.id,
+                Booking.status.in_(ACTIVE_STATUSES),
+                Booking.starts_at > at,
+            )
+        )
+        if (coming or 0) >= service.max_upcoming:
+            raise HTTPException(status.HTTP_409_CONFLICT, "service_upcoming")
 
 
 async def birthday_percent_for(

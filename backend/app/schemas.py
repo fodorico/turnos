@@ -240,6 +240,7 @@ class BusinessRead(BaseModel):
     show_reviews: bool = True
     show_team: bool = True
     quick_notes: list[str] = []
+    show_count: bool = False
     returning_skip_approval: bool = False
     map_in_reminder: bool = False
     approval_expiry_hours: int = 0
@@ -411,6 +412,7 @@ class BusinessUpdate(BaseModel):
         | None
     ) = None
     returning_skip_approval: bool | None = None
+    show_count: bool | None = None
     map_in_reminder: bool | None = None
     approval_expiry_hours: int | None = Field(default=None, ge=0, le=24 * 14)
     birthday_percent: int | None = Field(default=None, ge=0, le=100)
@@ -664,6 +666,9 @@ class ServiceCreate(_DepositRules):
     commission_percent: int = Field(default=0, ge=0, le=100)
     price_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
     badge: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] = ""
+    once_per_customer: bool = False
+    hide_duration: bool = False
+    max_upcoming: int = Field(default=0, ge=0, le=50)
     reminder_hours: int = Field(default=0, ge=0, le=24 * 7)
     arrive_early_minutes: int = Field(default=0, ge=0, le=120)
     followup_days: int = Field(default=0, ge=0, le=365)
@@ -735,6 +740,9 @@ class ServiceUpdate(_DepositRules):
         None
     )
     badge: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
+    once_per_customer: bool | None = None
+    hide_duration: bool | None = None
+    max_upcoming: int | None = Field(default=None, ge=0, le=50)
     reminder_hours: int | None = Field(default=None, ge=0, le=24 * 7)
     arrive_early_minutes: int | None = Field(default=None, ge=0, le=120)
     followup_days: int | None = Field(default=None, ge=0, le=365)
@@ -800,6 +808,9 @@ class ServiceRead(BaseModel):
     price_note: str = ""
     badge: str = ""
     reminder_hours: int = 0
+    once_per_customer: bool = False
+    hide_duration: bool = False
+    max_upcoming: int = 0
     arrive_early_minutes: int = 0
     followup_days: int = 0
     followup_message: str = ""
@@ -938,6 +949,8 @@ class PublicServiceRead(BaseModel):
     price_note: str = ""
     # The business's own short tag for it.
     badge: str = ""
+    once_per_customer: bool = False
+    hide_duration: bool = False
     # The most booked online in the last 60 days (3 bookings at least).
     popular: bool = False
     # The price before, to show crossed out as an offer; 0 is none.
@@ -1044,6 +1057,10 @@ class PublicBusinessRead(BaseModel):
     success_message: str = ""
     # The team section shows on the page.
     show_team: bool = True
+    # The tax prices include, to say so on the page; 0 says nothing.
+    tax_percent: float = 0
+    # Bookings the business attended, when it shows the count; null when it doesn't.
+    attended_count: int | None = None
     # A customer's first booking in their birthday month takes this percent off.
     birthday_percent: int = 0
     # Online bookings starting within these hours cost this percent less; 0 hours is none.

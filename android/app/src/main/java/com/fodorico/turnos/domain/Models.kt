@@ -455,6 +455,10 @@ data class PublicService(
     val priceNote: String = "",
     /** The business's own short tag for it, like "-20%". */
     val badge: String = "",
+    /** Each customer books it online only once. */
+    val oncePerCustomer: Boolean = false,
+    /** The page doesn't say how long it takes. */
+    val hideDuration: Boolean = false,
     /** The price before, crossed out as an offer; 0 is none. */
     val wasPriceMinor: Long = 0,
     /** Given by video call: the link comes with the booking. */

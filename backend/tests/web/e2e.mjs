@@ -1589,6 +1589,21 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api("/api/business", { __method: "PATCH", quick_notes: [], map_in_reminder: false }, cookie);
   await api(`/api/coupons/${coupon.data.id}`, { __method: "PATCH", is_active: false }, cookie);
 }
+// Round 40: once per customer, hidden length, coming bookings per service, the page's count and
+// tax, customers by no-shows and with credit.
+{
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", once_per_customer: true, hide_duration: true }, cookie);
+  await api("/api/business", { __method: "PATCH", show_count: true, tax_percent: 21 }, cookie);
+  const home = await open(`/${slug}`);
+  await waitFor(home, () => home.document.querySelector(".once-tag"), "the once tag");
+  check(text(home).includes("Una sola vez por cliente"), "the page says the service is once per customer");
+  check(home.document.querySelector(".tax-note") !== null, "the page says prices include tax");
+  w = await open("/panel/clientes", cookie);
+  await waitFor(w, () => w.document.querySelector(".credit-chip"), "the credit chip");
+  check([...w.document.querySelectorAll("option")].some((o) => o.value === "no_shows"), "customers sort by no-shows");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", once_per_customer: false, hide_duration: false }, cookie);
+  await api("/api/business", { __method: "PATCH", show_count: false, tax_percent: 0 }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

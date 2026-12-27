@@ -431,7 +431,8 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         Text(service.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                        Tag(stringResource(R.string.minutes, service.durationMinutes))
+                        if (!service.hideDuration) Tag(stringResource(R.string.minutes, service.durationMinutes))
+                        if (service.oncePerCustomer) Tag(stringResource(R.string.once_per_customer_badge), Tone.BRAND, modifier = Modifier.testTag("service_once_${service.id}"))
                         if (service.capacity > 1) Tag(stringResource(R.string.class_badge, service.capacity), Tone.BRAND)
                         if (service.newCustomersOnly) Tag(stringResource(R.string.first_visit_badge), Tone.BRAND)
                         if (service.badge.isNotBlank()) Tag(service.badge, Tone.OK, modifier = Modifier.testTag("service_badge_${service.id}"))
