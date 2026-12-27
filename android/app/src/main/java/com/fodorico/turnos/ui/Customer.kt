@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -101,6 +102,12 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
     Loading(page) { business ->
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(business.name, style = MaterialTheme.typography.headlineSmall)
+            if (business.announcement.isNotBlank()) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    modifier = Modifier.fillMaxWidth().testTag("business_announcement"),
+                ) { Text(business.announcement, modifier = Modifier.padding(12.dp)) }
+            }
             ProfileBlock(deps, business.profile)
             if (business.requiresApproval) Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
             if (business.loyaltyVisits > 0) {

@@ -1460,3 +1460,24 @@ class DemoServiceWeekdaysTest {
         assertEquals(listOf(1, 3), demo.business(DemoTurnos.SLUG).services.first { it.id == corte.id }.weekdays)
     }
 }
+
+
+/** The business's notice at the top of its booking page. */
+class DemoAnnouncementTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theNoticeShowsOnThePage() = runTest {
+        val demo = DemoTurnos(clock)
+        val business = demo.business()
+        demo.updateBusiness(
+            com.fodorico.turnos.domain.BusinessSettings(
+                business.name, business.profile, business.requiresApproval, business.slotStepMinutes, business.minNoticeMinutes,
+                business.maxDaysAhead, business.depositHoldMinutes, business.cancelUntilHours,
+                announcement = "  Cerramos el 1 de enero. ",
+            ),
+        )
+        assertEquals("Cerramos el 1 de enero.", demo.business().announcement)
+        assertEquals("Cerramos el 1 de enero.", demo.business(DemoTurnos.SLUG).announcement)
+    }
+}

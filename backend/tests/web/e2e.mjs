@@ -358,6 +358,13 @@ const policyBox = w.document.querySelector("#accept-policy");
 check(!!policyBox && text(w).includes("Leí y acepto la política del negocio"), "the policy asks to be accepted");
 await patchBusiness({ booking_policy: "" });
 
+// The business's notice at the top of its page
+await patchBusiness({ announcement: "Cerramos del 1 al 7 de enero." });
+w = await open(`/${slug}`);
+await waitFor(w, () => !!w.document.querySelector(".announcement"), "the announcement shows");
+check(w.document.querySelector(".announcement").textContent === "Cerramos del 1 al 7 de enero.", "the business page shows its notice");
+await patchBusiness({ announcement: "" });
+
 // A professional with their own price: the chip says it, and so do the times with them
 const court2 = await api("/api/resources", { name: "Cancha 2", kind: "Cancha" }, cookie);
 await api(`/api/resources/${court2.data.id}/hours`, { __method: "PUT", hours: [0,1,2,3,4,5,6].map((d) => ({ weekday: d, starts: "00:00", ends: "23:45" })) }, cookie);

@@ -148,6 +148,7 @@ class BusinessRead(BaseModel):
     no_show_rule: NoShowRule = NoShowRule.DEPOSIT
     max_active_bookings: int = 0
     booking_policy: str = ""
+    announcement: str = ""
     birthday_greeting: bool = False
     birthday_message: str = ""
 
@@ -182,6 +183,10 @@ class BusinessUpdate(BaseModel):
     # Customers accept it when booking online; empty asks nothing.
     booking_policy: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None
+    ) = None
+    # A notice at the top of the booking page; empty shows none.
+    announcement: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
     ) = None
     birthday_greeting: bool | None = None
     # {nombre} becomes the customer's name; empty uses the default greeting.
@@ -520,6 +525,8 @@ class PublicBusinessRead(BaseModel):
     reviews: list[PublicReviewRead] = []
     # Rules the customer accepts when booking; empty asks nothing.
     booking_policy: str = ""
+    # A notice from the business at the top of the page; empty shows none.
+    announcement: str = ""
 
 
 class SlotRead(BaseModel):

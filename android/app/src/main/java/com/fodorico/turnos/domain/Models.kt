@@ -82,6 +82,8 @@ data class Business(
     val maxActiveBookings: Int = 0,
     /** Rules customers accept when booking online; empty asks nothing. */
     val bookingPolicy: String = "",
+    /** A notice at the top of the booking page; empty shows none. */
+    val announcement: String = "",
     /** A greeting on customers' birthdays, to those who accept promotions; an empty message uses the default. */
     val birthdayGreeting: Boolean = false,
     val birthdayMessage: String = "",
@@ -130,6 +132,7 @@ data class BusinessSettings(
     val birthdayMessage: String = "",
     val maxActiveBookings: Int = 0,
     val bookingPolicy: String = "",
+    val announcement: String = "",
 )
 
 /** One range of a resource's hours on one date. */
@@ -402,6 +405,8 @@ data class PublicBusiness(
     val allowFullPayment: Boolean = false,
     /** Rules the customer accepts when booking; empty asks nothing. */
     val bookingPolicy: String = "",
+    /** A notice from the business at the top of its page; empty shows none. */
+    val announcement: String = "",
 )
 
 /** A review on the booking page; only the first name shows who wrote it. */
