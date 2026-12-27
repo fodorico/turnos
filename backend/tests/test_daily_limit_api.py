@@ -17,8 +17,8 @@ async def test_a_service_takes_at_most_its_daily_limit_online(
     first = await book(other_client, setup, at(day, 9))
     await book(other_client, setup, at(day, 10))
 
-    def slots_on(d: object) -> dict[str, object]:
-        return {"service_id": service["id"], "day": str(d)}
+    def slots_on(d: object) -> dict[str, str]:
+        return {"service_id": str(service["id"]), "day": str(d)}
 
     full = await other_client.get(f"{url}/availability", params=slots_on(day))
     assert full.json()["slots"] == []

@@ -368,6 +368,9 @@ w = await open(`/${slug}/reservar/${lesson.data.id}`);
 await waitFor(w, () => /Cancha 2 · \$\s30\.000/.test(text(w)), "the professional's price shows");
 const court2Chip = [...w.document.querySelectorAll("button")].find((b) => b.textContent.startsWith("Cancha 2"));
 court2Chip.click();
+// Late in the day today may have no times left, so look at tomorrow.
+await waitFor(w, () => [...w.document.querySelectorAll("button")].filter((b) => /\d-\d/.test(b.textContent)).length > 1, "day chips");
+[...w.document.querySelectorAll("button")].filter((b) => /\d-\d/.test(b.textContent))[1].click();
 await waitFor(w, () => [...w.document.querySelectorAll("button")].some((b) => /^\d\d:\d\d · \$\s30\.000/.test(b.textContent)), "the times with them say their price");
 check(true, "the times with the professional say their price");
 
