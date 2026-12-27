@@ -1,5 +1,6 @@
 package com.fodorico.turnos.ui
 
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fodorico.turnos.data.demo.DemoTurnos
+import com.fodorico.turnos.domain.CustomerInput
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,6 +41,7 @@ class BookingFlowTest {
         languages: MutableList<String> = mutableListOf(),
         shared: MutableList<String> = mutableListOf(),
         opened: MutableList<String> = mutableListOf(),
+        customers: MutableList<CustomerInput?> = mutableListOf(),
     ) = AppDeps(
         booker = demo,
         panel = demo,
@@ -59,7 +62,40 @@ class BookingFlowTest {
         onThemeChange = { themes += it },
         language = { languages.lastOrNull() ?: "" },
         onLanguageChange = { languages += it },
+        savedCustomer = { customers.lastOrNull() },
+        onSaveCustomer = { customers += it },
     )
+
+    @Test
+    fun remembersTheCustomersDetailsWhenAsked() {
+        val demo = DemoTurnos(clock)
+        val customers = mutableListOf<CustomerInput?>()
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf(), customers = customers)) } }
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.onNodeWithText("Corte").performScrollTo().performClick()
+        compose.onNodeWithText("09:00").performScrollTo().performClick()
+        compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
+        compose.onNodeWithTag("book_phone").performScrollTo().performTextInput("1155550000")
+        compose.onNodeWithTag("book_remember").performScrollTo().performClick()
+        compose.onNodeWithTag("book_submit").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_approve") > 0 }
+        assertEquals(CustomerInput("Ana Gómez", "1155550000"), customers.last())
+    }
+
+    @Test
+    fun theRememberedDetailsAreFilledIn() {
+        val demo = DemoTurnos(clock)
+        val customers = mutableListOf<CustomerInput?>(CustomerInput("Ana Gómez", "1155550000"))
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf(), customers = customers)) } }
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.onNodeWithText("Corte").performScrollTo().performClick()
+        compose.onNodeWithText("09:00").performScrollTo().performClick()
+        compose.onNodeWithTag("book_name").performScrollTo().assertTextContains("Ana Gómez")
+        compose.onNodeWithTag("book_submit").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("pay_approve") > 0 }
+    }
 
     @Test
     fun booksPaysAndShowsUpInTheAgenda() {

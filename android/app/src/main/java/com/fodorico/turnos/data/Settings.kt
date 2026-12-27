@@ -2,6 +2,7 @@ package com.fodorico.turnos.data
 
 import android.content.Context
 import com.fodorico.turnos.domain.Account
+import com.fodorico.turnos.domain.CustomerInput
 
 /** What the app remembers on the phone. */
 class Settings(context: Context) {
@@ -41,6 +42,16 @@ class Settings(context: Context) {
         get() = prefs.getString(LANGUAGE, "") ?: ""
         set(value) = prefs.edit().putString(LANGUAGE, value).apply()
 
+    /** The customer's details for booking, when they asked the app to remember them. */
+    var customer: CustomerInput?
+        get() {
+            val name = prefs.getString(CUSTOMER_NAME, null) ?: return null
+            return CustomerInput(name, prefs.getString(CUSTOMER_PHONE, "").orEmpty(), prefs.getString(CUSTOMER_EMAIL, null))
+        }
+        set(value) {
+            prefs.edit().putString(CUSTOMER_NAME, value?.fullName).putString(CUSTOMER_PHONE, value?.phone).putString(CUSTOMER_EMAIL, value?.email).apply()
+        }
+
     /** The business the customer side opened last. */
     var lastSlug: String?
         get() = prefs.getString(LAST_SLUG, null)
@@ -55,5 +66,8 @@ class Settings(context: Context) {
         const val LAST_SLUG = "last_slug"
         const val THEME = "theme"
         const val LANGUAGE = "language"
+        const val CUSTOMER_NAME = "customer_name"
+        const val CUSTOMER_PHONE = "customer_phone"
+        const val CUSTOMER_EMAIL = "customer_email"
     }
 }

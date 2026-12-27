@@ -402,7 +402,22 @@ data class PublicService(
     /** Up to how many hours before the start it can be cancelled or moved, when it isn't the
      *  business's. */
     val cancelUntilHours: Int? = null,
+    /** Its agenda color as #RRGGBB, drawn on the booking page too; empty is none. */
+    val color: String = "",
 )
+
+/** Finding a service by what the customer types: any word of its name, description or
+ *  category, without minding accents or case. */
+object ServiceSearch {
+    private fun plain(text: String): String =
+        java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
+
+    fun matches(service: PublicService, query: String): Boolean {
+        val words = plain(query).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val text = plain("${service.name} ${service.description} ${service.category}")
+        return words.all { it in text }
+    }
+}
 
 /** Services in their categories, in the order each first appears; those without one first. */
 object Categories {
@@ -441,6 +456,10 @@ data class PublicBusiness(
 
 /** When a business attends, from several people's weekly hours. */
 object OpeningHours {
+    /** Whether it's open at [time] on [weekday] (Monday 0). */
+    fun openAt(hours: List<HoursRange>, weekday: Int, time: LocalTime): Boolean =
+        hours.any { it.weekday == weekday && it.starts <= time && time < it.ends }
+
     /** The ranges joined where they overlap or touch, by weekday and start. */
     fun join(hours: List<HoursRange>): List<HoursRange> {
         val joined = mutableListOf<HoursRange>()

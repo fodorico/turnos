@@ -3,6 +3,47 @@
 package com.fodorico.turnos.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import com.fodorico.turnos.domain.OpeningHours
+import com.fodorico.turnos.domain.PublicBusiness
+import com.fodorico.turnos.domain.ServiceColors
+import com.fodorico.turnos.domain.ServiceSearch
+import java.time.Clock
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -102,51 +143,99 @@ private fun priceText(price: Long, deposit: Long, currency: String, from: Boolea
 fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
     val page = rememberLoad(slug) { deps.booker.business(slug) }
     Loading(page) { business ->
+        var query by remember { mutableStateOf("") }
+        var category by remember { mutableStateOf<String?>(null) }
+        val categories = business.services.map { it.category }.filter { it.isNotEmpty() }.distinct()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(business.name, style = MaterialTheme.typography.headlineSmall)
             if (business.announcement.isNotBlank()) {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    ),
                     modifier = Modifier.fillMaxWidth().testTag("business_announcement"),
-                ) { Text(business.announcement, modifier = Modifier.padding(12.dp)) }
+                ) {
+                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                        Icon(Icons.Filled.Info, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Text(business.announcement, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
-            ProfileBlock(deps, business.profile)
-            if (business.openingHours.isNotEmpty()) OpeningHoursBlock(business.openingHours)
+            HeroBlock(deps, business)
             if (business.requiresApproval) Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
             if (business.loyaltyVisits > 0) {
-                Text(
-                    if (business.loyaltyReward.isNotBlank()) stringResource(R.string.loyalty_rule, business.loyaltyVisits, business.loyaltyReward)
-                    else stringResource(R.string.loyalty_rule_no_reward, business.loyaltyVisits),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.testTag("business_loyalty"),
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Text(
+                            if (business.loyaltyReward.isNotBlank()) stringResource(R.string.loyalty_rule, business.loyaltyVisits, business.loyaltyReward)
+                            else stringResource(R.string.loyalty_rule_no_reward, business.loyaltyVisits),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag("business_loyalty"),
+                        )
+                    }
+                }
+            }
+            Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
+            // With many services, a search; with several categories, a filter for each.
+            if (business.services.size > 5) {
+                OutlinedTextField(
+                    query,
+                    { query = it },
+                    placeholder = { Text(stringResource(R.string.search_services)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.fillMaxWidth().testTag("service_search"),
                 )
             }
-            Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleMedium)
-            Categories.group(business.services) { it.category }.forEach { (category, services) ->
-                if (category.isNotEmpty()) {
-                    Text(category, style = MaterialTheme.typography.titleSmall, modifier = Modifier.testTag("category_$category"))
+            if (categories.size > 1) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        FilterChip(category == null, { category = null }, label = { Text(stringResource(R.string.all_categories)) }, modifier = Modifier.testTag("filter_all"))
+                    }
+                    items(categories) { name ->
+                        FilterChip(category == name, { category = if (category == name) null else name }, label = { Text(name) }, modifier = Modifier.testTag("filter_$name"))
+                    }
                 }
+            }
+            val shown = business.services.filter { (category == null || it.category == category) && ServiceSearch.matches(it, query) }
+            if (shown.isEmpty() && business.services.isNotEmpty()) {
+                Text(stringResource(R.string.no_services_match), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
+            }
+            Categories.group(shown) { it.category }.forEach { (name, services) ->
+                if (name.isNotEmpty()) GroupLabel(name, modifier = Modifier.padding(top = 8.dp).testTag("category_$name"))
                 services.forEach { service ->
                     ServiceCard(service, business.currency) { go(Route.Book(slug, service.id)) }
                 }
             }
-            Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             business.ratingAverage?.let { average ->
                 Text(
                     stringResource(R.string.reviews_summary, Stars.text(average), String.format(appLocale(), "%.1f", average), business.ratingCount),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.testTag("rating"),
+                    modifier = Modifier.padding(top = 8.dp).testTag("rating"),
                 )
                 business.reviews.forEach { review ->
-                    Column {
-                        Text("${Stars.text(review.rating.toDouble())} · ${review.firstName}", style = MaterialTheme.typography.labelLarge)
-                        if (review.comment.isNotBlank()) Text(review.comment, style = MaterialTheme.typography.bodySmall)
-                        if (review.reply.isNotBlank()) {
-                            Text(
-                                stringResource(R.string.review_reply_public, business.name, review.reply),
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(start = 12.dp, top = 2.dp),
-                            )
+                    BorderCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Avatar(review.firstName, size = 38.dp, round = true)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("${Stars.text(review.rating.toDouble())} · ${review.firstName}", style = MaterialTheme.typography.labelLarge)
+                                if (review.comment.isNotBlank()) Text(review.comment, style = MaterialTheme.typography.bodyMedium)
+                                if (review.reply.isNotBlank()) {
+                                    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small, modifier = Modifier.padding(top = 4.dp)) {
+                                        Text(
+                                            stringResource(R.string.review_reply_public, business.name, review.reply),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.padding(8.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -155,39 +244,80 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
     }
 }
 
-/** The business's description, address and ways to reach it. */
+/** The business's card at the top: who it is, how to reach it and when it attends. */
 @Composable
-private fun ProfileBlock(deps: AppDeps, profile: Profile) {
-    if (profile.description.isNotBlank()) Text(profile.description)
-    if (profile.address.isNotBlank()) Text(profile.address, style = MaterialTheme.typography.bodyMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Contact.whatsappUrl(profile.whatsapp)?.let { url ->
-            OutlinedButton(onClick = { deps.onOpenUrl(url) }) { Text(stringResource(R.string.contact_whatsapp)) }
+private fun HeroBlock(deps: AppDeps, business: PublicBusiness) {
+    val profile = business.profile
+    BorderCard(modifier = Modifier.fillMaxWidth(), padding = 18.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(business.name)
+            Column(Modifier.weight(1f)) {
+                Text(business.name, style = MaterialTheme.typography.headlineSmall)
+                val average = business.ratingAverage
+                Text(
+                    if (average != null) "${Stars.text(average)} ${String.format(appLocale(), "%.1f", average)} (${business.ratingCount})"
+                    else stringResource(R.string.book_online_fast),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        if (profile.phone.isNotBlank()) {
-            OutlinedButton(onClick = { deps.onDial(profile.phone) }) { Text(stringResource(R.string.contact_call)) }
+        if (profile.description.isNotBlank()) Text(profile.description, modifier = Modifier.padding(top = 8.dp))
+        if (profile.address.isNotBlank()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                Text(profile.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        Contact.instagramUrl(profile.instagram)?.let { url ->
-            OutlinedButton(onClick = { deps.onOpenUrl(url) }) { Text(stringResource(R.string.contact_instagram)) }
+        val actions = buildList<Triple<ImageVector, Int, () -> Unit>> {
+            Contact.whatsappUrl(profile.whatsapp)?.let { url -> add(Triple(Icons.AutoMirrored.Filled.Send, R.string.brand_whatsapp) { deps.onOpenUrl(url) }) }
+            if (profile.phone.isNotBlank()) add(Triple(Icons.Filled.Call, R.string.contact_call) { deps.onDial(profile.phone) })
+            Contact.instagramUrl(profile.instagram)?.let { url -> add(Triple(Icons.Filled.Favorite, R.string.brand_instagram) { deps.onOpenUrl(url) }) }
+            Contact.mapsUrl(profile.address)?.let { url -> add(Triple(Icons.Filled.Place, R.string.map) { deps.onOpenUrl(url) }) }
         }
-        Contact.mapsUrl(profile.address)?.let { url ->
-            OutlinedButton(onClick = { deps.onOpenUrl(url) }, modifier = Modifier.testTag("business_directions")) { Text(stringResource(R.string.directions)) }
+        if (actions.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                actions.forEach { (icon, label, onClick) ->
+                    val tag = if (label == R.string.map) "business_directions" else "business_action_$label"
+                    ActionTile(icon, stringResource(label), modifier = Modifier.weight(1f).testTag(tag), onClick = onClick)
+                }
+            }
         }
+        if (business.openingHours.isNotEmpty()) OpeningHoursBlock(business.openingHours, business.timezone, deps.clock)
     }
 }
 
-/** When the business attends, Monday to Sunday; a day with no hours reads closed. */
+/** When the business attends, Monday to Sunday, folded under whether it's open now. */
 @Composable
-private fun OpeningHoursBlock(hours: List<HoursRange>) {
-    Card(modifier = Modifier.fillMaxWidth().testTag("opening_hours")) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.opening_hours), style = MaterialTheme.typography.titleSmall)
+private fun OpeningHoursBlock(hours: List<HoursRange>, zone: ZoneId, clock: Clock) {
+    var open by remember { mutableStateOf(false) }
+    val now = java.time.ZonedDateTime.now(clock.withZone(zone))
+    val today = now.dayOfWeek.value - 1
+    val openNow = OpeningHours.openAt(hours, today, now.toLocalTime())
+    HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    Column(Modifier.fillMaxWidth().testTag("opening_hours")) {
+        Row(
+            Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Filled.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.opening_hours), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(
+                stringResource(if (openNow) R.string.open_now else R.string.closed_now),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (openNow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            )
+            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
+        }
+        if (open) {
             (0..6).forEach { day ->
                 val own = hours.filter { it.weekday == day }
-                Text(
-                    "${weekdayName(day)}: " + if (own.isEmpty()) stringResource(R.string.opening_closed) else own.joinToString(", ") { "${it.starts}–${it.ends}" },
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                val style = if (day == today) MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold) else MaterialTheme.typography.bodyMedium
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Text(weekdayName(day).replaceFirstChar { it.uppercase() }, style = style, modifier = Modifier.weight(1f))
+                    Text(if (own.isEmpty()) stringResource(R.string.opening_closed) else own.joinToString(", ") { "${it.starts}–${it.ends}" }, style = style)
+                }
             }
         }
     }
@@ -195,16 +325,34 @@ private fun OpeningHoursBlock(hours: List<HoursRange>) {
 
 @Composable
 private fun ServiceCard(service: PublicService, currency: String, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("service_${service.id}")) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(service.name, style = MaterialTheme.typography.titleMedium)
-            if (service.description.isNotBlank()) Text(service.description, style = MaterialTheme.typography.bodyMedium)
-            if (service.capacity > 1) Text(stringResource(R.string.class_badge, service.capacity), style = MaterialTheme.typography.bodySmall)
-            if (service.newCustomersOnly) Text(stringResource(R.string.first_visit_badge), style = MaterialTheme.typography.bodySmall)
-            Text(
-                stringResource(R.string.minutes, service.durationMinutes) + " · " + priceText(service.priceMinor, service.depositMinor, currency, service.priceFrom),
-                style = MaterialTheme.typography.bodySmall,
-            )
+    val stripe = ServiceColors.argb(service.color)?.let { Color(it) }
+    BorderCard(onClick = onClick, padding = 0.dp, modifier = Modifier.fillMaxWidth().testTag("service_${service.id}")) {
+        // The service's color as a thin line on the left, drawn behind so the card sizes to its text.
+        Row(Modifier.drawBehind { if (stripe != null) drawRect(stripe, size = Size(4.dp.toPx(), size.height)) }) {
+            Row(Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(service.name, style = MaterialTheme.typography.titleMedium)
+                    if (service.description.isNotBlank()) {
+                        Text(service.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        Tag(stringResource(R.string.minutes, service.durationMinutes))
+                        if (service.capacity > 1) Tag(stringResource(R.string.class_badge, service.capacity), Tone.BRAND)
+                        if (service.newCustomersOnly) Tag(stringResource(R.string.first_visit_badge), Tone.BRAND)
+                        if (service.depositMinor > 0) Tag(stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)), Tone.WARN)
+                        else Tag(stringResource(R.string.no_deposit))
+                    }
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val price = Money.format(service.priceMinor, currency)
+                    Text(
+                        if (service.priceFrom) stringResource(R.string.price_from, price) else price,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Text("${stringResource(R.string.book_short)} →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
     }
 }
@@ -223,9 +371,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var resourceId by remember { mutableStateOf<Int?>(null) }
         var date by remember { mutableStateOf(today) }
         var slot by remember { mutableStateOf<Slot?>(null) }
-        var name by remember { mutableStateOf("") }
-        var phone by remember { mutableStateOf("") }
-        var email by remember { mutableStateOf("") }
+        val saved = remember { deps.savedCustomer() }
+        var name by remember { mutableStateOf(saved?.fullName.orEmpty()) }
+        var phone by remember { mutableStateOf(saved?.phone.orEmpty()) }
+        var email by remember { mutableStateOf(saved?.email.orEmpty()) }
+        var rememberMe by remember { mutableStateOf(saved != null) }
         var note by remember { mutableStateOf("") }
         val answers = remember(service.id) { mutableStateListOf(*Array(service.questions.size) { "" }) }
         var sending by remember { mutableStateOf(false) }
@@ -254,7 +404,24 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 null
             }
         }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val answered = service.questions.indices.all { !service.questions[it].required || answers[it].isNotBlank() }
+        // What's left to pay online now, with the codes applied.
+        val toPay = when {
+            usePackage -> 0L
+            quote != null -> quote!!.toPayMinor
+            else -> service.depositMinor * seats
+        }
+        val picked = slot
+        val missing = when {
+            picked == null -> R.string.pick_a_time
+            name.isBlank() -> R.string.missing_name
+            phone.count { it.isDigit() } < 6 -> R.string.missing_phone
+            !answered -> R.string.missing_answers
+            business.bookingPolicy.isNotBlank() && !policyAccepted -> R.string.missing_policy
+            else -> null
+        }
+        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${business.name} · ${service.name}", style = MaterialTheme.typography.titleLarge)
             Text(
                 stringResource(R.string.minutes, service.durationMinutes) + " · " +
@@ -349,6 +516,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             )
             OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note_optional)) }, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val rememberLabel = stringResource(R.string.remember_me)
+                Switch(rememberMe, { rememberMe = it }, modifier = Modifier.testTag("book_remember").semantics { contentDescription = rememberLabel })
+                Text(rememberLabel, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 val promosLabel = stringResource(R.string.book_promos, business.name)
                 Switch(promos, { promos = it }, modifier = Modifier.testTag("book_promos").semantics { contentDescription = promosLabel })
                 Text(stringResource(R.string.book_promos, business.name), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
@@ -377,7 +549,6 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     modifier = Modifier.fillMaxWidth().testTag("book_answer_$index"),
                 )
             }
-            val answered = service.questions.indices.all { !service.questions[it].required || answers[it].isNotBlank() }
             TextButton(onClick = { showCodes = !showCodes }, modifier = Modifier.testTag("book_codes")) { Text(stringResource(R.string.codes_title)) }
             if (showCodes) {
                 OutlinedTextField(
@@ -425,18 +596,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_quote"))
                 }
             }
-            // What's left to pay online now, with the codes applied.
-            val toPay = when {
-                usePackage -> 0L
-                quote != null -> quote!!.toPayMinor
-                else -> service.depositMinor * seats
-            }
             if (business.requiresApproval) {
                 Text(stringResource(R.string.approval_note), style = MaterialTheme.typography.bodySmall)
             } else if (service.depositMinor > 0) {
                 Text(stringResource(R.string.deposit_explained), style = MaterialTheme.typography.bodySmall)
             }
-            val picked = slot
             if (noSlots) {
                 val joinedText = stringResource(R.string.waitlist_joined, service.name, date.toString())
                 OutlinedButton(
@@ -453,6 +617,22 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     enabled = name.isNotBlank() && phone.count { it.isDigit() } >= 6,
                     modifier = Modifier.fillMaxWidth().testTag("waitlist_join"),
                 ) { Text(stringResource(R.string.waitlist_join)) }
+            }
+        }
+        // The bar at the bottom, always in view: the time chosen, what's missing, and the button.
+        // (Its own scroll lets a test scroll to the button as it does in the form.)
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 12.dp, modifier = Modifier.fillMaxWidth()) {
+          Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.DateRange, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Text(
+                    picked?.let { "${shortDay(date).replaceFirstChar { c -> c.uppercase() }} · ${time(it.startsAt, zone)}" } ?: stringResource(R.string.pick_a_time),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f).testTag("book_bar_time"),
+                )
+                if (missing != null && picked != null) {
+                    Text(stringResource(missing), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.testTag("book_bar_missing"))
+                }
             }
             Button(
                 onClick = {
@@ -474,6 +654,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 payAll && !usePackage,
                             )
                             deps.rememberBooking(created.token)
+                            deps.onSaveCustomer(if (rememberMe) CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }) else null)
                             replace(Route.MyBooking(created.token))
                             created.booking.checkoutUrl?.let { url -> openCheckout(deps, url, go) }
                         } catch (e: Exception) {
@@ -500,7 +681,22 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     },
                 )
             }
+          }
         }
+        }
+    }
+}
+
+/** How long until a booking, in words ("en 3 días", "mañana"), or null once it's past. */
+@Composable
+private fun untilText(at: java.time.Instant, clock: Clock): String? {
+    val minutes = java.time.Duration.between(clock.instant(), at).toMinutes()
+    return when {
+        minutes < 0 -> null
+        minutes < 60 -> stringResource(R.string.in_minutes, minutes.toInt())
+        minutes < 24 * 60 -> stringResource(R.string.in_hours, (minutes / 60).toInt())
+        minutes < 48 * 60 -> stringResource(R.string.tomorrow_lower)
+        else -> stringResource(R.string.in_days, (minutes / (24 * 60)).toInt())
     }
 }
 
@@ -524,9 +720,20 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
         val zone = (page.state as? Load.Ready)?.value?.timezone ?: ZoneId.systemDefault()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(booking.businessName, style = MaterialTheme.typography.headlineSmall)
-            Text(stringResource(R.string.booking_with, booking.serviceName, booking.resourceName), style = MaterialTheme.typography.titleMedium)
-            Text(dayAndTime(booking.startsAt, zone).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
-            Text(statusLabel(booking.status), style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("booking_status"))
+            // The ticket: its state and how long until it, the day and time big, and what it is.
+            BorderCard(modifier = Modifier.fillMaxWidth(), padding = 18.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusBadge(booking.status, modifier = Modifier.testTag("booking_status"))
+                    Spacer(Modifier.weight(1f))
+                    if (booking.status.active) untilText(booking.startsAt, deps.clock)?.let { Tag(it, Tone.BRAND) }
+                }
+                Text(
+                    dayAndTime(booking.startsAt, zone).replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                Text(stringResource(R.string.booking_with, booking.serviceName, booking.resourceName), style = MaterialTheme.typography.titleMedium)
+            }
             val address = (page.state as? Load.Ready)?.value?.profile?.address.orEmpty()
             val coming = booking.status in setOf(BookingStatus.CONFIRMED, BookingStatus.PENDING_DEPOSIT, BookingStatus.PENDING_APPROVAL)
             if (coming) {
@@ -748,20 +955,61 @@ fun PayScreen(deps: AppDeps, reference: String, back: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyBookingsScreen(deps: AppDeps, go: (Route) -> Unit) {
     val loaded = rememberLoad(Unit) {
         deps.myBookings().mapNotNull { token -> runCatching { token to deps.booker.myBooking(token) }.getOrNull() }
     }
     Loading(loaded) { items ->
+        val now = deps.clock.instant()
+        val upcoming = items.filter { (_, b) -> b.status.active && b.startsAt.isAfter(now) }.sortedBy { it.second.startsAt }
+        val past = items.filter { it !in upcoming }.sortedByDescending { it.second.startsAt }
+        var showPast by remember { mutableStateOf(upcoming.isEmpty() && past.isNotEmpty()) }
+        val zone = ZoneId.systemDefault()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (items.isEmpty()) Text(stringResource(R.string.my_bookings_empty))
-            items.forEach { (token, booking) ->
-                Card(onClick = { go(Route.MyBooking(token)) }, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(booking.businessName, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.booking_with, booking.serviceName, booking.resourceName))
-                        Text(dayAndTime(booking.startsAt, ZoneId.systemDefault()) + " · " + statusLabel(booking.status), style = MaterialTheme.typography.bodySmall)
+            if (items.isEmpty()) {
+                Text(stringResource(R.string.my_bookings_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 24.dp))
+                return@Column
+            }
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(!showPast, { showPast = false }, SegmentedButtonDefaults.itemShape(0, 2), modifier = Modifier.testTag("my_upcoming")) {
+                    Text(stringResource(R.string.upcoming_tab, upcoming.size))
+                }
+                SegmentedButton(showPast, { showPast = true }, SegmentedButtonDefaults.itemShape(1, 2), modifier = Modifier.testTag("my_past")) {
+                    Text(stringResource(R.string.past_tab, past.size))
+                }
+            }
+            val shown = if (showPast) past else upcoming
+            if (shown.isEmpty()) {
+                Text(
+                    stringResource(if (showPast) R.string.no_past else R.string.no_upcoming),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 16.dp),
+                )
+            }
+            shown.forEach { (token, booking) ->
+                val local = booking.startsAt.atZone(zone)
+                BorderCard(onClick = { go(Route.MyBooking(token)) }, modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = MaterialTheme.shapes.small) {
+                            Column(Modifier.width(54.dp).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(local.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge)
+                                Text(
+                                    java.time.format.DateTimeFormatter.ofPattern("MMM", appLocale()).format(local).trimEnd('.').uppercase(appLocale()),
+                                    style = SectionLabel,
+                                )
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(booking.businessName, style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.booking_with, booking.serviceName, booking.resourceName), style = MaterialTheme.typography.bodyMedium)
+                            Text(dayAndTime(booking.startsAt, zone), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                StatusBadge(booking.status)
+                                if (!showPast) untilText(booking.startsAt, deps.clock)?.let { Tag(it, Tone.BRAND) }
+                            }
+                        }
                     }
                 }
             }

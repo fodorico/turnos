@@ -13,8 +13,8 @@ android {
         applicationId = "com.fodorico.turnos"
         minSdk = 29
         targetSdk = 37
-        versionCode = 67
-        versionName = "0.67.0"
+        versionCode = 68
+        versionName = "0.68.0"
     }
 
     // Releases are signed with a stable key kept outside the repo (CI reads it from the Actions
@@ -43,6 +43,13 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Screenshots of the screens only when asked for (-Pshots=true), as in the Screenshots
+        // workflow: they draw with Robolectric's native graphics, which is slower.
+        unitTests.all {
+            val shots = providers.gradleProperty("shots").orNull == "true"
+            it.systemProperty("shots", shots.toString())
+            it.systemProperty("roborazzi.test.record", shots.toString())
+        }
     }
 
     compileOptions {
@@ -64,6 +71,8 @@ dependencies {
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 

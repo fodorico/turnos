@@ -523,6 +523,7 @@ object TurnosJson {
                 maxDaysAhead = if (service.isNull("max_days_ahead") || !service.has("max_days_ahead")) null else service.getInt("max_days_ahead"),
                 priceFrom = service.optBoolean("price_from"),
                 cancelUntilHours = if (service.isNull("cancel_until_hours") || !service.has("cancel_until_hours")) null else service.getInt("cancel_until_hours"),
+                color = service.optString("color"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),

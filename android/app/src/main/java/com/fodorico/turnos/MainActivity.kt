@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity() {
                 recreate()
             },
             account = account,
+            savedCustomer = { settings.customer },
+            onSaveCustomer = { settings.customer = it },
             theme = { theme.value },
             onThemeChange = { value ->
                 settings.theme = value

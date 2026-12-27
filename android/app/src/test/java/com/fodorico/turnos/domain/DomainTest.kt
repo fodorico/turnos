@@ -235,4 +235,22 @@ class ReceiptsTest {
         )
         assertEquals(emptyList<CategoryReport>(), CategoryReport.of(rows) { "" })
     }
+
+    @Test
+    fun theOpeningHoursSayWhetherItsOpenNow() {
+        val hours = listOf(HoursRange(0, LocalTime.of(9, 0), LocalTime.of(13, 0)), HoursRange(0, LocalTime.of(15, 0), LocalTime.of(19, 0)))
+        assertTrue(OpeningHours.openAt(hours, 0, LocalTime.of(9, 0)))
+        assertFalse(OpeningHours.openAt(hours, 0, LocalTime.of(13, 0)))
+        assertTrue(OpeningHours.openAt(hours, 0, LocalTime.of(18, 59)))
+        assertFalse(OpeningHours.openAt(hours, 1, LocalTime.of(10, 0)))
+    }
+
+    @Test
+    fun aServiceIsFoundByAnyOfItsWordsWithoutAccents() {
+        val service = PublicService(1, "Corte y peinado", "Lavado y brushing", 45, priceMinor = 100, depositMinor = 0, resources = emptyList(), category = "Peluquería")
+        assertTrue(ServiceSearch.matches(service, "CORTE"))
+        assertTrue(ServiceSearch.matches(service, "peluqueria corte"))
+        assertTrue(ServiceSearch.matches(service, "  "))
+        assertFalse(ServiceSearch.matches(service, "barba"))
+    }
 }
