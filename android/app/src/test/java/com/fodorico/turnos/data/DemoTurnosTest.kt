@@ -1500,3 +1500,26 @@ class DemoCustomerNoteTest {
         assertEquals("Vení con el pelo seco.", mine.booking.customerNote)
     }
 }
+
+
+/** The best customers in the report. */
+class DemoTopCustomersTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun attendedBookingsRankTheCustomers() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val day = LocalDate.of(2027, 3, 10)
+        val zoe = CustomerInput("Zoe Ruiz", "+54 9 11 5555-0321")
+        listOf(10, 11).forEach { hour ->
+            val b = demo.book(corte.id, corte.resourceIds.first(), day.atTime(hour, 0).atZone(zone).toInstant(), zoe, "")
+            demo.setStatus(b.id, BookingStatus.COMPLETED)
+        }
+        val top = demo.report(day, day).topCustomers
+        assertEquals("Zoe Ruiz", top.first().name)
+        assertEquals(2, top.first().visits)
+        assertEquals(2 * corte.priceMinor, top.first().spentMinor)
+    }
+}

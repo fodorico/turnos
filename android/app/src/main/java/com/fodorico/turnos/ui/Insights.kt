@@ -94,6 +94,16 @@ private fun ReportBody(report: Report) {
                 Text("${it.name}: ${it.bookings} · ${Money.format(it.revenueMinor, report.currency)}", style = MaterialTheme.typography.bodySmall)
             }
         }
+        if (report.topCustomers.isNotEmpty()) {
+            Text(stringResource(R.string.report_top_customers), style = MaterialTheme.typography.titleSmall)
+            report.topCustomers.take(5).forEach {
+                Text(
+                    stringResource(R.string.report_top_customer_line, it.name, it.visits, Money.format(it.spentMinor, report.currency)),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("report_top_${it.customerId}"),
+                )
+            }
+        }
         if (report.busyHours.isNotEmpty()) {
             Text(stringResource(R.string.report_busy_hours), style = MaterialTheme.typography.titleSmall)
             report.busyHours.take(5).forEach {

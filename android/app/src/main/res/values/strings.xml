@@ -647,4 +647,6 @@
     <string name="service_customer_note">Indicaciones para el cliente</string>
     <string name="service_customer_note_hint">Lo que tiene que saber antes de venir. Va con la reserva y el recordatorio.</string>
     <string name="before_you_come">Antes de venir: %1$s</string>
+    <string name="report_top_customers">Mejores clientes</string>
+    <string name="report_top_customer_line">%1$s: %2$d visitas · %3$s</string>
 </resources>
