@@ -520,3 +520,13 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .pause-block h2 { margin: 0; }
 .paused-actions { display: grid; gap: 8px; margin-top: 14px; }
 @media (min-width: 640px) { .paused-actions { grid-template-columns: 1fr 1fr; } }
+/* Round 14: business details and rules, products, promos, special hours, activity. */
+.brand-preview { display: inline-block; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); vertical-align: middle; }
+.profile-block input[type="color"] { width: 48px; height: 32px; padding: 0; border: 0; background: none; }
+.promo-item.off { opacity: .6; }
+.promo-item strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em; }
+.sale-form, .special-form { display: grid; gap: 8px; margin-top: 8px; }
+.activity-item { grid-template-columns: 140px 1fr auto; }
+@media (max-width: 520px) { .activity-item { grid-template-columns: 1fr; } }
+.pause-until { margin-top: 8px; }
+.rules-block .grid-2 label, .profile-block label { display: grid; gap: 4px; }

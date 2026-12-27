@@ -773,4 +773,6 @@
         <item quantity="many">%d turnos hoy</item>
         <item quantity="other">%d turnos hoy</item>
     </plurals>
+    <string name="online_paused_until_hint">Pausadas hasta el %1$s: después se abren solas. Vos seguís cargando turnos desde la app.</string>
+    <string name="online_paused_until_page">%1$s no toma reservas online hasta el %2$s. Escribile o llamá para pedir un turno.</string>
 </resources>

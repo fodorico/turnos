@@ -1680,7 +1680,8 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.online_bookings), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        stringResource(if (business.onlinePaused) R.string.online_paused_hint else R.string.online_open_hint),
+                        business.onlinePausedUntil?.takeIf { business.onlinePaused }?.let { stringResource(R.string.online_paused_until_hint, day(it)) }
+                            ?: stringResource(if (business.onlinePaused) R.string.online_paused_hint else R.string.online_open_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1998,6 +1999,7 @@ private fun BusinessDialog(panel: Panel, business: Business, onDismiss: () -> Un
                         bookingPolicy = policy.trim(),
                         announcement = announcement.trim(),
                         onlinePaused = business.onlinePaused,
+                        onlinePausedUntil = business.onlinePausedUntil,
                         thanksMessage = thanks.trim(),
                         monthlyGoalMinor = goal ?: return@TextButton,
                         brandColor = brand,

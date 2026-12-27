@@ -116,6 +116,8 @@ class Business(Base):
     monthly_goal_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # While on, customers can't book online; the business still books from the app.
     online_paused: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The last day of the pause; online bookings open again by themselves the day after.
+    online_paused_until: Mapped[date | None] = mapped_column(Date, default=None)
     # A greeting on customers' birthdays, only to those who accept promotions; an empty message
     # uses the default one.
     birthday_greeting: Mapped[bool] = mapped_column(default=False, server_default="false")

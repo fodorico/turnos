@@ -749,4 +749,6 @@
         <item quantity="many">%d horários hoje</item>
         <item quantity="other">%d horários hoje</item>
     </plurals>
+    <string name="online_paused_until_hint">Pausadas até %1$s: depois abrem sozinhas. Você continua lançando horários pelo app.</string>
+    <string name="online_paused_until_page">%1$s não aceita agendamentos online até %2$s. Escreva ou ligue para marcar.</string>
 </resources>

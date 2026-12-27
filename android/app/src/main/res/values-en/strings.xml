@@ -749,4 +749,6 @@
         <item quantity="many">%d bookings today</item>
         <item quantity="other">%d bookings today</item>
     </plurals>
+    <string name="online_paused_until_hint">Paused until %1$s: then they open by themselves. You can still add bookings from the app.</string>
+    <string name="online_paused_until_page">%1$s isn\'t taking online bookings until %2$s. Message or call them to book.</string>
 </resources>

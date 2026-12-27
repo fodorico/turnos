@@ -86,6 +86,8 @@ data class Business(
     val announcement: String = "",
     /** While on, customers can't book online; the business still books from the app. */
     val onlinePaused: Boolean = false,
+    /** The pause's last day; online bookings open again by themselves the day after. */
+    val onlinePausedUntil: LocalDate? = null,
     /** The business's own words after a visit, in place of the default thanks; empty uses it. */
     val thanksMessage: String = "",
     /** What it aims to take in a month from attended bookings, in minor units; 0 is none. */
@@ -150,6 +152,7 @@ data class BusinessSettings(
     val monthlyGoalMinor: Long = 0,
     val brandColor: String = "",
     val onlinePaused: Boolean = false,
+    val onlinePausedUntil: LocalDate? = null,
 )
 
 /** One range of a resource's hours on one date. */
@@ -467,6 +470,7 @@ data class PublicBusiness(
     val announcement: String = "",
     /** The business stopped online bookings for now: its page says so and offers to write instead. */
     val onlinePaused: Boolean = false,
+    val onlinePausedUntil: LocalDate? = null,
     /** When it attends: the weekly hours of whoever gives its services, joined. */
     val openingHours: List<HoursRange> = emptyList(),
     /** The business's own color for its page, #RRGGBB; empty uses Turnos's. */

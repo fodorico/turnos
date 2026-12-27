@@ -86,6 +86,8 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Pausar reservas online:** la página lo avisa y el negocio sigue cargando turnos.
 - **Panel web completo:** caja, gastos, lista de espera, reseñas, equipo, horarios y mensajes.
 - **Widget del día:** en la pantalla de inicio, cuántos turnos hay hoy y quién sigue.
+- **Pausa con fecha:** las reservas online se abren solas al día siguiente.
+- **Negocio, productos y promos en la web:** datos, reglas, productos, ventas, cupones, gift cards, campañas, horarios especiales y actividad.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.
