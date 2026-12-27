@@ -668,4 +668,7 @@
     <string name="service_cancel_until_hint">Hasta cuántas horas antes el cliente cancela o cambia este servicio. Vacío usa lo del negocio.</string>
     <string name="thanks_field">Mensaje después del turno</string>
     <string name="thanks_hint">Va al cliente cuando el turno queda atendido, antes del pedido de reseña. Vacío usa el agradecimiento de siempre.</string>
+    <string name="month_goal_field">Meta de ingresos del mes</string>
+    <string name="month_goal_hint">Lo que querés cobrar en el mes por turnos atendidos. Vacío no pone meta.</string>
+    <string name="report_month_goal">Meta del mes: %1$s de %2$s (%3$d %%)</string>
 </resources>

@@ -67,6 +67,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Precio desde:** un servicio puede mostrar su precio como "desde", en la web y la app, cuando el final depende del trabajo.
 - **Cancelación por servicio:** cada servicio puede tener su propio límite de horas para que el cliente cancele o cambie; la página del servicio lo dice.
 - **Mensaje después del turno:** el negocio puede escribir su propio mensaje para cuando el turno queda atendido, en lugar del agradecimiento de siempre; sigue el pedido de reseña, simulado.
+- **Meta del mes:** el dueño pone cuánto quiere cobrar en el mes por turnos atendidos, y los reportes muestran cuánto lleva y qué porcentaje.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

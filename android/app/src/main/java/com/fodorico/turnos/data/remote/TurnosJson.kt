@@ -129,6 +129,7 @@ object TurnosJson {
         .put("booking_policy", settings.bookingPolicy)
         .put("announcement", settings.announcement)
         .put("thanks_message", settings.thanksMessage.trim())
+        .put("monthly_goal_minor", settings.monthlyGoalMinor)
         .put("no_show_rule", settings.noShowRule.wire)
         .put("birthday_greeting", settings.birthdayGreeting)
         .put("birthday_message", settings.birthdayMessage)
@@ -175,6 +176,7 @@ object TurnosJson {
         bookingPolicy = json.optString("booking_policy"),
         announcement = json.optString("announcement"),
         thanksMessage = json.optString("thanks_message"),
+        monthlyGoalMinor = json.optLong("monthly_goal_minor"),
         birthdayGreeting = json.optBoolean("birthday_greeting"),
         birthdayMessage = json.optString("birthday_message"),
     )
@@ -757,6 +759,9 @@ object TurnosJson {
         },
         busyHours = (json.optJSONArray("busy_hours") ?: org.json.JSONArray()).map {
             BusyHour(it.getInt("weekday"), it.getInt("hour"), it.getInt("bookings"))
+        },
+        monthGoal = json.optJSONObject("month_goal")?.let {
+            com.fodorico.turnos.domain.MonthGoal(java.time.LocalDate.parse(it.getString("month")), it.getLong("goal_minor"), it.getLong("revenue_minor"))
         },
         previous = json.optJSONObject("previous")?.let {
             com.fodorico.turnos.domain.PeriodTotals(

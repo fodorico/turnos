@@ -86,6 +86,8 @@ data class Business(
     val announcement: String = "",
     /** The business's own words after a visit, in place of the default thanks; empty uses it. */
     val thanksMessage: String = "",
+    /** What it aims to take in a month from attended bookings, in minor units; 0 is none. */
+    val monthlyGoalMinor: Long = 0,
     /** A greeting on customers' birthdays, to those who accept promotions; an empty message uses the default. */
     val birthdayGreeting: Boolean = false,
     val birthdayMessage: String = "",
@@ -136,6 +138,7 @@ data class BusinessSettings(
     val bookingPolicy: String = "",
     val announcement: String = "",
     val thanksMessage: String = "",
+    val monthlyGoalMinor: Long = 0,
 )
 
 /** One range of a resource's hours on one date. */
@@ -652,7 +655,15 @@ data class Report(
     val topCustomers: List<TopCustomer> = emptyList(),
     /** The same number of days right before, to compare with. */
     val previous: PeriodTotals? = null,
+    /** The month of the last day against the monthly goal; null when there's no goal. */
+    val monthGoal: MonthGoal? = null,
 )
+
+/** A month's attended revenue against the business's goal. */
+data class MonthGoal(val month: java.time.LocalDate, val goalMinor: Long, val revenueMinor: Long) {
+    /** How much of the goal is reached, in whole percent (it can pass 100). */
+    val percent: Int get() = if (goalMinor <= 0) 0 else Math.round(revenueMinor * 100.0 / goalMinor).toInt()
+}
 
 /** The main counts of a period, to compare with. */
 data class PeriodTotals(

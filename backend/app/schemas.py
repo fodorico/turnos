@@ -150,6 +150,7 @@ class BusinessRead(BaseModel):
     booking_policy: str = ""
     announcement: str = ""
     thanks_message: str = ""
+    monthly_goal_minor: int = 0
     birthday_greeting: bool = False
     birthday_message: str = ""
 
@@ -193,6 +194,8 @@ class BusinessUpdate(BaseModel):
     thanks_message: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
     ) = None
+    # What it aims to take in a month from attended bookings; 0 sets none.
+    monthly_goal_minor: int | None = Field(default=None, ge=0, le=10**13)
     birthday_greeting: bool | None = None
     # {nombre} becomes the customer's name; empty uses the default greeting.
     birthday_message: (
@@ -1116,6 +1119,14 @@ class PeriodTotals(BaseModel):
     revenue_minor: int
 
 
+class MonthGoal(BaseModel):
+    """The month of the report's last day against the business's goal."""
+
+    month: date
+    goal_minor: int
+    revenue_minor: int
+
+
 class TopCustomer(BaseModel):
     """A customer by what their attended bookings in the period came to."""
 
@@ -1178,6 +1189,8 @@ class ReportRead(BaseModel):
     top_customers: list[TopCustomer] = []
     # The same number of days right before, to compare with.
     previous: PeriodTotals | None = None
+    # The month of the last day, against the monthly goal; null when there's no goal.
+    month_goal: MonthGoal | None = None
 
 
 # Team and calendar

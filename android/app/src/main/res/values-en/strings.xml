@@ -644,4 +644,7 @@
     <string name="service_cancel_until_hint">How many hours before the start the customer can cancel or change this service. Empty uses the business setting.</string>
     <string name="thanks_field">Message after the visit</string>
     <string name="thanks_hint">Goes to the customer when the booking is marked attended, before the review request. Empty uses the usual thanks.</string>
+    <string name="month_goal_field">Monthly revenue goal</string>
+    <string name="month_goal_hint">What you aim to take in a month from attended bookings. Empty sets none.</string>
+    <string name="report_month_goal">Month goal: %1$s of %2$s (%3$d %%)</string>
 </resources>
