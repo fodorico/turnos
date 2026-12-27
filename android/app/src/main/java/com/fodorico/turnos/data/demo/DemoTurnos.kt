@@ -489,8 +489,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     private fun mine(token: String): DemoBooking = bookings.firstOrNull { it.token == token } ?: fail(404, "booking_not_found")
 
-    private fun canChange(b: Booking): Boolean =
-        b.status.active && !now().isAfter(b.startsAt.minus(Duration.ofHours(business.cancelUntilHours.toLong())))
+    /** The last moment the customer can cancel or move [b]: the service's own hours before the
+     *  start, or the business's. */
+    private fun changeUntil(b: Booking): Instant {
+        val hours = services.firstOrNull { it.id == b.serviceId }?.cancelUntilHours ?: business.cancelUntilHours
+        return b.startsAt.minus(Duration.ofHours(hours.toLong()))
+    }
+
+    private fun canChange(b: Booking): Boolean = b.status.active && !now().isAfter(changeUntil(b))
 
     private fun view(item: DemoBooking): MyBooking {
         val b = item.booking
@@ -518,7 +524,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             holdExpiresAt = b.holdExpiresAt,
             checkoutUrl = checkout,
             canChange = canChange(b),
-            changeUntil = b.startsAt.minus(Duration.ofHours(business.cancelUntilHours.toLong())),
+            changeUntil = changeUntil(b),
             attendanceConfirmedAt = b.attendanceConfirmedAt,
             cancelReason = b.cancelReason,
             customerNote = services.firstOrNull { it.id == b.serviceId }?.customerNote.orEmpty(),
@@ -1556,14 +1562,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun createService(input: ServiceInput): Service = mutex.withLock {
         input.resourceIds.forEach { resource(it) }
-        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60), input.online, input.dailyLimit.coerceIn(0, 500), input.weekdays.filter { it in 0..6 }.distinct().sorted(), input.customerNote.trim().take(500), input.minNoticeMinutes?.coerceIn(0, 30 * 24 * 60), input.maxDaysAhead?.coerceIn(1, 365), input.priceFrom)
+        Service(id(), input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, true, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60), input.online, input.dailyLimit.coerceIn(0, 500), input.weekdays.filter { it in 0..6 }.distinct().sorted(), input.customerNote.trim().take(500), input.minNoticeMinutes?.coerceIn(0, 30 * 24 * 60), input.maxDaysAhead?.coerceIn(1, 365), input.priceFrom, input.cancelUntilHours?.coerceIn(0, 24 * 30))
             .also { services += it }
     }
 
     override suspend fun updateService(id: Int, input: ServiceInput): Service = mutex.withLock {
         val index = services.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "service_not_found")
         input.resourceIds.forEach { resource(it) }
-        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60), input.online, input.dailyLimit.coerceIn(0, 500), input.weekdays.filter { it in 0..6 }.distinct().sorted(), input.customerNote.trim().take(500), input.minNoticeMinutes?.coerceIn(0, 30 * 24 * 60), input.maxDaysAhead?.coerceIn(1, 365), input.priceFrom)
+        Service(id, input.name, input.description, input.durationMinutes, input.priceMinor, input.depositKind, input.depositValue, input.active, input.resourceIds, input.bufferMinutes, input.questions, input.capacity.coerceIn(1, 200), input.rebookDays.coerceIn(0, 365), input.newCustomersOnly, input.color.takeIf { ServiceColors.argb(it) != null }.orEmpty(), input.category.trim().take(60), input.online, input.dailyLimit.coerceIn(0, 500), input.weekdays.filter { it in 0..6 }.distinct().sorted(), input.customerNote.trim().take(500), input.minNoticeMinutes?.coerceIn(0, 30 * 24 * 60), input.maxDaysAhead?.coerceIn(1, 365), input.priceFrom, input.cancelUntilHours?.coerceIn(0, 24 * 30))
             .also { services[index] = it }
     }
 
@@ -1643,6 +1649,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     customerNote = service.customerNote,
                     maxDaysAhead = service.maxDaysAhead,
                     priceFrom = service.priceFrom,
+                    cancelUntilHours = service.cancelUntilHours,
                 )
             },
             ratingAverage = reviews.filter { !it.hidden }.map { it.rating }.takeIf { it.isNotEmpty() }?.average(),

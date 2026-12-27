@@ -261,6 +261,9 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     if (isClass) stringResource(R.string.per_person, Money.format(service.priceMinor, business.currency))
                     else priceText(service.priceMinor, service.depositMinor, business.currency, service.priceFrom),
             )
+            service.cancelUntilHours?.let {
+                Text(stringResource(R.string.service_cancel_rule, it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("service_cancel_rule"))
+            }
             if (isClass) SeatsPicker(service.capacity, seats) { seats = it; slot = null }
             if (service.extras.isNotEmpty()) {
                 Text(stringResource(R.string.extras_title), style = MaterialTheme.typography.titleMedium)

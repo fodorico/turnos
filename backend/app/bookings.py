@@ -635,12 +635,17 @@ async def start_rest_checkout(
     return payment
 
 
-def change_deadline(business: Business, booking: Booking) -> datetime:
-    return booking.starts_at - timedelta(hours=business.cancel_until_hours)
+def change_deadline(business: Business, booking: Booking, service: Service) -> datetime:
+    """The last moment the customer can cancel or move the booking: the service's own hours
+    before the start, or the business's."""
+    hours = business.cancel_until_hours
+    if service.cancel_until_hours is not None:
+        hours = service.cancel_until_hours
+    return booking.starts_at - timedelta(hours=hours)
 
 
-def can_change(business: Business, booking: Booking, at: datetime) -> bool:
-    return booking.status in ACTIVE_STATUSES and at <= change_deadline(business, booking)
+def can_change(business: Business, booking: Booking, service: Service, at: datetime) -> bool:
+    return booking.status in ACTIVE_STATUSES and at <= change_deadline(business, booking, service)
 
 
 async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> PublicBookingRead:
@@ -703,8 +708,8 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         refund_due=booking.refund_due,
         hold_expires_at=booking.hold_expires_at,
         checkout_url=checkout_url,
-        can_change=can_change(business, booking, at),
-        change_until=change_deadline(business, booking),
+        can_change=can_change(business, booking, service, at),
+        change_until=change_deadline(business, booking, service),
         attendance_confirmed_at=booking.attendance_confirmed_at,
         cancel_reason=booking.cancel_reason,
         customer_note=service.customer_note,

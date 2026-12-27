@@ -40,6 +40,7 @@ def _read(service: Service) -> ServiceRead:
         min_notice_minutes=service.min_notice_minutes,
         max_days_ahead=service.max_days_ahead,
         price_from=service.price_from,
+        cancel_until_hours=service.cancel_until_hours,
         price_minor=service.price_minor,
         deposit_kind=service.deposit_kind,
         deposit_value=service.deposit_value,
@@ -115,6 +116,7 @@ COPIED = (
     "min_notice_minutes",
     "max_days_ahead",
     "price_from",
+    "cancel_until_hours",
     "price_minor",
     "deposit_kind",
     "deposit_value",
@@ -215,6 +217,9 @@ async def update_service(
     if "max_days_ahead" in body.model_fields_set:
         service.max_days_ahead = body.max_days_ahead
         changes.pop("max_days_ahead", None)
+    if "cancel_until_hours" in body.model_fields_set:
+        service.cancel_until_hours = body.cancel_until_hours
+        changes.pop("cancel_until_hours", None)
     if "resource_ids" in changes:
         service.resources = await _resources(db, user.business_id, changes.pop("resource_ids"))
     if "questions" in changes:

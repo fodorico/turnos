@@ -842,6 +842,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     var offeredDays by remember { mutableStateOf(service?.weekdays?.toSet().orEmpty()) }
     var noticeHours by remember { mutableStateOf(service?.minNoticeMinutes?.let { (it / 60).toString() }.orEmpty()) }
     var daysAheadText by remember { mutableStateOf(service?.maxDaysAhead?.toString().orEmpty()) }
+    var cancelText by remember { mutableStateOf(service?.cancelUntilHours?.toString().orEmpty()) }
     var dailyLimitText by remember { mutableStateOf(service?.dailyLimit?.takeIf { it > 0 }?.toString().orEmpty()) }
     var firstVisit by remember { mutableStateOf(service?.newCustomersOnly ?: false) }
     var priceFrom by remember { mutableStateOf(service?.priceFrom ?: false) }
@@ -875,6 +876,8 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
     val noticeValid = noticeHours.isBlank() || serviceNotice != null
     val serviceDays = daysAheadText.takeIf { it.isNotBlank() }?.toIntOrNull()?.takeIf { it in 1..365 }
     val daysValid = daysAheadText.isBlank() || serviceDays != null
+    val serviceCancel = cancelText.takeIf { it.isNotBlank() }?.toIntOrNull()?.takeIf { it in 0..720 }
+    val cancelValid = cancelText.isBlank() || serviceCancel != null
     val priceMinor = Money.parse(price, currency)
     val depositValue = when (kind) {
         DepositKind.NONE -> 0L
@@ -967,6 +970,16 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                     isError = !daysValid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.testTag("service_days_ahead"),
+                )
+                OutlinedTextField(
+                    cancelText,
+                    { cancelText = it.filter(Char::isDigit).take(3) },
+                    label = { Text(stringResource(R.string.service_cancel_until)) },
+                    supportingText = { Text(stringResource(R.string.service_cancel_until_hint)) },
+                    singleLine = true,
+                    isError = !cancelValid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.testTag("service_cancel_until"),
                 )
                 Text(stringResource(R.string.service_weekdays), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1089,6 +1102,7 @@ private fun ServiceDialog(panel: Panel, business: Business, resources: List<Reso
                         customerNote = customerNote.trim(),
                         minNoticeMinutes = if (noticeValid) serviceNotice?.let { it * 60 } else return@TextButton,
                         maxDaysAhead = if (daysValid) serviceDays else return@TextButton,
+                        cancelUntilHours = if (cancelValid) serviceCancel else return@TextButton,
                     )
                     scope.launch {
                         try {

@@ -356,6 +356,9 @@ class _DepositRules(BaseModel):
 # Minutes ahead a booking has to be made online: up to 30 days.
 MinNotice = Annotated[int, Field(ge=0, le=30 * 24 * 60)]
 
+# Hours before the start a customer can still cancel or move: up to 30 days.
+CancelUntil = Annotated[int, Field(ge=0, le=24 * 30)]
+
 # How many days ahead a service can be booked online: up to a year.
 MaxDaysAhead = Annotated[int, Field(ge=1, le=365)]
 
@@ -400,6 +403,9 @@ class ServiceCreate(_DepositRules):
     max_days_ahead: MaxDaysAhead | None = None
     # The price is where it starts; the booking page shows it as "desde".
     price_from: bool = False
+    # Up to how many hours before the start the customer can cancel or move it; null uses the
+    # business's.
+    cancel_until_hours: CancelUntil | None = None
     price_minor: int = Field(ge=0)
     deposit_kind: DepositKind = DepositKind.NONE
     deposit_value: int = Field(default=0, ge=0)
@@ -430,6 +436,8 @@ class ServiceUpdate(_DepositRules):
     # Sent as null, the service goes back to the business's days.
     max_days_ahead: MaxDaysAhead | None = None
     price_from: bool | None = None
+    # Sent as null, the service goes back to the business's limit.
+    cancel_until_hours: CancelUntil | None = None
     price_minor: int | None = Field(default=None, ge=0)
     deposit_kind: DepositKind | None = None
     deposit_value: int | None = Field(default=None, ge=0)
@@ -456,6 +464,7 @@ class ServiceRead(BaseModel):
     min_notice_minutes: int | None = None
     max_days_ahead: int | None = None
     price_from: bool = False
+    cancel_until_hours: int | None = None
     price_minor: int
     deposit_kind: DepositKind
     deposit_value: int
@@ -539,6 +548,9 @@ class PublicServiceRead(BaseModel):
     max_days_ahead: int | None = None
     # The price is where it starts: the final one depends on the work.
     price_from: bool = False
+    # Up to how many hours before the start it can be cancelled or moved, when it isn't the
+    # business's.
+    cancel_until_hours: int | None = None
 
 
 class PublicBusinessRead(BaseModel):
