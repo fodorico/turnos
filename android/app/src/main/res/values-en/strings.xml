@@ -698,4 +698,8 @@
     <string name="soon_tomorrow">Tomorrow %1$s</string>
     <string name="agenda_now">Now</string>
     <string name="agenda_next">Next</string>
+    <string name="action_undo">Undo</string>
+    <string name="undo_completed">%1$s: done</string>
+    <string name="undo_no_show">%1$s: no-show</string>
+    <string name="undo_cancelled">%1$s\'s booking cancelled</string>
 </resources>

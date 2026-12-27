@@ -350,6 +350,18 @@ h1:focus { outline: none; }
 @keyframes load { 0% { width: 0; left: 0; } 50% { width: 60%; left: 20%; } 100% { width: 0; left: 100%; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 #app > * { animation: fade .22s var(--ease) both; }
+/* On a computer: services in two columns, and when and who side by side. */
+@media (min-width: 960px) {
+  body.wide main { max-width: 1080px; }
+  body.wide .bookbar-inner { max-width: 1080px; }
+  .service-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+  .service-list > h3, .service-list > .empty { grid-column: 1 / -1; }
+  .service-list > .card { margin: 0; }
+  .book-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .book-cols > .when { position: sticky; top: 76px; margin-top: 0; }
+  .book-cols > form > .section:first-child { margin-top: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
 @media print {

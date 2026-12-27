@@ -78,6 +78,7 @@ la app. `http://localhost:8000/{slug}` es la página del negocio; los links que 
 - **Color de marca:** cada negocio elige su color y su página en la web y la app lo usa.
 - **Contra robots:** campo trampa en la reserva web y límite de reservas por dirección cada 10 minutos.
 - **Primer turno libre:** cada servicio lo muestra en su tarjeta, y la agenda marca el turno de ahora y el que sigue.
+- **Deshacer:** atendido, ausente o cancelado se puede deshacer unos segundos en el panel.
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

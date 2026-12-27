@@ -110,13 +110,14 @@ fun TurnosApp(deps: AppDeps, start: List<Route> = listOf(Route.Start)) {
     shownLocale = LocalConfiguration.current.locales[0]
     val stack = remember { mutableStateListOf<Route>().apply { addAll(start) } }
     val snackbar = remember { SnackbarHostState() }
+    val appScope = androidx.compose.runtime.rememberCoroutineScope()
     val go: (Route) -> Unit = { stack.add(it) }
     val back: () -> Unit = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     /** Replaces the screen on top, so Back skips it (e.g. the booking form once booked). */
     val replace: (Route) -> Unit = { stack[stack.lastIndex] = it }
     BackHandler(enabled = stack.size > 1, onBack = back)
     val route = stack.last()
-    CompositionLocalProvider(LocalSnackbar provides snackbar) {
+    CompositionLocalProvider(LocalSnackbar provides snackbar, LocalAppScope provides appScope) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {

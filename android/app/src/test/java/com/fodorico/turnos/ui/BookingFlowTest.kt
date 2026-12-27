@@ -694,7 +694,25 @@ class BookingFlowTest {
         // The day's summary sits above the list, so the card may be below the fold.
         compose.onNodeWithText("Ana Gómez").performScrollTo().performClick()
         compose.onNodeWithTag("action_completed").performScrollTo().performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Atendido") > 0 }
+        compose.waitUntil(15_000) { compose.onAllNodesWithTextCount("Atendido") > 0 }
+    }
+
+    @Test
+    fun theOwnerUndoesACancel() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Ana Gómez") > 0 }
+        compose.onNodeWithText("Ana Gómez").performScrollTo().performClick()
+        compose.onNodeWithTag("action_cancelled").performScrollTo().performClick()
+        compose.onNodeWithTag("cancel_reason_confirm").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Deshacer") > 0 }
+        compose.onNodeWithText("Deshacer").performClick()
+        compose.mainClock.advanceTimeBy(6_000)
+        compose.waitForIdle()
+        val day = kotlinx.coroutines.runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)) }
+        assertTrue(day.none { it.customer.fullName == "Ana Gómez" && it.status == com.fodorico.turnos.domain.BookingStatus.CANCELLED })
     }
 
     @Test
@@ -708,7 +726,7 @@ class BookingFlowTest {
         compose.onNodeWithTag("action_cancelled").performScrollTo().performClick()
         compose.onNodeWithTag("cancel_reason").performTextInput("Rosa está enferma")
         compose.onNodeWithTag("cancel_reason_confirm").performClick()
-        compose.waitUntil(5_000) {
+        compose.waitUntil(15_000) {
             kotlinx.coroutines.runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)) }.any { it.cancelReason == "Rosa está enferma" }
         }
     }
