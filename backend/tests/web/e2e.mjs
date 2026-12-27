@@ -4,7 +4,7 @@ import { JSDOM } from "jsdom";
 import fs from "node:fs";
 
 const BASE = process.env.BASE;
-const script = fs.readFileSync(process.env.SCRIPT, "utf8");
+const script = (fs.readFileSync(process.env.SCRIPT, "utf8")).replace("function failed(error) {", "function failed(error) { console.log(\"FAILED\", error && error.stack);");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const api = async (path, body, cookie) => {
   const r = await fetch(BASE + path, body === undefined ? { headers: cookie ? { cookie } : {} } : {
@@ -39,6 +39,7 @@ async function open(path, session) {
   w.confirm = () => true;
   w.prompt = () => "Me surgió un viaje";
   w.scrollTo = () => {};
+  w.console.log = (...a) => console.log(...a);
   Object.keys(storage).forEach((k) => w.localStorage.setItem(k, storage[k]));
   w.assigned = null;
   w.eval(script.replace(/location\.assign\(/g, "window.assignTo("));
@@ -493,6 +494,14 @@ await waitFor(w, () => w.document.querySelector(".agenda-card"), "the panel's ag
 check(text(w).includes("Cancha Web") && w.document.querySelectorAll(".agenda-summary .stat").length === 3, "the panel shows the business and the day's summary");
 const agendaCard = w.document.querySelector(".agenda-card");
 check(agendaCard.querySelector(".status") && agendaCard.querySelectorAll(".agenda-actions button").length > 0, "each booking shows its status and what can be done");
+{
+  const details = agendaCard.querySelector(".booking-details");
+  details.querySelector("textarea").value = "Trae su paleta";
+  [...details.querySelectorAll("button")].find((b) => b.textContent === "Guardar nota").click();
+  await waitFor(w, () => w.document.getElementById("toast") && w.document.getElementById("toast").textContent.includes("Nota guardada"), "staff note saved");
+  const agendaNow = (await api(`/api/bookings?from=${encodeURIComponent(new Date(Date.now() - 86400_000 * 2).toISOString())}&to=${encodeURIComponent(new Date(Date.now() + 86400_000 * 9).toISOString())}`, undefined, cookie)).data;
+  check(agendaNow.some((b) => b.staff_note === "Trae su paleta"), "the panel saves the team's note on a booking");
+}
 await waitFor(w, () => w.document.querySelectorAll(".week-strip .week-day").length === 7, "the week strip");
 check([...w.document.querySelectorAll(".week-day")].some((d) => d.classList.contains("on")), "the week marks the day shown");
 {
@@ -525,6 +534,39 @@ check([...w.document.querySelectorAll(".week-day")].some((d) => d.classList.cont
 w = await open("/panel/clientes", cookie);
 await waitFor(w, () => w.document.querySelector(".customer-row"), "the panel's customers");
 check(text(w).includes("Carla Ruiz") && w.document.querySelector(".panel-tabs .tab.on").textContent === "Clientes", "the panel lists the customers");
+{
+  const carlaRow = [...w.document.querySelectorAll(".customer-row")].find((r) => r.textContent.includes("Carla Ruiz"));
+  carlaRow.querySelector(".edit-customer").click();
+  const form = carlaRow.querySelector(".customer-edit");
+  form.querySelector("textarea").value = "Prefiere la cancha 1";
+  form.querySelectorAll("input")[1].value = "vip";
+  form.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
+  await waitFor(w, () => [...w.document.querySelectorAll(".customer-row")].some((r) => r.textContent.includes("Prefiere la cancha 1")), "the saved customer");
+  check([...w.document.querySelectorAll(".customer-row .tag")].some((tag) => tag.textContent === "vip"), "the panel edits a customer's notes and tags");
+}
+w = await open("/panel/negocio", cookie);
+await waitFor(w, () => w.document.querySelector(".settings-block"), "the panel's business settings");
+check(w.document.querySelectorAll(".faq-row").length === 1 && text(w).includes("Vacaciones"), "the business settings show the questions and the closures");
+{
+  const notice = w.document.querySelector(".settings-block textarea");
+  notice.value = "Nuevo horario de verano";
+  [...w.document.querySelectorAll(".settings-block button")].find((b) => b.textContent === "Guardar aviso").click();
+  await waitFor(w, () => w.document.getElementById("toast") && w.document.getElementById("toast").textContent.includes("Aviso guardado"), "notice saved");
+  const pageNow = (await api(`/api/public/businesses/${slug}`)).data;
+  check(pageNow.announcement === "Nuevo horario de verano", "the owner changes the page's notice from the web");
+}
+{
+  const row = w.document.querySelector(`.service-row[data-service="${service.data.id}"]`);
+  row.querySelector("input[type=number]").value = "21000";
+  row.querySelector("button").click();
+  let saved = false;
+  for (let i = 0; i < 40 && !saved; i++) {
+    await sleep(100);
+    saved = (await api("/api/services", undefined, cookie)).data.find((x) => x.id === service.data.id).price_minor === 2100000;
+  }
+  check(saved, "the owner changes a service's price from the web");
+  await api(`/api/services/${service.data.id}`, { __method: "PATCH", price_minor: 2000000 }, cookie);
+}
 w = await open("/panel/reportes", cookie);
 await waitFor(w, () => w.document.querySelector(".agenda-summary.report"), "the panel's reports");
 check(w.document.querySelectorAll(".agenda-summary.report .stat").length === 6, "the owner sees the month's numbers");

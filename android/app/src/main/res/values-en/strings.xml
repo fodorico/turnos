@@ -726,4 +726,9 @@
     <string name="reminder_title">%1$s at %2$s</string>
     <string name="reminder_text">Your booking at %1$s is in 2 hours.</string>
     <string name="reminder_on_phone">This phone reminds you 2 hours before.</string>
+    <string name="shortcut_agenda">Agenda</string>
+    <string name="shortcut_agenda_long">Today’s agenda</string>
+    <string name="shortcut_my_bookings">My bookings</string>
+    <string name="shortcut_my_bookings_long">My bookings</string>
+    <string name="agenda_arrived_now">%1$s is here</string>
 </resources>

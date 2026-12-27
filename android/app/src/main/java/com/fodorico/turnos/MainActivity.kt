@@ -141,8 +141,15 @@ class MainActivity : ComponentActivity() {
                 // Lets UI checks find tagged controls by id.
                 Box(Modifier.semantics { testTagsAsResourceId = true }) {
                     // A tapped reminder opens its booking.
+                    // A long press on the icon opens today's agenda or the customer's bookings.
                     val reminded = intent.getStringExtra(Reminders.EXTRA_TOKEN)
-                    TurnosApp(deps, start = if (reminded != null) listOf(Route.Start, Route.MyBooking(reminded)) else listOf(Route.Start))
+                    val start = when {
+                        reminded != null -> listOf(Route.Start, Route.MyBooking(reminded))
+                        intent.getStringExtra("open") == "panel" -> listOf(Route.Start, Route.Panel)
+                        intent.getStringExtra("open") == "my_bookings" -> listOf(Route.Start, Route.MyBookings)
+                        else -> listOf(Route.Start)
+                    }
+                    TurnosApp(deps, start = start)
                 }
             }
         }
@@ -150,7 +157,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getStringExtra(Reminders.EXTRA_TOKEN) != null) {
+        if (intent.getStringExtra(Reminders.EXTRA_TOKEN) != null || intent.getStringExtra("open") != null) {
             setIntent(intent)
             recreate()
         }
