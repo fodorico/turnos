@@ -1564,6 +1564,7 @@ const TRANSLATIONS = {
     "Quien reserva este servicio ve un botón para sumar el otro el mismo día.": "Whoever books this service sees a button to add the other one the same day.",
     " Mostrar el equipo en mi página": " Show the team on my page",
     "Con turno próximo": "With an upcoming booking",
+    "Bajar los códigos de un uso sin usar (CSV)": "Download unused one-use codes (CSV)",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -3079,6 +3080,7 @@ const TRANSLATIONS = {
     "Quien reserva este servicio ve un botón para sumar el otro el mismo día.": "Quem reserva este serviço vê um botão para somar o outro no mesmo dia.",
     " Mostrar el equipo en mi página": " Mostrar a equipe na minha página",
     "Con turno próximo": "Com horário próximo",
+    "Bajar los códigos de un uso sin usar (CSV)": "Baixar os códigos de um uso não usados (CSV)",
   },
 };
 
@@ -5560,6 +5562,10 @@ async function panelPromosPage() {
     ...head,
     el("section", { class: "card settings-block" },
       el("h2", {}, t("Cupones")),
+      coupons.some((c) => c.max_uses === 1 && c.uses === 0 && c.is_active) && el("button", { class: "btn secondary small-btn unused-codes", type: "button", onclick: () => {
+        const unused = coupons.filter((c) => c.max_uses === 1 && c.uses === 0 && c.is_active);
+        saveCsv("codigos-sin-usar.csv", [[t("Código"), t("Descuento"), t("Vale hasta")], ...unused.map((c) => [c.code, couponText(c), c.valid_until || ""])]);
+      } }, t("Bajar los códigos de un uso sin usar (CSV)")),
       el("p", { class: "small muted" }, t("El cliente escribe el código al reservar y el descuento sale del precio.")),
       coupons.length === 0 ? el("p", { class: "small muted" }, t("No hay cupones.")) : el("ul", { class: "cash-list" }, coupons.map((c) => el("li", { class: `card cash-item promo-item${c.is_active ? "" : " off"}`, "data-coupon": c.id },
         el("strong", {}, c.code),

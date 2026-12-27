@@ -26,7 +26,7 @@ from app.models import (
     Resource,
     Service,
 )
-from app.notify import booking_changed, queue
+from app.notify import booking_changed, first_called, queue
 from app.schemas import (
     DayCancel,
     DayCancelled,
@@ -123,9 +123,7 @@ async def send_notice(
             continue
         seen.add(booking.customer_id)
         customer = await db.get_one(Customer, booking.customer_id)
-        text = f"Hola {customer.full_name.split()[0] if customer.full_name.split() else ''}, " + (
-            f"un aviso de {business.name}: {body.body}"
-        )
+        text = f"Hola {first_called(customer)}, " + (f"un aviso de {business.name}: {body.body}")
         await queue(db, business, customer, NotificationKind.NOTICE, text, at, booking)
     if not seen:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "no_recipients")
@@ -215,7 +213,7 @@ async def reassign_day(
         await log(db, user, ActivityAction.BOOKING_MOVED, at, booking, moved_to=booking.starts_at)
         if body.notify:
             customer = await db.get_one(Customer, booking.customer_id)
-            first = customer.full_name.split()[0] if customer.full_name.split() else ""
+            first = first_called(customer)
             local = booking.starts_at.astimezone(ZoneInfo(business.timezone)).strftime("%H:%M")
             text = (
                 f"Hola {first}, en {business.name} tu turno de las {local} va a ser con "
