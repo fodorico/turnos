@@ -69,6 +69,17 @@ def _page(embed: bool = False) -> HTMLResponse:
     return HTMLResponse(INDEX, headers=headers)
 
 
+@router.get("/sw.js")
+async def service_worker() -> Response:
+    """The service worker, from the root so it covers every page, with the version written in."""
+    script = (WEB_DIR / "sw.js").read_text(encoding="utf-8").replace("__VERSION__", VERSION)
+    return Response(
+        script,
+        media_type="text/javascript",
+        headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"},
+    )
+
+
 @router.get("/manifest.webmanifest")
 async def manifest() -> FileResponse:
     return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
