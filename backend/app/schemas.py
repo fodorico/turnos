@@ -665,6 +665,8 @@ class PublicBookingCreate(BaseModel):
     use_package: bool = False
     # Needed when the business has a booking policy.
     accept_policy: bool = False
+    # A field people never see on the page; anything in it is a bot's.
+    website: Annotated[str, StringConstraints(max_length=200)] = ""
 
 
 class BookingReviewRead(BaseModel):

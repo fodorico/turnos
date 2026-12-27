@@ -32,6 +32,7 @@ from app.api import (
 )
 from app.config import Settings, get_settings
 from app.db import create_engine, create_session_factory
+from app.limits import RateLimiter
 from app.payments import payment_provider
 
 
@@ -66,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.settings = settings
             app.state.session_factory = create_session_factory(engine)
             app.state.payments = payment_provider(settings)
+            app.state.booking_limiter = RateLimiter()
             yield
 
     app = FastAPI(
