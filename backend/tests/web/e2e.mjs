@@ -1767,6 +1767,37 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   check(!w.document.body.classList.contains("simple"), "the switch turns it off");
   delete storage["turnos-simple"];
 }
+// Round 50: booking is quicker: what's optional folded, a recap with the end time, a typo caught in
+// the email, a date past the chips and the minutes left to pay.
+{
+  w = await open(`/${slug}/reservar/${service.data.id}`);
+  await waitFor(w, () => [...w.document.querySelectorAll(".chip")].some((c) => /^\d\d:\d\d$/.test(c.textContent.trim())), "the times");
+  check(w.document.querySelector(".optional-data summary") && w.document.querySelector(".optional-data input[type=email]"), "the optional details wait folded");
+  check(w.emailSuggestion("ana@gmial.com") === "ana@gmail.com" && w.emailSuggestion("ana@gmail.com") === null && w.emailSuggestion("ana@empresa.com.ar") === null, "a typo in the email domain gets a suggestion");
+  const mail = w.document.querySelector(".optional-data input[type=email]");
+  mail.value = "ana@hotmial.com";
+  mail.dispatchEvent(new w.Event("blur"));
+  const fix = w.document.querySelector(".email-fix");
+  check(!fix.hidden && fix.textContent.includes("ana@hotmail.com"), "the form offers the fixed email");
+  fix.click();
+  check(mail.value === "ana@hotmail.com", "one tap fixes it");
+  [...w.document.querySelectorAll(".chip")].find((c) => /^\d\d:\d\d$/.test(c.textContent.trim())).click();
+  const recap = w.document.querySelector(".recap");
+  check(!recap.hidden && /\d\d:\d\d a \d\d:\d\d/.test(recap.textContent) && recap.textContent.includes("Hora de pádel"), "the recap says the service and its time from start to end");
+  check(/\d\d:\d\d a \d\d:\d\d/.test(w.document.querySelector(".bookbar .info strong").textContent), "the bar says when it ends");
+  const inputs = w.document.querySelectorAll("form input");
+  const set = (node, v) => { node.value = v; node.dispatchEvent(new w.Event("input", { bubbles: true })); };
+  set(inputs[0], "Eva Ronda");
+  set(inputs[1], "1155559050");
+  set(w.document.querySelectorAll("form input")[3], "Inicial");
+  w.document.querySelector("form button[type=submit]").click();
+  await waitFor(w, () => w.assigned, "the checkout");
+  const held = JSON.parse(w.localStorage.getItem("turnos.bookings"))[0];
+  const page = await open(`/turno/${held}`);
+  await waitFor(page, () => page.document.querySelector(".hold-left"), "the time held");
+  check(/quedan \d+ minutos|queda 1 minuto/.test(page.document.querySelector(".hold-left").textContent), "the booking counts the minutes left to pay");
+  await api(`/api/public/bookings/${held}/cancel`, {});
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

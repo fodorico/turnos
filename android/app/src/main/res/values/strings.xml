@@ -928,4 +928,20 @@
     <string name="preset_mon_sat_split">Lun a sáb, 9 a 13 y 16 a 20</string>
     <string name="preset_tue_sat_10_20">Mar a sáb, 10 a 20</string>
     <string name="preset_every_day_10_22">Todos los días, 10 a 22</string>
+    <string name="ok">Listo</string>
+    <string name="seats_count">%1$d personas</string>
+    <string name="time_range">%1$s a %2$s</string>
+    <string name="booking_add_calendar">Agregar a mi calendario</string>
+    <string name="booking_hold_one">(queda 1 minuto)</string>
+    <string name="booking_hold_left">(quedan %1$d minutos)</string>
+    <string name="book_other_date">Otra fecha</string>
+    <string name="book_other_date_chosen">Otra fecha: %1$s</string>
+    <string name="book_others_free_one">%1$s no tiene lugar. Ver 1 horario con otro profesional</string>
+    <string name="book_others_free">%1$s no tiene lugar. Ver %2$d horarios con otros profesionales</string>
+    <string name="book_more_data">Agregar email, nota u otros datos (opcional)</string>
+    <string name="book_less_data">Ocultar los datos opcionales</string>
+    <string name="email_did_you_mean">¿Quisiste decir %1$s?</string>
+    <string name="book_recap_title">Tu turno</string>
+    <string name="book_recap_with">con %1$s</string>
+    <string name="book_same_day">Ya tenés un turno ese día: %1$s a las %2$s.</string>
 </resources>

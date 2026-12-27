@@ -340,4 +340,21 @@ class Round17DomainTest {
         assertEquals(10, ServiceTemplates.of("classes").first().capacity)
         assertTrue(ServiceTemplates.of("nothing").isEmpty())
     }
+
+    @Test
+    fun aTypoInTheEmailDomainGetsASuggestion() {
+        assertEquals("ana@gmail.com", BookingHelp.emailSuggestion("ana@gmial.com"))
+        assertEquals("ana@hotmail.com", BookingHelp.emailSuggestion(" ana@hotmial.com "))
+        assertNull(BookingHelp.emailSuggestion("ana@gmail.com"))
+        assertNull(BookingHelp.emailSuggestion("ana@empresa.com.ar"))
+        assertNull(BookingHelp.emailSuggestion("ana"))
+    }
+
+    @Test
+    fun theMinutesLeftToPayRoundUp() {
+        val now = Instant.parse("2027-03-01T10:00:00Z")
+        assertEquals(15L, BookingHelp.minutesLeft(now.plusSeconds(14 * 60 + 1), now))
+        assertEquals(1L, BookingHelp.minutesLeft(now.plusSeconds(5), now))
+        assertEquals(0L, BookingHelp.minutesLeft(now.minusSeconds(5), now))
+    }
 }

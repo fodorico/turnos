@@ -84,6 +84,15 @@ class MainActivity : ComponentActivity() {
             onDial = { phone -> open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone.filter { it.isDigit() || it == '+' }))) },
             onOpenUrl = { url -> open(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
             onShare = { text -> open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) },
+            onAddToCalendar = { title, starts, ends, place ->
+                open(
+                    Intent(Intent.ACTION_INSERT).setData(android.provider.CalendarContract.Events.CONTENT_URI)
+                        .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, starts.toEpochMilli())
+                        .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, ends.toEpochMilli())
+                        .putExtra(android.provider.CalendarContract.Events.TITLE, title)
+                        .putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, place),
+                )
+            },
             onSignIn = { email, password ->
                 settings.account = Accounts(requireNotNull(api)).signIn(email, password)
                 recreate()
