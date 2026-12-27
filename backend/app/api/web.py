@@ -5,17 +5,20 @@ deposit's checkout, the waitlist) work wherever the server runs."""
 
 import hashlib
 import html
+import json
 from pathlib import Path
 
-from fastapi import APIRouter
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from starlette.responses import Response
 from starlette.types import Scope
 
-from app.auth import DbSession
+from app.api.public import get_public_business
+from app.auth import AppSettings, DbSession
 from app.models import Business, Service
+from app.schemas import PublicBusinessRead
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
@@ -68,7 +71,86 @@ EMBED_HEADERS = {
 }
 
 
-def _page(embed: bool = False, title: str | None = None, about: str = "") -> HTMLResponse:
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def structured_data(page: PublicBusinessRead, url: str) -> dict[str, object]:
+    """What search engines read about the business (schema.org LocalBusiness): who it is, where,
+    when it attends, its stars and what it offers."""
+    data: dict[str, object] = {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": page.name,
+        "url": url,
+    }
+    if page.description:
+        data["description"] = page.description
+    if page.address:
+        data["address"] = page.address
+    if page.phone:
+        data["telephone"] = page.phone
+    if page.opening_hours:
+        data["openingHoursSpecification"] = [
+            {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": f"https://schema.org/{DAYS[hours.weekday]}",
+                "opens": hours.starts.strftime("%H:%M"),
+                "closes": hours.ends.strftime("%H:%M"),
+            }
+            for hours in page.opening_hours
+        ]
+    if page.rating_count and page.rating_average is not None:
+        data["aggregateRating"] = {
+            "@type": "AggregateRating",
+            "ratingValue": round(page.rating_average, 1),
+            "reviewCount": page.rating_count,
+        }
+    priced = [service for service in page.services if service.price_minor > 0][:20]
+    if priced:
+        data["makesOffer"] = [
+            {
+                "@type": "Offer",
+                "name": service.name,
+                "price": f"{service.price_minor / 100:.2f}",
+                "priceCurrency": page.currency,
+            }
+            for service in priced
+        ]
+    return data
+
+
+def faq_data(page: PublicBusinessRead) -> dict[str, object] | None:
+    """The business's questions and answers as schema.org FAQPage, or none."""
+    if not page.faq:
+        return None
+    return {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": item.question,
+                "acceptedAnswer": {"@type": "Answer", "text": item.answer},
+            }
+            for item in page.faq
+        ],
+    }
+
+
+def _json_ld(data: dict[str, object]) -> str:
+    # A data block, not a script: the page's rules run no inline code, and "<" is escaped so the
+    # business's own words can't close the tag.
+    text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    return f'<script type="application/ld+json">{text}</script>'
+
+
+def _page(
+    embed: bool = False,
+    title: str | None = None,
+    about: str = "",
+    canonical: str = "",
+    extra_head: str = "",
+) -> HTMLResponse:
     # The page itself is checked each time, so it always points at the latest script.
     headers = {**(EMBED_HEADERS if embed else HEADERS), "Cache-Control": "no-cache"}
     page = INDEX
@@ -82,7 +164,14 @@ def _page(embed: bool = False, title: str | None = None, about: str = "") -> HTM
             f'<meta property="og:title" content="{shown}">'
             f'<meta property="og:description" content="{said}">'
             f'<meta name="description" content="{said}">'
-            '<meta property="og:type" content="website">',
+            '<meta property="og:type" content="website">'
+            + (
+                f'<link rel="canonical" href="{html.escape(canonical)}">'
+                f'<meta property="og:url" content="{html.escape(canonical)}">'
+                if canonical
+                else ""
+            )
+            + extra_head,
         )
     return HTMLResponse(page, headers=headers)
 
@@ -139,6 +228,12 @@ async def home() -> HTMLResponse:
     return _page()
 
 
+@router.get("/panel")
+async def panel() -> HTMLResponse:
+    """The business's own panel: sign in and the day's agenda."""
+    return _page()
+
+
 @router.get("/mis-turnos")
 async def my_bookings() -> HTMLResponse:
     return _page()
@@ -159,13 +254,58 @@ async def pay(reference: str) -> HTMLResponse:
     return _page()
 
 
+def _base(settings: AppSettings) -> str:
+    return settings.public_web_url.rstrip("/")
+
+
+@router.get("/robots.txt")
+async def robots(settings: AppSettings) -> PlainTextResponse:
+    """Search engines may read the businesses' pages, but not the customers' own bookings."""
+    lines = [
+        "User-agent: *",
+        "Disallow: /turno/",
+        "Disallow: /pagar/",
+        "Disallow: /mis-turnos",
+        "Disallow: /panel",
+        "Disallow: /api/",
+        "Disallow: /embed/",
+        f"Sitemap: {_base(settings)}/sitemap.xml",
+    ]
+    return PlainTextResponse("\n".join(lines) + "\n")
+
+
+@router.get("/sitemap.xml")
+async def sitemap(db: DbSession, settings: AppSettings) -> Response:
+    """Every business's page, for search engines."""
+    slugs = await db.scalars(select(Business.slug).order_by(Business.id).limit(50_000))
+    urls = "".join(
+        f"<url><loc>{html.escape(f'{_base(settings)}/{slug}')}</loc></url>" for slug in slugs
+    )
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
+    )
+    return Response(body, media_type="application/xml")
+
+
 @router.get("/{slug}/reservar/{service_id}")
-async def book(slug: str, service_id: int, db: DbSession) -> HTMLResponse:
+async def book(slug: str, service_id: int, db: DbSession, settings: AppSettings) -> HTMLResponse:
     title, about = await _business_meta(db, slug, service_id)
-    return _page(title=title, about=about)
+    return _page(
+        title=title, about=about, canonical=f"{_base(settings)}/{slug}/reservar/{service_id}"
+    )
 
 
 @router.get("/{slug}")
-async def business(slug: str, db: DbSession) -> HTMLResponse:
+async def business(slug: str, db: DbSession, settings: AppSettings) -> HTMLResponse:
     title, about = await _business_meta(db, slug)
-    return _page(title=title, about=about)
+    if title is None:
+        return _page()
+    url = f"{_base(settings)}/{slug}"
+    try:
+        page = await get_public_business(slug, db)
+    except HTTPException:
+        return _page(title=title, about=about, canonical=url)
+    faq = faq_data(page)
+    head = _json_ld(structured_data(page, url)) + (_json_ld(faq) if faq else "")
+    return _page(title=title, about=about, canonical=url, extra_head=head)

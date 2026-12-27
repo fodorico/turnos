@@ -17,7 +17,7 @@ from app.auth import (
 from app.models import Business, LoginFailure, Role, User
 from app.schemas import ErrorRead, LoginCreate, SignupCreate, TokenRead, UserRead
 from app.security import hash_password, verify_password
-from app.slugs import free_slug
+from app.slugs import free_slug, reserved
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -31,7 +31,10 @@ async def signup(
     body: SignupCreate, db: DbSession, response: Response, settings: AppSettings
 ) -> UserRead:
     """Open a business for free and log in as its owner."""
-    if body.slug and await db.scalar(select(Business.id).where(Business.slug == body.slug)):
+    if body.slug and (
+        reserved(body.slug)
+        or await db.scalar(select(Business.id).where(Business.slug == body.slug))
+    ):
         raise HTTPException(status.HTTP_409_CONFLICT, "slug_taken")
     business = Business(
         name=body.business_name,

@@ -111,6 +111,7 @@ fun errorMessage(context: Context, error: Throwable): String {
         "invalid_credentials" -> R.string.error_invalid_credentials
         "too_many_attempts" -> R.string.error_too_many_attempts
         "too_many_requests" -> R.string.error_too_many_requests
+        "not_now" -> R.string.error_not_now
         "email_taken" -> R.string.error_email_taken
         "business_not_found" -> R.string.error_business_not_found
         "booking_not_found" -> R.string.error_booking_not_found

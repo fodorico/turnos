@@ -344,6 +344,51 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theOwnerWritesAQuestionAndCustomersReadIt() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("tab_business") > 0 }
+        compose.onNodeWithTag("tab_business").performClick()
+        compose.onNodeWithTag("business_faq").performScrollTo().performClick()
+        compose.onNodeWithTag("faq_add").performScrollTo().performClick()
+        compose.onNodeWithTag("faq_question_2").performTextInput("¿Atienden chicos?")
+        compose.onNodeWithTag("faq_answer_2").performTextInput("Sí, desde los 3 años.")
+        compose.onNodeWithTag("faq_save").performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.business() }.faq.size == 3 }
+        val page = runBlocking { demo.business(DemoTurnos.SLUG) }
+        assertEquals("¿Atienden chicos?", page.faq.last().question)
+    }
+
+    @Test
+    fun theBusinessPageAnswersQuestions() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("faq_0") > 0 }
+        compose.onNodeWithTag("faq_0").performScrollTo().performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasTestTag("faq_answer_shown_0"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun theFirstScreenShowsTheNextBooking() {
+        val demo = DemoTurnos(clock)
+        val token = runBlocking {
+            val barba = demo.services().first { it.name == "Barba" }
+            val day = java.time.LocalDate.of(2027, 3, 3)
+            val start = demo.availability(DemoTurnos.SLUG, barba.id, day, null).first().startsAt
+            demo.book(DemoTurnos.SLUG, barba.id, null, start, com.fodorico.turnos.domain.CustomerInput("Dora Paz", "1155550009"), "").token
+        }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf(token))) } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("start_next") > 0 }
+        compose.onNodeWithTag("start_next").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("booking_cancel") > 0 }
+    }
+
+    @Test
     fun theOwnerRepliesToAReview() {
         val demo = DemoTurnos(clock)
         val review = runBlocking {
@@ -739,7 +784,7 @@ class BookingFlowTest {
         compose.onNodeWithTag("start_panel").performClick()
         compose.onNodeWithTag("tab_customers").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Bruno Díaz") > 0 }
-        compose.onNodeWithText("Bruno Díaz").performClick()
+        compose.onNodeWithText("Bruno Díaz").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("customer_trusted") > 0 }
         compose.onNodeWithTag("customer_notes").performTextInput("Viene los martes")
         compose.onNodeWithTag("customer_trusted").performScrollTo().performClick()

@@ -54,6 +54,7 @@ import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.Account
 import com.fodorico.turnos.domain.CustomerInput
 import java.time.Clock
+import java.time.ZoneId
 
 /** Where the app is; the last one of the back stack is on screen. */
 sealed interface Route {
@@ -160,6 +161,26 @@ private fun titleOf(route: Route): Int = when (route) {
     Route.Panel -> R.string.tab_agenda
 }
 
+/** The customer's next booking, saved on this phone, right on the first screen. */
+@Composable
+private fun NextBookingCard(deps: AppDeps, go: (Route) -> Unit) {
+    val loaded = rememberLoad("next_booking") {
+        val now = deps.clock.instant()
+        deps.myBookings().take(20)
+            .mapNotNull { token -> runCatching { token to deps.booker.myBooking(token) }.getOrNull() }
+            .filter { (_, booking) -> booking.status.active && booking.endsAt.isAfter(now) }
+            .minByOrNull { (_, booking) -> booking.startsAt }
+    }
+    val (token, booking) = (loaded.state as? Load.Ready)?.value ?: return
+    val zone = booking.timezone ?: ZoneId.systemDefault()
+    BorderCard(Modifier.fillMaxWidth().testTag("start_next"), onClick = { go(Route.MyBooking(token)) }) {
+        Text(stringResource(R.string.start_next_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(booking.serviceName, style = MaterialTheme.typography.titleMedium)
+        Text("${booking.businessName} · ${dayAndTime(booking.startsAt, zone)}", style = MaterialTheme.typography.bodyMedium)
+        untilText(booking.startsAt, deps.clock)?.let { Tag(it, Tone.BRAND) }
+    }
+}
+
 @Composable
 private fun StartScreen(deps: AppDeps, go: (Route) -> Unit) {
     var editing by remember { mutableStateOf(false) }
@@ -168,6 +189,7 @@ private fun StartScreen(deps: AppDeps, go: (Route) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.start_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        NextBookingCard(deps, go)
         BigChoice(R.string.start_book, R.string.start_book_detail, "start_book", Icons.Filled.DateRange) { go(Route.FindBusiness) }
         BigChoice(R.string.start_panel, R.string.start_panel_detail, "start_panel", Icons.Filled.Home) { go(Route.Panel) }
         TextButton(onClick = { go(Route.MyBookings) }) { Text(stringResource(R.string.start_my_bookings)) }

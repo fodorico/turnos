@@ -121,6 +121,11 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 Short = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
 
 
+class FaqItem(BaseModel):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
 class BusinessRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -154,6 +159,7 @@ class BusinessRead(BaseModel):
     birthday_greeting: bool = False
     birthday_message: str = ""
     brand_color: str = ""
+    faq: list[FaqItem] = []
 
 
 class BusinessUpdate(BaseModel):
@@ -204,6 +210,8 @@ class BusinessUpdate(BaseModel):
     ) = None
     # #RRGGBB for its page; empty uses Turnos's own.
     brand_color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
+    # Questions and answers for its page, in order; an empty list shows none.
+    faq: list[FaqItem] | None = Field(default=None, max_length=15)
 
 
 # Resources
@@ -599,6 +607,8 @@ class PublicBusinessRead(BaseModel):
     announcement: str = ""
     # The business's own color for its page, #RRGGBB; empty uses Turnos's.
     brand_color: str = ""
+    # Questions customers ask, with the business's answers.
+    faq: list[FaqItem] = []
 
 
 class SlotRead(BaseModel):
@@ -746,6 +756,8 @@ class PublicBookingRead(BaseModel):
     change_until: datetime
     # When the customer said they're coming.
     attendance_confirmed_at: datetime | None = None
+    # When the customer said they're already there.
+    arrived_at: datetime | None = None
     # Why it was cancelled, when someone said.
     cancel_reason: str = ""
     # The service's notes for the customer: what to know before coming.
@@ -829,6 +841,8 @@ class BookingRead(BaseModel):
     note: str
     answers: list[AnswerRead]
     attendance_confirmed_at: datetime | None
+    # When the customer said, with their link, that they're already there.
+    arrived_at: datetime | None = None
     series_id: str | None
     seats: int
     discount_minor: int

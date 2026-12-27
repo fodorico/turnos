@@ -1741,3 +1741,29 @@ class ReturningCustomersTest {
         assertEquals(0, demo.report(first, first).returningCustomers)
     }
 }
+
+/** The customer tells the team they're there, from half an hour before their time. */
+class DemoArriveTest {
+    private class MovingClock(var at: Instant) : Clock() {
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+        override fun withZone(zone: ZoneId?): Clock = Clock.fixed(at, zone)
+        override fun instant(): Instant = at
+    }
+
+    @Test
+    fun theCustomerSaysTheyAreThereOnlyCloseToTheirTime() = runTest {
+        val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+        val clock = MovingClock(Instant.parse("2027-03-01T11:00:00Z"))
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val starts = LocalDate.of(2027, 3, 2).atTime(15, 0).atZone(zone).toInstant()
+        val created = demo.book(DemoTurnos.SLUG, barba.id, null, starts, CustomerInput("Ana Gómez", "+54 9 11 5555-0000"), "")
+        val early = runCatching { demo.arrive(created.token) }.exceptionOrNull()
+        assertEquals("not_now", (early as TurnosException).code)
+        clock.at = starts.minusSeconds(10 * 60)
+        val arrived = demo.arrive(created.token)
+        assertTrue(arrived.arrivedAt != null && arrived.attendanceConfirmedAt != null)
+        // The team sees it on the agenda.
+        assertTrue(demo.bookings(LocalDate.of(2027, 3, 2)).any { it.serviceName == "Barba" && it.arrivedAt != null })
+    }
+}

@@ -702,4 +702,21 @@
     <string name="undo_completed">%1$s: done</string>
     <string name="undo_no_show">%1$s: no-show</string>
     <string name="undo_cancelled">%1$s\'s booking cancelled</string>
+    <string name="arrive">I am here</string>
+    <string name="arrived_done">You said you are here. They will call you shortly.</string>
+    <string name="agenda_arrived">Here</string>
+    <string name="error_not_now">Not yet: you can say you are here from half an hour before your booking.</string>
+    <string name="start_next_title">Your next booking</string>
+    <string name="faq_title">Frequently asked questions</string>
+    <string name="faq_hint">What customers often ask, with your answer. It shows on your booking page.</string>
+    <string name="faq_question">Question</string>
+    <string name="faq_answer">Answer</string>
+    <string name="faq_remove">Remove</string>
+    <string name="faq_add">Add question</string>
+    <string name="customers_count_one">1 customer</string>
+    <string name="customers_count">%1$d customers</string>
+    <string name="customer_no_shows_short">No-shows: %1$d</string>
+    <string name="services_count_one">1 service</string>
+    <string name="services_count">%1$d services</string>
+    <string name="agenda_new_badge">New</string>
 </resources>

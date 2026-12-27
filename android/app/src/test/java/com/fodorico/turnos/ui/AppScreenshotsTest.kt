@@ -104,6 +104,8 @@ class AppScreenshotsTest {
         shot("11-clientes-$theme")
         compose.onNodeWithTag("tab_services").performClick()
         shot("12-servicios-$theme")
+        compose.onNodeWithTag("tab_resources").performClick()
+        shot("12b-recursos-$theme")
         compose.onNodeWithTag("tab_business").performClick()
         shot("13-negocio-$theme")
     }

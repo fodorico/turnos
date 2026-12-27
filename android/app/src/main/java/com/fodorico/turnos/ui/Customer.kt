@@ -216,6 +216,10 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 }
             }
             Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (business.faq.isNotEmpty()) {
+                Text(stringResource(R.string.faq_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                business.faq.forEachIndexed { index, item -> FaqCard(item, index) }
+            }
             business.ratingAverage?.let { average ->
                 Text(
                     stringResource(R.string.reviews_summary, Stars.text(average), String.format(appLocale(), "%.1f", average), business.ratingCount),
@@ -245,6 +249,19 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
             }
         }
     } }
+}
+
+/** One question with its answer, which opens with a tap. */
+@Composable
+private fun FaqCard(item: com.fodorico.turnos.domain.FaqItem, index: Int) {
+    var open by remember { mutableStateOf(false) }
+    BorderCard(Modifier.fillMaxWidth().testTag("faq_$index"), onClick = { open = !open }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(item.question, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(if (open) "–" else "+", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (open) Text(item.answer, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("faq_answer_shown_$index"))
+    }
 }
 
 /** The business's card at the top: who it is, how to reach it and when it attends. */
@@ -728,7 +745,7 @@ private fun soonText(at: java.time.Instant, zone: ZoneId, clock: Clock): String 
 
 /** How long until a booking, in words ("en 3 días", "mañana"), or null once it's past. */
 @Composable
-private fun untilText(at: java.time.Instant, clock: Clock): String? {
+internal fun untilText(at: java.time.Instant, clock: Clock): String? {
     val minutes = java.time.Duration.between(clock.instant(), at).toMinutes()
     return when {
         minutes < 0 -> null
@@ -756,7 +773,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
     var moving by remember { mutableStateOf(false) }
     Loading(loaded) { booking ->
         val page = rememberLoad(booking.businessSlug) { deps.booker.business(booking.businessSlug) }
-        val zone = (page.state as? Load.Ready)?.value?.timezone ?: ZoneId.systemDefault()
+        val zone = booking.timezone ?: (page.state as? Load.Ready)?.value?.timezone ?: ZoneId.systemDefault()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(booking.businessName, style = MaterialTheme.typography.headlineSmall)
             // The ticket: its state and how long until it, the day and time big, and what it is.
@@ -855,7 +872,27 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             if (booking.status == BookingStatus.COMPLETED) {
                 ReviewBlock(deps, token, booking.reviewRating, onDone = loaded.reload)
             }
-            if (booking.attendanceConfirmedAt != null) {
+            // From half an hour before until it ends, the customer tells the team they're there.
+            val nowAt = deps.clock.instant()
+            val canArrive = booking.status == BookingStatus.CONFIRMED &&
+                !nowAt.isBefore(booking.startsAt.minus(java.time.Duration.ofMinutes(30))) && !nowAt.isAfter(booking.endsAt)
+            if (booking.arrivedAt != null) {
+                Text(stringResource(R.string.arrived_done), modifier = Modifier.testTag("arrived_done"))
+            } else if (canArrive) {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                deps.booker.arrive(token)
+                                loaded.reload()
+                            } catch (e: Exception) {
+                                snackbar.showSnackbar(errorMessage(context, e))
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("arrive"),
+                ) { Text(stringResource(R.string.arrive)) }
+            } else if (booking.attendanceConfirmedAt != null) {
                 Text(stringResource(R.string.attend_confirmed), modifier = Modifier.testTag("attend_done"))
             } else if (booking.status == BookingStatus.CONFIRMED) {
                 Button(
@@ -1010,7 +1047,6 @@ fun MyBookingsScreen(deps: AppDeps, go: (Route) -> Unit) {
         val upcoming = items.filter { (_, b) -> b.status.active && b.startsAt.isAfter(now) }.sortedBy { it.second.startsAt }
         val past = items.filter { it !in upcoming }.sortedByDescending { it.second.startsAt }
         var showPast by remember { mutableStateOf(upcoming.isEmpty() && past.isNotEmpty()) }
-        val zone = ZoneId.systemDefault()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (items.isEmpty()) {
                 Text(stringResource(R.string.my_bookings_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 24.dp))
@@ -1033,6 +1069,8 @@ fun MyBookingsScreen(deps: AppDeps, go: (Route) -> Unit) {
                 )
             }
             shown.forEach { (token, booking) ->
+                // Each booking in its business's own time zone, as the business shows it.
+                val zone = booking.timezone ?: ZoneId.systemDefault()
                 val local = booking.startsAt.atZone(zone)
                 BorderCard(onClick = { go(Route.MyBooking(token)) }, modifier = Modifier.fillMaxWidth()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {

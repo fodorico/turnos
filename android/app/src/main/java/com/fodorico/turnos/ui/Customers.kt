@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -24,6 +22,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,17 +60,19 @@ fun CustomersTab(deps: AppDeps, panel: Panel, business: Business) {
         OutlinedTextField(
             search,
             { search = it },
-            label = { Text(stringResource(R.string.customers_search)) },
+            placeholder = { Text(stringResource(R.string.customers_search)) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             singleLine = true,
+            shape = RoundedCornerShape(50),
             modifier = Modifier.fillMaxWidth().testTag("customers_search"),
         )
         val tags = (all.state as? Load.Ready)?.value?.flatMap { it.tags }?.distinct()?.sorted().orEmpty()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(inactive, { inactive = !inactive }, label = { Text(stringResource(R.string.customers_inactive)) }, modifier = Modifier.testTag("customers_inactive"))
             if (tags.isNotEmpty()) {
                 FilterChip(tag == null, { tag = null }, label = { Text(stringResource(R.string.customers_all)) })
                 tags.forEach { item -> FilterChip(tag == item, { tag = item }, label = { Text(item) }) }
             }
+            FilterChip(inactive, { inactive = !inactive }, label = { Text(stringResource(R.string.customers_inactive)) }, modifier = Modifier.testTag("customers_inactive"))
         }
         val coming = rememberLoad(version) { panel.birthdays(7) }
         (coming.state as? Load.Ready)?.value?.takeIf { it.isNotEmpty() }?.let { soon ->
@@ -86,14 +90,24 @@ fun CustomersTab(deps: AppDeps, panel: Panel, business: Business) {
         Loading(list) { customers ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (customers.isEmpty()) Text(stringResource(R.string.customers_empty))
+                else Text(
+                    if (customers.size == 1) stringResource(R.string.customers_count_one) else stringResource(R.string.customers_count, customers.size),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
                 customers.forEach { customer ->
-                    Card(onClick = { open = customer.id }, modifier = Modifier.fillMaxWidth().testTag("customer_${customer.id}")) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(customer.fullName, style = MaterialTheme.typography.titleMedium)
-                            Text(customer.phone, style = MaterialTheme.typography.bodySmall)
-                            Text(stats(customer), style = MaterialTheme.typography.bodySmall)
-                            Badges(customer)
+                    BorderCard(Modifier.fillMaxWidth().testTag("customer_${customer.id}"), onClick = { open = customer.id }, padding = 14.dp) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(customer.fullName, size = 44.dp, round = true)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(customer.fullName, style = MaterialTheme.typography.titleMedium)
+                                Text(customer.phone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (customer.noShows > 0) Tag(stringResource(R.string.customer_no_shows_short, customer.noShows), Tone.DANGER)
                         }
+                        Text(stats(customer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Badges(customer)
                     }
                 }
             }
@@ -112,15 +126,15 @@ private fun stats(customer: CustomerCard): String =
 @Composable
 private fun Badges(customer: CustomerCard) {
     val badges = buildList {
-        if (customer.blocked) add(stringResource(R.string.customer_blocked_badge))
-        if (customer.trusted) add(stringResource(R.string.customer_trusted_badge))
-        if (customer.rewardReady) add(stringResource(R.string.loyalty_ready))
-        if (customer.acceptsMarketing) add(stringResource(R.string.customer_marketing_badge))
-        addAll(customer.tags)
+        if (customer.blocked) add(stringResource(R.string.customer_blocked_badge) to Tone.DANGER)
+        if (customer.trusted) add(stringResource(R.string.customer_trusted_badge) to Tone.OK)
+        if (customer.rewardReady) add(stringResource(R.string.loyalty_ready) to Tone.WARN)
+        if (customer.acceptsMarketing) add(stringResource(R.string.customer_marketing_badge) to Tone.PLAIN)
+        addAll(customer.tags.map { it to Tone.BRAND })
     }
     if (badges.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        badges.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        badges.forEach { (text, tone) -> Tag(text, tone) }
     }
 }
 

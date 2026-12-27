@@ -25,6 +25,7 @@ await api("/api/business", {
   description: "Peluquería y estética en Palermo. Cortes, color y tratamientos con turno.",
   address: "Av. Santa Fe 3456, CABA", phone: "+54 11 5555-0100", whatsapp: "+54 9 11 5555-0100", instagram: "estudioaurora",
   announcement: "Del 2 al 6 de enero atendemos de 10 a 16.", brand_color: "#8E24AA",
+  faq: [{ question: "¿Puedo ir sin turno?", answer: "Sí, si hay lugar. Con turno no esperás." }, { question: "¿Cómo pago?", answer: "Efectivo, débito, crédito o transferencia. La seña se paga online." }],
 }, cookie);
 const week = [0, 1, 2, 3, 4, 5].map((d) => ({ weekday: d, starts: "09:00", ends: "19:00" }));
 const rosa = (await api("/api/resources", { name: "Rosa", kind: "Colorista", bio: "Más de diez años con color y mechas." }, cookie)).data;
@@ -51,8 +52,12 @@ const token = booked.manage_token;
 
 const browser = await chromium.launch();
 const sizes = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 860 } };
-async function shot(name, path, { size = "phone", theme = "light", before } = {}) {
+async function shot(name, path, { size = "phone", theme = "light", before, session = false } = {}) {
   const context = await browser.newContext({ viewport: sizes[size], deviceScaleFactor: size === "phone" ? 2 : 1, locale: "es-AR", colorScheme: theme });
+  if (session) {
+    const [cookieName, ...rest] = cookie.split("=");
+    await context.addCookies([{ name: cookieName, value: rest.join("="), url: BASE }]);
+  }
   await context.addInitScript(([t, tok]) => {
     localStorage.setItem("turnos.lang", "es");
     localStorage.setItem("turnos.theme", t);
@@ -88,5 +93,12 @@ for (const theme of ["light", "dark"]) {
 await shot("02-negocio", `/${slug}`, { size: "desktop" });
 await shot("03-reservar", `/${slug}/reservar/${corte.id}`, { size: "desktop", before: pickDay });
 await shot("05-mis-turnos", "/mis-turnos", { size: "desktop" });
+// The business's own panel on the web, on the day of the booking.
+const shownBooking = (await api(`/api/public/bookings/${token}`)).data;
+const panelDay = new Intl.DateTimeFormat("en-CA", { timeZone: shownBooking.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(shownBooking.starts_at));
+await shot("07-panel-ingreso", "/panel");
+await shot("08-panel", `/panel?dia=${panelDay}`, { session: true });
+await shot("08-panel", `/panel?dia=${panelDay}`, { size: "desktop", session: true });
+await shot("08-panel", `/panel?dia=${panelDay}`, { theme: "dark", session: true });
 await browser.close();
 console.log(`screenshots in ${OUT}`);

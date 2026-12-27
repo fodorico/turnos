@@ -120,6 +120,8 @@ class Business(Base):
     birthday_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # The business's own color, #RRGGBB, for its page in the web and the app; empty uses Turnos's.
     brand_color: Mapped[str] = mapped_column(String(7), default="", server_default="")
+    # Questions customers ask, with the business's answers, for its page: [{question, answer}].
+    faq: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list, server_default="[]")
     no_show_rule: Mapped[NoShowRule] = mapped_column(
         _enum(NoShowRule, 10), default=NoShowRule.DEPOSIT, server_default="deposit"
     )
@@ -497,6 +499,8 @@ class Booking(Base):
     series_id: Mapped[str | None] = mapped_column(String(32), index=True)
     # When the customer said, with their link, that they're coming.
     attendance_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the customer said, with their link, that they're already at the business.
+    arrived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_by: Mapped[CancelledBy | None] = mapped_column(_enum(CancelledBy, 10))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

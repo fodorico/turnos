@@ -6,6 +6,7 @@ from app.bookings import now
 from app.models import Business, Closure, Notification, NotificationKind
 from app.notify import refresh_birthdays
 from app.schemas import BusinessRead, BusinessUpdate, ClosureCreate, ClosureRead, ErrorRead
+from app.slugs import reserved
 
 router = APIRouter(prefix="/api/business", tags=["business"])
 
@@ -22,7 +23,7 @@ async def update_business(body: BusinessUpdate, user: OwnerUser, db: DbSession) 
     changes = body.model_dump(exclude_unset=True, exclude_none=True)
     if "slug" in changes and changes["slug"] != business.slug:
         taken = await db.scalar(select(Business.id).where(Business.slug == changes["slug"]))
-        if taken is not None:
+        if taken is not None or reserved(changes["slug"]):
             raise HTTPException(status.HTTP_409_CONFLICT, "slug_taken")
     for field, value in changes.items():
         setattr(business, field, value)

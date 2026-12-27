@@ -3,6 +3,7 @@ package com.fodorico.turnos.data.demo
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.domain.FaqItem
 import com.fodorico.turnos.domain.ServiceColors
 import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
@@ -117,6 +118,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         ),
         loyaltyVisits = 5,
         loyaltyReward = "Un corte gratis",
+        faq = listOf(
+            FaqItem("¿Puedo ir sin turno?", "Sí, si hay un lugar libre. Con turno no esperás."),
+            FaqItem("¿Cómo pago?", "Efectivo, débito, crédito o transferencia. La seña se paga online."),
+        ),
     )
     private val resources = mutableListOf<Resource>()
     private val services = mutableListOf<Service>()
@@ -526,6 +531,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             canChange = canChange(b),
             changeUntil = changeUntil(b),
             attendanceConfirmedAt = b.attendanceConfirmedAt,
+            arrivedAt = b.arrivedAt,
+            timezone = zone,
             cancelReason = b.cancelReason,
             customerNote = services.firstOrNull { it.id == b.serviceId }?.customerNote.orEmpty(),
             reviewRating = reviews.firstOrNull { it.bookingId == b.id }?.rating,
@@ -974,6 +981,12 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun business(): Business = mutex.withLock { business }
 
+    override suspend fun saveFaq(items: List<FaqItem>): Business = mutex.withLock {
+        if (items.size > 15 || items.any { it.question.isBlank() || it.answer.isBlank() }) fail(422, "invalid")
+        business = business.copy(faq = items.map { FaqItem(it.question.trim().take(200), it.answer.trim().take(1000)) })
+        business
+    }
+
     override suspend fun updateBusiness(settings: BusinessSettings): Business = mutex.withLock {
         business = business.copy(
             name = settings.name,
@@ -1141,6 +1154,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (clashes(resourceId, startsAt, blockedUntil, null, key)) fail(409, "slot_taken")
         val b = Booking(
             id = id(),
+            createdAt = now(),
             status = BookingStatus.CONFIRMED,
             serviceId = service.id,
             serviceName = service.name,
@@ -1199,6 +1213,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             }
             val b = Booking(
                 id = id(),
+                createdAt = now(),
                 status = BookingStatus.CONFIRMED,
                 serviceId = service.id,
                 serviceName = service.name,
@@ -1645,6 +1660,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             bookingPolicy = business.bookingPolicy,
             announcement = business.announcement,
             brandColor = business.brandColor,
+            faq = business.faq,
             openingHours = OpeningHours.join(
                 services.filter { it.active && it.online }.flatMap { it.resourceIds }.distinct()
                     .map(::resource).filter { it.active }.flatMap { it.hours },
@@ -1770,6 +1786,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val holds = status == BookingStatus.PENDING_DEPOSIT
         val b = Booking(
             id = id(),
+            createdAt = now(),
             status = status,
             serviceId = service.id,
             serviceName = service.name,
@@ -2008,6 +2025,16 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val b = mine(token).booking
         if (!b.status.active) fail(409, "not_active")
         if (b.attendanceConfirmedAt == null) replace(b.copy(attendanceConfirmedAt = now()))
+        view(mine(token))
+    }
+
+    override suspend fun arrive(token: String): MyBooking = mutex.withLock {
+        expireHolds()
+        val b = mine(token).booking
+        if (b.status != BookingStatus.CONFIRMED) fail(409, "not_active")
+        val at = now()
+        if (at < b.startsAt.minus(java.time.Duration.ofMinutes(30)) || at > b.endsAt) fail(409, "not_now")
+        if (b.arrivedAt == null) replace(b.copy(arrivedAt = at, attendanceConfirmedAt = b.attendanceConfirmedAt ?: at))
         view(mine(token))
     }
 
