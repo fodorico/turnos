@@ -1809,4 +1809,20 @@
     <string name="form_sent">Form sent (simulated)</string>
     <string name="form_send">Send %1$s</string>
     <string name="my_forms_title">Before your booking, fill in:</string>
+    <string name="finder_start">Not sure what to choose? We\'ll help</string>
+    <string name="finder_result">We recommend: %1$s</string>
+    <string name="finder_all">See all</string>
+    <string name="finder_progress">Question %1$d of %2$d</string>
+    <string name="finder_cancel">Cancel</string>
+    <string name="finder_title">Guide to choose a service</string>
+    <string name="finder_note">Up to 5 questions on your page. Each answer points to one or more services, and at the end the ones that match are shown.</string>
+    <string name="finder_question">Question</string>
+    <string name="finder_answer">Answer %1$d</string>
+    <string name="finder_add_answer">Add answer</string>
+    <string name="finder_remove">Remove question</string>
+    <string name="finder_add">Add question</string>
+    <string name="finder_save">Save the guide</string>
+    <string name="visit_photos_title">Pictures of your visit</string>
+    <string name="photo_before">Before</string>
+    <string name="photo_after">After</string>
 </resources>

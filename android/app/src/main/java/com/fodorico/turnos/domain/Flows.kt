@@ -66,3 +66,33 @@ object Flows {
         Automation(0, "Recuperar a quien faltó", "booking.no_show", delayHours = 3, message = "Hola {nombre}, te extrañamos hoy en {negocio}. Si querés, elegí otro horario: {reservar}", addTag = "Faltó"),
     )
 }
+
+/** One answer of the "help me choose" guide and the services it points to. */
+data class FinderAnswer(val label: String, val serviceIds: List<Int>)
+
+data class FinderStep(val question: String, val answers: List<FinderAnswer>)
+
+/** A before or after picture of the visit, shared by the team. */
+data class VisitPhoto(val id: Int, val kind: String)
+
+object Finder {
+    /** The services left after an answer: those in both, or the answer's own when none are. */
+    fun narrow(current: List<Int>?, answer: FinderAnswer): List<Int> {
+        if (current == null) return answer.serviceIds
+        val both = current.filter { it in answer.serviceIds }
+        return both.ifEmpty { answer.serviceIds }
+    }
+
+    /** The guide with only [shown] services; answers left empty go, and questions left with one. */
+    fun forPage(steps: List<FinderStep>, shown: Set<Int>): List<FinderStep> = steps.mapNotNull { step ->
+        val answers = step.answers.mapNotNull { a -> a.serviceIds.filter { it in shown }.takeIf { it.isNotEmpty() }?.let { a.copy(serviceIds = it) } }
+        if (answers.size >= 2) step.copy(answers = answers) else null
+    }
+
+    /** Why the guide can't be saved, or null: each question needs 2 to 6 answers with services. */
+    fun problem(steps: List<FinderStep>): String? = when {
+        steps.size > 5 -> "invalid"
+        steps.any { it.question.isBlank() || it.answers.size !in 2..6 || it.answers.any { a -> a.label.isBlank() || a.serviceIds.isEmpty() } } -> "invalid"
+        else -> null
+    }
+}

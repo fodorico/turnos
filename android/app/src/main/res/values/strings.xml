@@ -1833,4 +1833,20 @@
     <string name="form_sent">Ficha mandada (simulado)</string>
     <string name="form_send">Mandar %1$s</string>
     <string name="my_forms_title">Antes de tu turno completá:</string>
+    <string name="finder_start">¿No sabés qué elegir? Te ayudamos</string>
+    <string name="finder_result">Te recomendamos: %1$s</string>
+    <string name="finder_all">Ver todos</string>
+    <string name="finder_progress">Pregunta %1$d de %2$d</string>
+    <string name="finder_cancel">Cancelar</string>
+    <string name="finder_title">Guía para elegir servicio</string>
+    <string name="finder_note">Hasta 5 preguntas en tu página. Cada respuesta apunta a uno o más servicios, y al final se muestran los que coinciden.</string>
+    <string name="finder_question">Pregunta</string>
+    <string name="finder_answer">Respuesta %1$d</string>
+    <string name="finder_add_answer">Agregar respuesta</string>
+    <string name="finder_remove">Quitar pregunta</string>
+    <string name="finder_add">Agregar pregunta</string>
+    <string name="finder_save">Guardar la guía</string>
+    <string name="visit_photos_title">Fotos de tu visita</string>
+    <string name="photo_before">Antes</string>
+    <string name="photo_after">Después</string>
 </resources>

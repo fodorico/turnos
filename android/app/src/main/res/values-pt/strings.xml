@@ -1809,4 +1809,20 @@
     <string name="form_sent">Ficha enviada (simulado)</string>
     <string name="form_send">Enviar %1$s</string>
     <string name="my_forms_title">Antes do seu horário, preencha:</string>
+    <string name="finder_start">Não sabe o que escolher? Ajudamos</string>
+    <string name="finder_result">Recomendamos: %1$s</string>
+    <string name="finder_all">Ver todos</string>
+    <string name="finder_progress">Pergunta %1$d de %2$d</string>
+    <string name="finder_cancel">Cancelar</string>
+    <string name="finder_title">Guia para escolher serviço</string>
+    <string name="finder_note">Até 5 perguntas na sua página. Cada resposta aponta para um ou mais serviços, e no final aparecem os que combinam.</string>
+    <string name="finder_question">Pergunta</string>
+    <string name="finder_answer">Resposta %1$d</string>
+    <string name="finder_add_answer">Adicionar resposta</string>
+    <string name="finder_remove">Tirar pergunta</string>
+    <string name="finder_add">Adicionar pergunta</string>
+    <string name="finder_save">Salvar o guia</string>
+    <string name="visit_photos_title">Fotos da sua visita</string>
+    <string name="photo_before">Antes</string>
+    <string name="photo_after">Depois</string>
 </resources>

@@ -279,3 +279,117 @@ fun PendingFormsNote(deps: AppDeps, booking: MyBooking) {
         }
     }
 }
+
+/** "Help me choose" on the booking page: a few questions that narrow the services shown. */
+@Composable
+fun FinderCard(steps: List<com.fodorico.turnos.domain.FinderStep>, serviceNames: Map<Int, String>, onPick: (List<Int>?) -> Unit) {
+    if (steps.isEmpty()) return
+    var step by remember(steps) { mutableStateOf(-1) }
+    var ids by remember(steps) { mutableStateOf<List<Int>?>(null) }
+    BorderCard(modifier = Modifier.testTag("finder")) {
+        when {
+            step < 0 -> OutlinedButton(onClick = { step = 0; ids = null }, modifier = Modifier.testTag("finder_start")) { Text(stringResource(R.string.finder_start)) }
+            step >= steps.size -> {
+                Text(stringResource(R.string.finder_result, ids.orEmpty().mapNotNull { serviceNames[it] }.joinToString(", ")), modifier = Modifier.testTag("finder_result"))
+                TextButton(onClick = { step = -1; ids = null; onPick(null) }) { Text(stringResource(R.string.finder_all)) }
+            }
+            else -> {
+                val current = steps[step]
+                Text(stringResource(R.string.finder_progress, step + 1, steps.size), style = MaterialTheme.typography.bodySmall)
+                Text(current.question, fontWeight = FontWeight.Bold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    current.answers.forEachIndexed { i, answer ->
+                        OutlinedButton(
+                            onClick = {
+                                ids = com.fodorico.turnos.domain.Finder.narrow(ids, answer)
+                                step += 1
+                                if (step >= steps.size) onPick(ids)
+                            },
+                            modifier = Modifier.testTag("finder_answer_$i"),
+                        ) { Text(answer.label) }
+                    }
+                }
+                TextButton(onClick = { step = -1; ids = null; onPick(null) }) { Text(stringResource(R.string.finder_cancel)) }
+            }
+        }
+    }
+}
+
+/** The business edits its "help me choose" guide. */
+@Composable
+fun FinderDialog(panel: Panel, onDismiss: () -> Unit) {
+    val steps = remember { mutableStateListOf<com.fodorico.turnos.domain.FinderStep>() }
+    var loadedOnce by remember { mutableStateOf(false) }
+    val loaded = rememberLoad(Unit) { panel.finder() to panel.services().filter { it.active && it.online } }
+    ToolDialog(stringResource(R.string.finder_title), onDismiss, "finder_dialog") { run ->
+        Text(stringResource(R.string.finder_note), style = MaterialTheme.typography.bodySmall)
+        Loading(loaded) { (saved, services) ->
+            if (!loadedOnce) {
+                steps.clear(); steps.addAll(saved); loadedOnce = true
+            }
+            steps.forEachIndexed { si, step ->
+                BorderCard(modifier = Modifier.testTag("finder_step_$si")) {
+                    OutlinedTextField(step.question, { steps[si] = step.copy(question = it.take(120)) }, label = { Text(stringResource(R.string.finder_question)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("finder_question_$si"))
+                    step.answers.forEachIndexed { ai, answer ->
+                        OutlinedTextField(
+                            answer.label,
+                            { v -> steps[si] = step.copy(answers = step.answers.toMutableList().also { it[ai] = answer.copy(label = v.take(60)) }) },
+                            label = { Text(stringResource(R.string.finder_answer, ai + 1)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("finder_answer_${si}_$ai"),
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            services.forEach { s ->
+                                FilterChip(
+                                    s.id in answer.serviceIds,
+                                    {
+                                        val ids = if (s.id in answer.serviceIds) answer.serviceIds - s.id else answer.serviceIds + s.id
+                                        steps[si] = step.copy(answers = step.answers.toMutableList().also { it[ai] = answer.copy(serviceIds = ids) })
+                                    },
+                                    label = { Text(s.name) },
+                                )
+                            }
+                        }
+                    }
+                    Row {
+                        if (step.answers.size < 6) {
+                            TextButton(onClick = { steps[si] = step.copy(answers = step.answers + com.fodorico.turnos.domain.FinderAnswer("", emptyList())) }) { Text(stringResource(R.string.finder_add_answer)) }
+                        }
+                        TextButton(onClick = { steps.removeAt(si) }) { Text(stringResource(R.string.finder_remove)) }
+                    }
+                }
+            }
+            if (steps.size < 5) {
+                TextButton(
+                    onClick = { steps += com.fodorico.turnos.domain.FinderStep("", listOf(com.fodorico.turnos.domain.FinderAnswer("", emptyList()), com.fodorico.turnos.domain.FinderAnswer("", emptyList()))) },
+                    modifier = Modifier.testTag("finder_add"),
+                ) { Text(stringResource(R.string.finder_add)) }
+            }
+            Button(
+                onClick = { run { val kept = panel.saveFinder(steps.toList()); steps.clear(); steps.addAll(kept) } },
+                enabled = com.fodorico.turnos.domain.Finder.problem(steps.toList()) == null,
+                modifier = Modifier.fillMaxWidth().testTag("finder_save"),
+            ) { Text(stringResource(R.string.finder_save)) }
+        }
+    }
+}
+
+/** On the customer's booking: the before and after pictures, opened on the web. */
+@Composable
+fun VisitPhotosNote(deps: AppDeps, token: String, booking: MyBooking) {
+    if (booking.visitPhotos.isEmpty()) return
+    val base = deps.serverUrl?.takeIf { !deps.demo }?.trimEnd('/')
+    Column(Modifier.testTag("my_visit_photos"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.visit_photos_title), fontWeight = FontWeight.Bold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            booking.visitPhotos.forEach { photo ->
+                val label = stringResource(if (photo.kind == "before") R.string.photo_before else R.string.photo_after)
+                if (base != null) {
+                    OutlinedButton(onClick = { deps.onOpenUrl("$base/api/public/bookings/$token/photos/${photo.id}") }) { Text(label) }
+                } else {
+                    Text(label, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}

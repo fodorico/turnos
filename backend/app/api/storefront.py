@@ -85,6 +85,12 @@ NOT_FOUND: dict[int | str, dict[str, object]] = {404: {"model": ErrorRead}}
 # Pictures are kept small: at most 2 MB each, and a few per booking.
 MAX_PHOTO_BYTES = 2 * 1024 * 1024
 MAX_PHOTOS = 3
+# The first bytes of each kind of picture we take.
+SIGNATURES = {
+    "image/jpeg": (b"\xff\xd8\xff",),
+    "image/png": (b"\x89PNG\r\n\x1a\n",),
+    "image/webp": (b"RIFF",),
+}
 
 
 def _guard(request: Request, settings: Settings, website: str) -> None:
@@ -481,19 +487,17 @@ async def add_photo(token: str, body: PhotoUpload, db: DbSession) -> PublicBooki
         data = base64.b64decode(body.data, validate=True)
     except (binascii.Error, ValueError) as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_photo") from error
-    signatures = {
-        "image/jpeg": (b"\xff\xd8\xff",),
-        "image/png": (b"\x89PNG\r\n\x1a\n",),
-        "image/webp": (b"RIFF",),
-    }
     if (
         not data
         or len(data) > MAX_PHOTO_BYTES
-        or not data.startswith(signatures[body.content_type])
+        or not data.startswith(SIGNATURES[body.content_type])
     ):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_photo")
     count = await db.scalar(
-        select(func.count(BookingPhoto.id)).where(BookingPhoto.booking_id == booking.id)
+        select(func.count(BookingPhoto.id)).where(
+            BookingPhoto.booking_id == booking.id,
+            BookingPhoto.kind.in_((PhotoKind.REFERENCE, PhotoKind.TRANSFER)),
+        )
     )
     if (count or 0) >= MAX_PHOTOS:
         raise HTTPException(status.HTTP_409_CONFLICT, "too_many_photos")

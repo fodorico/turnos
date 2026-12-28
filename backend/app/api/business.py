@@ -64,6 +64,16 @@ async def update_business(body: BusinessUpdate, user: OwnerUser, db: DbSession) 
         ]
     if "amenities" in changes:
         changes["amenities"] = list(dict.fromkeys(changes["amenities"]))
+    if body.finder is not None:
+        wanted = {i for step in body.finder for answer in step.answers for i in answer.service_ids}
+        found = set(
+            await db.scalars(
+                select(Service.id).where(Service.business_id == business.id, Service.id.in_(wanted))
+            )
+        )
+        if wanted - found:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "service_not_found")
+        changes["finder"] = [step.model_dump() for step in body.finder]
     if "tiktok" in changes:
         changes["tiktok"] = changes["tiktok"].lstrip("@")
     for field, value in changes.items():

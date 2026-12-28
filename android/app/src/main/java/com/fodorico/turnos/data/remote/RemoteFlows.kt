@@ -3,6 +3,7 @@ package com.fodorico.turnos.data.remote
 import com.fodorico.turnos.data.FlowsPanel
 import com.fodorico.turnos.domain.Answer
 import com.fodorico.turnos.domain.Automation
+import com.fodorico.turnos.domain.FinderStep
 import com.fodorico.turnos.domain.FormRequest
 import com.fodorico.turnos.domain.IntakeForm
 import org.json.JSONArray
@@ -66,6 +67,11 @@ class RemoteFlows(private val api: ApiClient, private val token: String) : Flows
 
     override suspend fun sendIntakeForm(formId: Int, customerId: Int): FormRequest =
         request(api.post("/api/forms/$formId/send", JSONObject().put("customer_id", customerId), token) as JSONObject)
+
+    override suspend fun finder(): List<FinderStep> = TurnosJson.finder((api.get("/api/business", token) as JSONObject).optJSONArray("finder"))
+
+    override suspend fun saveFinder(steps: List<FinderStep>): List<FinderStep> =
+        TurnosJson.finder((api.patch("/api/business", JSONObject().put("finder", TurnosJson.finderJson(steps)), token) as JSONObject).optJSONArray("finder"))
 
     override suspend fun formRequests(customerId: Int?, formId: Int?): List<FormRequest> {
         val query = listOfNotNull(customerId?.let { "customer_id=$it" }, formId?.let { "form_id=$it" }).joinToString("&")

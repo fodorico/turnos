@@ -214,6 +214,8 @@ def opening_hours(hours: list[WorkingHours]) -> list[HoursRange]:
 
 @router.get("/businesses/{slug}", responses=NOT_FOUND)
 async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
+    from app.api.flows import finder_for
+
     """The business and what it offers: active services customers book online, with the
     resources that give them."""
     business = await _business(db, slug)
@@ -442,6 +444,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         points_per_thousand=business.points_per_thousand,
         point_value_minor=business.point_value_minor,
         customer_portal=business.customer_portal,
+        finder=finder_for(business, [s.id for s in services]),
         ask_nps=business.ask_nps,
         closures=[
             PublicClosureRead.model_validate(closure)

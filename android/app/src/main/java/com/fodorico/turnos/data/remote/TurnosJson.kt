@@ -1,6 +1,9 @@
 package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.domain.PendingForm
+import com.fodorico.turnos.domain.FinderStep
+import com.fodorico.turnos.domain.FinderAnswer
+import com.fodorico.turnos.domain.VisitPhoto
 import com.fodorico.turnos.domain.Promo
 import com.fodorico.turnos.domain.MembershipPlanItem
 import com.fodorico.turnos.domain.PopularHour
@@ -140,6 +143,20 @@ object TurnosJson {
     }
 
     private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
+
+    fun finder(json: JSONArray?): List<FinderStep> =
+        json?.map { step ->
+            FinderStep(step.getString("question"), step.getJSONArray("answers").map { FinderAnswer(it.getString("label"), it.getJSONArray("service_ids").ints()) })
+        }.orEmpty()
+
+    fun finderJson(steps: List<FinderStep>): JSONArray = JSONArray(
+        steps.map { step ->
+            JSONObject().put("question", step.question).put(
+                "answers",
+                JSONArray(step.answers.map { JSONObject().put("label", it.label).put("service_ids", JSONArray(it.serviceIds)) }),
+            )
+        },
+    )
 
     fun questions(json: JSONArray?): List<Question> =
         json?.map {
@@ -719,6 +736,7 @@ object TurnosJson {
         locations = json.optJSONArray("locations")?.map(GrowthJson::location).orEmpty(),
         pointsPerThousand = json.optInt("points_per_thousand"),
         customerPortal = json.optBoolean("customer_portal"),
+        finder = finder(json.optJSONArray("finder")),
         packages = json.optJSONArray("packages")?.map {
             PublicPackage(
                 it.getString("name"),
@@ -845,6 +863,7 @@ object TurnosJson {
         locationAddress = json.optString("location_address"),
         locationNote = json.optString("location_note"),
         pendingForms = json.optJSONArray("pending_forms")?.map { PendingForm(it.getString("name"), it.getString("url")) }.orEmpty(),
+        visitPhotos = json.optJSONArray("visit_photos")?.map { VisitPhoto(it.getInt("id"), it.getString("kind")) }.orEmpty(),
     )
 
     fun receipt(json: JSONObject) = Receipt(

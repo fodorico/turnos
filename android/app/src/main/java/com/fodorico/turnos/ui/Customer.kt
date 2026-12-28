@@ -295,6 +295,9 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
             }
             Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
             ShortcutChips(business.shortcuts, shortcut) { shortcut = it }
+            FinderCard(business.finder, business.services.associate { it.id to it.name }) { ids ->
+                shortcut = ids?.let { com.fodorico.turnos.domain.ShortcutItem("", it) }
+            }
             // With many services, a search; with several categories, a filter for each.
             if (business.services.size > 5) {
                 OutlinedTextField(
@@ -1518,6 +1521,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             MyBookingToolbox(booking)
             MyBookingGrowth(deps, token, booking, onDone = loaded.reload)
             PendingFormsNote(deps, booking)
+            VisitPhotosNote(deps, token, booking)
             if (booking.status == BookingStatus.COMPLETED) {
                 ReviewBlock(deps, token, booking.reviewRating, booking.askNps, onDone = loaded.reload)
                 val google = booking.googleReviewUrl

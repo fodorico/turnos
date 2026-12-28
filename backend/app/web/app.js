@@ -3008,6 +3008,26 @@ const TRANSLATIONS = {
     "Bienvenida a nuevos": "Welcome new customers",
     "Recuperar a quien faltó": "Win back no-shows",
     "Gracias por reservar": "Thanks for booking",
+    "Antes": "Before",
+    "Cada pregunta necesita al menos 2 respuestas con servicios.": "Each question needs at least 2 answers with services.",
+    "Después": "After",
+    "El cliente ve las fotos de antes y después en su turno.": "The customer sees the before and after pictures on their booking.",
+    "Foto subida": "Picture uploaded",
+    "Fotos de tu visita": "Pictures of your visit",
+    "Guardar la guía": "Save the guide",
+    "Guía para elegir servicio": "Guide to choose a service",
+    "Hasta 5 preguntas en tu página. Cada respuesta apunta a uno o más servicios, y al final se muestran los que coinciden.": "Up to 5 questions on your page. Each answer points to one or more services, and at the end the ones that match are shown.",
+    "La foto pesa más de 2 MB.": "The picture is over 2 MB.",
+    "Los horarios están en la hora del negocio ({0}). Ahora allá son las {1}.": "Times are in the business's time zone ({0}). It's {1} there now.",
+    "Pregunta {0} de {1}": "Question {0} of {1}",
+    "Pregunta, por ejemplo ¿Qué querés lograr?": "Question, for example What do you want to achieve?",
+    "Quitar pregunta": "Remove question",
+    "Servicios de esta respuesta": "Services for this answer",
+    "Subir foto de antes": "Upload before picture",
+    "Subir foto de después": "Upload after picture",
+    "Te recomendamos: {0}": "We recommend: {0}",
+    "Ver todos": "See all",
+    "¿No sabés qué elegir? Te ayudamos": "Not sure what to choose? We'll help",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -5978,6 +5998,26 @@ const TRANSLATIONS = {
     "Bienvenida a nuevos": "Boas-vindas a novos",
     "Recuperar a quien faltó": "Recuperar quem faltou",
     "Gracias por reservar": "Obrigado por agendar",
+    "Antes": "Antes",
+    "Cada pregunta necesita al menos 2 respuestas con servicios.": "Cada pergunta precisa de pelo menos 2 respostas com serviços.",
+    "Después": "Depois",
+    "El cliente ve las fotos de antes y después en su turno.": "O cliente vê as fotos de antes e depois no agendamento.",
+    "Foto subida": "Foto enviada",
+    "Fotos de tu visita": "Fotos da sua visita",
+    "Guardar la guía": "Salvar o guia",
+    "Guía para elegir servicio": "Guia para escolher serviço",
+    "Hasta 5 preguntas en tu página. Cada respuesta apunta a uno o más servicios, y al final se muestran los que coinciden.": "Até 5 perguntas na sua página. Cada resposta aponta para um ou mais serviços, e no final aparecem os que combinam.",
+    "La foto pesa más de 2 MB.": "A foto tem mais de 2 MB.",
+    "Los horarios están en la hora del negocio ({0}). Ahora allá son las {1}.": "Os horários estão no fuso do negócio ({0}). Agora lá são {1}.",
+    "Pregunta {0} de {1}": "Pergunta {0} de {1}",
+    "Pregunta, por ejemplo ¿Qué querés lograr?": "Pergunta, por exemplo O que você quer conseguir?",
+    "Quitar pregunta": "Tirar pergunta",
+    "Servicios de esta respuesta": "Serviços desta resposta",
+    "Subir foto de antes": "Enviar foto de antes",
+    "Subir foto de después": "Enviar foto de depois",
+    "Te recomendamos: {0}": "Recomendamos: {0}",
+    "Ver todos": "Ver todos",
+    "¿No sabés qué elegir? Te ayudamos": "Não sabe o que escolher? Ajudamos",
   },
 };
 
@@ -7719,6 +7759,7 @@ async function panelBusinessPage() {
     queueSettingsBlock(business, (saved) => { business = saved; }),
     rulesSettingsBlock(business, (saved) => { business = saved; }),
     loyaltySettingsBlock(business, (saved) => { business = saved; }),
+    finderSettingsBlock(business, servicesList, (saved) => { business = saved; }),
     el("section", { class: "card settings-block export-block" },
       el("h2", {}, t("Tus datos")),
       el("p", { class: "small muted" }, t("Un archivo con todo lo que guarda Turnos de tu negocio: servicios, equipo, clientes, turnos, gastos y productos.")),
@@ -10943,6 +10984,7 @@ async function businessPage(slug) {
     }, label)));
   drawList();
   const shortcuts = shortcutChips(business, (ids) => { state.shortcut = ids; drawList(); });
+  const finder = finderBlock(business, (ids) => { state.shortcut = ids; drawList(); });
 
   // Everyone who gives a service, once, for the team section; and the place's pictures.
   const team = [...new Map(business.services.flatMap((s) => s.resources).map((r) => [r.id, r])).values()];
@@ -10993,7 +11035,7 @@ async function businessPage(slug) {
         : el("p", { class: "small muted" }, t("Se compran en el local. Escribinos para pedir el tuyo."))),
     el("h2", {}, t("Servicios")),
     pro && el("p", { class: "notice small pro-link" }, t("Turnos con {0}.", pro.name), " ", el("a", { href: base(slug) }, t("Ver todos los profesionales"))),
-    shortcuts, search, filters,
+    zoneNotice(business), finder, shortcuts, search, filters,
     business.services.length === 0
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("Este negocio todavía no tiene servicios para reservar."))
       : list,
@@ -12102,6 +12144,7 @@ async function bookingPage(token) {
   }
   parts.push(...myBookingGrowth(token, booking, reload));
   parts.push(pendingFormsNotice(booking));
+  parts.push(visitPhotosBlock(token, booking));
   if (booking.tier) parts.push(el("p", { class: "notice ok small tier-note" }, booking.tier === "gold" ? t("Sos cliente oro") : t("Sos cliente plata"), booking.tier_percent ? t(": tenés {0}% de descuento en tus turnos.", booking.tier_percent) : "."));
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload, booking.google_review_url, booking.ask_nps));
   if (booking.status === "completed" && booking.online_tip_minor === 0) parts.push(tipBox(token, booking, business, reload));
@@ -13285,14 +13328,29 @@ function agendaExtras(booking, zone, redraw) {
     live && !booking.started_at && el("button", { class: "btn secondary small-btn call-in", type: "button", onclick: post(`/api/bookings/${booking.id}/call`, t("Le avisamos que pase (simulado)")) }, t("Llamar")),
     live && !booking.started_at && el("button", { class: "btn secondary small-btn start-visit", type: "button", onclick: post(`/api/bookings/${booking.id}/start`, t("Empezó")) }, t("Empezar")),
     live && booking.started_at && !booking.finished_at && el("button", { class: "btn small-btn finish-visit", type: "button", onclick: post(`/api/bookings/${booking.id}/finish`, t("Terminado")) }, t("Terminar")),
-    booking.source === "online" && el("button", { class: "btn secondary small-btn see-photos", type: "button", onclick: async (event) => {
+    el("button", { class: "btn secondary small-btn see-photos", type: "button", onclick: async (event) => {
       if (!photosBox.hidden) { photosBox.hidden = true; return; }
-      await busyDo(event.currentTarget, async () => {
+      const PHOTO_NAMES = { transfer: "Comprobante", reference: "Foto de referencia", before: "Antes", after: "Después" };
+      const drawPhotos = async () => {
         const photos = await api(`/api/bookings/${booking.id}/photos`);
-        photosBox.replaceChildren(...(photos.length ? photos.map((p) => el("a", { href: `/api/photos/${p.id}`, target: "_blank", rel: "noopener" },
-          el("img", { src: `/api/photos/${p.id}`, alt: p.kind === "transfer" ? t("Comprobante") : t("Foto de referencia"), loading: "lazy" }))) : [el("span", { class: "muted" }, t("Sin fotos."))]));
+        const upload = (kind, label) => {
+          const input = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp", class: `photo-${kind}`, hidden: true, onchange: async () => {
+            const file = input.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) return toast(t("La foto pesa más de 2 MB."));
+            const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(",")[1]); r.onerror = reject; r.readAsDataURL(file); });
+            try { await api(`/api/bookings/${booking.id}/photos`, { kind, content_type: file.type, data }); toast(t("Foto subida")); await drawPhotos(); } catch (e) { toast(message(e)); }
+          } });
+          return el("label", { class: "btn secondary small-btn" }, input, label);
+        };
+        photosBox.replaceChildren(...(photos.length ? photos.map((p) => el("figure", { class: "team-photo" }, el("a", { href: `/api/photos/${p.id}`, target: "_blank", rel: "noopener" },
+          el("img", { src: `/api/photos/${p.id}`, alt: t(PHOTO_NAMES[p.kind] || p.kind), loading: "lazy" })), el("figcaption", { class: "small" }, t(PHOTO_NAMES[p.kind] || p.kind),
+          (p.kind === "before" || p.kind === "after") ? el("button", { class: "linkbtn", type: "button", onclick: async () => { await api(`/api/photos/${p.id}`, undefined, "DELETE"); await drawPhotos(); } }, ` ${t("Quitar")}`) : ""))) : [el("span", { class: "muted" }, t("Sin fotos."))]),
+          el("div", { class: "row gap" }, upload("before", t("Subir foto de antes")), upload("after", t("Subir foto de después"))),
+          el("p", { class: "small muted" }, t("El cliente ve las fotos de antes y después en su turno.")));
         photosBox.hidden = false;
-      });
+      };
+      await busyDo(event.currentTarget, drawPhotos);
     } }, t("Fotos")),
     el("button", { class: "btn secondary small-btn previous-notes-btn", type: "button", onclick: async (event) => {
       if (!notesBox.hidden) { notesBox.hidden = true; return; }
@@ -15196,6 +15254,97 @@ function pendingFormsNotice(booking) {
   if (!forms.length || ["cancelled", "expired"].includes(booking.status)) return null;
   return el("div", { class: "notice warn pending-forms" }, el("strong", {}, t("Antes de tu turno completá:")), " ",
     ...forms.flatMap((f, i) => [i ? ", " : "", el("a", { href: f.url }, f.name)]));
+}
+
+/** "Help me choose" on the booking page: a few questions that narrow the services shown. */
+function finderBlock(business, onPick) {
+  const steps = business.finder || [];
+  if (!steps.length) return null;
+  const box = el("section", { class: "card finder" });
+  let ids = null;
+  const start = () => {
+    ids = null;
+    box.replaceChildren(el("button", { class: "btn secondary small-btn finder-start", type: "button", onclick: () => ask(0) }, icon("search"), " ", t("¿No sabés qué elegir? Te ayudamos")));
+  };
+  const finish = () => {
+    const names = business.services.filter((s) => ids.includes(s.id)).map((s) => s.name);
+    onPick(ids);
+    box.replaceChildren(el("p", { class: "small finder-result" }, t("Te recomendamos: {0}", names.join(", ")), " ",
+      el("button", { class: "linkbtn", type: "button", onclick: () => { onPick(null); start(); } }, t("Ver todos"))));
+  };
+  const ask = (index) => {
+    const step = steps[index];
+    box.replaceChildren(el("p", { class: "small muted" }, t("Pregunta {0} de {1}", index + 1, steps.length)), el("h3", {}, step.question),
+      el("div", { class: "chips" }, ...step.answers.map((a) => el("button", { class: "chip finder-answer", type: "button", onclick: () => {
+        const next = ids === null ? a.service_ids : ids.filter((id) => a.service_ids.includes(id));
+        ids = next.length ? next : a.service_ids;
+        if (index + 1 < steps.length) ask(index + 1); else finish();
+      } }, a.label))),
+      el("button", { class: "linkbtn small", type: "button", onclick: () => { onPick(null); start(); } }, t("Cancelar")));
+  };
+  start();
+  return box;
+}
+
+/** A notice when the visitor's clock is in another time zone than the business. */
+function zoneNotice(business) {
+  let mine = "";
+  try { mine = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return null; }
+  if (!mine || !business.timezone || mine === business.timezone) return null;
+  const now = new Date();
+  return el("p", { class: "notice small zone-note" }, icon("clock"), " ",
+    t("Los horarios están en la hora del negocio ({0}). Ahora allá son las {1}.", business.timezone.split("/").pop().replace(/_/g, " "), clock(now, business.timezone)));
+}
+
+/** In the business settings: the "help me choose" guide. */
+function finderSettingsBlock(business, services, saved) {
+  const box = el("div", { class: "finder-steps" });
+  const offered = services.filter((s) => s.is_active && s.online);
+  const answerRow = (a = { label: "", service_ids: [] }) => {
+    const label = el("input", { maxlength: 60, value: a.label, placeholder: t("Respuesta"), "aria-label": t("Respuesta"), class: "f-label" });
+    const pick = el("select", { multiple: true, class: "f-services", "aria-label": t("Servicios de esta respuesta"), size: Math.min(4, Math.max(2, offered.length)) },
+      ...offered.map((s) => el("option", { value: String(s.id), selected: a.service_ids.includes(s.id) || null }, s.name)));
+    const row = el("div", { class: "question-row finder-answer-row" }, label, pick, el("button", { class: "btn secondary small-btn", type: "button", onclick: () => row.remove() }, t("Quitar")));
+    return row;
+  };
+  const stepRow = (s = { question: "", answers: [] }) => {
+    const question = el("input", { maxlength: 120, value: s.question, placeholder: t("Pregunta, por ejemplo ¿Qué querés lograr?"), "aria-label": t("Pregunta"), class: "f-question" });
+    const answers = el("div", { class: "f-answers" }, ...(s.answers.length ? s.answers : [undefined, undefined]).map((a) => answerRow(a)));
+    const row = el("div", { class: "card finder-step" }, question, answers,
+      el("div", { class: "row gap" },
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: () => { if (answers.children.length < 6) answers.append(answerRow()); } }, t("Agregar respuesta")),
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: () => row.remove() }, t("Quitar pregunta"))));
+    return row;
+  };
+  (business.finder || []).forEach((s) => box.append(stepRow(s)));
+  const read = () => [...box.querySelectorAll(".finder-step")].map((row) => ({
+    question: row.querySelector(".f-question").value.trim(),
+    answers: [...row.querySelectorAll(".finder-answer-row")].map((a) => ({
+      label: a.querySelector(".f-label").value.trim(),
+      service_ids: [...a.querySelector(".f-services").selectedOptions].map((o) => Number(o.value)),
+    })).filter((a) => a.label && a.service_ids.length),
+  })).filter((s) => s.question);
+  const save = el("button", { class: "btn small-btn finder-save", type: "button", onclick: () => {
+    const steps = read();
+    if (steps.some((s) => s.answers.length < 2)) return toast(t("Cada pregunta necesita al menos 2 respuestas con servicios."));
+    busyDo(save, async () => { saved(await api("/api/business", { finder: steps }, "PATCH")); }, t("Guardado"));
+  } }, t("Guardar la guía"));
+  return el("section", { class: "card settings-block finder-block" }, el("h2", {}, t("Guía para elegir servicio")),
+    el("p", { class: "small muted" }, t("Hasta 5 preguntas en tu página. Cada respuesta apunta a uno o más servicios, y al final se muestran los que coinciden.")),
+    box, el("div", { class: "row gap" },
+      el("button", { class: "btn secondary small-btn finder-add", type: "button", onclick: () => { if (box.children.length < 5) box.append(stepRow()); } }, t("Agregar pregunta")), save));
+}
+
+/** On the customer's booking: the before and after pictures the team shared. */
+function visitPhotosBlock(token, booking) {
+  const photos = booking.visit_photos || [];
+  if (!photos.length) return null;
+  return el("section", { class: "card visit-photos" }, el("h2", {}, t("Fotos de tu visita")),
+    el("div", { class: "photo-row" }, ...photos.map((p) => {
+      const src = `/api/public/bookings/${encodeURIComponent(token)}/photos/${p.id}`;
+      return el("figure", {}, el("a", { href: src, target: "_blank", rel: "noopener" }, el("img", { src, alt: p.kind === "before" ? t("Antes") : t("Después"), loading: "lazy" })),
+        el("figcaption", { class: "small" }, p.kind === "before" ? t("Antes") : t("Después")));
+    })));
 }
 
 /** /panel/sedes: the business's branches and who works at each. */
