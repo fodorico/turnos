@@ -93,6 +93,30 @@ import com.fodorico.turnos.domain.ServiceInput
 import com.fodorico.turnos.domain.Slot
 import com.fodorico.turnos.domain.Tags
 import com.fodorico.turnos.domain.Transitions
+import com.fodorico.turnos.domain.BudgetLine
+import com.fodorico.turnos.domain.ChecklistDay
+import com.fodorico.turnos.domain.ChecklistItem
+import com.fodorico.turnos.domain.CustomerExtras
+import com.fodorico.turnos.domain.FamilyMember
+import com.fodorico.turnos.domain.HistoryEntry
+import com.fodorico.turnos.domain.MoreReports
+import com.fodorico.turnos.domain.Nps
+import com.fodorico.turnos.domain.NpsSummary
+import com.fodorico.turnos.domain.OrderLine
+import com.fodorico.turnos.domain.OrderLineInput
+import com.fodorico.turnos.domain.PayLink
+import com.fodorico.turnos.domain.Poll
+import com.fodorico.turnos.domain.PollClosed
+import com.fodorico.turnos.domain.PollOption
+import com.fodorico.turnos.domain.PollOptionInput
+import com.fodorico.turnos.domain.PollPick
+import com.fodorico.turnos.domain.PurchaseOrder
+import com.fodorico.turnos.domain.SearchHit
+import com.fodorico.turnos.domain.ServicePref
+import com.fodorico.turnos.domain.StockMove
+import com.fodorico.turnos.domain.StockReason
+import com.fodorico.turnos.domain.StockReport
+import com.fodorico.turnos.domain.TeamRank
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.fodorico.turnos.domain.AtRisk
@@ -691,6 +715,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             openNote = visitSpots[item.token]?.second.orEmpty(),
             contactPreference = visitContact[item.token].orEmpty(),
             photos = visitPhotos[item.token] ?: 0,
+            tier = tierOf(b.customer.id).first,
+            tierPercent = tierOf(b.customer.id).second,
+            refundedMinor = b.refundedMinor,
+            askNps = moreValues["ask_nps"] == true,
         )
     }
 
@@ -1361,7 +1389,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         val end = startsAt.plus(Duration.ofMinutes((service.durationMinutes + added.sumOf { it.minutes }).toLong()))
         val blockedUntil = end.plus(Duration.ofMinutes(service.bufferMinutes.toLong()))
         val key = takeSeats(service, resourceId, startsAt, seats)
-        if (clashes(resourceId, startsAt, blockedUntil, null, key)) fail(409, "slot_taken")
+        if (!overbookNext && clashes(resourceId, startsAt, blockedUntil, null, key)) fail(409, "slot_taken")
         val b = Booking(
             id = id(),
             createdAt = now(),
@@ -1886,6 +1914,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             posts = listOf(PostItem(LocalDate.now(clock.withZone(zone)), "Abrimos los sábados", "Datos de ejemplo de la demo.")),
             queueEnabled = true,
             hasPlans = true,
+            awayMessage = moreValues["away_message"] as? String ?: "",
+            askNps = moreValues["ask_nps"] == true,
             sellPackages = salesPackages.any { it.active },
             packages = salesPackages.filter { it.active }.map { p ->
                 PublicPackage(p.name, p.sessions, p.priceMinor, services.filter { it.id in p.serviceIds }.map { it.name }, p.id, p.validDays)
@@ -2263,9 +2293,10 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         view(mine(token))
     }
 
-    override suspend fun review(token: String, rating: Int, comment: String): MyBooking = mutex.withLock {
+    override suspend fun review(token: String, rating: Int, comment: String, nps: Int?): MyBooking = mutex.withLock {
         val b = mine(token).booking
-        if (rating !in 1..5) fail(422, "invalid_rating")
+        if (rating !in 1..5 || nps != null && nps !in 0..10) fail(422, "invalid_rating")
+        nps?.let { npsAnswers[b.id] = it }
         if (b.status != BookingStatus.COMPLETED) fail(409, "not_completed")
         if (reviews.any { it.bookingId == b.id }) fail(409, "already_reviewed")
         reviews += Review(id(), b.id, b.customer.fullName, b.serviceName, rating, comment.trim().take(500), false, now())
@@ -2296,7 +2327,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         view(mine(token))
     }
 
-    override suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput) = mutex.withLock {
+    override suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput, resourceId: Int?, fromHour: Int?, untilHour: Int?) = mutex.withLock {
+        if (fromHour != null && fromHour !in 0..23 || untilHour != null && untilHour !in 1..24 || fromHour != null && untilHour != null && untilHour <= fromHour) fail(422, "invalid_hours")
+        resourceId?.let { resource(it) }
         if (slug != business.slug) fail(404, "business_not_found")
         service(serviceId).takeIf { it.active && it.online } ?: fail(404, "service_not_found")
         val who = customerFor(customer)
@@ -3410,7 +3443,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         Unit
     }
 
-    override suspend fun buyGiftCard(slug: String, amountMinor: Long, buyer: CustomerInput, recipient: String, message: String): GiftCardBought = mutex.withLock {
+    override suspend fun buyGiftCard(slug: String, amountMinor: Long, buyer: CustomerInput, recipient: String, message: String, recipientPhone: String?, deliverAt: Instant?): GiftCardBought = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         if (amountMinor < 100_000 || amountMinor > 50_000_000) fail(422, "invalid_amount")
         customerFor(buyer)
@@ -3428,10 +3461,11 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         GiftCardBalance(card.balanceMinor, card.amountMinor, business.currency, card.expiresAt?.atStartOfDay(zone)?.toInstant(), card.active && !expired && card.balanceMinor > 0, card.recipient, "")
     }
 
-    override suspend fun buyPackage(slug: String, packageId: Int, buyer: CustomerInput): PackageBought = mutex.withLock {
+    override suspend fun buyPackage(slug: String, packageId: Int, buyer: CustomerInput, giftTo: CustomerInput?, message: String): PackageBought = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         val pack = salesPackages.firstOrNull { it.id == packageId && it.active } ?: fail(404, "package_not_found")
-        val who = customerFor(buyer)
+        customerFor(buyer)
+        val who = customerFor(giftTo ?: buyer)
         val item = OwnedPackage(id(), pack.id, pack.name, pack.sessions, pack.sessions, now().plus(Duration.ofDays(pack.validDays.toLong())))
         owned += DemoOwned(who.id, item, pack.serviceIds)
         PackageBought(pack.name, pack.sessions, item.expiresAt)
@@ -3578,6 +3612,401 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             moreValues[key] = value
         }
         MORE_SETTINGS.associate { it.key to (if (it.key in moreValues) moreValues[it.key] else it.default) }
+    }
+
+    // Tanda 121: polls, stock, pay links, checklist, search and customer extras.
+
+    private val servicePrefs = mutableMapOf<Pair<Int, Int>, ServicePref>()
+    private val familyOf = mutableMapOf<Int, Int>()
+    private data class DemoPoll(var poll: Poll, val votes: MutableList<Pair<String, List<PollPick>>> = mutableListOf())
+    private val demoPolls = mutableListOf<DemoPoll>()
+    private val orders = mutableListOf<PurchaseOrder>()
+    private val stockMoves = mutableListOf<StockMove>()
+    private val demoPayLinks = mutableListOf<PayLink>()
+    private val checklistItems = mutableListOf(
+        ChecklistItem(9001, "Prender las luces y el aire", "open", false, "", null),
+        ChecklistItem(9002, "Revisar la agenda del día", "open", false, "", null),
+        ChecklistItem(9003, "Cerrar la caja", "close", false, "", null),
+    )
+    private val checklistTicks = mutableMapOf<Pair<Int, LocalDate>, Instant>()
+    private val budgets = sortedMapOf<String, Long>()
+    private var overbookNext = false
+    private val npsAnswers = mutableMapOf<Int, Int>()
+
+    private fun moreLong(key: String, default: Long = 0): Long = moreValues[key] as? Long ?: default
+
+    private fun yearSpent(customerId: Int): Long {
+        val year = now().atZone(zone).year
+        return bookings.map { it.booking }.filter { it.customer.id == customerId && it.status == BookingStatus.COMPLETED && it.startsAt.atZone(zone).year == year }.sumOf { it.priceMinor }
+    }
+
+    private fun tierOf(customerId: Int): Pair<String, Int> {
+        val spent = yearSpent(customerId)
+        val gold = moreLong("tier_gold_minor")
+        val silver = moreLong("tier_silver_minor")
+        return when {
+            gold > 0 && spent >= gold -> "gold" to moreLong("tier_gold_percent").toInt()
+            silver > 0 && spent >= silver -> "silver" to moreLong("tier_silver_percent").toInt()
+            else -> "" to 0
+        }
+    }
+
+    private fun member(id: Int): FamilyMember = customers.firstOrNull { it.id == id }?.let { FamilyMember(it.id, it.fullName, it.phone) } ?: fail(404, "customer_not_found")
+
+    override suspend fun customerExtras(customerId: Int): CustomerExtras = mutex.withLock {
+        member(customerId)
+        val (tier, percent) = tierOf(customerId)
+        CustomerExtras(
+            familyOf[customerId]?.let { member(it) },
+            familyOf.filterValues { it == customerId }.keys.map { member(it) },
+            tier, percent, yearSpent(customerId),
+            servicePrefs.values.filter { it.customerId == customerId }.sortedBy { it.serviceName },
+            demoPayLinks.filter { it.customerId == customerId },
+        )
+    }
+
+    override suspend fun setServicePref(customerId: Int, serviceId: Int, durationMinutes: Int?, priceMinor: Long?, note: String): ServicePref? = mutex.withLock {
+        val who = member(customerId)
+        val service = service(serviceId)
+        if (durationMinutes != null && durationMinutes !in 5..720 || priceMinor != null && priceMinor < 0) fail(422, "invalid")
+        if (durationMinutes == null && priceMinor == null) {
+            servicePrefs.remove(customerId to serviceId)
+            return@withLock null
+        }
+        ServicePref(serviceId, service.name, customerId, who.fullName, durationMinutes, priceMinor, service.durationMinutes, service.priceMinor, note.trim().take(200))
+            .also { servicePrefs[customerId to serviceId] = it }
+    }
+
+    override suspend fun setFamily(customerId: Int, familyOfId: Int?): FamilyMember = mutex.withLock {
+        val who = member(customerId)
+        if (familyOfId == null) {
+            familyOf.remove(customerId)
+        } else {
+            member(familyOfId)
+            if (familyOfId == customerId || familyOf[familyOfId] != null) fail(422, "invalid_family")
+            familyOf[customerId] = familyOfId
+        }
+        who
+    }
+
+    private fun pollView(item: DemoPoll): Poll {
+        val p = item.poll
+        val options = p.options.mapIndexed { i, o ->
+            val yes = item.votes.filter { (_, picks) -> picks.any { it.index == i && !it.maybe } }
+            o.copy(
+                yes = yes.size,
+                maybe = item.votes.count { (_, picks) -> picks.any { it.index == i && it.maybe } },
+                names = yes.map { it.first },
+                full = o.cap > 0 && yes.size >= o.cap,
+            )
+        }
+        return p.copy(options = options, votes = item.votes.size, noneFit = item.votes.count { it.second.isEmpty() })
+    }
+
+    override suspend fun polls(): List<Poll> = mutex.withLock { demoPolls.map(::pollView).sortedByDescending { it.id } }
+
+    override suspend fun createPoll(title: String, note: String, options: List<PollOptionInput>, closesAt: Instant?, resourceId: Int?): Poll = mutex.withLock {
+        if (title.isBlank() || options.size !in 2..10 || options.any { it.minutes !in 5..720 || it.cap !in 0..500 }) fail(422, "invalid")
+        resourceId?.let { resource(it) }
+        val code = UUID.randomUUID().toString().replace("-", "").take(10)
+        val poll = Poll(
+            id(), code, title.trim().take(120), note.trim().take(500),
+            options.sortedBy { it.startsAt }.map { PollOption(it.startsAt, it.minutes, it.cap, 0, 0, emptyList(), false) },
+            closesAt, false, null, 0, 0, "demo://encuesta/$code", "${business.name}: ${title.trim()}. Elegí los horarios que te sirven: demo://encuesta/$code",
+        )
+        DemoPoll(poll).also { demoPolls += it }.let(::pollView)
+    }
+
+    override suspend fun closePoll(id: Int, chosen: Int, block: Boolean, tell: Boolean): PollClosed = mutex.withLock {
+        val item = demoPolls.firstOrNull { it.poll.id == id } ?: fail(404, "poll_not_found")
+        if (item.poll.closed) fail(409, "poll_closed")
+        if (chosen !in item.poll.options.indices) fail(422, "invalid")
+        item.poll = item.poll.copy(closed = true, chosen = chosen)
+        PollClosed(pollView(item), if (tell) item.votes.size else 0, block)
+    }
+
+    override suspend fun deletePoll(id: Int) = mutex.withLock {
+        if (!demoPolls.removeAll { it.poll.id == id }) fail(404, "poll_not_found")
+    }
+
+    /** A customer's answer, as the poll's page sends it. */
+    suspend fun votePoll(code: String, name: String, picks: List<PollPick>): Poll = mutex.withLock {
+        val item = demoPolls.firstOrNull { it.poll.code == code } ?: fail(404, "poll_not_found")
+        if (item.poll.closed) fail(409, "poll_closed")
+        item.votes.removeAll { it.first == name.trim() }
+        item.votes += name.trim() to picks.filter { it.index in item.poll.options.indices }
+        pollView(item)
+    }
+
+    private fun orderMessage(supplier: String, lines: List<OrderLine>): String =
+        "Hola${if (supplier.isBlank()) "" else " $supplier"}, te hago un pedido para ${business.name}:\n" + lines.joinToString("\n") { "- ${it.quantity} x ${it.productName}" }
+
+    override suspend fun purchaseOrders(): List<PurchaseOrder> = mutex.withLock {
+        orders.map { o -> o.copy(late = o.receivedAt == null && o.sentAt != null && Duration.between(o.sentAt, now()).toDays() >= 7) }.sortedByDescending { it.createdAt }
+    }
+
+    override suspend fun createOrder(supplier: String, supplierPhone: String, note: String, lines: List<OrderLineInput>): PurchaseOrder = mutex.withLock {
+        if (lines.isEmpty() || lines.any { it.quantity !in 1..100000 }) fail(422, "invalid")
+        val read = lines.map { l ->
+            val p = products.firstOrNull { it.id == l.productId } ?: fail(404, "product_not_found")
+            OrderLine(p.id, p.name, l.quantity, l.costMinor)
+        }
+        PurchaseOrder(
+            id(), supplier.trim().take(120), supplierPhone.trim().take(32), note.trim().take(300), read,
+            read.sumOf { (it.costMinor ?: 0) * it.quantity }, null, null, now(), orderMessage(supplier.trim(), read), false,
+        ).also { orders += it }
+    }
+
+    override suspend fun ordersFromShoppingList(): List<PurchaseOrder> {
+        val low = shoppingList()
+        if (low.isEmpty()) return emptyList()
+        return listOf(createOrder("", "", "", low.map { OrderLineInput(it.productId, it.suggested) }))
+    }
+
+    private fun order(id: Int): Int = orders.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "order_not_found")
+
+    override suspend fun sendOrder(id: Int): PurchaseOrder = mutex.withLock {
+        val i = order(id)
+        orders[i].copy(sentAt = orders[i].sentAt ?: now()).also { orders[i] = it }
+    }
+
+    override suspend fun receiveOrder(id: Int): PurchaseOrder = mutex.withLock {
+        val i = order(id)
+        val o = orders[i]
+        if (o.receivedAt != null) fail(409, "already_received")
+        o.lines.forEach { l ->
+            val p = products.indexOfFirst { it.id == l.productId }
+            if (p >= 0) {
+                products[p] = products[p].copy(stock = (products[p].stock ?: 0) + l.quantity)
+                stockMoves += StockMove(id(), l.productId, l.productName, l.quantity, "order", "", l.costMinor ?: 0, staff.first { it.owner }.fullName, now())
+            }
+        }
+        o.copy(receivedAt = now(), sentAt = o.sentAt ?: now()).also { orders[i] = it }
+    }
+
+    override suspend fun deleteOrder(id: Int) = mutex.withLock {
+        orders.removeAt(order(id))
+        Unit
+    }
+
+    override suspend fun adjustStock(productId: Int, change: Int?, counted: Int?, reason: StockReason, note: String): StockMove = mutex.withLock {
+        val i = products.indexOfFirst { it.id == productId }.takeIf { it >= 0 } ?: fail(404, "product_not_found")
+        val p = products[i]
+        val stock = p.stock ?: fail(409, "no_stock")
+        val delta = when {
+            counted != null -> counted - stock
+            change != null -> change
+            else -> fail(422, "invalid")
+        }
+        if (delta == 0) fail(422, "no_change")
+        products[i] = p.copy(stock = maxOf(0, stock + delta))
+        val why = if (counted != null) StockReason.COUNT else reason
+        StockMove(id(), p.id, p.name, delta, why.wire, note.trim().take(200), costOf(p) * -minOf(delta, 0), staff.first { it.owner }.fullName, now()).also { stockMoves += it }
+    }
+
+    override suspend fun stockMoves(productId: Int): List<StockMove> = mutex.withLock {
+        stockMoves.filter { it.productId == productId }.sortedByDescending { it.createdAt }
+    }
+
+    override suspend fun stockReport(): StockReport = mutex.withLock {
+        val tracked = products.filter { it.active && it.stock != null }
+        val losses = stockMoves.filter { it.reason == "loss" || it.reason == "breakage" }
+        val since = now().minus(Duration.ofDays(60))
+        StockReport(
+            business.currency,
+            tracked.sumOf { it.stock ?: 0 },
+            tracked.sumOf { costOf(it) * (it.stock ?: 0) },
+            tracked.sumOf { it.priceMinor * (it.stock ?: 0) },
+            losses.sumOf { it.costMinor },
+            losses.sortedByDescending { it.createdAt }.take(20),
+            tracked.filter { p -> sales.none { it.productId == p.id && it.createdAt > since } }.map { it.name },
+            orders.count { it.receivedAt == null && it.sentAt != null && Duration.between(it.sentAt, now()).toDays() >= 7 },
+        )
+    }
+
+    private fun payLinkView(link: PayLink): PayLink =
+        if (link.paidAt == null && link.expiresAt != null && link.expiresAt < now()) link.copy(status = "expired") else link
+
+    override suspend fun payLinks(): List<PayLink> = mutex.withLock { demoPayLinks.map(::payLinkView).sortedByDescending { it.createdAt } }
+
+    override suspend fun createPayLink(concept: String, amountMinor: Long, customerId: Int?, expiresOn: LocalDate?): PayLink = mutex.withLock {
+        if (concept.isBlank() || amountMinor < 100) fail(422, "invalid")
+        val who = customerId?.let { member(it) }
+        val code = UUID.randomUUID().toString().replace("-", "").take(10)
+        val amount = com.fodorico.turnos.domain.Money.format(amountMinor, business.currency)
+        PayLink(
+            id(), code, concept.trim().take(120), amountMinor, business.currency, who?.id, who?.fullName.orEmpty(),
+            expiresOn?.plusDays(1)?.atStartOfDay(zone)?.toInstant(), null, "", "open", "demo://cobro/$code",
+            "${business.name}: $concept por $amount. Pagalo acá: demo://cobro/$code", now(),
+        ).also { demoPayLinks += it }
+    }
+
+    override suspend fun deletePayLink(id: Int) = mutex.withLock {
+        val link = demoPayLinks.firstOrNull { it.id == id } ?: fail(404, "pay_link_not_found")
+        if (link.paidAt != null) fail(409, "already_paid")
+        demoPayLinks.remove(link)
+        Unit
+    }
+
+    /** What the pay link's page does when someone pays (simulated). */
+    suspend fun payPayLink(code: String, fullName: String): PayLink = mutex.withLock {
+        val i = demoPayLinks.indexOfFirst { it.code == code }.takeIf { it >= 0 } ?: fail(404, "pay_link_not_found")
+        val link = payLinkView(demoPayLinks[i])
+        if (link.status != "open") fail(409, if (link.status == "paid") "already_paid" else "link_expired")
+        link.copy(paidAt = now(), paidBy = fullName.trim(), status = "paid").also { demoPayLinks[i] = it }
+    }
+
+    private fun tick(item: ChecklistItem, day: LocalDate): ChecklistItem {
+        val at = checklistTicks[item.id to day]
+        return item.copy(done = at != null, doneAt = at, by = if (at != null) staff.first { it.owner }.fullName else "")
+    }
+
+    override suspend fun checklist(day: LocalDate): List<ChecklistItem> = mutex.withLock {
+        checklistItems.sortedWith(compareBy({ it.part != "open" }, { it.id })).map { tick(it, day) }
+    }
+
+    override suspend fun addChecklistItem(text: String, part: String): ChecklistItem = mutex.withLock {
+        if (text.isBlank() || part !in listOf("open", "close")) fail(422, "invalid")
+        ChecklistItem(id(), text.trim().take(120), part, false, "", null).also { checklistItems += it }
+    }
+
+    override suspend fun deleteChecklistItem(id: Int) = mutex.withLock {
+        if (!checklistItems.removeAll { it.id == id }) fail(404, "item_not_found")
+        checklistTicks.keys.removeAll { it.first == id }
+        Unit
+    }
+
+    override suspend fun tickChecklist(id: Int, day: LocalDate, done: Boolean): ChecklistItem = mutex.withLock {
+        val item = checklistItems.firstOrNull { it.id == id } ?: fail(404, "item_not_found")
+        if (done) checklistTicks[id to day] = now() else checklistTicks.remove(id to day)
+        tick(item, day)
+    }
+
+    override suspend fun checklistHistory(days: Int): List<ChecklistDay> = mutex.withLock {
+        val today = now().atZone(zone).toLocalDate()
+        (0 until days.coerceIn(1, 90)).map { back ->
+            val day = today.minusDays(back.toLong())
+            ChecklistDay(day, checklistItems.count { checklistTicks.containsKey(it.id to day) }, checklistItems.size)
+        }
+    }
+
+    override suspend fun search(query: String): List<SearchHit> = mutex.withLock {
+        val q = query.trim().lowercase()
+        if (q.length < 2) fail(422, "invalid")
+        val digits = q.filter { it.isDigit() }
+        val hits = mutableListOf<SearchHit>()
+        customers.filter { it.fullName.lowercase().contains(q) || digits.length >= 3 && it.phone.contains(digits) }.take(8)
+            .forEach { hits += SearchHit("customer", it.id, it.fullName, it.phone, null) }
+        bookings.map { it.booking }.filter { it.customer.fullName.lowercase().contains(q) || it.serviceName.lowercase().contains(q) || it.note.lowercase().contains(q) }
+            .sortedByDescending { it.startsAt }.take(8)
+            .forEach { hits += SearchHit("booking", it.id, "${it.customer.fullName} · ${it.serviceName}", it.resourceName, it.startsAt) }
+        services.filter { it.name.lowercase().contains(q) }.take(5).forEach { hits += SearchHit("service", it.id, it.name, "", null) }
+        products.filter { it.name.lowercase().contains(q) }.take(5).forEach { hits += SearchHit("product", it.id, it.name, it.stock?.toString().orEmpty(), null) }
+        resources.filter { it.name.lowercase().contains(q) }.take(5).forEach { hits += SearchHit("resource", it.id, it.name, it.kind, null) }
+        hits
+    }
+
+    override suspend fun refundPart(bookingId: Int, amountMinor: Long): Booking = mutex.withLock {
+        val b = bookings.firstOrNull { it.booking.id == bookingId }?.booking ?: fail(404, "booking_not_found")
+        val paid = if (b.depositPaid) b.depositMinor else 0
+        if (amountMinor < 1 || amountMinor > paid - b.refundedMinor) fail(422, "too_much")
+        logActivity("refund_part", b, amountMinor = amountMinor)
+        replace(b.copy(refundedMinor = b.refundedMinor + amountMinor, refundDue = false))
+    }
+
+    override suspend fun confirmPencil(bookingId: Int): Booking = mutex.withLock {
+        val b = bookings.firstOrNull { it.booking.id == bookingId }?.booking ?: fail(404, "booking_not_found")
+        if (b.tentativeUntil == null) fail(409, "not_pencilled")
+        replace(b.copy(tentativeUntil = null))
+    }
+
+    override suspend fun restoreBooking(bookingId: Int): Booking = mutex.withLock {
+        val item = bookings.firstOrNull { it.booking.id == bookingId } ?: fail(404, "booking_not_found")
+        val b = item.booking
+        if (b.status != BookingStatus.CANCELLED) fail(409, "not_cancelled")
+        if (b.startsAt <= now()) fail(409, "already_started")
+        val taken = bookings.any {
+            val o = it.booking
+            o.id != b.id && !o.overbooked && o.resourceId == b.resourceId && holdsTime(o, now()) && b.startsAt < it.blockedUntil && o.startsAt < item.blockedUntil
+        }
+        if (taken) fail(409, "slot_taken")
+        logActivity("booking_restored", b)
+        replace(b.copy(status = BookingStatus.CONFIRMED, cancelledBy = null))
+    }
+
+    override suspend fun bookingHistory(bookingId: Int): List<HistoryEntry> = mutex.withLock {
+        val b = bookings.firstOrNull { it.booking.id == bookingId }?.booking ?: fail(404, "booking_not_found")
+        listOf(HistoryEntry(b.createdAt ?: b.startsAt, "booking_created", if (b.online) b.customer.fullName else staff.first { it.owner }.fullName)) +
+            activityLog.filter { it.bookingId == bookingId && it.action != "booking_created" }.map { HistoryEntry(it.at, it.action, it.userName) }
+    }
+
+    override suspend fun bookSpecial(
+        serviceId: Int,
+        resourceId: Int,
+        startsAt: Instant,
+        customer: CustomerInput,
+        note: String,
+        tentative: Boolean,
+        overbook: Boolean,
+        seats: Int,
+        extraIds: List<Int>,
+    ): Booking {
+        if (overbook) {
+            mutex.withLock {
+                val cap = moreLong("overbook_daily")
+                if (cap <= 0) fail(409, "overbook_off")
+                val day = startsAt.atZone(zone).toLocalDate()
+                val taken = bookings.count { it.booking.overbooked && it.booking.startsAt.atZone(zone).toLocalDate() == day && it.booking.status in listOf(BookingStatus.CONFIRMED, BookingStatus.COMPLETED) }
+                if (taken >= cap) fail(409, "overbook_full")
+                overbookNext = true
+            }
+        }
+        val made = try {
+            book(serviceId, resourceId, startsAt, customer, note, seats, extraIds)
+        } finally {
+            overbookNext = false
+        }
+        return mutex.withLock {
+            val pencil = if (tentative) now().plus(Duration.ofHours(moreLong("pencil_hours", 24))) else null
+            replace(made.copy(tentativeUntil = pencil, overbooked = overbook))
+        }
+    }
+
+    override suspend fun moreReports(from: LocalDate, to: LocalDate): MoreReports = mutex.withLock {
+        val inRange = bookings.map { it.booking }.filter { it.startsAt.atZone(zone).toLocalDate() in from..to }
+        val done = inRange.filter { it.status == BookingStatus.COMPLETED }
+        val firstVisit = bookings.map { it.booking }.filter { it.status == BookingStatus.COMPLETED }.groupBy { it.customer.id }.mapValues { (_, list) -> list.minOf { it.startsAt } }
+        val (newOnes, returning) = done.partition { firstVisit[it.customer.id] == it.startsAt }
+        val ratings = reviews.groupBy { r -> bookings.firstOrNull { it.booking.id == r.bookingId }?.booking?.resourceId }
+        MoreReports(
+            business.currency,
+            giftCards.sumOf { it.balanceMinor },
+            giftCards.count { it.balanceMinor > 0 },
+            newOnes.takeIf { it.isNotEmpty() }?.let { l -> l.sumOf { it.priceMinor } / l.size },
+            returning.takeIf { it.isNotEmpty() }?.let { l -> l.sumOf { it.priceMinor } / l.size },
+            resources.map { r ->
+                val mine = done.filter { it.resourceId == r.id }
+                TeamRank(r.id, r.name, mine.sumOf { it.priceMinor }, mine.size, ratings[r.id]?.map { it.rating }?.average(), null)
+            }.sortedByDescending { it.revenueMinor },
+            customers.count { it.email.isNullOrBlank() },
+            inRange.filter { it.status == BookingStatus.CANCELLED && it.cancelReason.isNotBlank() }.groupingBy { it.cancelReason }.eachCount().toList().sortedByDescending { it.second },
+            npsAnswers.values.toList().let { a -> NpsSummary(a.size, a.count { it >= 9 }, a.count { it in 7..8 }, a.count { it <= 6 }, Nps.score(a)) },
+        )
+    }
+
+    override suspend fun budget(month: YearMonth): List<BudgetLine> = mutex.withLock {
+        budgets.map { (category, amount) ->
+            val spent = spending.filter { it.category == category && YearMonth.from(it.day) == month }.sumOf { it.amountMinor }
+            BudgetLine(category, amount, spent, spent > amount)
+        }
+    }
+
+    override suspend fun setBudget(category: String, amountMinor: Long): List<BudgetLine> {
+        mutex.withLock {
+            if (category.isBlank() || amountMinor < 0) fail(422, "invalid")
+            if (amountMinor == 0L) budgets.remove(category.trim()) else budgets[category.trim().take(40)] = amountMinor
+        }
+        return budget(YearMonth.now(clock.withZone(zone)))
     }
 
 }

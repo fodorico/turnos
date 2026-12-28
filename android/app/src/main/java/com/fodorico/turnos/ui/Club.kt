@@ -56,7 +56,7 @@ import java.time.YearMonth
 
 /** A dialog with a scrolling column, a close button and a helper that runs a change and reloads. */
 @Composable
-private fun ToolDialog(title: String, onDismiss: () -> Unit, tag: String, content: @Composable (run: (suspend () -> Unit) -> Unit) -> Unit) {
+internal fun ToolDialog(title: String, onDismiss: () -> Unit, tag: String, content: @Composable (run: (suspend () -> Unit) -> Unit) -> Unit) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()

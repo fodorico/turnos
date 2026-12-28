@@ -15,6 +15,13 @@ from sqlalchemy.orm import selectinload
 
 from app import ics
 from app.api.deps import Payments
+from app.api.toolbox import (
+    new_customers_on,
+    no_show_count,
+    own_terms,
+    tier_percent_for,
+    unpaid_charges,
+)
 from app.auth import AppSettings, DbSession
 from app.availability import day_bounds
 from app.bookings import (
@@ -420,6 +427,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         require_email=business.require_email,
         ask_birthday=business.ask_birthday,
         ask_heard_from=business.ask_heard_from,
+        away_message=business.away_message,
+        ask_nps=business.ask_nps,
         closures=[
             PublicClosureRead.model_validate(closure)
             for closure in await db.scalars(
@@ -789,6 +798,22 @@ async def create_booking(
     pricing.adjustment_minor -= group_discount(service, pricing.per_person_minor, body.seats)
     picks = await picked_products(db, business, body.products)
     customer = await customer_for(db, business, body.customer)
+    pricing.extras = [*pricing.extras, *await own_terms(db, service, customer)]
+    if business.block_with_debt and await unpaid_charges(db, customer.id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "unpaid_charges")
+    is_new = not await came_before(db, customer)
+    if (
+        is_new
+        and business.new_customer_notice_hours
+        and body.starts_at - at < timedelta(hours=business.new_customer_notice_hours)
+    ):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "too_soon_for_new")
+    if (
+        is_new
+        and business.new_customers_daily
+        and await new_customers_on(db, business, body.starts_at) >= business.new_customers_daily
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, "new_customers_full")
     if service.only_tag and service.only_tag not in customer.tags:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "members_only")
     if service.members_only and (
@@ -882,13 +907,20 @@ async def create_booking(
         pricing,
         pay_in_full=body.pay_in_full and not body.use_package,
         must_pay_deposit=rule == NoShowRule.DEPOSIT,
-        came_before=await came_before(db, customer),
+        came_before=not is_new,
         referral_percent=max(
             business.referral_percent if referrer else 0,
             await birthday_percent_for(db, business, customer, body.starts_at),
             await first_visit_percent_for(db, business, customer),
             await member_percent_for(db, business, customer, body.starts_at),
+            await tier_percent_for(db, business, customer),
         ),
+        extra_deposit_percent=min(
+            business.no_show_deposit_cap_percent,
+            business.no_show_deposit_percent * await no_show_count(db, customer.id),
+        )
+        if business.no_show_deposit_percent
+        else 0,
     )
     if link is not None:
         link.used_at = at
@@ -1620,6 +1652,17 @@ async def join_waitlist(
     else:
         # Asking again means they still want to hear.
         entry.notified_at = None
+    if body.resource_id is not None and any(r.id == body.resource_id for r in service.resources):
+        entry.resource_id = body.resource_id
+    if body.from_hour is not None or body.until_hour is not None:
+        entry.from_hour = body.from_hour
+        entry.until_hour = body.until_hour
+        if (
+            body.from_hour is not None
+            and body.until_hour is not None
+            and body.until_hour <= body.from_hour
+        ):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_hours")
         entry.part_of_day = body.part_of_day
     await db.commit()
     return WaitlistJoined(service_name=service.name, day=body.day)
@@ -1649,6 +1692,7 @@ async def review_my_booking(token: str, body: ReviewCreate, db: DbSession) -> Pu
             rating=body.rating,
             comment=body.comment,
             praise=list(dict.fromkeys(body.praise)),
+            nps=body.nps,
         )
     )
     await db.commit()

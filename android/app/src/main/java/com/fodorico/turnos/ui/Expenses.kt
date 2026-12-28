@@ -114,6 +114,8 @@ fun ExpensesDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: (
                         results.categories.forEach { line(it.category, it.amountMinor) }
                     }
                     HorizontalDivider()
+                    BudgetBlock(panel, business, LocalDate.now(deps.clock.withZone(business.timezone)))
+                    HorizontalDivider()
                     if (expenses.isEmpty()) Text(stringResource(R.string.expenses_empty), style = MaterialTheme.typography.bodySmall)
                     expenses.forEach { expense ->
                         Row(verticalAlignment = Alignment.CenterVertically) {

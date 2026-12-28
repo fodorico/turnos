@@ -2269,3 +2269,103 @@ class DemoMoreSettingsTest {
         assertEquals("invalid", bad.code)
     }
 }
+
+class DemoToolboxTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val today = LocalDate.of(2027, 3, 1)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    private fun at(day: LocalDate, hour: Int): Instant = day.atTime(hour, 0).atZone(zone).toInstant()
+
+    @Test
+    fun pollsCountVotesAndClose() = runTest {
+        val demo = DemoTurnos(clock)
+        val day = today.plusDays(3)
+        val poll = demo.createPoll("Clase especial", "", listOf(com.fodorico.turnos.domain.PollOptionInput(at(day, 10), 60), com.fodorico.turnos.domain.PollOptionInput(at(day, 18), 60, cap = 1)), null, null)
+        demo.votePoll(poll.code, "Ana", listOf(com.fodorico.turnos.domain.PollPick(1)))
+        demo.votePoll(poll.code, "Bruno", listOf(com.fodorico.turnos.domain.PollPick(0, maybe = true), com.fodorico.turnos.domain.PollPick(1)))
+        val read = demo.polls().single()
+        assertEquals(2, read.votes)
+        assertEquals(2, read.options[1].yes)
+        assertTrue(read.options[1].full)
+        assertEquals(1, read.leader)
+        val closed = demo.closePoll(poll.id, 1, block = true, tell = true)
+        assertEquals(2, closed.told)
+        assertEquals("poll_closed", (runCatching { demo.votePoll(poll.code, "Carla", emptyList()) }.exceptionOrNull() as TurnosException).code)
+    }
+
+    @Test
+    fun stockMovesOrdersAndReport() = runTest {
+        val demo = DemoTurnos(clock)
+        val gel = demo.createProduct("Gel", 500_000, 2)
+        val loss = demo.adjustStock(gel.id, -1, null, com.fodorico.turnos.domain.StockReason.LOSS, "Se cayó")
+        assertEquals(-1, loss.change)
+        assertEquals(1, demo.products().first { it.id == gel.id }.stock)
+        val count = demo.adjustStock(gel.id, null, 4, com.fodorico.turnos.domain.StockReason.OTHER, "")
+        assertEquals("count", count.reason)
+        assertEquals(3, count.change)
+        val order = demo.createOrder("Distribuidora", "", "", listOf(com.fodorico.turnos.domain.OrderLineInput(gel.id, 6, 200_000)))
+        assertEquals(1_200_000, order.totalMinor)
+        assertTrue(demo.sendOrder(order.id).message.contains("6 x Gel"))
+        demo.receiveOrder(order.id)
+        assertEquals(10, demo.products().first { it.id == gel.id }.stock)
+        assertEquals("already_received", (runCatching { demo.receiveOrder(order.id) }.exceptionOrNull() as TurnosException).code)
+        assertEquals(3, demo.stockMoves(gel.id).size)
+        assertTrue(demo.stockReport().lossesMinor > 0)
+    }
+
+    @Test
+    fun payLinksAndChecklist() = runTest {
+        val demo = DemoTurnos(clock)
+        val link = demo.createPayLink("Seña del curso", 1_000_000, null, today.plusDays(5))
+        assertEquals("open", link.status)
+        assertEquals("paid", demo.payPayLink(link.code, "Ana").status)
+        assertEquals("already_paid", (runCatching { demo.deletePayLink(link.id) }.exceptionOrNull() as TurnosException).code)
+        val item = demo.addChecklistItem("Barrer la vereda", "open")
+        assertTrue(demo.tickChecklist(item.id, today, true).done)
+        assertEquals(1, demo.checklistHistory(7).first().done)
+        assertTrue(demo.checklist(today.plusDays(1)).none { it.done })
+    }
+
+    @Test
+    fun pencilOverbookRestoreAndRefund() = runTest {
+        val demo = DemoTurnos(clock)
+        val service = demo.services().first()
+        val resource = service.resourceIds.first()
+        val slot = demo.nextFreeDay(DemoTurnos.SLUG, service.id, null, null).slots.first()
+        val pencil = demo.bookSpecial(service.id, resource, slot.startsAt, ana, "", tentative = true, overbook = false)
+        assertTrue(pencil.tentativeUntil != null)
+        assertEquals(null, demo.confirmPencil(pencil.id).tentativeUntil)
+        assertEquals("overbook_off", (runCatching { demo.bookSpecial(service.id, resource, slot.startsAt, ana, "", false, true) }.exceptionOrNull() as TurnosException).code)
+        demo.saveMoreSettings(mapOf("overbook_daily" to 1L))
+        val extra = demo.bookSpecial(service.id, resource, slot.startsAt, CustomerInput("Bruno Díaz", "+54 9 11 4444-0000"), "", false, true)
+        assertTrue(extra.overbooked)
+        assertEquals("overbook_full", (runCatching { demo.bookSpecial(service.id, resource, slot.startsAt, ana, "", false, true) }.exceptionOrNull() as TurnosException).code)
+        demo.setStatus(pencil.id, BookingStatus.CANCELLED, null, null, "")
+        assertEquals(BookingStatus.CONFIRMED, demo.restoreBooking(pencil.id).status)
+        assertTrue(demo.bookingHistory(pencil.id).isNotEmpty())
+        assertEquals("too_much", (runCatching { demo.refundPart(pencil.id, 100) }.exceptionOrNull() as TurnosException).code)
+    }
+
+    @Test
+    fun customerExtrasSearchAndBudget() = runTest {
+        val demo = DemoTurnos(clock)
+        val service = demo.services().first()
+        val slot = demo.nextFreeDay(DemoTurnos.SLUG, service.id, null, null).slots.first()
+        val made = demo.book(service.id, service.resourceIds.first(), slot.startsAt, ana, "")
+        val kid = demo.book(service.id, service.resourceIds.first(), slot.startsAt.plusSeconds(7200), CustomerInput("Leo Gómez", "+54 9 11 3333-0000"), "")
+        demo.setFamily(kid.customer.id, made.customer.id)
+        val extras = demo.customerExtras(made.customer.id)
+        assertEquals("Leo Gómez", extras.family.single().fullName)
+        demo.setServicePref(made.customer.id, service.id, 45, null, "")
+        assertEquals(45, demo.customerExtras(made.customer.id).prefs.single().durationMinutes)
+        assertEquals(null, demo.setServicePref(made.customer.id, service.id, null, null, ""))
+        assertTrue(demo.search("Gómez").any { it.kind == "customer" })
+        assertEquals(1, demo.setBudget("Insumos", 5_000_000).size)
+        assertEquals(0, demo.setBudget("Insumos", 0).size)
+        demo.saveMoreSettings(mapOf("tier_silver_minor" to 1L, "tier_silver_percent" to 5L))
+        demo.setStatus(made.id, BookingStatus.COMPLETED, null, null, "")
+        assertEquals("silver", demo.customerExtras(made.customer.id).tier)
+    }
+}

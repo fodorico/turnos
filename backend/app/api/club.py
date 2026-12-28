@@ -167,6 +167,11 @@ async def _membership_read(
 ) -> MembershipRead:
     day = local_day(business, now())
     counts = membership.ended_at is None and membership.paused_at is None
+    partner = (
+        await db.get(Customer, membership.partner_customer_id)
+        if membership.partner_customer_id
+        else None
+    )
     return MembershipRead(
         id=membership.id,
         customer_id=membership.customer_id,
@@ -179,6 +184,8 @@ async def _membership_read(
         paused=membership.paused_at is not None,
         ended=membership.ended_at is not None,
         included_left=await included_left(db, business, membership, plan, day) if counts else 0,
+        partner_id=membership.partner_customer_id,
+        partner_name=partner.full_name if partner is not None else "",
     )
 
 

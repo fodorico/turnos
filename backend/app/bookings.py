@@ -126,6 +126,9 @@ async def expire_holds(db: AsyncSession, at: datetime) -> None:
         await release_credits(db, booking)
         booking.status = BookingStatus.EXPIRED
         booking.hold_expires_at = None
+    from app.api.toolbox import free_lapsed
+
+    await free_lapsed(db, at)
 
 
 async def busy_times(
@@ -144,13 +147,16 @@ async def busy_times(
     busy: dict[int, list[Interval]] = defaultdict(list)
     # A service's time before each booking (getting the room ready) is taken too.
     before = func.make_interval(0, 0, 0, 0, 0, func.coalesce(Service.buffer_before_minutes, 0))
+    # And the professional's or room's own cleaning time after it.
+    after = func.make_interval(0, 0, 0, 0, 0, func.coalesce(Resource.cleanup_minutes, 0))
     bookings = (
-        select(Booking.resource_id, Booking.starts_at - before, Booking.blocked_until)
+        select(Booking.resource_id, Booking.starts_at - before, Booking.blocked_until + after)
         .outerjoin(Service, Service.id == Booking.service_id)
+        .outerjoin(Resource, Resource.id == Booking.resource_id)
         .where(
             Booking.resource_id.in_(resource_ids),
             Booking.starts_at - before < end,
-            Booking.blocked_until > start,
+            Booking.blocked_until + after > start,
             holds_time(at),
         )
     )
@@ -765,6 +771,7 @@ async def create_online_booking(
     must_pay_deposit: bool = False,
     came_before: bool = False,
     referral_percent: int = 0,
+    extra_deposit_percent: int = 0,
 ) -> tuple[Booking, str, Payment | None]:
     """A booking from the public page: confirmed at once when nothing is left to pay (no
     deposit, a trusted customer, a package session, or a gift card that covers it), otherwise
@@ -796,6 +803,9 @@ async def create_online_booking(
         deposit = 0
     else:
         deposit = service.deposit_minor(price, seats)
+    if extra_deposit_percent > 0 and credits.package is None and not pay_in_full:
+        # More of the price up front for those who missed bookings before.
+        deposit = min(price, deposit + (price * extra_deposit_percent + 50) // 100)
     from_card = min(credits.gift_card.balance_minor, deposit) if credits.gift_card else 0
     # Their credit at the business pays what the gift card didn't.
     from_credit = min(max(0, customer.credit_minor), deposit - from_card)
@@ -1016,7 +1026,18 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
     earlier = await db.scalar(
         select(WaitlistEntry.id).where(WaitlistEntry.booking_id == booking.id).limit(1)
     )
+    from app.api.toolbox import tier_of, year_spent
+
+    tier, tier_percent = (
+        tier_of(business, await year_spent(db, customer.id, at))
+        if business.tier_silver_minor or business.tier_gold_minor
+        else ("", 0)
+    )
     return PublicBookingRead(
+        tier=tier,
+        tier_percent=tier_percent,
+        refunded_minor=booking.refunded_minor,
+        ask_nps=business.ask_nps,
         visit_number=(visits or 0) + 1,
         package_sessions_left=package_left,
         photos=len(photos),

@@ -1,6 +1,7 @@
 package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.data.MorePanel
+import com.fodorico.turnos.data.ToolboxPanel
 import com.fodorico.turnos.data.VisitBooker
 import com.fodorico.turnos.data.OfficePanel
 import com.fodorico.turnos.data.ClubPanel
@@ -204,8 +205,9 @@ class RemoteBooker(private val api: ApiClient) : Booker, VisitBooker by RemoteVi
     override suspend fun myBooking(token: String): MyBooking =
         TurnosJson.myBooking(api.get("/api/public/bookings/${encode(token)}") as JSONObject)
 
-    override suspend fun review(token: String, rating: Int, comment: String): MyBooking {
+    override suspend fun review(token: String, rating: Int, comment: String, nps: Int?): MyBooking {
         val body = JSONObject().put("rating", rating).put("comment", comment)
+        nps?.let { body.put("nps", it) }
         return TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/review", body) as JSONObject)
     }
 
@@ -220,11 +222,14 @@ class RemoteBooker(private val api: ApiClient) : Booker, VisitBooker by RemoteVi
     override suspend fun arrive(token: String): MyBooking =
         TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/arrive") as JSONObject)
 
-    override suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput) {
+    override suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput, resourceId: Int?, fromHour: Int?, untilHour: Int?) {
         val body = JSONObject()
             .put("service_id", serviceId)
             .put("day", day.toString())
             .put("customer", TurnosJson.customerJson(customer))
+        resourceId?.let { body.put("resource_id", it) }
+        fromHour?.let { body.put("from_hour", it) }
+        untilHour?.let { body.put("until_hour", it) }
         api.post("/api/public/businesses/${encode(slug)}/waitlist", body)
     }
 
@@ -252,7 +257,7 @@ class RemoteBooker(private val api: ApiClient) : Booker, VisitBooker by RemoteVi
 }
 
 /** The business's side, with the owner's session [token]. */
-class RemotePanel(private val api: ApiClient, private val token: String) : Panel, ClubPanel by RemoteClub(api, token), OfficePanel by RemoteOffice(api, token), MorePanel by RemoteMore(api, token) {
+class RemotePanel(private val api: ApiClient, private val token: String) : Panel, ClubPanel by RemoteClub(api, token), OfficePanel by RemoteOffice(api, token), MorePanel by RemoteMore(api, token), ToolboxPanel by RemoteToolbox(api, token) {
     override suspend fun startVisit(bookingId: Int): Booking =
         TurnosJson.booking(api.post("/api/bookings/$bookingId/start", null, token) as JSONObject)
 

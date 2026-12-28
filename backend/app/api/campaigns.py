@@ -36,6 +36,12 @@ async def _audience(db: DbSession, business_id: int, audience: CampaignAudience)
     return [row[0] for row in rows]
 
 
+async def audience_for(
+    db: DbSession, business: Business, tag: str | None, inactive_days: int | None
+) -> list[Customer]:
+    return await _audience(db, business.id, CampaignAudience(tag=tag, inactive_days=inactive_days))
+
+
 @router.get("")
 async def list_campaigns(user: CurrentUser, db: DbSession) -> list[CampaignRead]:
     campaigns = await db.scalars(
@@ -71,23 +77,29 @@ async def send_campaign(body: CampaignCreate, user: OwnerUser, db: DbSession) ->
     if len(customers) > MAX_RECIPIENTS:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "too_many_recipients")
     at = now()
+    send_at = body.send_at if body.send_at is not None and body.send_at > at else at
+    sent = []
     for customer in customers:
         first = first_called(customer)
         text = body.body.replace("{nombre}", first)
-        await queue(
+        notification = await queue(
             db,
             business,
             customer,
             NotificationKind.CAMPAIGN,
             f"{text}\n{business.name}. Si no querés recibir más promociones, respondé BAJA.",
-            at,
+            send_at,
         )
+        sent.append(notification.id)
     campaign = Campaign(
         business_id=business.id,
         body=body.body,
         tag=body.tag,
         inactive_days=body.inactive_days,
         recipients=len(customers),
+        send_at=send_at if send_at > at else None,
+        customer_ids=[c.id for c in customers],
+        notification_ids=sent,
     )
     db.add(campaign)
     await db.commit()

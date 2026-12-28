@@ -12,6 +12,7 @@ from sqlalchemy.orm.strategy_options import _AbstractLoad
 
 from app.activity import log
 from app.api.deps import Payments
+from app.api.toolbox import check_overbook, own_terms, tell_mentioned
 from app.auth import AppSettings, CurrentUser, DbSession, OwnerUser
 from app.bookings import (
     class_key,
@@ -431,8 +432,11 @@ async def create_panel_booking(
         await chosen_extras(db, service, body.extra_ids),
         resource.id,
     )
+    pricing.extras = [*pricing.extras, *await own_terms(db, service, customer)]
     ends_at = starts_at + timedelta(minutes=service.duration_minutes + pricing.extra_minutes)
     key = await take_seats(db, service, resource.id, starts_at, body.seats, now())
+    if body.overbook:
+        await check_overbook(db, business, starts_at)
     booking = Booking(
         business_id=business.id,
         service_id=service.id,
@@ -454,6 +458,8 @@ async def create_panel_booking(
         extras=pricing.snapshot(),
         extra_minutes=pricing.extra_minutes,
         adjustment_minor=pricing.adjustment_minor * body.seats,
+        tentative_until=now() + timedelta(hours=business.pencil_hours) if body.tentative else None,
+        overbooked=body.overbook,
     )
     db.add(booking)
     await save_booking(db)
@@ -673,6 +679,7 @@ async def set_staff_note(
     if booking.staff_note != body.note:
         booking.staff_note = body.note
         await log(db, user, ActivityAction.STAFF_NOTE, now(), booking)
+        await tell_mentioned(db, booking, body.note, user.full_name or user.email)
     await db.commit()
     return await _read(db, user.business_id, booking.id)
 

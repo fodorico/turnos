@@ -33,6 +33,7 @@ from app.api import (
     storefront,
     team,
     todos,
+    toolbox,
     visitor,
     web,
 )
@@ -96,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for module in (
         health,
         auth,
+        toolbox,
         business,
         resources,
         services,

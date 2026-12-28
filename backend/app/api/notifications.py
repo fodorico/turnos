@@ -5,10 +5,11 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
+from app.api.toolbox import win_back
 from app.auth import CurrentUser, DbSession
 from app.bookings import now
 from app.club import renew_memberships
-from app.models import Booking, Business, Customer, Notification, Service, WaitlistEntry
+from app.models import Booking, Business, Customer, Notification, Resource, Service, WaitlistEntry
 from app.notify import notification_status, refresh_birthdays
 from app.schemas import ErrorRead, NotificationRead, WaitlistRead
 
@@ -29,6 +30,7 @@ async def list_notifications(
     business = await db.get_one(Business, user.business_id)
     await refresh_birthdays(db, business, at)
     await renew_memberships(db, business, at)
+    await win_back(db, business, at)
     await db.commit()
     query = (
         select(Notification, Customer.full_name, Booking)
@@ -115,6 +117,13 @@ async def list_waitlist(user: CurrentUser, db: DbSession) -> list[WaitlistRead]:
         .order_by(WaitlistEntry.day, WaitlistEntry.created_at)
         .limit(500)
     )
+    names = dict(
+        (
+            await db.execute(
+                select(Resource.id, Resource.name).where(Resource.business_id == user.business_id)
+            )
+        ).all()
+    )
     return [
         WaitlistRead(
             id=entry.id,
@@ -129,6 +138,10 @@ async def list_waitlist(user: CurrentUser, db: DbSession) -> list[WaitlistRead]:
             request=entry.request,
             note=entry.note,
             booking_id=entry.booking_id,
+            resource_id=entry.resource_id,
+            resource_name=names.get(entry.resource_id or 0, ""),
+            from_hour=entry.from_hour,
+            until_hour=entry.until_hour,
         )
         for entry, service_name, name, phone in rows.all()
     ]

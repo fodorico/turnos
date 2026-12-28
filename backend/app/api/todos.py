@@ -1,10 +1,13 @@
 """The team's to-dos: things to do that aren't bookings, with whom and by when."""
 
+from datetime import timedelta
+
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
 from app.auth import CurrentUser, DbSession
 from app.bookings import now
+from app.club import add_months
 from app.models import Resource, Todo
 from app.schemas import ErrorRead, TodoCreate, TodoRead, TodoUpdate
 
@@ -57,7 +60,22 @@ async def update_todo(todo_id: int, body: TodoUpdate, user: CurrentUser, db: DbS
     """Mark it done (or not) or change its words."""
     todo = await _owned(db, user.business_id, todo_id)
     if body.done is not None:
+        first_time = body.done and todo.done_at is None
         todo.done_at = (todo.done_at or now()) if body.done else None
+        if first_time and todo.repeat:
+            # A repeating to-do comes back for the next week or month.
+            due = todo.due_on or now().date()
+            nxt = due + timedelta(weeks=1) if todo.repeat == "weekly" else add_months(due, 1)
+            db.add(
+                Todo(
+                    business_id=todo.business_id,
+                    text=todo.text,
+                    resource_id=todo.resource_id,
+                    customer_id=todo.customer_id,
+                    due_on=nxt,
+                    repeat=todo.repeat,
+                )
+            )
     if body.text is not None:
         todo.text = body.text
     await db.commit()

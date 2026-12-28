@@ -3,6 +3,7 @@
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select, update
 
+from app.api.toolbox import record_move
 from app.auth import CurrentUser, DbSession, OwnerUser
 from app.models import Booking, Product, ProductSale
 from app.schemas import (
@@ -95,6 +96,7 @@ async def sell_product(
         )
         if taken.rowcount == 0:  # type: ignore[attr-defined]
             raise HTTPException(status.HTTP_409_CONFLICT, "out_of_stock")
+        record_move(db, product, -body.quantity, "sale", user.full_name or user.email)
     sale = ProductSale(
         business_id=user.business_id,
         product_id=product.id,
@@ -128,5 +130,8 @@ async def undo_sale(sale_id: int, user: OwnerUser, db: DbSession) -> None:
         .where(Product.id == sale.product_id, Product.stock.is_not(None))
         .values(stock=Product.stock + sale.quantity)
     )
+    product = await db.get(Product, sale.product_id)
+    if product is not None and product.stock is not None:
+        record_move(db, product, sale.quantity, "undo", user.full_name or user.email)
     await db.delete(sale)
     await db.commit()

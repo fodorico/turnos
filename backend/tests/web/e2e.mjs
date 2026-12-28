@@ -1983,6 +1983,67 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await api("/api/business", { __method: "PATCH", queue_enabled: false, late_cancel_fee_minor: 0, no_show_fee_minor: 0 }, cookie);
   await api(`/api/services/${simple.data.id}`, { __method: "PATCH", online: false }, cookie);
 }
+// Round 56: time polls, payment links, the stock page, the checklist, the customer's own prices
+// and family, the new rules and reports, and the hours line on the business page.
+{
+  const day = new Date(Date.now() + 9 * 86400_000).toISOString().slice(0, 10);
+  const poll = await api("/api/polls", { title: "Clínica de pádel", options: [{ starts_at: `${day}T21:00:00Z`, minutes: 90, cap: 4 }, { starts_at: `${day}T22:30:00Z`, minutes: 90 }] }, cookie);
+  check(poll.status === 201, "a time poll is created");
+  w = await open(`/encuesta/${poll.data.code}`);
+  await waitFor(w, () => w.document.querySelector(".poll-pick"), "the poll page");
+  const pollInputs = [...w.document.querySelectorAll(".card input")];
+  pollInputs[0].value = "Vera Poll";
+  pollInputs[1].value = "1155559090";
+  w.document.querySelector(".poll-pick").click();
+  await waitFor(w, () => w.document.querySelector(".poll-pick.yes"), "a time picked");
+  button(w, "Mandar mi voto").click();
+  await waitFor(w, () => text(w).includes("1 sí"), "the vote counted");
+  check(true, "a customer votes in a time poll");
+  w = await open("/panel/encuestas", cookie);
+  await waitFor(w, () => text(w).includes("Clínica de pádel") && text(w).includes("Vera Poll"), "the polls page");
+  check(button(w, "Elegir") && button(w, "Crear encuesta"), "the polls page shows the votes and lets the time be chosen");
+
+  const payLink = await api("/api/pay-links", { concept: "Seña de evento", amount_minor: 300000 }, cookie);
+  check(payLink.status === 201 && payLink.data.url.includes("/cobro/"), "a payment link is created");
+  w = await open(`/cobro/${payLink.data.code}`);
+  await waitFor(w, () => w.document.querySelector(".paylink-pay"), "the payment link page");
+  w.document.querySelector(".card input").value = "Vera Poll";
+  w.document.querySelector(".paylink-pay").click();
+  await waitFor(w, () => w.document.querySelector(".paylink-paid"), "paid");
+  check(true, "a payment link is paid (simulated)");
+  w = await open("/panel/cobros", cookie);
+  await waitFor(w, () => text(w).includes("Seña de evento") && text(w).includes("Pagado"), "the payment links page");
+  check(button(w, "Crear link de cobro"), "the payment links page lists them");
+
+  const product = await api("/api/products", { name: "Grip", price_minor: 400000, stock: 1, low_stock_at: 2, cost_minor: 150000, supplier: "Pádel Sur" }, cookie);
+  check(product.status === 201, "a product with stock");
+  w = await open("/panel/stock", cookie);
+  await waitFor(w, () => text(w).includes("Productos con stock") && text(w).includes("Grip"), "the stock page");
+  button(w, "Armar órdenes con lo que falta").click();
+  await waitFor(w, () => text(w).includes("Pádel Sur") && button(w, "Llegó"), "an order made from what's low");
+  check(button(w, "Pedir") && text(w).includes("al costo"), "the stock page has orders, value and moves");
+
+  await api("/api/checklist", { text: "Barrer las canchas" }, cookie);
+  w = await open("/panel/checklist", cookie);
+  await waitFor(w, () => text(w).includes("Barrer las canchas"), "the checklist");
+  w.document.querySelector(".checklist-items input").click();
+  await waitFor(w, () => text(w).includes("Completo 1 de 30 días."), "a ticked item");
+  check(w.document.querySelector(".checklist-items input").checked, "the checklist keeps the day's ticks");
+
+  const vera = (await api("/api/customers?search=Vera", undefined, cookie)).data[0];
+  w = await open(`/panel/clientes/${vera.id}`, cookie);
+  await waitFor(w, () => text(w).includes("Precios propios, familia y cobros"), "the customer's own prices");
+  check(button(w, "Crear link de cobro") && text(w).includes("Sumar un familiar a su cargo"), "the customer card has own prices, family and payment links");
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".rules-block"), "the new rules");
+  check(text(w).includes("Niveles por lo que gastan en el año") && text(w).includes("Mensaje fuera de horario"), "the business sets the new rules");
+  w = await open("/panel/reportes", cookie);
+  await waitFor(w, () => text(w).includes("Ranking del equipo") || text(w).includes("en gift cards sin usar"), "more reports");
+  check(text(w).includes("ticket de nuevos"), "the reports add gift cards, tickets and the team ranking");
+  w = await open(`/${slug}`);
+  await waitFor(w, () => w.document.querySelector(".hours summary"), "the business page hours");
+  check(w.document.querySelector(".closes-at") || w.document.querySelector(".opens-at") || text(w).includes("Cerrado ahora"), "the page says when it closes or opens");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

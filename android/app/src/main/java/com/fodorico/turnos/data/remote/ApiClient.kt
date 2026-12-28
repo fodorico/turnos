@@ -92,6 +92,7 @@ class ApiClient(baseUrl: String, private val timeoutMillis: Int = 15_000) {
 
     private fun parse(text: String): Any = when {
         text.isBlank() -> JSONObject()
+        text.trim() == "null" -> JSONObject.NULL
         text.trimStart().startsWith("[") -> JSONArray(text)
         else -> JSONObject(text)
     }

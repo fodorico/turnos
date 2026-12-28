@@ -21,6 +21,7 @@ from app.models import (
     Business,
     ChargeKind,
     Customer,
+    CustomerCharge,
     Membership,
     Notification,
     NotificationKind,
@@ -307,8 +308,10 @@ async def offer_freed_time(
     service_id: int,
     starts_at: datetime,
     at: datetime,
+    resource_id: int | None = None,
 ) -> None:
-    """Tell whoever waits for that service on that day that a time may be free."""
+    """Tell whoever waits for that service on that day that a time may be free, unless they
+    asked for another professional or other hours."""
     day = starts_at.astimezone(ZoneInfo(business.timezone)).date()
     waiting = await db.scalars(
         select(WaitlistEntry).where(
@@ -323,7 +326,14 @@ async def offer_freed_time(
     service = await db.get_one(Service, service_id)
     hour = starts_at.astimezone(ZoneInfo(business.timezone)).hour
     part = "morning" if hour < 13 else "afternoon"
-    entries = [e for e in waiting if not (e.part_of_day and e.part_of_day != part)]
+    entries = [
+        e
+        for e in waiting
+        if not (e.part_of_day and e.part_of_day != part)
+        and not (e.resource_id and resource_id and e.resource_id != resource_id)
+        and not (e.from_hour is not None and hour < e.from_hour)
+        and not (e.until_hour is not None and hour >= e.until_hour)
+    ]
     # Members hear first; everyone else 15 minutes later, when a member was told.
     members = set(
         await db.scalars(
@@ -404,6 +414,24 @@ async def booking_changed(
     if now_status == BookingStatus.CANCELLED and before != now_status:
         booking.cancelled_at = at
         fee = cancel_fee(business, booking, at) if by_customer else 0
+        if fee and business.forgive_first_late_cancel:
+            # The first late cancel is let go; from the second on it's charged.
+            before_fees = await db.scalar(
+                select(func.count(CustomerCharge.id)).where(
+                    CustomerCharge.customer_id == customer.id,
+                    CustomerCharge.kind == ChargeKind.LATE_CANCEL,
+                )
+            )
+            forgiven = await db.scalar(
+                select(func.count(Booking.id)).where(
+                    Booking.customer_id == customer.id,
+                    Booking.id != booking.id,
+                    Booking.staff_note.startswith("[perdonada]"),
+                )
+            )
+            if not before_fees and not forgiven:
+                fee = 0
+                booking.staff_note = ("[perdonada] cancelación tarde. " + booking.staff_note)[:1000]
         if fee:
             await add_charge(db, business, booking, customer, ChargeKind.LATE_CANCEL, fee, at)
     if now_status == BookingStatus.NO_SHOW and before != now_status:
@@ -548,10 +576,14 @@ async def booking_changed(
         # It won't happen: the package session, gift card amount and coupon use go back.
         await release_credits(db, booking)
     if before in ACTIVE_STATUSES and now_status not in ACTIVE_STATUSES:
-        await offer_freed_time(db, settings, business, booking.service_id, booking.starts_at, at)
+        await offer_freed_time(
+            db, settings, business, booking.service_id, booking.starts_at, at, booking.resource_id
+        )
     elif moved_from is not None:
         # The old time is free now; tell whoever waits for that day.
-        await offer_freed_time(db, settings, business, booking.service_id, moved_from, at)
+        await offer_freed_time(
+            db, settings, business, booking.service_id, moved_from, at, booking.resource_id
+        )
 
 
 async def resend_booking(db: AsyncSession, booking: Booking, at: datetime) -> Notification:

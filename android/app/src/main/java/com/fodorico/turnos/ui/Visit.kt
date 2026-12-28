@@ -140,6 +140,8 @@ private fun GiftCardDialog(deps: AppDeps, business: PublicBusiness, onDismiss: (
     var bought by remember { mutableStateOf<String?>(null) }
     var check by remember { mutableStateOf("") }
     var balance by remember { mutableStateOf<GiftCardBalance?>(null) }
+    var toPhone by remember { mutableStateOf("") }
+    var deliverDay by remember { mutableStateOf("") }
     val act = rememberAct()
     val cur = business.currency
     VisitDialog(stringResource(R.string.visit_gift), "gift_dialog", onDismiss) {
@@ -154,9 +156,19 @@ private fun GiftCardDialog(deps: AppDeps, business: PublicBusiness, onDismiss: (
             BuyerFields(name, phone, { name = it }, { phone = it }, "gift")
             OutlinedTextField(recipient, { recipient = it.take(120) }, label = { Text(stringResource(R.string.gift_recipient)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(message, { message = it.take(300) }, label = { Text(stringResource(R.string.gift_message)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(toPhone, { toPhone = it.take(32) }, label = { Text(stringResource(R.string.gift_recipient_phone)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("gift_to_phone"))
+            OutlinedTextField(deliverDay, { deliverDay = it.take(10) }, label = { Text(stringResource(R.string.gift_deliver_day)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("gift_deliver_day"))
+            val deliverAt = typedInstant(deliverDay, "09:00", business.timezone)
             Button(
-                onClick = { act { bought = deps.booker.buyGiftCard(business.slug, amount, CustomerInput(name.trim(), phone.trim()), recipient.trim(), message.trim()).code } },
-                enabled = name.isNotBlank() && phone.count(Char::isDigit) >= 6,
+                onClick = {
+                    act {
+                        bought = deps.booker.buyGiftCard(
+                            business.slug, amount, CustomerInput(name.trim(), phone.trim()), recipient.trim(), message.trim(),
+                            toPhone.trim().ifBlank { null }, deliverAt.takeIf { toPhone.isNotBlank() },
+                        ).code
+                    }
+                },
+                enabled = name.isNotBlank() && phone.count(Char::isDigit) >= 6 && (deliverDay.isBlank() || deliverAt != null),
                 modifier = Modifier.fillMaxWidth().testTag("gift_buy"),
             ) { Text(stringResource(R.string.gift_buy, Money.format(amount, cur))) }
             Text(stringResource(R.string.simulated_payment), style = MaterialTheme.typography.bodySmall)
@@ -183,6 +195,10 @@ private fun PackagesDialog(deps: AppDeps, business: PublicBusiness, onDismiss: (
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var done by remember { mutableStateOf<String?>(null) }
+    var gift by remember { mutableStateOf(false) }
+    var giftName by remember { mutableStateOf("") }
+    var giftPhone by remember { mutableStateOf("") }
+    var giftNote by remember { mutableStateOf("") }
     val act = rememberAct()
     val cur = business.currency
     VisitDialog(stringResource(R.string.visit_packages), "packages_dialog", onDismiss) {
@@ -198,15 +214,25 @@ private fun PackagesDialog(deps: AppDeps, business: PublicBusiness, onDismiss: (
         }
         if (chosen != null && done == null) {
             BuyerFields(name, phone, { name = it }, { phone = it }, "package")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(gift, { gift = it }, modifier = Modifier.testTag("package_gift"))
+                Text(stringResource(R.string.package_is_gift), modifier = Modifier.padding(start = 8.dp))
+            }
+            if (gift) {
+                OutlinedTextField(giftName, { giftName = it.take(120) }, label = { Text(stringResource(R.string.package_gift_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("package_gift_name"))
+                OutlinedTextField(giftPhone, { giftPhone = it.take(32) }, label = { Text(stringResource(R.string.package_gift_phone)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("package_gift_phone"))
+                OutlinedTextField(giftNote, { giftNote = it.take(300) }, label = { Text(stringResource(R.string.gift_message)) }, modifier = Modifier.fillMaxWidth())
+            }
             Button(
                 onClick = {
                     val id = chosen ?: return@Button
                     act {
-                        val bought = deps.booker.buyPackage(business.slug, id, CustomerInput(name.trim(), phone.trim()))
+                        val to = if (gift) CustomerInput(giftName.trim(), giftPhone.trim()) else null
+                        val bought = deps.booker.buyPackage(business.slug, id, CustomerInput(name.trim(), phone.trim()), to, if (gift) giftNote.trim() else "")
                         done = boughtText.format(bought.name, bought.sessionsLeft)
                     }
                 },
-                enabled = name.isNotBlank() && phone.count(Char::isDigit) >= 6,
+                enabled = name.isNotBlank() && phone.count(Char::isDigit) >= 6 && (!gift || giftName.isNotBlank() && giftPhone.count(Char::isDigit) >= 6),
                 modifier = Modifier.fillMaxWidth().testTag("package_buy"),
             ) { Text(stringResource(R.string.package_buy)) }
             Text(stringResource(R.string.simulated_payment), style = MaterialTheme.typography.bodySmall)

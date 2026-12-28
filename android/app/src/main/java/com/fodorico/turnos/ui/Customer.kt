@@ -1220,11 +1220,16 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             }
             if (noSlots) {
                 val joinedText = stringResource(R.string.waitlist_joined, service.name, date.toString())
+                var waitPart by remember { mutableIntStateOf(0) }
+                WaitHoursChips(waitPart) { waitPart = it }
                 OutlinedButton(
                     onClick = {
                         scope.launch {
                             try {
-                                deps.booker.joinWaitlist(slug, serviceId, date, CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }))
+                                deps.booker.joinWaitlist(
+                                    slug, serviceId, date, CustomerInput(name.trim(), phone.trim(), email.trim().ifBlank { null }),
+                                    resourceId, WAIT_PARTS[waitPart].first, WAIT_PARTS[waitPart].second,
+                                )
                                 snackbar.showSnackbar(joinedText)
                             } catch (e: Exception) {
                                 snackbar.showSnackbar(errorMessage(context, e))
@@ -1515,8 +1520,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             if (booking.customerPublicNote.isNotBlank() && booking.status.active) {
                 Text(booking.customerPublicNote, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("my_public_note"))
             }
+            MyBookingToolbox(booking)
             if (booking.status == BookingStatus.COMPLETED) {
-                ReviewBlock(deps, token, booking.reviewRating, onDone = loaded.reload)
+                ReviewBlock(deps, token, booking.reviewRating, booking.askNps, onDone = loaded.reload)
                 val google = booking.googleReviewUrl
                 if ((booking.reviewRating ?: 0) >= 4 && google.startsWith("https://")) {
                     OutlinedButton(onClick = { deps.onOpenUrl(google) }, modifier = Modifier.testTag("google_review")) {
@@ -1804,13 +1810,14 @@ fun MyBookingsScreen(deps: AppDeps, go: (Route) -> Unit) {
 /** A review for a booking the customer came to, or the stars they gave. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReviewBlock(deps: AppDeps, token: String, given: Int?, onDone: () -> Unit) {
+private fun ReviewBlock(deps: AppDeps, token: String, given: Int?, askNps: Boolean, onDone: () -> Unit) {
     if (given != null) {
         Text(stringResource(R.string.review_given, Stars.text(given.toDouble())), modifier = Modifier.testTag("review_done"))
         return
     }
     var rating by remember { mutableIntStateOf(0) }
     var comment by remember { mutableStateOf("") }
+    var nps by remember { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -1831,11 +1838,12 @@ private fun ReviewBlock(deps: AppDeps, token: String, given: Int?, onDone: () ->
         label = { Text(stringResource(R.string.review_comment)) },
         modifier = Modifier.fillMaxWidth(),
     )
+    if (askNps) NpsPicker(nps) { nps = it }
     Button(
         onClick = {
             scope.launch {
                 try {
-                    deps.booker.review(token, rating, comment.trim())
+                    deps.booker.review(token, rating, comment.trim(), nps)
                     onDone()
                 } catch (e: Exception) {
                     snackbar.showSnackbar(errorMessage(context, e))
