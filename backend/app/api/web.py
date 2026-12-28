@@ -293,6 +293,11 @@ async def gift_page(slug: str) -> HTMLResponse:
     return _page()
 
 
+@router.get("/{slug}/mi-cuenta")
+async def portal_page(slug: str) -> HTMLResponse:
+    return _page()
+
+
 @router.get("/{slug}/bono/{package_id}")
 async def package_page(slug: str, package_id: int) -> HTMLResponse:
     return _page()
@@ -391,6 +396,16 @@ async def panel_pay_links_page() -> HTMLResponse:
 
 @router.get("/panel/checklist")
 async def panel_checklist_page() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/sedes")
+async def panel_locations_page() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/integraciones")
+async def panel_integrations_page() -> HTMLResponse:
     return _page()
 
 

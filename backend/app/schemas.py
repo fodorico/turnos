@@ -4,7 +4,7 @@ datetimes are ISO 8601 with their offset."""
 import re
 from datetime import date, datetime, time
 from itertools import pairwise
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import (
@@ -350,6 +350,18 @@ class BusinessRead(BaseModel):
     winback_percent: int = 0
     expense_budgets: dict[str, int] = {}
     away_message: str = ""
+    points_per_thousand: int = 0
+    points_online_bonus: int = 0
+    points_birthday_bonus: int = 0
+    points_referral_bonus: int = 0
+    point_value_minor: int = 0
+    points_min_redeem: int = 0
+    points_expire_days: int = 0
+    referral_reward_minor: int = 0
+    referral_min_minor: int = 0
+    customer_portal: bool = False
+    embed_label: str = ""
+    embed_color: str = ""
 
 
 class BusinessUpdate(BaseModel):
@@ -604,6 +616,20 @@ class BusinessUpdate(BaseModel):
     away_message: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None
     ) = None
+    points_per_thousand: int | None = Field(default=None, ge=0, le=1000)
+    points_online_bonus: int | None = Field(default=None, ge=0, le=10000)
+    points_birthday_bonus: int | None = Field(default=None, ge=0, le=10000)
+    points_referral_bonus: int | None = Field(default=None, ge=0, le=10000)
+    point_value_minor: int | None = Field(default=None, ge=0)
+    points_min_redeem: int | None = Field(default=None, ge=0, le=1000000)
+    points_expire_days: int | None = Field(default=None, ge=0, le=3650)
+    referral_reward_minor: int | None = Field(default=None, ge=0)
+    referral_min_minor: int | None = Field(default=None, ge=0)
+    customer_portal: bool | None = None
+    embed_label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = (
+        None
+    )
+    embed_color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
 
 
 # Resources
@@ -760,6 +786,7 @@ class ResourceRead(BaseModel):
     hourly_rate_minor: int = 0
     chair_rent_minor: int = 0
     cleanup_minutes: int = 0
+    location_id: int | None = None
 
 
 class TimeOffCreate(BaseModel):
@@ -811,6 +838,16 @@ class Question(BaseModel):
 
     label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
     required: bool = False
+    # text, yes_no, choice (one of `options`) or number.
+    kind: Literal["text", "yes_no", "choice", "number"] = "text"
+    options: Annotated[
+        list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]],
+        Field(max_length=12),
+    ] = []
+    # A hint under the question ("Por ejemplo: alergia al látex").
+    help: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    # Only asked to someone who never came.
+    new_only: bool = False
 
 
 Questions = Annotated[list[Question], Field(max_length=10)]
@@ -1134,6 +1171,7 @@ class PublicResourceRead(BaseModel):
     id: int
     name: str
     kind: str
+    location_id: int | None = None
     # In a service: what it costs with this professional, when it's their own price.
     price_minor: int | None = None
     # A few words about the professional.
@@ -1285,6 +1323,19 @@ class ServiceOrder(BaseModel):
     ids: Annotated[list[int], Field(min_length=1, max_length=500)]
 
 
+class LocationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    address: str
+    phone: str
+    note: str
+    sort_order: int
+    is_active: bool
+    resources: int = 0
+
+
 class PublicBusinessRead(BaseModel):
     name: str
     slug: str
@@ -1398,6 +1449,12 @@ class PublicBusinessRead(BaseModel):
     has_plans: bool = False
     away_message: str = ""
     ask_nps: bool = False
+    # Its branches, when it has more than one place; each resource says where it works.
+    locations: list[LocationRead] = []
+    # It gives loyalty points (and what one is worth), and customers have their own page.
+    points_per_thousand: int = 0
+    point_value_minor: int = 0
+    customer_portal: bool = False
 
 
 class PublicClosureRead(BaseModel):
@@ -1711,6 +1768,15 @@ class PublicBookingRead(BaseModel):
     tier_percent: int = 0
     refunded_minor: int = 0
     ask_nps: bool = False
+    # The customer's loyalty points, what one is worth and whether they can use them now.
+    points: int = 0
+    point_value_minor: int = 0
+    can_redeem_points: bool = False
+    credit_minor_left: int = 0
+    # The branch the booking is at.
+    location_name: str = ""
+    location_address: str = ""
+    location_note: str = ""
 
 
 class PublicBookingCreated(PublicBookingRead):
@@ -2767,9 +2833,6 @@ class GiftCardRead(BaseModel):
     is_active: bool
     created_at: datetime
     service_ids: list[int] = []
-
-
-PublicBusinessRead.model_rebuild()
 
 
 # Extras and price rules
@@ -4365,3 +4428,197 @@ class TentativeConfirm(BaseModel):
 
 
 CustomerExtrasRead.model_rebuild()
+
+
+# Tanda 122
+
+Words200 = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+
+
+class LocationIn(BaseModel):
+    name: ShortName
+    address: Words200 = ""
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    note: Words200 = ""
+    sort_order: int = Field(default=0, ge=0, le=1000)
+    is_active: bool = True
+
+
+class ResourceLocation(BaseModel):
+    location_id: int | None = None
+
+
+class PointEntryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    change: int
+    reason: str
+    note: str
+    by: str
+    booking_id: int | None
+    created_at: datetime
+
+
+class PointsRead(BaseModel):
+    points: int
+    value_minor: int
+    can_redeem: bool
+    entries: list[PointEntryRead] = []
+
+
+class PointsAdjust(BaseModel):
+    change: int = Field(ge=-1000000, le=1000000)
+    note: Words200 = ""
+
+
+class PointsRedeem(BaseModel):
+    # None uses them all.
+    points: int | None = Field(default=None, ge=1)
+
+
+class PointsHolder(BaseModel):
+    customer_id: int
+    name: str
+    points: int
+
+
+class PointsReportRead(BaseModel):
+    currency: str
+    outstanding: int
+    outstanding_minor: int
+    earned: int
+    redeemed: int
+    expired: int
+    top: list[PointsHolder]
+
+
+class ReferrerRead(BaseModel):
+    customer_id: int
+    name: str
+    friends: int
+    first_visits: int
+    rewards_minor: int
+
+
+class ApiKeyIn(BaseModel):
+    name: ShortName
+
+
+class ApiKeyRead(BaseModel):
+    id: int
+    name: str
+    prefix: str
+    last_used_at: datetime | None
+    revoked_at: datetime | None
+    created_at: datetime
+    # Only when it's made: the whole key, never shown again.
+    key: str = ""
+
+
+WEBHOOK_EVENTS = (
+    "booking.created",
+    "booking.cancelled",
+    "booking.completed",
+    "booking.no_show",
+    "booking.moved",
+    "deposit.paid",
+)
+WebhookEvent = Literal[
+    "booking.created",
+    "booking.cancelled",
+    "booking.completed",
+    "booking.no_show",
+    "booking.moved",
+    "deposit.paid",
+]
+
+
+class WebhookIn(BaseModel):
+    url: Annotated[
+        str, StringConstraints(strip_whitespace=True, pattern=r"^https://\S+$", max_length=300)
+    ]
+    events: Annotated[list[WebhookEvent], Field(min_length=1, max_length=6)]
+    is_active: bool = True
+
+
+class WebhookRead(BaseModel):
+    id: int
+    url: str
+    events: list[str]
+    secret: str
+    is_active: bool
+    created_at: datetime
+    deliveries: int = 0
+
+
+class WebhookDeliveryRead(BaseModel):
+    id: int
+    event: str
+    payload: dict[str, Any]
+    signature: str
+    created_at: datetime
+
+
+class EmbedRead(BaseModel):
+    url: str
+    iframe: str
+    button: str
+
+
+class PortalAsk(BaseModel):
+    phone: Phone
+
+
+class PortalAsked(BaseModel):
+    sent: bool
+    # Only in the demo and in tests: the code itself, since no message really goes out.
+    demo_code: str = ""
+
+
+class PortalEnter(BaseModel):
+    phone: Phone
+    code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=4, max_length=8)]
+
+
+class PortalSessionRead(BaseModel):
+    token: str
+
+
+class PortalBooking(BaseModel):
+    service_name: str
+    resource_name: str
+    starts_at: datetime
+    status: str
+    price_minor: int
+    location_name: str = ""
+
+
+class PortalRead(BaseModel):
+    business_name: str
+    currency: str
+    full_name: str
+    phone: str
+    email: str
+    upcoming: list[PortalBooking]
+    past: list[PortalBooking]
+    points: int
+    point_value_minor: int
+    can_redeem: bool
+    credit_minor: int
+    referral_code: str
+    friends: int
+    gift_cards: list[str] = []
+    packages: list[str] = []
+
+
+class PortalUpdate(BaseModel):
+    email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+    contact_preference: Literal["", "whatsapp", "sms", "email", "call"] | None = None
+
+
+class AnswerCount(BaseModel):
+    service_name: str
+    question: str
+    answer: str
+    count: int

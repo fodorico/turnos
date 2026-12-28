@@ -663,7 +663,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 null
             }
         }
-        val answered = service.questions.indices.all { !service.questions[it].required || answers[it].isNotBlank() }
+        val answered = service.questions.indices.all { (!service.questions[it].mustAnswer || answers[it].isNotBlank()) && service.questions[it].accepts(answers[it]) }
         // What's left to pay online now, with the codes applied.
         val toPay = when {
             usePackage -> 0L
@@ -1127,12 +1127,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 }
             }
             service.questions.forEachIndexed { index, question ->
-                OutlinedTextField(
-                    answers[index],
-                    { answers[index] = it },
-                    label = { Text(if (question.required) stringResource(R.string.required_mark, question.label) else question.label) },
-                    modifier = Modifier.fillMaxWidth().testTag("book_answer_$index"),
-                )
+                QuestionInput(question, answers[index], index) { answers[index] = it }
             }
             TextButton(onClick = { showCodes = !showCodes }, modifier = Modifier.testTag("book_codes")) { Text(stringResource(R.string.codes_title)) }
             if (showCodes) {
@@ -1521,6 +1516,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                 Text(booking.customerPublicNote, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("my_public_note"))
             }
             MyBookingToolbox(booking)
+            MyBookingGrowth(deps, token, booking, onDone = loaded.reload)
             if (booking.status == BookingStatus.COMPLETED) {
                 ReviewBlock(deps, token, booking.reviewRating, booking.askNps, onDone = loaded.reload)
                 val google = booking.googleReviewUrl

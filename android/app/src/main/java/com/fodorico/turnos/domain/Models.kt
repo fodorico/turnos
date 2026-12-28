@@ -191,6 +191,8 @@ data class Resource(
     val commissionPercent: Int = 0,
     /** A few words about them for the booking page. */
     val bio: String = "",
+    /** The branch they work at, if the business has branches. */
+    val locationId: Int? = null,
 )
 
 data class Service(
@@ -253,7 +255,28 @@ data class Service(
 }
 
 /** Something the business asks whoever books a service. */
-data class Question(val label: String, val required: Boolean = false)
+/** A question of the service: [kind] is text, yes_no, choice (one of [options]) or number. */
+data class Question(
+    val label: String,
+    val required: Boolean = false,
+    val kind: String = "text",
+    val options: List<String> = emptyList(),
+    val help: String = "",
+    /** Only asked to someone who never came. */
+    val newOnly: Boolean = false,
+) {
+    /** What a customer must answer to book. */
+    val mustAnswer: Boolean get() = required && !newOnly
+
+    /** Whether [answer] fits the kind; an empty one always fits here. */
+    fun accepts(answer: String): Boolean = when {
+        answer.isBlank() -> true
+        kind == "yes_no" -> answer == "Sí" || answer == "No"
+        kind == "choice" && options.isNotEmpty() -> answer in options
+        kind == "number" -> answer.replace(',', '.').toDoubleOrNull() != null
+        else -> true
+    }
+}
 
 /** A question of the service with what the customer answered. */
 data class Answer(val question: String, val answer: String)
@@ -425,6 +448,8 @@ data class PublicResource(
     val languages: List<String> = emptyList(),
     /** Photos of their work, https only. */
     val portfolio: List<String> = emptyList(),
+    /** The branch they work at; null when the business has one place. */
+    val locationId: Int? = null,
 )
 
 /** A version of a service the customer picks, adding minutes and price. */
@@ -699,6 +724,11 @@ data class PublicBusiness(
     /** Shown on the page while the business is away; empty is none. */
     val awayMessage: String = "",
     val askNps: Boolean = false,
+    /** Its branches, when it has them. */
+    val locations: List<Location> = emptyList(),
+    /** It gives loyalty points, and customers have their own page. */
+    val pointsPerThousand: Int = 0,
+    val customerPortal: Boolean = false,
 )
 
 /** A coupon shown on the business's page: [percent] says whether [value] is a percent or money. */
@@ -863,6 +893,15 @@ data class MyBooking(
     val refundedMinor: Long = 0,
     /** The business asks 0..10 how likely they'd recommend it. */
     val askNps: Boolean = false,
+    /** The customer's loyalty points, what one is worth and whether they can use them now. */
+    val points: Int = 0,
+    val pointValueMinor: Long = 0,
+    val canRedeemPoints: Boolean = false,
+    val creditMinorLeft: Long = 0,
+    /** The branch it's at. */
+    val locationName: String = "",
+    val locationAddress: String = "",
+    val locationNote: String = "",
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

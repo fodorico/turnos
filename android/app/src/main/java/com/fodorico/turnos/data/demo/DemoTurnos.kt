@@ -3,6 +3,19 @@ package com.fodorico.turnos.data.demo
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.domain.AnswerCount
+import com.fodorico.turnos.domain.ApiKeyItem
+import com.fodorico.turnos.domain.EmbedCode
+import com.fodorico.turnos.domain.Location
+import com.fodorico.turnos.domain.LocationInput
+import com.fodorico.turnos.domain.PointEntry
+import com.fodorico.turnos.domain.Points
+import com.fodorico.turnos.domain.PointsHolder
+import com.fodorico.turnos.domain.PointsInfo
+import com.fodorico.turnos.domain.PointsReport
+import com.fodorico.turnos.domain.Referrer
+import com.fodorico.turnos.domain.WebhookDelivery
+import com.fodorico.turnos.domain.WebhookItem
 import com.fodorico.turnos.domain.ExploreBusiness
 import com.fodorico.turnos.domain.QueuePlace
 import com.fodorico.turnos.domain.QueueEntryItem
@@ -575,7 +588,8 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private fun answersFor(service: Service, answers: List<String>): List<Answer> =
         service.questions.mapIndexed { index, question ->
             val answer = answers.getOrNull(index)?.trim().orEmpty()
-            if (question.required && answer.isEmpty()) fail(422, "missing_answer")
+            if (question.mustAnswer && answer.isEmpty()) fail(422, "missing_answer")
+            if (!question.accepts(answer)) fail(422, "invalid_answer")
             Answer(question.label, answer)
         }
 
@@ -719,6 +733,13 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             tierPercent = tierOf(b.customer.id).second,
             refundedMinor = b.refundedMinor,
             askNps = moreValues["ask_nps"] == true,
+            points = pointsOf[b.customer.id] ?: 0,
+            pointValueMinor = moreLong("point_value_minor"),
+            canRedeemPoints = canRedeem(b.customer.id),
+            creditMinorLeft = clubCredit[b.customer.id] ?: 0,
+            locationName = placeOf(b.resourceId)?.name.orEmpty(),
+            locationAddress = placeOf(b.resourceId)?.address.orEmpty(),
+            locationNote = placeOf(b.resourceId)?.note.orEmpty(),
         )
     }
 
@@ -1111,6 +1132,23 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             val reward = business.loyaltyReward.takeIf { it.isNotBlank() }?.let { " Tu premio: $it." }.orEmpty()
             queue("loyalty", b.customer, "$hello, ¡completaste tu tarjeta de ${business.name}!$reward Te lo damos en tu próxima visita.", now(), b.id)
         }
+        if (now == BookingStatus.COMPLETED && before != now) {
+            earnPoints(b)
+        } else if (before == BookingStatus.COMPLETED && now != before) {
+            undoPoints(b.id)
+        }
+        hookEvent(
+            when {
+                before == null -> "booking.created"
+                movedFrom != null && now.active -> "booking.moved"
+                before == now -> null
+                now == BookingStatus.COMPLETED -> "booking.completed"
+                now == BookingStatus.NO_SHOW -> "booking.no_show"
+                now == BookingStatus.CANCELLED -> "booking.cancelled"
+                else -> null
+            },
+            b.id,
+        )
         if (now == BookingStatus.COMPLETED && before != now) {
             scheduleRebook(b)
         } else if (before == BookingStatus.COMPLETED && now != before) {
@@ -1854,7 +1892,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             .also { services[index] = it }
     }
 
-    override suspend fun resources(): List<Resource> = mutex.withLock { resources.toList() }
+    override suspend fun resources(): List<Resource> = mutex.withLock { resources.map { it.copy(locationId = placeAt[it.id]) } }
 
     override suspend fun createResource(name: String, kind: String): Resource = mutex.withLock {
         Resource(id(), name, kind).also { resources += it }
@@ -1916,6 +1954,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             hasPlans = true,
             awayMessage = moreValues["away_message"] as? String ?: "",
             askNps = moreValues["ask_nps"] == true,
+            locations = places.filter { it.active }.map { loc -> loc.copy(resources = resources.count { placeAt[it.id] == loc.id }) },
+            pointsPerThousand = moreLong("points_per_thousand").toInt(),
+            customerPortal = moreValues["customer_portal"] == true,
             sellPackages = salesPackages.any { it.active },
             packages = salesPackages.filter { it.active }.map { p ->
                 PublicPackage(p.name, p.sessions, p.priceMinor, services.filter { it.id in p.serviceIds }.map { it.name }, p.id, p.validDays)
@@ -1946,7 +1987,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
                     bufferMinutes = service.bufferMinutes,
                     priceMinor = service.priceMinor,
                     depositMinor = service.depositMinor,
-                    resources = service.resourceIds.map(::resource).filter { it.active }.map { PublicResource(it.id, it.name, it.kind, resourcePrices[service.id to it.id], it.bio) },
+                    resources = service.resourceIds.map(::resource).filter { it.active }.map { PublicResource(it.id, it.name, it.kind, resourcePrices[service.id to it.id], it.bio, locationId = placeAt[it.id]) },
                     questions = service.questions,
                     capacity = service.capacity,
                     extras = extras.filter { it.serviceId == service.id && it.active },
@@ -4007,6 +4048,204 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             if (amountMinor == 0L) budgets.remove(category.trim()) else budgets[category.trim().take(40)] = amountMinor
         }
         return budget(YearMonth.now(clock.withZone(zone)))
+    }
+
+    // Tanda 122: points, referrals, branches and integrations (the webhooks only keep what they'd send).
+
+    private val pointsOf = mutableMapOf<Int, Int>()
+    private val pointEntries = mutableListOf<Pair<Int, PointEntry>>()
+    private val places = mutableListOf<Location>()
+    private val placeAt = mutableMapOf<Int, Int>()
+    private val keys = mutableListOf<ApiKeyItem>()
+    private val hooks = mutableListOf<WebhookItem>()
+    private val hookSent = mutableListOf<Pair<Int, WebhookDelivery>>()
+
+    private fun moreLong(key: String): Long =
+        (moreValues[key] ?: MORE_SETTINGS.firstOrNull { it.key == key }?.default) as? Long ?: 0
+
+    private fun placeOf(resourceId: Int): Location? = placeAt[resourceId]?.let { id -> places.firstOrNull { it.id == id } }
+
+    private fun canRedeem(customerId: Int): Boolean {
+        val points = pointsOf[customerId] ?: 0
+        return moreLong("point_value_minor") > 0 && points > 0 && points >= maxOf(1, moreLong("points_min_redeem").toInt())
+    }
+
+    private fun addPoints(customerId: Int, change: Int, reason: String, note: String = "", by: String = "", bookingId: Int? = null) {
+        if (change == 0) return
+        pointsOf[customerId] = maxOf(0, (pointsOf[customerId] ?: 0) + change)
+        pointEntries += customerId to PointEntry(id(), change, reason, note, by, bookingId, now())
+    }
+
+    private fun earnPoints(b: Booking) {
+        if (pointEntries.any { it.second.bookingId == b.id && it.second.reason == "visit" }) return
+        addPoints(b.customer.id, Points.earned(b.priceMinor, moreLong("points_per_thousand").toInt()), "visit", bookingId = b.id)
+    }
+
+    private fun undoPoints(bookingId: Int) {
+        val earned = pointEntries.filter { it.second.bookingId == bookingId && it.second.change > 0 && it.second.reason != "undo" }
+        earned.forEach { (customerId, entry) -> addPoints(customerId, -entry.change, "undo", bookingId = bookingId) }
+    }
+
+    private fun pointsInfo(customerId: Int): PointsInfo {
+        val points = pointsOf[customerId] ?: 0
+        return PointsInfo(
+            points, Points.worth(points, moreLong("point_value_minor")), canRedeem(customerId),
+            pointEntries.filter { it.first == customerId }.map { it.second }.sortedWith(compareByDescending<PointEntry> { it.createdAt }.thenByDescending { it.id }).take(50),
+        )
+    }
+
+    private fun redeemFor(customerId: Int, wanted: Int?): Int {
+        if (!canRedeem(customerId)) fail(409, "cant_redeem")
+        val have = pointsOf[customerId] ?: 0
+        val use = wanted ?: have
+        if (use > have) fail(422, "not_enough_points")
+        if (use < maxOf(1, moreLong("points_min_redeem").toInt())) fail(422, "below_min_points")
+        addPoints(customerId, -use, "redeem")
+        clubCredit[customerId] = (clubCredit[customerId] ?: 0) + Points.worth(use, moreLong("point_value_minor"))
+        return use
+    }
+
+    private fun hookEvent(event: String?, bookingId: Int) {
+        if (event == null) return
+        hooks.filter { it.active && event in it.events }.forEach { hook ->
+            hookSent += hook.id to WebhookDelivery(id(), event, "sha256=demo$bookingId", now())
+        }
+    }
+
+    override suspend fun redeemMyPoints(token: String): MyBooking = mutex.withLock {
+        val b = mine(token).booking
+        redeemFor(b.customer.id, null)
+        view(mine(token))
+    }
+
+    override suspend fun customerPoints(customerId: Int): PointsInfo = mutex.withLock {
+        if (customers.none { it.id == customerId }) fail(404, "customer_not_found")
+        pointsInfo(customerId)
+    }
+
+    override suspend fun adjustPoints(customerId: Int, change: Int, note: String): PointsInfo = mutex.withLock {
+        if (customers.none { it.id == customerId }) fail(404, "customer_not_found")
+        if (change == 0) fail(422, "invalid")
+        addPoints(customerId, change, "adjust", note.trim().take(200), business.name)
+        pointsInfo(customerId)
+    }
+
+    override suspend fun redeemPoints(customerId: Int, points: Int?): PointsInfo = mutex.withLock {
+        if (customers.none { it.id == customerId }) fail(404, "customer_not_found")
+        redeemFor(customerId, points)
+        pointsInfo(customerId)
+    }
+
+    override suspend fun pointsReport(): PointsReport = mutex.withLock {
+        val outstanding = pointsOf.values.sum()
+        val entries = pointEntries.map { it.second }
+        PointsReport(
+            business.currency, outstanding, Points.worth(outstanding, moreLong("point_value_minor")),
+            entries.filter { it.change > 0 && it.reason != "undo" }.sumOf { it.change },
+            -entries.filter { it.reason == "redeem" }.sumOf { it.change },
+            -entries.filter { it.reason == "expire" }.sumOf { it.change },
+            pointsOf.filter { it.value > 0 }.entries.sortedByDescending { it.value }.take(10).mapNotNull { (id, points) ->
+                customers.firstOrNull { it.id == id }?.let { PointsHolder(id, it.fullName, points) }
+            },
+        )
+    }
+
+    // The demo has no referral codes in use yet.
+    override suspend fun referrers(): List<Referrer> = mutex.withLock { emptyList() }
+
+    override suspend fun locations(): List<Location> = mutex.withLock {
+        places.map { loc -> loc.copy(resources = resources.count { placeAt[it.id] == loc.id }) }
+    }
+
+    override suspend fun createLocation(input: LocationInput): Location = mutex.withLock {
+        if (input.name.isBlank()) fail(422, "invalid")
+        if (places.size >= 20) fail(409, "too_many_locations")
+        Location(id(), input.name.trim().take(80), input.address.trim().take(200), input.phone.trim().take(40), input.note.trim().take(200), places.size)
+            .also { places += it }
+    }
+
+    override suspend fun deleteLocation(id: Int) = mutex.withLock {
+        if (!places.removeIf { it.id == id }) fail(404, "location_not_found")
+        placeAt.entries.removeIf { it.value == id }
+        Unit
+    }
+
+    override suspend fun setResourceLocation(resourceId: Int, locationId: Int?) = mutex.withLock {
+        resource(resourceId)
+        if (locationId == null) {
+            placeAt.remove(resourceId)
+        } else {
+            if (places.none { it.id == locationId }) fail(404, "location_not_found")
+            placeAt[resourceId] = locationId
+        }
+        Unit
+    }
+
+    override suspend fun apiKeys(): List<ApiKeyItem> = mutex.withLock { keys.sortedByDescending { it.createdAt } }
+
+    override suspend fun createApiKey(name: String): ApiKeyItem = mutex.withLock {
+        if (name.isBlank()) fail(422, "invalid")
+        if (keys.count { it.revokedAt == null } >= 10) fail(409, "too_many_keys")
+        val seed = id()
+        val key = "tk_" + (1..32).joinToString("") { "abcdefghijkmnpqrstuvwxyz23456789"[(seed * 7 + it * 13) % 32].toString() }
+        val item = ApiKeyItem(id(), name.trim().take(80), key.take(10), null, null, now())
+        keys += item
+        item.copy(key = key)
+    }
+
+    override suspend fun revokeApiKey(id: Int) = mutex.withLock {
+        val index = keys.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: fail(404, "key_not_found")
+        if (keys[index].revokedAt == null) keys[index] = keys[index].copy(revokedAt = now())
+        Unit
+    }
+
+    override suspend fun webhooks(): List<WebhookItem> = mutex.withLock {
+        hooks.map { hook -> hook.copy(deliveries = hookSent.count { it.first == hook.id }) }
+    }
+
+    override suspend fun createWebhook(url: String, events: List<String>): WebhookItem = mutex.withLock {
+        if (!url.trim().startsWith("https://") || url.trim().contains(' ')) fail(422, "invalid_url")
+        if (events.isEmpty() || events.any { it !in Points.WEBHOOK_EVENTS }) fail(422, "invalid")
+        if (hooks.size >= 5) fail(409, "too_many_webhooks")
+        WebhookItem(id(), url.trim(), events.distinct(), "whsec_demo${hooks.size + 1}", true, 0).also { hooks += it }
+    }
+
+    override suspend fun setWebhookActive(item: WebhookItem, active: Boolean): WebhookItem = mutex.withLock {
+        val index = hooks.indexOfFirst { it.id == item.id }.takeIf { it >= 0 } ?: fail(404, "webhook_not_found")
+        hooks[index].copy(active = active).also { hooks[index] = it }
+    }
+
+    override suspend fun deleteWebhook(id: Int) = mutex.withLock {
+        if (!hooks.removeIf { it.id == id }) fail(404, "webhook_not_found")
+        hookSent.removeIf { it.first == id }
+        Unit
+    }
+
+    override suspend fun testWebhook(id: Int): WebhookDelivery = mutex.withLock {
+        if (hooks.none { it.id == id }) fail(404, "webhook_not_found")
+        WebhookDelivery(id(), "test", "sha256=demotest", now()).also { hookSent += id to it }
+    }
+
+    override suspend fun webhookDeliveries(id: Int): List<WebhookDelivery> = mutex.withLock {
+        if (hooks.none { it.id == id }) fail(404, "webhook_not_found")
+        hookSent.filter { it.first == id }.map { it.second }.sortedByDescending { it.createdAt }
+    }
+
+    override suspend fun embedCode(): EmbedCode = mutex.withLock {
+        val url = "$WEB/embed/${business.slug}"
+        val label = (moreValues["embed_label"] as? String)?.ifBlank { null } ?: "Reservar turno"
+        EmbedCode(
+            url,
+            "<iframe src=\"$url\" width=\"100%\" height=\"720\" style=\"border:0\" loading=\"lazy\"></iframe>",
+            "<a href=\"$WEB/${business.slug}\" target=\"_blank\">$label</a>",
+        )
+    }
+
+    override suspend fun answersReport(): List<AnswerCount> = mutex.withLock {
+        bookings.flatMap { item ->
+            item.booking.answers.filter { it.answer.isNotBlank() }.map { Triple(item.booking.serviceName, it.question, it.answer.trim()) }
+        }.groupingBy { it }.eachCount().map { (k, n) -> AnswerCount(k.first, k.second, k.third, n) }
+            .sortedWith(compareBy({ it.serviceName }, { it.question }, { -it.count })).take(200)
     }
 
 }

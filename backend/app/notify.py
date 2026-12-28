@@ -185,8 +185,13 @@ async def schedule_reminder(
         body += f" Tené en cuenta: {service.customer_note}"
     if business.reminder_message:
         body += f" {business.reminder_message}"
-    if business.map_in_reminder and business.address:
-        body += f" Cómo llegar: {map_link(business.address)}"
+    from app.api.growth import location_line, location_of
+
+    body += await location_line(db, booking)
+    place = await location_of(db, booking.resource_id)
+    address = place.address if place is not None and place.address else business.address
+    if business.map_in_reminder and address:
+        body += f" Cómo llegar: {map_link(address)}"
     await queue(db, business, customer, NotificationKind.REMINDER, body, send_at, booking)
     if booking.attendee_phone and booking.attendee_name:
         # Who the booking is for gets their own reminder.
@@ -409,6 +414,9 @@ async def booking_changed(
         own += f" Link de la videollamada: {service.meeting_url}"
     if service.prepare_text:
         own += f" Para tu turno: {service.prepare_text}"
+    from app.api.growth import location_line
+
+    own += await location_line(db, booking)
     now_status = booking.status
     body: tuple[NotificationKind, str] | None = None
     if now_status == BookingStatus.CANCELLED and before != now_status:
@@ -584,6 +592,25 @@ async def booking_changed(
         await offer_freed_time(
             db, settings, business, booking.service_id, moved_from, at, booking.resource_id
         )
+    from app.api.growth import emit, on_completed, on_uncompleted
+
+    if now_status == BookingStatus.COMPLETED and before != now_status:
+        await on_completed(db, business, booking)
+    elif before == BookingStatus.COMPLETED and now_status != before:
+        await on_uncompleted(db, booking)
+    event = {
+        BookingStatus.CANCELLED: "booking.cancelled",
+        BookingStatus.COMPLETED: "booking.completed",
+        BookingStatus.NO_SHOW: "booking.no_show",
+    }.get(now_status)
+    if before is None:
+        await emit(db, booking, "booking.created")
+    elif moved_from is not None:
+        await emit(db, booking, "booking.moved")
+    elif event and before != now_status:
+        await emit(db, booking, event)
+    if before == BookingStatus.PENDING_DEPOSIT and now_status == BookingStatus.CONFIRMED:
+        await emit(db, booking, "deposit.paid")
 
 
 async def resend_booking(db: AsyncSession, booking: Booking, at: datetime) -> Notification:

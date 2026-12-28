@@ -64,6 +64,8 @@ async def _read(db: DbSession, resource: Resource) -> ResourceRead:
         chair_rent_minor=resource.chair_rent_minor,
         online=resource.online,
         photo_url=resource.photo_url,
+        cleanup_minutes=resource.cleanup_minutes,
+        location_id=resource.location_id,
         hours=[HoursRange.model_validate(item) for item in hours],
     )
 

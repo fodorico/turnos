@@ -141,10 +141,24 @@ object TurnosJson {
     private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
 
     fun questions(json: JSONArray?): List<Question> =
-        json?.map { Question(it.getString("label"), it.optBoolean("required")) }.orEmpty()
+        json?.map {
+            Question(
+                it.getString("label"),
+                it.optBoolean("required"),
+                it.optString("kind").ifBlank { "text" },
+                it.optJSONArray("options")?.strings().orEmpty(),
+                it.optString("help"),
+                it.optBoolean("new_only"),
+            )
+        }.orEmpty()
 
     fun questionsJson(questions: List<Question>): JSONArray =
-        JSONArray(questions.map { JSONObject().put("label", it.label).put("required", it.required) })
+        JSONArray(
+            questions.map {
+                JSONObject().put("label", it.label).put("required", it.required).put("kind", it.kind)
+                    .put("options", JSONArray(it.options)).put("help", it.help).put("new_only", it.newOnly)
+            },
+        )
 
     fun profile(json: JSONObject) = Profile(
         description = json.optString("description"),
@@ -266,6 +280,7 @@ object TurnosJson {
         hours = json.optJSONArray("hours")?.map(::hours).orEmpty(),
         commissionPercent = json.optInt("commission_percent"),
         bio = json.optString("bio"),
+        locationId = if (json.isNull("location_id") || !json.has("location_id")) null else json.getInt("location_id"),
     )
 
     fun service(json: JSONObject) = Service(
@@ -600,6 +615,7 @@ object TurnosJson {
                         it.optString("instagram"),
                         it.optJSONArray("languages")?.strings().orEmpty(),
                         it.optJSONArray("portfolio")?.strings().orEmpty().filter { url -> url.startsWith("https://") },
+                        if (it.isNull("location_id") || !it.has("location_id")) null else it.getInt("location_id"),
                     )
                 },
                 questions = questions(service.optJSONArray("questions")),
@@ -699,6 +715,9 @@ object TurnosJson {
         hasPlans = json.optBoolean("has_plans"),
         awayMessage = json.optString("away_message"),
         askNps = json.optBoolean("ask_nps"),
+        locations = json.optJSONArray("locations")?.map(GrowthJson::location).orEmpty(),
+        pointsPerThousand = json.optInt("points_per_thousand"),
+        customerPortal = json.optBoolean("customer_portal"),
         packages = json.optJSONArray("packages")?.map {
             PublicPackage(
                 it.getString("name"),
@@ -817,6 +836,13 @@ object TurnosJson {
         tierPercent = json.optInt("tier_percent"),
         refundedMinor = json.optLong("refunded_minor"),
         askNps = json.optBoolean("ask_nps"),
+        points = json.optInt("points"),
+        pointValueMinor = json.optLong("point_value_minor"),
+        canRedeemPoints = json.optBoolean("can_redeem_points"),
+        creditMinorLeft = json.optLong("credit_minor_left"),
+        locationName = json.optString("location_name"),
+        locationAddress = json.optString("location_address"),
+        locationNote = json.optString("location_note"),
     )
 
     fun receipt(json: JSONObject) = Receipt(

@@ -2044,6 +2044,55 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".hours summary"), "the business page hours");
   check(w.document.querySelector(".closes-at") || w.document.querySelector(".opens-at") || text(w).includes("Cerrado ahora"), "the page says when it closes or opens");
 }
+// Round 57: points, branches, integrations, questions with choices and the customer's page.
+{
+  await api("/api/business", { __method: "PATCH", points_per_thousand: 10, point_value_minor: 1000, customer_portal: true }, cookie);
+  const vera = (await api("/api/customers?search=Vera", undefined, cookie)).data[0];
+  await api(`/api/customers/${vera.id}/points`, { change: 80, note: "Bienvenida" }, cookie);
+  w = await open(`/panel/clientes/${vera.id}`, cookie);
+  await waitFor(w, () => w.document.querySelector(".customer-points") && text(w).includes("80 puntos"), "the customer's points");
+  check(text(w).includes("Bienvenida") && button(w, "Ajustar"), "the customer card shows points and their history");
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".loyalty-block"), "the points settings");
+  check(text(w).includes("Puntos por cada $1.000") && text(w).includes("Botón para tu web"), "the business sets points, referrals and the button");
+
+  w = await open("/panel/sedes", cookie);
+  await waitFor(w, () => w.document.querySelector(".location-create"), "the branches page");
+  const locInputs = [...w.document.querySelectorAll(".settings-block input")];
+  locInputs[0].value = "Palermo";
+  locInputs[1].value = "Honduras 4000";
+  w.document.querySelector(".location-create").click();
+  await waitFor(w, () => w.document.querySelector(".location-card") && w.document.querySelector(".resource-location"), "a branch made");
+  check(text(w).includes("Honduras 4000"), "a branch is added and each professional can be placed");
+
+  w = await open("/panel/integraciones", cookie);
+  await waitFor(w, () => w.document.querySelector(".key-create"), "the integrations page");
+  w.document.querySelector(".api-keys").closest("section").querySelector("input").value = "Mi web";
+  w.document.querySelector(".key-create").click();
+  await waitFor(w, () => !w.document.querySelector(".key-shown").hidden, "a key shown once");
+  check(w.document.querySelector(".key-shown").textContent.startsWith("tk_") && text(w).includes("<iframe"), "API keys are made and the embed code is shown");
+  const hookUrl = w.document.querySelector('input[type="url"]');
+  hookUrl.value = "https://ejemplo.com/hook";
+  w.document.querySelector(".hook-create").click();
+  await waitFor(w, () => w.document.querySelector(".webhook-item"), "a webhook");
+  w.document.querySelector(".hook-test").click();
+  await waitFor(w, () => text(w).includes("1 envíos"), "a test delivery");
+  check(true, "a webhook is added and tested (simulated)");
+
+  w = await open(`/${slug}/mi-cuenta`);
+  await waitFor(w, () => w.document.querySelector(".portal-ask"), "the customer's page");
+  w.document.querySelector('input[type="tel"]').value = vera.phone;
+  w.document.querySelector(".portal-ask").click();
+  await waitFor(w, () => text(w).includes("Modo demo"), "a demo code");
+  const code = text(w).match(/tu código es (\d{6})/)[1];
+  w.document.querySelector('input[autocomplete="one-time-code"]').value = code;
+  w.document.querySelector(".portal-enter").click();
+  await waitFor(w, () => w.document.querySelector(".portal-me"), "signed in");
+  check(text(w).includes("80") && text(w).includes("puntos"), "the customer sees their points on their page");
+  w.document.querySelector(".portal-redeem").click();
+  await waitFor(w, () => w.document.querySelector(".portal-me .stat strong") && w.document.querySelector(".portal-me .stat strong").textContent === "0", "points used");
+  check(true, "the customer turns points into credit");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

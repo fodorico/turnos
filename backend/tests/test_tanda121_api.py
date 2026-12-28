@@ -616,3 +616,40 @@ async def test_shared_membership_and_nps(client: AsyncClient, other_client: Asyn
         )
     ).json()
     assert report["nps"]["answers"] == 1 and report["nps"]["score"] == 100
+
+
+async def test_lapsed_pencil_frees_its_time(client: AsyncClient, engine: Any) -> None:
+    from sqlalchemy import select
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from app.api.toolbox import free_lapsed
+    from app.bookings import now
+    from app.models import Notification, NotificationKind
+
+    setup = await free_setup(client)
+    await client.patch("/api/business", json={"pencil_hours": 1})
+    day = a_week_ahead()
+    made = await client.post(
+        "/api/bookings",
+        json={
+            "service_id": setup["service"]["id"],
+            "resource_id": setup["resource_id"],
+            "starts_at": at(day, 9),
+            "customer": customer(),
+            "tentative": True,
+        },
+    )
+    bid = made.json()["id"]
+    async with async_sessionmaker(engine, expire_on_commit=False)() as db:
+        await free_lapsed(db, now() + timedelta(hours=2))
+        await db.commit()
+        reminders = (
+            await db.scalars(
+                select(Notification).where(
+                    Notification.booking_id == bid, Notification.kind == NotificationKind.REMINDER
+                )
+            )
+        ).all()
+    assert reminders and all(r.cancelled for r in reminders)
+    booking = (await client.get(f"/api/bookings/{bid}/history")).json()
+    assert any("cancelado" in h["what"].lower() for h in booking)

@@ -532,9 +532,15 @@ async def public_poll(code: str, db: DbSession) -> PublicPollRead:
 
 
 @router.post("/api/public/polls/{code}/vote", responses=NOT_FOUND)
-async def vote_poll(code: str, body: PollVoteIn, db: DbSession) -> PublicPollRead:
+async def vote_poll(
+    code: str, body: PollVoteIn, db: DbSession, request: Request, settings: AppSettings
+) -> PublicPollRead:
     """Say which times suit you; voting again with the same phone changes your vote. 409
-    poll_closed, option_full for a full time picked as a yes, 422 nothing_picked."""
+    poll_closed, option_full for a full time picked as a yes, 422 nothing_picked, 429
+    too_many_requests."""
+    from app.api.public import _guard
+
+    _guard(request, settings, "")
     poll, business = await _public_poll(db, code)
     if _closed(poll, now()):
         raise HTTPException(status.HTTP_409_CONFLICT, "poll_closed")
@@ -1613,10 +1619,13 @@ async def public_pay_link(code: str, db: DbSession) -> PublicPayLinkRead:
 
 @router.post("/api/public/pay-links/{code}/pay", responses=NOT_FOUND)
 async def pay_pay_link(
-    code: str, body: PayLinkPay, db: DbSession, request: Request
+    code: str, body: PayLinkPay, db: DbSession, request: Request, settings: AppSettings
 ) -> PublicPayLinkRead:
     """Pay it (simulated): it counts as other income of the business. 409 already_paid or
-    link_expired."""
+    link_expired, 429 too_many_requests."""
+    from app.api.public import _guard
+
+    _guard(request, settings, "")
     link, business = await _public_link(db, code)
     at = now()
     if link.paid_at is not None:
@@ -2185,12 +2194,14 @@ async def free_lapsed(db: AsyncSession, at: datetime) -> None:
             Booking.status == BookingStatus.CONFIRMED,
         )
     )
+    freed: list[Booking] = []
     for booking in pencilled:
         booking.status = BookingStatus.CANCELLED
         booking.cancelled_at = at
         booking.cancel_reason = "Lápiz vencido"
         booking.cancelled_by = CancelledBy.BUSINESS
         booking.tentative_until = None
+        freed.append(booking)
     # Asked to confirm and didn't, with the business's hours before the start gone by.
     asked = (
         select(Notification.booking_id)
@@ -2215,6 +2226,7 @@ async def free_lapsed(db: AsyncSession, at: datetime) -> None:
         booking.cancelled_at = at
         booking.cancel_reason = "No confirmó"
         booking.cancelled_by = CancelledBy.BUSINESS
+        freed.append(booking)
         customer = await db.get(Customer, booking.customer_id)
         if customer is not None:
             await queue(
@@ -2227,6 +2239,29 @@ async def free_lapsed(db: AsyncSession, at: datetime) -> None:
                 at,
                 booking,
             )
+    await _after_freed(db, freed, at)
+
+
+async def _after_freed(db: AsyncSession, freed: list[Booking], at: datetime) -> None:
+    """A booking freed by a rule: no reminder for it, its credits back, and whoever waits for
+    that time hears about it."""
+    from app.config import get_settings
+    from app.notify import cancel_reminders, offer_freed_time
+    from app.sales import release_credits
+
+    for booking in freed:
+        await cancel_reminders(db, booking, at)
+        await release_credits(db, booking)
+        business = await db.get_one(Business, booking.business_id)
+        await offer_freed_time(
+            db,
+            get_settings(),
+            business,
+            booking.service_id,
+            booking.starts_at,
+            at,
+            booking.resource_id,
+        )
 
 
 async def check_overbook(db: AsyncSession, business: Business, starts_at: datetime) -> None:
