@@ -18,86 +18,85 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The brand's green, the same as the booking web's, with warm neutrals around it. */
+/** The brand's violet, the same as the booking web's, with cool neutrals and white cards. */
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF2F6F5E),
+    primary = Color(0xFF5B4CF5),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFCDE8DE),
-    onPrimaryContainer = Color(0xFF0B2A22),
-    secondary = Color(0xFF4D635B),
+    primaryContainer = Color(0xFFE6E2FF),
+    onPrimaryContainer = Color(0xFF1C1173),
+    secondary = Color(0xFF8B3FC9),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE3F0EB),
-    onSecondaryContainer = Color(0xFF1F4E41),
-    tertiary = Color(0xFF8A5A00),
+    secondaryContainer = Color(0xFFEFEDFF),
+    onSecondaryContainer = Color(0xFF3A2CBF),
+    tertiary = Color(0xFF9A5B00),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFDF1D8),
+    tertiaryContainer = Color(0xFFFFF3DC),
     onTertiaryContainer = Color(0xFF3D2800),
-    error = Color(0xFFB03A2B),
-    errorContainer = Color(0xFFFBE9E6),
-    onErrorContainer = Color(0xFF5C1A12),
-    background = Color(0xFFF6F5F1),
-    onBackground = Color(0xFF1B1C1A),
-    surface = Color(0xFFF6F5F1),
-    onSurface = Color(0xFF1B1C1A),
-    surfaceVariant = Color(0xFFF0EFE9),
-    onSurfaceVariant = Color(0xFF686A64),
+    error = Color(0xFFD23A3A),
+    errorContainer = Color(0xFFFDECEB),
+    onErrorContainer = Color(0xFF5C1414),
+    background = Color(0xFFF7F7FB),
+    onBackground = Color(0xFF11121A),
+    surface = Color(0xFFF7F7FB),
+    onSurface = Color(0xFF11121A),
+    surfaceVariant = Color(0xFFF1F1F8),
+    onSurfaceVariant = Color(0xFF5C5F73),
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFF0EFE9),
-    surfaceContainerHigh = Color(0xFFEAE9E2),
-    // What a card is filled with: white on the warm background, as on the web.
+    surfaceContainer = Color(0xFFF1F1F8),
+    surfaceContainerHigh = Color(0xFFEAEAF3),
     surfaceContainerHighest = Color(0xFFFFFFFF),
-    outline = Color(0xFFCFCDC3),
-    outlineVariant = Color(0xFFE3E2DA),
+    outline = Color(0xFFD5D5E3),
+    outlineVariant = Color(0xFFE8E8F1),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF6FC2A8),
-    onPrimary = Color(0xFF0B1F19),
-    primaryContainer = Color(0xFF1B3F34),
-    onPrimaryContainer = Color(0xFFA6E0CD),
-    secondary = Color(0xFFB3CCC2),
-    onSecondary = Color(0xFF1E352D),
-    secondaryContainer = Color(0xFF1B3029),
-    onSecondaryContainer = Color(0xFFA6E0CD),
-    tertiary = Color(0xFFF0C060),
+    primary = Color(0xFF8F85FF),
+    onPrimary = Color(0xFF0D0B26),
+    primaryContainer = Color(0xFF2B2670),
+    onPrimaryContainer = Color(0xFFC3BDFF),
+    secondary = Color(0xFFD59BFF),
+    onSecondary = Color(0xFF2A0F45),
+    secondaryContainer = Color(0xFF221F45),
+    onSecondaryContainer = Color(0xFFC3BDFF),
+    tertiary = Color(0xFFF5C15C),
     onTertiary = Color(0xFF3D2800),
-    tertiaryContainer = Color(0xFF33290F),
+    tertiaryContainer = Color(0xFF33270E),
     onTertiaryContainer = Color(0xFFFDDFA0),
-    error = Color(0xFFEF8A7A),
-    errorContainer = Color(0xFF3A201C),
+    error = Color(0xFFFF8A80),
+    errorContainer = Color(0xFF3A1C1C),
     onErrorContainer = Color(0xFFFFDAD4),
-    background = Color(0xFF111312),
-    onBackground = Color(0xFFECEDE8),
-    surface = Color(0xFF111312),
-    onSurface = Color(0xFFECEDE8),
-    surfaceVariant = Color(0xFF232725),
-    onSurfaceVariant = Color(0xFFA4A69E),
-    surfaceContainerLowest = Color(0xFF0C0E0D),
-    surfaceContainerLow = Color(0xFF1A1D1B),
-    surfaceContainer = Color(0xFF1E2220),
-    surfaceContainerHigh = Color(0xFF232725),
-    surfaceContainerHighest = Color(0xFF1A1D1B),
-    outline = Color(0xFF3A3F3B),
-    outlineVariant = Color(0xFF2B2F2C),
+    background = Color(0xFF0C0D14),
+    onBackground = Color(0xFFF0F0F6),
+    surface = Color(0xFF0C0D14),
+    onSurface = Color(0xFFF0F0F6),
+    surfaceVariant = Color(0xFF1D1F2B),
+    onSurfaceVariant = Color(0xFFA3A6BA),
+    surfaceContainerLowest = Color(0xFF08090E),
+    surfaceContainerLow = Color(0xFF15161F),
+    surfaceContainer = Color(0xFF1A1C27),
+    surfaceContainerHigh = Color(0xFF1D1F2B),
+    surfaceContainerHighest = Color(0xFF15161F),
+    outline = Color(0xFF35384B),
+    outlineVariant = Color(0xFF262838),
 )
 
-/** Rounder than the default, as on the web: cards at 16, sheets and dialogs at 28. */
+/** Rounder than the default, as on the web: cards at 20, sheets and dialogs at 32. */
 private val TurnosShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp),
 )
 
 /** Bolder titles with tighter letters; the body as Material's. */
 private val TurnosType = Typography().let { base ->
     base.copy(
-        headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
-        headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
-        headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp),
-        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+        headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Black, letterSpacing = (-0.9).sp),
+        headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp),
+        headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp),
+        titleLarge = base.titleLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp),
         titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Bold),
         titleSmall = base.titleSmall.copy(fontWeight = FontWeight.Bold),
         labelLarge = base.labelLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -109,7 +108,7 @@ private val TurnosType = Typography().let { base ->
 val SectionLabel: TextStyle
     @Composable get() = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp, fontWeight = FontWeight.Bold)
 
-/** The brand's green by default; the wallpaper's colors on Android 12+ when [phoneColors] is on. */
+/** The brand's violet by default; the wallpaper's colors on Android 12+ when [phoneColors] is on. */
 @Composable
 fun TurnosTheme(dark: Boolean = isSystemInDarkTheme(), phoneColors: Boolean = false, content: @Composable () -> Unit) {
     val context = LocalContext.current

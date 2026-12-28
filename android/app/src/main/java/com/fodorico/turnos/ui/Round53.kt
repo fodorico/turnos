@@ -16,7 +16,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -85,12 +84,18 @@ fun BusinessExtras(deps: AppDeps, business: PublicBusiness, go: (Route) -> Unit)
             label = { Text(stringResource(if (saved) R.string.business_saved_chip else R.string.business_save)) },
             modifier = Modifier.testTag("business_save"),
         )
-        OutlinedButton(
+        // Chips like the one beside them, so the row reads as one set of small choices.
+        androidx.compose.material3.AssistChip(
             onClick = { if (!deps.onPinBusiness(business.slug, business.name)) scope.launch { snackbar.showSnackbar(pinFailed) } },
+            label = { Text(stringResource(R.string.business_pin)) },
             modifier = Modifier.testTag("business_pin"),
-        ) { Text(stringResource(R.string.business_pin)) }
+        )
         if (business.queueEnabled) {
-            OutlinedButton(onClick = { go(Route.Queue(business.slug)) }, modifier = Modifier.testTag("business_queue")) { Text(stringResource(R.string.queue_join_open)) }
+            androidx.compose.material3.AssistChip(
+                onClick = { go(Route.Queue(business.slug)) },
+                label = { Text(stringResource(R.string.queue_join_open)) },
+                modifier = Modifier.testTag("business_queue"),
+            )
         }
     }
     if (business.amenities.isNotEmpty()) {

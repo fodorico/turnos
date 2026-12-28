@@ -1973,4 +1973,5 @@
     <string name="delay_chip_none">On time</string>
     <string name="waitlist_whatsapp">Message on WhatsApp</string>
     <string name="waitlist_whatsapp_text">Hi %1$s, we\'re writing about your waitlist spot for %2$s on %3$s.</string>
+    <string name="agenda_tools">Day tools</string>
 </resources>
