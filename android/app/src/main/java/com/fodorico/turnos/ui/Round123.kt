@@ -437,3 +437,40 @@ fun ComboTools(panel: Panel, run: (suspend () -> Unit) -> Unit, onMade: () -> Un
         ) { Text(stringResource(R.string.combo_create)) }
     }
 }
+
+
+/** Running late today: customers see it on their booking and can be told now (simulated). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun DelayDialog(panel: Panel, onDismiss: () -> Unit) {
+    var version by remember { mutableIntStateOf(0) }
+    var picked by remember { mutableStateOf<Int?>(null) }
+    var tell by remember { mutableStateOf(false) }
+    var told by remember { mutableStateOf<Int?>(null) }
+    val loaded = rememberLoad(version) { panel.delayToday() }
+    ToolDialog(stringResource(R.string.delay_title), onDismiss, "delay") { run ->
+        Text(stringResource(R.string.delay_note), style = MaterialTheme.typography.bodySmall)
+        Loading(loaded) { now ->
+            val chosen = picked ?: now
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0, 10, 15, 20, 30, 45, 60, 90).forEach { m ->
+                    FilterChip(
+                        chosen == m,
+                        { picked = m },
+                        label = { Text(if (m == 0) stringResource(R.string.delay_on_time) else stringResource(R.string.delay_minutes, m)) },
+                        modifier = Modifier.testTag("delay_$m"),
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(tell, { tell = it }, modifier = Modifier.testTag("delay_tell"))
+                Text(stringResource(R.string.delay_tell))
+            }
+            Button(
+                onClick = { run { told = panel.setDelayToday(chosen, tell); tell = false; picked = null; version++ } },
+                modifier = Modifier.fillMaxWidth().testTag("delay_save"),
+            ) { Text(stringResource(R.string.save)) }
+            told?.let { Text(stringResource(R.string.delay_told, it), style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+}

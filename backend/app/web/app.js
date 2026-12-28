@@ -3114,6 +3114,15 @@ const TRANSLATIONS = {
     "No encontramos ese lugar en la lista de espera.": "We couldn't find that waitlist spot.",
     "No encontramos ese webhook.": "We couldn't find that webhook.",
     "La contraseña no es correcta.": "The password isn't right.",
+    "Hoy el negocio va con unos {0} minutos de demora: te esperamos tipo {1}.": "The business is running about {0} minutes late today: we expect you around {1}.",
+    "Hoy vamos con unos {0} minutos de demora.": "We're running about {0} minutes late today.",
+    "Demora de hoy": "Today's delay",
+    "{0} min de demora": "{0} min late",
+    "A horario": "On time",
+    "Avisar a los que faltan": "Tell those still to come",
+    "Demora guardada. Avisamos a {0} clientes (simulado).": "Delay saved. We told {0} customers (simulated).",
+    "Demora guardada: la ven en su turno y en tu página.": "Delay saved: they see it on their booking and your page.",
+    "Listo: a horario.": "Done: on time.",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -6190,6 +6199,15 @@ const TRANSLATIONS = {
     "No encontramos ese lugar en la lista de espera.": "Não encontramos esse lugar na lista de espera.",
     "No encontramos ese webhook.": "Não encontramos esse webhook.",
     "La contraseña no es correcta.": "A senha não está correta.",
+    "Hoy el negocio va con unos {0} minutos de demora: te esperamos tipo {1}.": "Hoje o negócio está com uns {0} minutos de atraso: esperamos você por volta das {1}.",
+    "Hoy vamos con unos {0} minutos de demora.": "Hoje estamos com uns {0} minutos de atraso.",
+    "Demora de hoy": "Atraso de hoje",
+    "{0} min de demora": "{0} min de atraso",
+    "A horario": "No horário",
+    "Avisar a los que faltan": "Avisar quem ainda vem",
+    "Demora guardada. Avisamos a {0} clientes (simulado).": "Atraso salvo. Avisamos {0} clientes (simulado).",
+    "Demora guardada: la ven en su turno y en tu página.": "Atraso salvo: aparece no horário deles e na sua página.",
+    "Listo: a horario.": "Pronto: no horário.",
   },
 };
 
@@ -10920,6 +10938,7 @@ async function panelScreenPage() {
   const board = el("div", { class: "screen-board", "aria-live": "polite" });
   const clockLine = el("p", { class: "screen-clock" });
   const lineBox = el("div", { class: "screen-line", "aria-live": "polite" });
+  const delayLine = el("div", { class: "screen-delay-box" });
   const draw = async () => {
     if (business.queue_enabled) {
       api("/api/queue").then((entries) => {
@@ -10938,6 +10957,8 @@ async function panelScreenPage() {
     // What's on now and what comes next: the confirmed ones that haven't ended.
     const left = all.filter((b) => b.status === "confirmed" && new Date(b.ends_at).getTime() > now);
     clockLine.textContent = clock(new Date().toISOString(), zone);
+    const late = await api("/api/business/delay").catch(() => ({ minutes: 0 }));
+    delayLine.replaceChildren(...(late.minutes > 0 ? [el("p", { class: "notice screen-delay" }, icon("clock"), " ", t("Hoy vamos con unos {0} minutos de demora.", late.minutes))] : []));
     // First names only: the screen faces the waiting room.
     const first = (b) => (b.attendee_name || b.customer.full_name).split(" ")[0];
     board.replaceChildren(...(left.length ? left.slice(0, 8).map((b) => {
@@ -10951,7 +10972,7 @@ async function panelScreenPage() {
   };
   await draw();
   const timer = setInterval(() => { if (location.pathname === "/panel/pantalla") draw().catch(() => {}); else clearInterval(timer); }, 30_000);
-  show(el("div", { class: "row between screen-head" }, el("h1", {}, business.name), clockLine), board, lineBox,
+  show(el("div", { class: "row between screen-head" }, el("h1", {}, business.name), clockLine), delayLine, board, lineBox,
     el("p", { class: "small muted no-print" }, t("Se actualiza sola cada 30 segundos. Muestra solo el nombre de pila."), " ", el("a", { href: "/panel" }, t("Volver al panel"))));
   document.body.classList.add("wide", "screen-mode");
 }
@@ -11323,7 +11344,7 @@ async function businessPage(slug) {
         : el("p", { class: "small muted" }, t("Se compran en el local. Escribinos para pedir el tuyo."))),
     el("h2", {}, t("Servicios")),
     pro && el("p", { class: "notice small pro-link" }, t("Turnos con {0}.", pro.name), " ", el("a", { href: base(slug) }, t("Ver todos los profesionales"))),
-    zoneNotice(business), finder, shortcuts, search, filters,
+    zoneNotice(business), delayNotice(business), finder, shortcuts, search, filters,
     business.services.length === 0
       ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("Este negocio todavía no tiene servicios para reservar."))
       : list,
@@ -12433,6 +12454,8 @@ async function bookingPage(token) {
   parts.push(...myBookingGrowth(token, booking, reload));
   parts.push(pendingFormsNotice(booking));
   parts.push(visitPhotosBlock(token, booking));
+  if (booking.delay_minutes > 0) parts.push(el("p", { class: "notice small delay-note" }, icon("clock"), " ",
+    t("Hoy el negocio va con unos {0} minutos de demora: te esperamos tipo {1}.", booking.delay_minutes, clock(new Date(Date.parse(booking.starts_at) + booking.delay_minutes * 60000), zone))));
   if (booking.tier) parts.push(el("p", { class: "notice ok small tier-note" }, booking.tier === "gold" ? t("Sos cliente oro") : t("Sos cliente plata"), booking.tier_percent ? t(": tenés {0}% de descuento en tus turnos.", booking.tier_percent) : "."));
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload, booking.google_review_url, booking.ask_nps));
   if (booking.status === "completed" && booking.online_tip_minor === 0) parts.push(tipBox(token, booking, business, reload));
@@ -14216,7 +14239,7 @@ function clubDayBar(bookings, day, zone, resources, services, redraw) {
     });
   } }, t("Avisar"));
   return el("div", { class: "club-day no-print" },
-    el("div", { class: "agenda-actions" }, kanban, three, closeRest),
+    el("div", { class: "agenda-actions" }, kanban, three, closeRest, day === localDay(new Date(), zone) && delayControl()),
     el("details", { class: "card find-box" }, el("summary", {}, t("Buscar lugar")), el("div", { class: "grid-2" }, svc, pro), find, findOut),
     resources.length > 0 && el("details", { class: "card notify-box" }, el("summary", {}, t("Avisar a los clientes de un profesional")), notifyPro, notifyText, notify),
     box);
@@ -15582,6 +15605,27 @@ function zoneNotice(business) {
   const now = new Date();
   return el("p", { class: "notice small zone-note" }, icon("clock"), " ",
     t("Los horarios están en la hora del negocio ({0}). Ahora allá son las {1}.", business.timezone.split("/").pop().replace(/_/g, " "), clock(now, business.timezone)));
+}
+
+/** On the business page: the team is running late today. */
+function delayNotice(business) {
+  if (!(business.delay_minutes > 0)) return null;
+  return el("p", { class: "notice small delay-note" }, icon("clock"), " ", t("Hoy vamos con unos {0} minutos de demora.", business.delay_minutes));
+}
+
+/** In the agenda, today: how late the team is running, shown to customers and told to them. */
+function delayControl() {
+  const box = el("span", { class: "delay-control" });
+  const minutes = el("select", { "aria-label": t("Demora de hoy") }, [0, 10, 15, 20, 30, 45, 60, 90].map((m) => el("option", { value: String(m) }, m ? t("{0} min de demora", m) : t("A horario"))));
+  const tell = el("input", { type: "checkbox", "aria-label": t("Avisar a los que faltan") });
+  const save = el("button", { class: "btn secondary small-btn delay-save", type: "button", onclick: () => busyDo(save, async () => {
+    const done = await api("/api/business/delay", { minutes: Number(minutes.value), tell: tell.checked }, "PUT");
+    tell.checked = false;
+    toast(done.minutes ? (done.told ? t("Demora guardada. Avisamos a {0} clientes (simulado).", done.told) : t("Demora guardada: la ven en su turno y en tu página.")) : t("Listo: a horario."));
+  }) }, t("Guardar"));
+  api("/api/business/delay").then((d) => { minutes.value = String(d.minutes); if (minutes.value !== String(d.minutes)) minutes.append(el("option", { value: String(d.minutes), selected: true }, t("{0} min de demora", d.minutes))); }).catch(() => {});
+  box.append(icon("clock"), " ", minutes, el("label", { class: "inline small" }, tell, " ", t("Avisar a los que faltan")), save);
+  return box;
 }
 
 /** In the business settings: the "help me choose" guide. */

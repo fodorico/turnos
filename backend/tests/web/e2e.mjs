@@ -2181,6 +2181,19 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".portal-ask"), "the customer's page again");
   check(true, "the customer's page opens");
 }
+// Round 62: running late today, set from the agenda and seen on the business page.
+{
+  w = await open("/panel", cookie);
+  await waitFor(w, () => w.document.querySelector(".delay-control select"), "the delay control");
+  const pick = w.document.querySelector(".delay-control select");
+  pick.value = "20";
+  w.document.querySelector(".delay-save").click();
+  await waitFor(w, () => w.document.body.textContent.includes("Demora guardada"), "the delay saved");
+  w = await open(`/${slug}`);
+  await waitFor(w, () => w.document.querySelector(".delay-note"), "the delay on the page");
+  check(text(w).includes("20 minutos de demora"), "customers see today's delay");
+  await api("/api/business/delay", { __method: "PUT", minutes: 0 }, cookie);
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

@@ -2570,3 +2570,17 @@ class PriceListTest {
         assertTrue(free.contains("Consultar"))
     }
 }
+
+class DemoDelayTest {
+    @Test
+    fun aDelayIsForTodayAndCanBeTold() = runTest {
+        val demo = DemoTurnos(Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC))
+        assertEquals(0, demo.delayToday())
+        assertEquals("invalid", (runCatching { demo.setDelayToday(300, false) }.exceptionOrNull() as TurnosException).code)
+        val told = demo.setDelayToday(20, tell = true)
+        assertTrue(told >= 0)
+        assertEquals(20, demo.delayToday())
+        assertEquals(0, demo.setDelayToday(0, tell = true))
+        assertEquals(0, demo.delayToday())
+    }
+}

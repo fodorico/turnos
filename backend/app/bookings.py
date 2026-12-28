@@ -1049,7 +1049,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
     earlier = await db.scalar(
         select(WaitlistEntry.id).where(WaitlistEntry.booking_id == booking.id).limit(1)
     )
-    from app.api.flows import pending_forms, visit_photos
+    from app.api.flows import delay_for, pending_forms, visit_photos
     from app.api.toolbox import tier_of, year_spent
 
     tier, tier_percent = (
@@ -1071,6 +1071,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         location_note=place.note if place else "",
         pending_forms=await pending_forms(db, booking),
         visit_photos=await visit_photos(db, booking),
+        delay_minutes=delay_for(business, booking, at),
         visit_number=(visits or 0) + 1,
         package_sessions_left=package_left,
         photos=len(photos),

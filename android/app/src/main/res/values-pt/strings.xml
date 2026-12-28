@@ -1956,4 +1956,11 @@
     <string name="err_wrong_code">O código não está correto.</string>
     <string name="err_wrong_password">A senha não está correta.</string>
     <string name="err_zone_required">Escolha sua zona.</string>
+    <string name="delay_title">Atraso de hoje</string>
+    <string name="delay_note">Se estiverem atrasados, marque: os clientes de hoje veem no horário deles e na sua página. Some sozinho à meia-noite.</string>
+    <string name="delay_on_time">No horário</string>
+    <string name="delay_minutes">%1$d min</string>
+    <string name="delay_tell">Avisar quem ainda vem (simulado)</string>
+    <string name="delay_told">Salvo. Avisamos %1$d clientes.</string>
+    <string name="delay_today_note">Hoje o negócio está com uns %1$d minutos de atraso.</string>
 </resources>

@@ -864,6 +864,7 @@ object TurnosJson {
         locationNote = json.optString("location_note"),
         pendingForms = json.optJSONArray("pending_forms")?.map { PendingForm(it.getString("name"), it.getString("url")) }.orEmpty(),
         visitPhotos = json.optJSONArray("visit_photos")?.map { VisitPhoto(it.getInt("id"), it.getString("kind")) }.orEmpty(),
+        delayMinutes = json.optInt("delay_minutes"),
     )
 
     fun receipt(json: JSONObject) = Receipt(

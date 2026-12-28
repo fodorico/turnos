@@ -104,4 +104,9 @@ class RemoteFlows(private val api: ApiClient, private val token: String) : Flows
         val query = listOfNotNull(customerId?.let { "customer_id=$it" }, formId?.let { "form_id=$it" }).joinToString("&")
         return (api.get("/api/form-requests" + if (query.isEmpty()) "" else "?$query", token) as JSONArray).objects().map(::request)
     }
+
+    override suspend fun delayToday(): Int = (api.get("/api/business/delay", token) as JSONObject).getInt("minutes")
+
+    override suspend fun setDelayToday(minutes: Int, tell: Boolean): Int =
+        (api.put("/api/business/delay", JSONObject().put("minutes", minutes).put("tell", tell), token) as JSONObject).getInt("told")
 }

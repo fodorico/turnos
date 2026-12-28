@@ -908,6 +908,8 @@ data class MyBooking(
     val pendingForms: List<PendingForm> = emptyList(),
     /** The visit's before and after pictures the team shared. */
     val visitPhotos: List<VisitPhoto> = emptyList(),
+    /** Minutes the business is running late today, for a booking of today still to come. */
+    val delayMinutes: Int = 0,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

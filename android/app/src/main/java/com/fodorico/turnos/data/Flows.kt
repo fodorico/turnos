@@ -42,4 +42,11 @@ interface FlowsPanel {
 
     /** A service made of 2 to 5 others, one after the other, with a discount. */
     suspend fun makeCombo(name: String, serviceIds: List<Int>, discountPercent: Int): Service
+
+    /** How late the team is running today, in minutes; 0 is on time. */
+    suspend fun delayToday(): Int
+
+    /** Sets today's delay (0 to 240); with [tell], messages today's customers still to come
+     * (simulated) and returns how many. */
+    suspend fun setDelayToday(minutes: Int, tell: Boolean): Int
 }

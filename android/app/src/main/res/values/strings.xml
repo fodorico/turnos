@@ -1980,4 +1980,11 @@
     <string name="err_wrong_code">El código no es correcto.</string>
     <string name="err_wrong_password">La contraseña no es correcta.</string>
     <string name="err_zone_required">Elegí tu zona.</string>
+    <string name="delay_title">Demora de hoy</string>
+    <string name="delay_note">Si van atrasados, marcalo: los clientes de hoy lo ven en su turno y en tu página. Se borra solo a la medianoche.</string>
+    <string name="delay_on_time">A horario</string>
+    <string name="delay_minutes">%1$d min</string>
+    <string name="delay_tell">Avisar a los que faltan (simulado)</string>
+    <string name="delay_told">Guardado. Avisamos a %1$d clientes.</string>
+    <string name="delay_today_note">Hoy el negocio va con unos %1$d minutos de demora.</string>
 </resources>
