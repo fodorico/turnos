@@ -902,6 +902,8 @@ data class MyBooking(
     val locationName: String = "",
     val locationAddress: String = "",
     val locationNote: String = "",
+    /** Consultation forms still to fill. */
+    val pendingForms: List<PendingForm> = emptyList(),
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

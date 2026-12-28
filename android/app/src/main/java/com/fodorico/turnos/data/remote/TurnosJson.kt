@@ -1,5 +1,6 @@
 package com.fodorico.turnos.data.remote
 
+import com.fodorico.turnos.domain.PendingForm
 import com.fodorico.turnos.domain.Promo
 import com.fodorico.turnos.domain.MembershipPlanItem
 import com.fodorico.turnos.domain.PopularHour
@@ -843,6 +844,7 @@ object TurnosJson {
         locationName = json.optString("location_name"),
         locationAddress = json.optString("location_address"),
         locationNote = json.optString("location_note"),
+        pendingForms = json.optJSONArray("pending_forms")?.map { PendingForm(it.getString("name"), it.getString("url")) }.orEmpty(),
     )
 
     fun receipt(json: JSONObject) = Receipt(

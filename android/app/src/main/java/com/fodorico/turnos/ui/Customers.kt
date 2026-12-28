@@ -236,6 +236,7 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
                     CustomerOfficeActions(panel, business, card.id, onChanged)
                     CustomerToolboxCard(panel, business, card.id, onChanged)
                     CustomerPointsCard(panel, business, card.id, onChanged)
+                    CustomerFormsCard(panel, card.id)
                     Text(stringResource(R.string.customer_history), style = MaterialTheme.typography.titleSmall)
                     if (card.history.isEmpty()) Text(stringResource(R.string.customer_history_empty))
                     card.history.forEach { booking ->

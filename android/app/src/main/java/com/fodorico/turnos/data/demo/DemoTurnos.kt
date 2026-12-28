@@ -3,6 +3,11 @@ package com.fodorico.turnos.data.demo
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.domain.Automation
+import com.fodorico.turnos.domain.Flows
+import com.fodorico.turnos.domain.FormRequest
+import com.fodorico.turnos.domain.IntakeForm
+import com.fodorico.turnos.domain.PendingForm
 import com.fodorico.turnos.domain.AnswerCount
 import com.fodorico.turnos.domain.ApiKeyItem
 import com.fodorico.turnos.domain.EmbedCode
@@ -740,6 +745,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             locationName = placeOf(b.resourceId)?.name.orEmpty(),
             locationAddress = placeOf(b.resourceId)?.address.orEmpty(),
             locationNote = placeOf(b.resourceId)?.note.orEmpty(),
+            pendingForms = pendingFor(b.customer.id),
         )
     }
 
@@ -1149,6 +1155,18 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             },
             b.id,
         )
+        runAutomations(
+            when {
+                before == null -> "booking.created"
+                movedFrom != null || before == now -> null
+                now == BookingStatus.COMPLETED -> "booking.completed"
+                now == BookingStatus.NO_SHOW -> "booking.no_show"
+                now == BookingStatus.CANCELLED -> "booking.cancelled"
+                else -> null
+            },
+            b,
+        )
+        if (before == null && now != BookingStatus.CANCELLED) formsFor(b)
         if (now == BookingStatus.COMPLETED && before != now) {
             scheduleRebook(b)
         } else if (before == BookingStatus.COMPLETED && now != before) {
@@ -4246,6 +4264,131 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             item.booking.answers.filter { it.answer.isNotBlank() }.map { Triple(item.booking.serviceName, it.question, it.answer.trim()) }
         }.groupingBy { it }.eachCount().map { (k, n) -> AnswerCount(k.first, k.second, k.third, n) }
             .sortedWith(compareBy({ it.serviceName }, { it.question }, { -it.count })).take(200)
+    }
+
+    // Tanda 123: automations and consultation forms (the messages stay in the outbox).
+
+    private val rules = mutableListOf<Automation>()
+    private val intake = mutableListOf<IntakeForm>()
+    private val formSent = mutableListOf<FormRequest>()
+
+    private fun firstVisit(b: Booking): Boolean = bookings.none {
+        it.booking.customer.id == b.customer.id && it.booking.id != b.id && it.booking.status == BookingStatus.COMPLETED
+    }
+
+    private fun runAutomations(event: String?, b: Booking) {
+        if (event == null) return
+        val events = if (event == "booking.completed" && firstVisit(b)) listOf(event, "first_visit") else listOf(event)
+        rules.indices.filter { i ->
+            rules[i].active && rules[i].trigger in events && (rules[i].serviceId == null || rules[i].serviceId == b.serviceId)
+        }.forEach { i ->
+            val rule = rules[i]
+            val customer = customers.firstOrNull { it.id == b.customer.id } ?: return@forEach
+            if (rule.message.isNotBlank()) {
+                val body = Flows.fillIn(rule.message, customer.fullName.substringBefore(' '), b.serviceName, business.name, "$WEB/${business.slug}")
+                queue("notice", customer, body, now().plusSeconds(rule.delayHours * 3600L), b.id)
+            }
+            val tag = rule.addTag.trim()
+            if (tag.isNotEmpty() && tag !in customer.tags) updateCustomer(customer.copy(tags = (customer.tags + tag).take(20)))
+            if (rule.givePoints > 0) addPoints(customer.id, rule.givePoints, "adjust", rule.name, bookingId = b.id)
+            rules[i] = rule.copy(runs = rule.runs + 1, lastRunAt = now())
+        }
+    }
+
+    private fun formToken(): String = "f" + (id() * 7919L + 104729L).toString(36)
+
+    private fun sendForm(form: IntakeForm, customer: Customer, bookingId: Int?): FormRequest {
+        val pending = formSent.firstOrNull { it.formId == form.id && it.customerId == customer.id && it.doneAt == null }
+        val request = pending ?: FormRequest(id(), form.id, form.name, customer.id, customer.fullName, bookingId, "/formulario/${formToken()}", emptyList(), "", null)
+        if (pending == null) formSent += request
+        queue("notice", customer, "Hola ${customer.fullName.substringBefore(' ')}, antes de tu turno en ${business.name} completá este formulario (${form.name}): $WEB${request.url}", now(), bookingId)
+        return request
+    }
+
+    private fun formsFor(b: Booking) {
+        val customer = customers.firstOrNull { it.id == b.customer.id } ?: return
+        intake.filter { it.active && (it.serviceIds.isEmpty() || b.serviceId in it.serviceIds) }.forEach { form ->
+            val last = formSent.filter { it.formId == form.id && it.customerId == customer.id }.mapNotNull { it.doneAt }.maxOrNull()
+            if (last != null && (form.everyDays == 0 || java.time.Duration.between(last, now()).toDays() < form.everyDays)) return@forEach
+            sendForm(form, customer, b.id)
+        }
+    }
+
+    private fun pendingFor(customerId: Int): List<PendingForm> =
+        formSent.filter { it.customerId == customerId && it.doneAt == null }.map { PendingForm(it.formName, it.url) }
+
+    /** The demo's own way to fill a form, as the customer's web page would. */
+    suspend fun fillDemoForm(url: String, answers: List<String>, signedName: String): FormRequest = mutex.withLock {
+        val index = formSent.indexOfFirst { it.url == url }.takeIf { it >= 0 } ?: fail(404, "form_not_found")
+        val sent = formSent[index]
+        if (sent.doneAt != null) fail(409, "form_done")
+        val form = intake.firstOrNull { it.id == sent.formId } ?: fail(404, "form_not_found")
+        if (form.askName && signedName.isBlank()) fail(422, "missing_name")
+        val paired = form.fields.mapIndexed { i, q ->
+            val answer = answers.getOrNull(i).orEmpty().trim()
+            if (q.required && answer.isEmpty()) fail(422, "missing_answer")
+            if (!q.accepts(answer)) fail(422, "invalid_answer")
+            Answer(q.label, answer.take(300))
+        }
+        sent.copy(answers = paired, signedName = signedName.trim().take(120), doneAt = now()).also { formSent[index] = it }
+    }
+
+    override suspend fun automations(): List<Automation> = mutex.withLock { rules.toList() }
+
+    override suspend fun saveAutomation(automation: Automation): Automation = mutex.withLock {
+        if (automation.name.isBlank() || automation.trigger !in Flows.TRIGGERS) fail(422, "invalid")
+        if (!automation.doesSomething) fail(422, "does_nothing")
+        if (automation.delayHours !in 0..720 || automation.givePoints !in 0..10_000) fail(422, "invalid")
+        automation.serviceId?.let { service(it) }
+        if (automation.id == 0) {
+            if (rules.size >= 20) fail(409, "too_many_automations")
+            automation.copy(id = id(), name = automation.name.trim().take(80), runs = 0, lastRunAt = null).also { rules += it }
+        } else {
+            val index = rules.indexOfFirst { it.id == automation.id }.takeIf { it >= 0 } ?: fail(404, "automation_not_found")
+            automation.copy(runs = rules[index].runs, lastRunAt = rules[index].lastRunAt).also { rules[index] = it }
+        }
+    }
+
+    override suspend fun deleteAutomation(id: Int) = mutex.withLock {
+        if (!rules.removeIf { it.id == id }) fail(404, "automation_not_found")
+        Unit
+    }
+
+    private fun counted(form: IntakeForm) = form.copy(
+        sent = formSent.count { it.formId == form.id },
+        filled = formSent.count { it.formId == form.id && it.doneAt != null },
+    )
+
+    override suspend fun intakeForms(): List<IntakeForm> = mutex.withLock { intake.map(::counted) }
+
+    override suspend fun saveIntakeForm(form: IntakeForm): IntakeForm = mutex.withLock {
+        if (form.name.isBlank() || form.fields.isEmpty() || form.fields.size > 30 || form.fields.any { it.label.isBlank() }) fail(422, "invalid")
+        if (form.fields.any { it.kind == "choice" && it.options.size < 2 }) fail(422, "invalid_options")
+        form.serviceIds.forEach { service(it) }
+        if (form.id == 0) {
+            if (intake.size >= 20) fail(409, "too_many_forms")
+            counted(form.copy(id = id(), name = form.name.trim().take(80)).also { intake += it })
+        } else {
+            val index = intake.indexOfFirst { it.id == form.id }.takeIf { it >= 0 } ?: fail(404, "form_not_found")
+            intake[index] = form
+            counted(form)
+        }
+    }
+
+    override suspend fun deleteIntakeForm(id: Int) = mutex.withLock {
+        if (!intake.removeIf { it.id == id }) fail(404, "form_not_found")
+        formSent.removeIf { it.formId == id }
+        Unit
+    }
+
+    override suspend fun sendIntakeForm(formId: Int, customerId: Int): FormRequest = mutex.withLock {
+        val form = intake.firstOrNull { it.id == formId } ?: fail(404, "form_not_found")
+        val customer = customers.firstOrNull { it.id == customerId } ?: fail(404, "customer_not_found")
+        sendForm(form, customer, null)
+    }
+
+    override suspend fun formRequests(customerId: Int?, formId: Int?): List<FormRequest> = mutex.withLock {
+        formSent.filter { (customerId == null || it.customerId == customerId) && (formId == null || it.formId == formId) }.sortedByDescending { it.id }
     }
 
 }

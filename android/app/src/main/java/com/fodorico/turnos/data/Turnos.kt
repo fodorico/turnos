@@ -61,7 +61,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 /** A business's side: its agenda, services and resources. */
-interface Panel : ClubPanel, OfficePanel, MorePanel, ToolboxPanel, GrowthPanel {
+interface Panel : ClubPanel, OfficePanel, MorePanel, ToolboxPanel, GrowthPanel, FlowsPanel {
     /** The team marks when the visit really started and finished. */
     suspend fun startVisit(bookingId: Int): Booking
 

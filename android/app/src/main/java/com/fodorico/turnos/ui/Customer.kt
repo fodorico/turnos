@@ -1517,6 +1517,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             }
             MyBookingToolbox(booking)
             MyBookingGrowth(deps, token, booking, onDone = loaded.reload)
+            PendingFormsNote(deps, booking)
             if (booking.status == BookingStatus.COMPLETED) {
                 ReviewBlock(deps, token, booking.reviewRating, booking.askNps, onDone = loaded.reload)
                 val google = booking.googleReviewUrl
