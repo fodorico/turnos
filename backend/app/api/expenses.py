@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.auth import DbSession, OwnerUser
+from app.bookings import now
 from app.csvfile import csv_response
 from app.models import (
     Booking,
@@ -49,8 +50,17 @@ async def list_expenses(
     from_: Annotated[date, Query(alias="from")],
     to: Annotated[date, Query()],
 ) -> list[ExpenseRead]:
-    """The expenses between two local dates, both included, newest first."""
+    """The expenses between two local dates, both included, newest first. When the business
+    asked for it, the month before's fixed expenses are copied into this month first."""
     _range(from_, to)
+    business = await db.get_one(Business, user.business_id)
+    this_month = now().astimezone(ZoneInfo(business.timezone)).date().replace(day=1)
+    if (
+        business.auto_fixed_expenses
+        and from_ <= this_month + timedelta(days=31)
+        and to >= this_month
+    ):
+        await copy_fixed(FixedCopy(month=this_month), user, db)
     items = await db.scalars(
         select(Expense)
         .where(Expense.business_id == user.business_id, Expense.day >= from_, Expense.day <= to)

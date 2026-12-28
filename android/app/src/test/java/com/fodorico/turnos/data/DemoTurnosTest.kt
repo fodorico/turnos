@@ -1975,3 +1975,42 @@ class DemoRound53Test {
         assertTrue(done.finishedAt != null)
     }
 }
+
+class DemoRound54Test {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    @Test
+    fun preferentialGoesFirstWithNumbers() = runTest {
+        val demo = DemoTurnos(clock)
+        val luis = demo.joinQueue(DemoTurnos.SLUG, "Luis", "")
+        val elsa = demo.joinQueue(DemoTurnos.SLUG, "Elsa", "", preferential = true)
+        assertEquals(0, demo.queuePlace(elsa).ahead)
+        assertEquals(1, demo.queuePlace(luis).ahead)
+        assertEquals(2, demo.queuePlace(elsa).number)
+        assertTrue(demo.queuePlace(elsa).preferential)
+        assertEquals(20, demo.queuePlace(luis).waitMinutes)
+        assertEquals(listOf("Elsa", "Luis"), demo.queueToday().map { it.name })
+        demo.queueCallNext()
+        assertEquals("called", demo.queuePlace(elsa).status)
+    }
+
+    @Test
+    fun plansMembershipAndOnTheWay() = runTest {
+        val demo = DemoTurnos(clock)
+        assertTrue(demo.business(DemoTurnos.SLUG).hasPlans)
+        val plan = demo.plans(DemoTurnos.SLUG).single()
+        assertEquals("Plan mensual", demo.joinPlan(DemoTurnos.SLUG, plan.id, ana))
+        val again = runCatching { demo.joinPlan(DemoTurnos.SLUG, plan.id, ana) }.exceptionOrNull() as TurnosException
+        assertEquals("already_member", again.code)
+        val service = demo.business(DemoTurnos.SLUG).services.first { it.depositMinor == 0L }
+        val slot = demo.availability(DemoTurnos.SLUG, service.id, LocalDate.of(2027, 3, 3), null).first()
+        val made = demo.book(DemoTurnos.SLUG, service.id, null, slot.startsAt, ana, "")
+        assertEquals("Plan mensual", made.booking.membershipName)
+        assertEquals(1, made.booking.includedLeft)
+        assertTrue(demo.clubFlags().members.isNotEmpty())
+        assertTrue(demo.onTheWay(made.token).onTheWayAt != null)
+        assertTrue(demo.myData(made.token).contains("Ana Gómez"))
+        assertTrue(demo.popularTimes(DemoTurnos.SLUG).isNotEmpty())
+    }
+}

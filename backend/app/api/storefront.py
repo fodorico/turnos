@@ -73,6 +73,7 @@ from app.schemas import (
     WaitlistJoined,
 )
 from app.security import hash_token
+from app.walkins import new_entry, wait_minutes, waiting_ahead
 
 router = APIRouter(prefix="/api/public", tags=["public"])
 
@@ -502,31 +503,17 @@ async def join_queue(
     slug: str, body: QueueJoin, db: DbSession, settings: AppSettings, request: Request
 ) -> QueueJoined:
     """Join the business's line without a booking; the token shows the place in it. 409
-    queue_off when the business doesn't keep one."""
+    queue_off when the business doesn't keep one, queue_closed when it closed it for today,
+    queue_late past its last time and queue_full at its limit."""
     _guard(request, settings, body.website)
     business = await _business(db, slug)
-    if not business.queue_enabled:
-        raise HTTPException(status.HTTP_409_CONFLICT, "queue_off")
-    token = secrets.token_urlsafe(18)
-    entry = QueueEntry(
-        business_id=business.id, name=body.name, phone=body.phone, token_hash=hash_token(token)
+    entry, token = await new_entry(
+        db, business, body.name, body.phone, body.preferential, check=True
     )
-    db.add(entry)
-    await db.flush()
-    ahead = await _ahead(db, entry)
+    ahead = await waiting_ahead(db, business, entry)
+    wait = await wait_minutes(db, business, ahead)
     await db.commit()
-    return QueueJoined(token=token, position=ahead + 1)
-
-
-async def _ahead(db: AsyncSession, entry: QueueEntry) -> int:
-    count = await db.scalar(
-        select(func.count(QueueEntry.id)).where(
-            QueueEntry.business_id == entry.business_id,
-            QueueEntry.status == QueueStatus.WAITING,
-            QueueEntry.id < entry.id,
-        )
-    )
-    return count or 0
+    return QueueJoined(token=token, position=ahead + 1, number=entry.number, wait_minutes=wait)
 
 
 @router.get("/queue/{token}", responses=NOT_FOUND)
@@ -536,13 +523,21 @@ async def queue_place(token: str, db: DbSession) -> QueuePlace:
     if entry is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     business = await db.get_one(Business, entry.business_id)
-    return QueuePlace(
+    ahead = await waiting_ahead(db, business, entry) if entry.status == QueueStatus.WAITING else 0
+    place = QueuePlace(
         business_name=business.name,
         name=entry.name,
         status=entry.status.value,
-        ahead=await _ahead(db, entry) if entry.status == QueueStatus.WAITING else 0,
+        ahead=ahead,
         called_at=entry.called_at,
+        number=entry.number,
+        preferential=entry.preferential,
+        wait_minutes=await wait_minutes(db, business, ahead)
+        if entry.status == QueueStatus.WAITING
+        else 0,
     )
+    await db.commit()
+    return place
 
 
 @router.post("/queue/{token}/leave", responses=NOT_FOUND)

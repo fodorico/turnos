@@ -813,3 +813,32 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
   body.print-one .settlement.print-this { display: block !important; border: 0; box-shadow: none; }
   body.print-one .print-title { display: block; }
 }
+
+/* 0.119: the line's numbers, the board views, memberships and the customer's files. */
+.queue-item.preferential { border-left: 4px solid var(--accent, #6b4eff); }
+.queue-number-big { font-size: 2.4rem; font-weight: 800; text-align: center; margin: 8px 0; }
+.wait-estimate { text-align: center; }
+.queue-add-box { display: grid; gap: 8px; }
+.free-now { margin: 6px 0; }
+.club-day { display: grid; gap: 8px; margin: 8px 0; }
+.club-day .card { margin: 0; padding: 10px 14px; }
+.kanban { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 8px; }
+.kanban-col { background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px; display: grid; gap: 6px; align-content: start; }
+.kanban-col h3 { font-size: .9rem; margin: 0 0 4px; }
+.mini-card { display: grid; gap: 2px; padding: 8px 10px; margin: 0; }
+.plan-row.off, .member-row.off, .link-row.off { opacity: .6; }
+.plan-row, .member-row, .charge-row, .link-row, .plan-card { display: grid; gap: 6px; }
+.plan-card details summary { list-style: none; cursor: pointer; display: inline-block; }
+.customer-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.customer-files .file-chip { display: grid; gap: 4px; justify-items: start; }
+.customer-files img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius-sm); }
+.customer-club { display: grid; gap: 6px; }
+.formulas li { margin: 2px 0; }
+.book-helpers { display: grid; gap: 8px; margin: 8px 0; }
+.week-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 8px; }
+.week-col { display: grid; gap: 4px; align-content: start; }
+.shopping-group { margin: 8px 0; }
+.lazy-report table { width: 100%; }
+.lazy-report td { padding: 4px 6px; border-bottom: 1px solid var(--border, #e5e5e5); font-size: .9rem; }
+.screen-line { display: grid; gap: 8px; margin-top: 16px; }
+.contact-choice select { display: block; margin-top: 4px; }

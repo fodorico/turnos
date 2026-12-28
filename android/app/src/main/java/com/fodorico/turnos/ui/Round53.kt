@@ -113,6 +113,7 @@ fun BusinessExtras(deps: AppDeps, business: PublicBusiness, go: (Route) -> Unit)
             }
         }
     }
+    BusinessClub(deps, business)
 }
 
 /** The business's shortcuts as chips: each shows only its services. */
@@ -185,6 +186,7 @@ fun QueueScreen(deps: AppDeps, slug: String) {
     var token by rememberSaveable { mutableStateOf<String?>(null) }
     var place by remember { mutableStateOf<QueuePlace?>(null) }
     var sending by remember { mutableStateOf(false) }
+    var preferential by remember { mutableStateOf(false) }
     LaunchedEffect(token) {
         val key = token ?: return@LaunchedEffect
         while (true) {
@@ -206,12 +208,13 @@ fun QueueScreen(deps: AppDeps, slug: String) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 modifier = Modifier.fillMaxWidth().testTag("queue_phone"),
             )
+            PreferentialBox(preferential) { preferential = it }
             Button(
                 onClick = {
                     sending = true
                     scope.launch {
                         try {
-                            token = deps.booker.joinQueue(slug, name.trim(), phone.trim())
+                            token = deps.booker.joinQueue(slug, name.trim(), phone.trim(), preferential)
                         } catch (e: Exception) {
                             snackbar.showSnackbar(errorMessage(context, e))
                         } finally {
@@ -235,6 +238,7 @@ fun QueueScreen(deps: AppDeps, slug: String) {
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.testTag("queue_place"),
             )
+            QueueExtras(current)
             if (current.waiting) {
                 Text(stringResource(R.string.queue_updates), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = {
@@ -325,6 +329,7 @@ fun MyBookingExtras(deps: AppDeps, token: String, booking: MyBooking, onChanged:
         if (booking.zone.isNotBlank()) Tag(stringResource(R.string.booking_zone, booking.zone))
         if (booking.onlineTipMinor > 0) Tag(stringResource(R.string.tip_given, Money.format(booking.onlineTipMinor, booking.currency)), Tone.OK)
     }
+    MyBookingClub(deps, token, booking, act)
     if (booking.status.active && booking.startsAt.isAfter(deps.clock.instant())) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("booking_earlier")) {
             Checkbox(booking.waitingEarlier, { act { deps.booker.toggleEarlier(token) } }, enabled = !busy)

@@ -549,6 +549,8 @@ check(text(w).includes("Carla Ruiz") && w.document.querySelector(".panel-tabs .t
 }
 w = await open("/panel/negocio", cookie);
 await waitFor(w, () => w.document.querySelector(".settings-block"), "the panel's business settings");
+// The closures load after the page shows.
+await waitFor(w, () => text(w).includes("Vacaciones"), "the closures list");
 check(w.document.querySelectorAll(".faq-row").length === 1 && text(w).includes("Vacaciones"), "the business settings show the questions and the closures");
 {
   const notice = w.document.querySelector("textarea[aria-label=\"Aviso en tu página\"]");
@@ -1912,6 +1914,74 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => button(w, "Terminar mi turno"), "clocked in");
   check(true, "the time clock starts a shift");
   await api("/api/business", { __method: "PATCH", queue_enabled: false, listed: false, early_percent: 0 }, cookie);
+}
+// Round 54: the line's numbers and priority, memberships, fees, links that work once, the new
+// agenda tools, a customer's records and the reports.
+{
+  await api("/api/business", { __method: "PATCH", queue_enabled: true, late_cancel_hours: 24, late_cancel_fee_minor: 200000, no_show_fee_minor: 300000 }, cookie);
+  w = await open(`/${slug}/fila`);
+  await waitFor(w, () => button(w, "Anotarme") && w.document.querySelector(".preferential-box"), "line page with priority");
+  w.document.querySelector(".card input").value = "Elsa Prefe";
+  w.document.querySelector(".preferential-box").checked = true;
+  button(w, "Anotarme").click();
+  await waitFor(w, () => text(w).includes("Tu número"), "the line number");
+  check(text(w).includes("Atención preferente"), "joining the line gives a number and keeps the priority");
+  const line = await open("/panel/fila", cookie);
+  await waitFor(line, () => text(line).includes("Elsa Prefe") && button(line, "Llamar al siguiente (S)"), "the panel line tools");
+  check(text(line).includes("Atención preferente") && button(line, "Cerrar la fila por hoy") && button(line, "Anotar"), "the panel line shows priority and its tools");
+
+  const plan = await api("/api/plans", { name: "Plan Pádel", price_minor: 2000000, discount_percent: 15, included_per_month: 2, online: true }, cookie);
+  check(plan.status === 201, "a membership plan is created");
+  w = await open(`/${slug}`);
+  await waitFor(w, () => text(w).includes("Plan Pádel") && w.document.querySelector(".plan-card summary"), "plans on the page");
+  w.document.querySelector(".plan-card details").open = true;
+  const planInputs = [...w.document.querySelectorAll(".plan-card input")];
+  planInputs[0].value = "Mara Plan";
+  planInputs[1].value = "1155559080";
+  button(w, "Sumarme").click();
+  await waitFor(w, () => text(w).includes("Ya sos parte de Plan Pádel"), "joined the plan");
+  check(true, "a customer joins a plan from the page (simulated payment)");
+  w = await open("/panel/membresias", cookie);
+  await waitFor(w, () => text(w).includes("Mara Plan") && text(w).includes("Plan Pádel"), "the memberships page");
+  check(button(w, "Crear link de un solo uso") && text(w).includes("Cargos que deben"), "the memberships page lists members, fees and links");
+
+  const simple = await api("/api/services", { name: "Turno simple", duration_minutes: 30, price_minor: 500000, deposit_kind: "none", resource_ids: [resource.data.id], prepare_text: "Traé paleta" }, cookie);
+  check(simple.status === 201 && simple.data.prepare_text === "Traé paleta", "a service says what to bring");
+  const link = await api("/api/links", { label: "Para Tomi", service_id: simple.data.id }, cookie);
+  w = await open(`/${slug}/reservar/${simple.data.id}?link=${link.data.code}&nombre=Tomi%20Link&tel=1155559081`);
+  await waitFor(w, () => text(w).includes("Reservás con tu link personal"), "the one-use link");
+  check(text(w).includes("Para tu turno: Traé paleta") && text(w).includes("hay un cargo de"), "booking shows what to bring and the fees");
+  check([...w.document.querySelectorAll("input")].some((i) => i.value === "Tomi Link"), "a link can bring the customer's details");
+  check(w.document.querySelector(".week-grid-box") && w.document.querySelector(".next-free") && text(w).includes("¿Necesitás algo para venir?"), "booking offers the week, the soonest times and an access need");
+  const freeDay = (await api(`/api/public/businesses/${slug}/days?service_id=${simple.data.id}&days=30`)).data.days.find((d) => d.free > 0);
+  const slot = (await api(`/api/public/businesses/${slug}/availability?service_id=${simple.data.id}&day=${freeDay.date}`)).data.slots.at(-1);
+  const linked = await api(`/api/public/businesses/${slug}/bookings`, { service_id: simple.data.id, starts_at: slot.starts_at, customer: { full_name: "Tomi Link", phone: "1155559081" }, link_code: link.data.code, access_need: "Rampa" });
+  check(linked.status === 201, "booking with a one-use link works");
+  w = await open(`/turno/${linked.data.manage_token}`);
+  await waitFor(w, () => button(w, "Bajar mis datos"), "my booking extras");
+  check(button(w, "Estoy en camino") && text(w).includes("Avisaste que necesitás: Rampa") && w.document.querySelector(".contact-pick"), "the booking link has on the way, the access need and how to reach them");
+  button(w, "Estoy en camino").click();
+  await waitFor(w, () => text(w).includes("estás en camino"), "on the way");
+  check(true, "the customer says they're on the way");
+
+  w = await open(`/panel?dia=${freeDay.date}`, cookie);
+  await waitFor(w, () => button(w, "Tablero") && button(w, "3 días"), "the agenda's new views");
+  await waitFor(w, () => text(w).includes("En camino") && text(w).includes("Necesita: Rampa"), "the agenda marks");
+  button(w, "Tablero").click();
+  await waitFor(w, () => w.document.querySelector(".kanban"), "the board");
+  check(text(w).includes("Por llegar"), "the agenda shows the day as a board");
+  const tomi = (await api("/api/customers?search=Tomi", undefined, cookie)).data[0];
+  w = await open(`/panel/clientes/${tomi.id}`, cookie);
+  await waitFor(w, () => text(w).includes("Membresía, cargos y ficha") && button(w, "Guardar fórmula"), "the customer's records");
+  check(button(w, "Agendar seguimiento"), "the customer card has formulas, files and a follow-up");
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".queue-settings-block"), "line and fees settings");
+  check(text(w).includes("Días solo por orden de llegada"), "the business sets walk-in days and fees");
+  w = await open("/panel/reportes", cookie);
+  await waitFor(w, () => text(w).includes("Más números") && text(w).includes("Clientes en riesgo"), "the new reports");
+  check(true, "the reports offer the new numbers");
+  await api("/api/business", { __method: "PATCH", queue_enabled: false, late_cancel_fee_minor: 0, no_show_fee_minor: 0 }, cookie);
+  await api(`/api/services/${simple.data.id}`, { __method: "PATCH", online: false }, cookie);
 }
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.

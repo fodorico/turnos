@@ -60,6 +60,8 @@ async def _read(db: DbSession, resource: Resource) -> ResourceRead:
         languages=resource.languages,
         portfolio=resource.portfolio,
         notify_new=resource.notify_new,
+        hourly_rate_minor=resource.hourly_rate_minor,
+        chair_rent_minor=resource.chair_rent_minor,
         online=resource.online,
         photo_url=resource.photo_url,
         hours=[HoursRange.model_validate(item) for item in hours],
@@ -88,6 +90,8 @@ async def create_resource(body: ResourceCreate, user: OwnerUser, db: DbSession) 
         languages=body.languages,
         portfolio=body.portfolio,
         notify_new=body.notify_new,
+        hourly_rate_minor=body.hourly_rate_minor,
+        chair_rent_minor=body.chair_rent_minor,
     )
     db.add(resource)
     await db.commit()

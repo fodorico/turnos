@@ -1,6 +1,10 @@
 package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.domain.Promo
+import com.fodorico.turnos.domain.MembershipPlanItem
+import com.fodorico.turnos.domain.PopularHour
+import com.fodorico.turnos.domain.QueueEntryItem
+import com.fodorico.turnos.domain.ClubFlags
 import com.fodorico.turnos.domain.PublicPackage
 import com.fodorico.turnos.domain.FaqItem
 import com.fodorico.turnos.domain.ActivityEntry
@@ -107,7 +111,32 @@ object TurnosJson {
         ExploreBusiness(it.getString("slug"), it.getString("name"), it.optString("kind"), it.optString("city"), it.optString("description"))
     }
 
-    fun queuePlace(json: JSONObject) = QueuePlace(json.optString("business_name"), json.optString("name"), json.getString("status"), json.optInt("ahead"))
+    fun queuePlace(json: JSONObject) = QueuePlace(
+        json.optString("business_name"),
+        json.optString("name"),
+        json.getString("status"),
+        json.optInt("ahead"),
+        number = json.optInt("number"),
+        preferential = json.optBoolean("preferential"),
+        waitMinutes = json.optInt("wait_minutes"),
+    )
+
+    fun plans(array: JSONArray): List<MembershipPlanItem> = array.map {
+        MembershipPlanItem(it.getInt("id"), it.getString("name"), it.optString("description"), it.getLong("price_minor"),
+            it.optInt("discount_percent"), it.optInt("included_per_month"), it.optString("currency", "ARS"))
+    }
+
+    fun popularTimes(array: JSONArray): List<PopularHour> = array.map { PopularHour(it.getInt("weekday"), it.getJSONArray("hours").ints()) }
+
+    fun queueEntries(array: JSONArray): List<QueueEntryItem> = array.map {
+        QueueEntryItem(it.getInt("id"), it.getString("name"), it.getString("status"), it.optInt("number"), it.optBoolean("preferential"))
+    }
+
+    fun clubFlags(json: JSONObject): ClubFlags {
+        val members = json.optJSONArray("members")?.ints()?.toSet().orEmpty()
+        val debts = json.optJSONObject("debts")?.let { d -> d.keys().asSequence().associate { it.toInt() to d.getLong(it) } }.orEmpty()
+        return ClubFlags(members, debts)
+    }
 
     private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
 
@@ -175,6 +204,7 @@ object TurnosJson {
     )
 
     fun business(json: JSONObject) = Business(
+        lateToleranceMinutes = json.optInt("late_tolerance_minutes"),
         id = json.getInt("id"),
         name = json.getString("name"),
         slug = json.getString("slug"),
@@ -344,6 +374,8 @@ object TurnosJson {
             startedAt = json.instantOrNull("started_at"),
             finishedAt = json.instantOrNull("finished_at"),
             zone = json.optString("zone"),
+            accessNeed = json.optString("access_need"),
+            onTheWayAt = json.instantOrNull("on_the_way_at"),
         )
     }
 
@@ -611,6 +643,8 @@ object TurnosJson {
                 variants = service.optJSONArray("variants")?.map { VariantItem(it.getString("name"), it.optInt("minutes"), it.optLong("price_minor")) }.orEmpty(),
                 requestOnly = service.optBoolean("request_only"),
                 groupDiscountPercent = service.optInt("group_discount_percent"),
+                membersOnly = service.optBoolean("members_only"),
+                prepareText = service.optString("prepare_text"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),
@@ -652,6 +686,11 @@ object TurnosJson {
         queueEnabled = json.optBoolean("queue_enabled"),
         earlyPercent = json.optInt("early_percent"),
         earlyDays = json.optInt("early_days"),
+        walkInWeekdays = json.optJSONArray("walk_in_weekdays")?.ints().orEmpty(),
+        lateCancelHours = json.optInt("late_cancel_hours"),
+        lateCancelFeeMinor = json.optLong("late_cancel_fee_minor"),
+        noShowFeeMinor = json.optLong("no_show_fee_minor"),
+        hasPlans = json.optBoolean("has_plans"),
         packages = json.optJSONArray("packages")?.map {
             PublicPackage(
                 it.getString("name"),
@@ -750,6 +789,13 @@ object TurnosJson {
         waitingEarlier = json.optBoolean("waiting_earlier"),
         deletionRequested = json.optBoolean("deletion_requested"),
         website = json.optString("website").takeIf { it.startsWith("https://") }.orEmpty(),
+        prepareText = json.optString("prepare_text"),
+        accessNeed = json.optString("access_need"),
+        onTheWayAt = json.instantOrNull("on_the_way_at"),
+        debtMinor = json.optLong("debt_minor"),
+        cancelFeeMinor = json.optLong("cancel_fee_minor"),
+        membershipName = json.optString("membership_name"),
+        includedLeft = json.optInt("included_left"),
     )
 
     fun receipt(json: JSONObject) = Receipt(
@@ -884,6 +930,7 @@ object TurnosJson {
         if (codes.acceptConsent) body.put("accept_consent", true)
         if (codes.repeatWeeks > 0) body.put("repeat_weeks", codes.repeatWeeks)
         if (codes.attendeePhone.isNotBlank()) body.put("attendee_phone", codes.attendeePhone.trim())
+        if (codes.accessNeed.isNotBlank()) body.put("access_need", codes.accessNeed.trim().take(200))
         return body
     }
 

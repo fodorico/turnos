@@ -2204,6 +2204,288 @@ const TRANSLATIONS = {
     "Navidad": "Christmas",
     "Mes": "Month",
     "Cancelar igual": "Cancel anyway",
+    " Atención preferente (mayores, embarazadas, discapacidad)": " Priority service (older people, pregnant women, disability)",
+    " Atención preferente (mayores, embarazadas, personas con discapacidad)": " Priority service (older people, pregnant women, people with a disability)",
+    " Copiar solos los gastos fijos del mes anterior": " Copy last month's fixed expenses by themselves",
+    " Resumen de ayer a mi WhatsApp cada día (simulado)": " Yesterday's summary to my WhatsApp every day (simulated)",
+    " Resumen de la semana los lunes (simulado)": " The week's summary on Mondays (simulated)",
+    " Solo para clientes con membresía": " Only for customers with a membership",
+    " Venderlo en la página (pago simulado)": " Sell it on the page (simulated payment)",
+    "3 días": "3 days",
+    "Abrir la fila": "Open the line",
+    "Activar el plan": "Turn the plan on",
+    "Agendar seguimiento": "Schedule a follow-up",
+    "Al marcar el turno como atendido se descuentan del stock.": "Marking the booking attended takes them from the stock.",
+    "Alquiler del sillón por mes": "Chair rent per month",
+    "Anotado": "Added",
+    "Anotar": "Add",
+    "Anotar a alguien sin celular": "Add someone without a phone",
+    "Archivo guardado": "File saved",
+    "Atajo: S llama al siguiente.": "Shortcut: S calls the next one.",
+    "Atención preferente": "Priority service",
+    "Avisamos a {0} clientes (simulado)": "We told {0} customers (simulated)",
+    "Avisar a los clientes de un profesional": "Tell a professional's customers",
+    "Avisaste que necesitás: {0}": "You said you need: {0}",
+    "Bajar a {0}": "Move {0} down",
+    "Bajar la lista": "Download the list",
+    "Bajar mis datos": "Download my data",
+    "Buscar cliente": "Find a customer",
+    "Buscar cliente para la membresía": "Find a customer for the membership",
+    "Buscar lugar": "Find a time",
+    "Cancelar tarde: menos de (horas)": "Late cancellation: less than (hours)",
+    "Canceló tarde": "Cancelled late",
+    "Cantidad de {0}": "Amount of {0}",
+    "Cargo": "Fee",
+    "Cargo por cancelar tarde": "Late cancellation fee",
+    "Cargo por no venir": "No-show fee",
+    "Cargos (simulados, quedan como deuda del cliente)": "Fees (simulated, kept as the customer's debt)",
+    "Cargos por cancelar tarde y no venir": "Late cancellation and no-show fees",
+    "Cargos que deben": "Fees owed",
+    "Cargá productos en Productos para usarlos como insumos.": "Add products in Products to use them as supplies.",
+    "Cerrado. Cancelamos {0} turnos y les avisamos (simulado).": "Closed. We cancelled {0} bookings and told them (simulated).",
+    "Cerrar el resto del día": "Close the rest of the day",
+    "Cerrar la fila por hoy": "Close the line for today",
+    "Clientes en riesgo": "Customers at risk",
+    "Cobrado": "Paid",
+    "Cobrados": "Paid",
+    "Cobros de hoy fuera de turnos": "Today's payments outside bookings",
+    "Como le quede cómodo al negocio": "Whatever suits the business",
+    "Compartir la propina con": "Share the tip with",
+    "Con tolerancia, quien no aparece en ese tiempo después de llamarlo sale de la fila. Los minutos por persona calculan la espera.": "With a tolerance, whoever doesn't show up that long after being called leaves the line. The minutes per person estimate the wait.",
+    "Costo de insumos por turno: {0}": "Supplies cost per booking: {0}",
+    "Crear link de un solo uso": "Create a one-use link",
+    "Crear plan": "Create plan",
+    "Cómo anduvo la fila (30 días)": "How the line went (30 days)",
+    "Cómo pagó el primer mes": "How they paid the first month",
+    "Cómo preferís que te escriban": "How you'd like to be contacted",
+    "Dar membresía": "Give membership",
+    "Dar una": "Give one",
+    "Dar una membresía en el local": "Give a membership at the counter",
+    "De esos, fijos": "Of those, fixed",
+    "Debe {0}": "Owes {0}",
+    "Debe {0} en cargos. ": "Owes {0} in fees. ",
+    "Descripción del plan": "Plan description",
+    "Descuento en cada turno (%)": "Discount on each booking (%)",
+    "Día del seguimiento": "Follow-up day",
+    "Días": "Days",
+    "Días solo por orden de llegada (sin turnos online)": "Walk-in only days (no online bookings)",
+    "El archivo tiene que pesar menos de 2 MB.": "The file has to be under 2 MB.",
+    "El archivo tiene que ser una foto o un PDF de menos de 2 MB.": "The file has to be a picture or a PDF under 2 MB.",
+    "El mes: punto de equilibrio y proyección": "The month: break-even and projection",
+    "Elegí a otro profesional para compartir la propina.": "Pick another professional to share the tip.",
+    "Elegí cliente y plan.": "Pick a customer and a plan.",
+    "En camino": "On the way",
+    "En curso": "In progress",
+    "En la agenda, un botón arranca la nota de la visita con este texto.": "In the agenda, a button starts the visit's note with this text.",
+    "Equipo: horas, pago por hora y alquiler": "Team: hours, hourly pay and rent",
+    "Esa persona ya no está esperando.": "That person isn't waiting anymore.",
+    "Escribí el nombre.": "Write the name.",
+    "Escribí la fórmula.": "Write the formula.",
+    "Ese cargo ya se cobró o se perdonó.": "That fee was already paid or waived.",
+    "Ese día se atiende solo por orden de llegada, sin turnos online.": "That day is walk-in only, with no online bookings.",
+    "Ese plan no existe o está pausado.": "That plan doesn't exist or is paused.",
+    "Espera aproximada: {0} min": "Approximate wait: {0} min",
+    "Este link es para otro servicio.": "This link is for another service.",
+    "Este link no existe o lo borraron.": "This link doesn't exist or was deleted.",
+    "Este link ya se usó para reservar.": "This link was already used to book.",
+    "Este servicio es solo para clientes con membresía.": "This service is only for customers with a membership.",
+    "Estoy en camino": "I'm on my way",
+    "Está pausada.": "It's paused.",
+    "Facturación por hora del día": "Revenue by hour of the day",
+    "Faltan {0} para cubrir los gastos del mes.": "{0} still needed to cover the month's expenses.",
+    "Faltas por servicio y por hora": "No-shows by service and by hour",
+    "Fila sin turno": "Walk-in line",
+    "Fila, cargos y resúmenes": "Line, fees and summaries",
+    "Fotos y archivos": "Pictures and files",
+    "Fórmula o receta": "Formula or recipe",
+    "Fórmulas": "Formulas",
+    "Gastos": "Expenses",
+    "Generados": "Added",
+    "Guardar fórmula": "Save formula",
+    "Guardar insumos": "Save supplies",
+    "Hola, quería hacer un pedido:": "Hi, I'd like to place an order:",
+    "Horarios más pedidos": "Busiest times",
+    "Horas libres de las próximas 2 semanas": "Free hours in the next 2 weeks",
+    "Hoy atendemos solo por orden de llegada.": "Today we only take walk-ins.",
+    "Hoy no hubo cobros de cargos ni membresías.": "No fees or memberships were paid today.",
+    "Ingresó": "Came in",
+    "Insumos guardados": "Supplies saved",
+    "Insumos que usa": "Supplies it uses",
+    "Insumos usados en el mes": "Supplies used this month",
+    "La fila abrió": "The line is open",
+    "La fila cerró por hoy": "The line closed for today",
+    "La fila cerró por hoy.": "The line closed for today.",
+    "La fila está cerrada por hoy: nadie más se puede anotar.": "The line is closed for today: nobody else can join.",
+    "La fila está llena por ahora. Probá en un rato.": "The line is full for now. Try again in a while.",
+    "Le avisaste al negocio que estás en camino.": "You told the business you're on your way.",
+    "Le quedan {0} turnos incluidos": "{0} included bookings left",
+    "Le quedan {0} turnos incluidos.": "{0} included bookings left.",
+    "Libres ahora: {0}": "Free now: {0}",
+    "Link creado": "Link created",
+    "Links de un solo uso": "One-use links",
+    "Lista de compras": "Shopping list",
+    "Llamado {0}": "Called {0}",
+    "Llamamos al siguiente (simulado)": "We called the next one (simulated)",
+    "Llamar a {0}": "Call {0}",
+    "Llamar al siguiente (S)": "Call the next one (S)",
+    "Llegaron": "Arrived",
+    "Lo antes posible con cada profesional": "Soonest with each professional",
+    "Lo vas a ver en la agenda ese día": "You'll see it in the agenda that day",
+    "Los gastos del mes ya están cubiertos.": "The month's expenses are already covered.",
+    "Margen por servicio (insumos)": "Margin by service (supplies)",
+    "Membresía": "Membership",
+    "Membresía creada": "Membership created",
+    "Membresía, cargos y ficha": "Membership, fees and records",
+    "Membresías": "Memberships",
+    "Membresías y cargos": "Memberships and fees",
+    "Miembro": "Member",
+    "Miembros": "Members",
+    "Miembros activos": "Active members",
+    "Minutos por persona": "Minutes per person",
+    "Mitad para {0}": "Half for {0}",
+    "Más números": "More numbers",
+    "Máximo de personas en la fila": "Most people in the line",
+    "Nadie atrasado por ahora.": "Nobody is overdue for now.",
+    "Nadie debe cargos.": "Nobody owes fees.",
+    "Nadie libre ahora.": "Nobody is free now.",
+    "Nadie tiene membresía todavía.": "Nobody has a membership yet.",
+    "Necesita: {0}": "Needs: {0}",
+    "No debe cargos.": "Owes no fees.",
+    "No encontramos esa membresía.": "We couldn't find that membership.",
+    "No encontramos ese cargo.": "We couldn't find that fee.",
+    "No falta nada por ahora.": "Nothing is running out for now.",
+    "No hay clientes a quienes avisar.": "There are no customers to tell.",
+    "No hay lugar en los próximos 60 días.": "No room in the next 60 days.",
+    "No se cobra ninguna tarjeta: el cargo queda anotado y se paga en el local. 0 no cobra.": "No card is charged: the fee is written down and paid at the counter. 0 charges nothing.",
+    "Nombre de quien llegó": "Name of who arrived",
+    "Nombre del plan": "Plan name",
+    "Nota con plantilla": "Note from template",
+    "Nota del equipo": "Team note",
+    "Nuevo plan": "New plan",
+    "N° {0}": "No. {0}",
+    "Otros cobros y propinas": "Other payments and tips",
+    "Pago por hora": "Hourly pay",
+    "Para quién es el link": "Who the link is for",
+    "Para tu turno: {0}": "For your booking: {0}",
+    "Parte del cargo para el profesional (%)": "Professional's part of the fee (%)",
+    "Pasá": "Come in",
+    "Pasó la tolerancia": "Past the grace time",
+    "Pausada": "Paused",
+    "Pausar": "Pause",
+    "Pausar el plan": "Pause the plan",
+    "Pedir por WhatsApp": "Order by WhatsApp",
+    "Pendientes": "Pending",
+    "Perdonado": "Waived",
+    "Perdonados": "Waived",
+    "Perdonar": "Waive",
+    "Plan": "Plan",
+    "Plan creado": "Plan created",
+    "Plan mensual": "Monthly plan",
+    "Plan {0}: se renueva el {1}.": "{0} plan: renews on {1}.",
+    "Planes": "Plans",
+    "Plantilla de la nota del equipo": "Team note template",
+    "Poné un nombre y un precio.": "Add a name and a price.",
+    "Por ejemplo: 7.1 + 20 vol, 35 min": "For example: 7.1 + 20 vol, 35 min",
+    "Por ejemplo: Fórmula: · Tiempo: · Próxima vez:": "For example: Formula: · Time: · Next time:",
+    "Por ejemplo: venir con el pelo seco": "For example: come with dry hair",
+    "Por hora": "By hour",
+    "Por llegar": "Coming",
+    "Por orden de llegada, sin turnos online: {0}.": "Walk-in only, no online bookings: {0}.",
+    "Por servicio": "By service",
+    "Precio por mes": "Price per month",
+    "Promedio": "Average",
+    "Propinas: {0}": "Tips: {0}",
+    "Proyección del mes": "The month's projection",
+    "Próximo turno ({0})": "Next booking ({0})",
+    "Qué hacer": "What to do",
+    "Qué incluye (opcional)": "What it includes (optional)",
+    "Qué traer o cómo prepararse": "What to bring or how to get ready",
+    "Rampa, silla, un lugar tranquilo...": "A ramp, a chair, a quiet place...",
+    "Reanudar": "Resume",
+    "Reservado para lo que queda": "Booked for the rest",
+    "Reservás con tu link personal: sirve para un solo turno.": "You're booking with your personal link: it works for one booking.",
+    "Resúmenes y gastos": "Summaries and expenses",
+    "Sacar de la página": "Take off the page",
+    "Se anotan hasta las": "They join until",
+    "Se renueva el {0}": "Renews on {0}",
+    "Se ve al reservar, en su turno y en la confirmación.": "Shown when booking, on their booking and in the confirmation.",
+    "Se vende en la página": "Sold on the page",
+    "Seguimiento": "Follow-up",
+    "Servicio del link": "The link's service",
+    "Servicios para revisar (poca demanda)": "Services to review (low demand)",
+    "Si cancelás ahora, hay un cargo de {0}.": "If you cancel now, there's a {0} fee.",
+    "Si cancelás con menos de {0} h, hay un cargo de {1}.": "If you cancel less than {0} h ahead, there's a {1} fee.",
+    "Si no venís, hay un cargo de {0}.": "If you don't come, there's a {0} fee.",
+    "Si podés, elegí otro horario: vas a esperar menos.": "If you can, pick another time: you'll wait less.",
+    "Sin cobros de cargos ni membresías.": "No fees or memberships paid.",
+    "Sin fórmulas.": "No formulas.",
+    "Sin insumos usados.": "No supplies used.",
+    "Sin lugar": "No room",
+    "Sin membresía. ": "No membership. ",
+    "Sin proveedor": "No supplier",
+    "Sin registrar el pago": "Without recording a payment",
+    "Sin turnos": "No bookings",
+    "Sin usar": "Not used",
+    "Solo miembros": "Members only",
+    "Solo para clientes con membresía.": "Only for customers with a membership.",
+    "Subir a {0}": "Move {0} up",
+    "Subir archivo": "Upload a file",
+    "Subir foto (antes y después) o PDF, hasta 2 MB": "Upload a picture (before and after) or a PDF, up to 2 MB",
+    "Suele venir cada": "Usually comes every",
+    "Sumarme": "Join",
+    "Sumarme a {0}": "Join {0}",
+    "Tablero": "Board",
+    "Te quedan {0} turnos incluidos este mes.": "You have {0} included bookings left this month.",
+    "Tenés el plan {0}.": "You have the {0} plan.",
+    "Tenés un link personal para reservar una vez.": "You have a personal link to book once.",
+    "Tenés {0} de cargos pendientes con {1}. Se pagan en el local.": "You owe {0} in fees to {1}. They're paid at the counter.",
+    "Terminados": "Done",
+    "Toda para {0}": "All for {0}",
+    "Todavía no hay datos.": "No data yet.",
+    "Todavía no hay planes.": "No plans yet.",
+    "Tolerancia al llamarlo (minutos)": "Grace time after calling (minutes)",
+    "Tu número: {0}": "Your number: {0}",
+    "Turnos incluidos por mes": "Bookings included per month",
+    "Un link para una persona: reserva una vez y deja de andar.": "A link for one person: they book once and it stops working.",
+    "Usado": "Used",
+    "Vamos con 20 minutos de demora": "We're running 20 minutes late",
+    "Vender en la página": "Sell on the page",
+    "Ver la semana": "See the week",
+    "Visitas": "Visits",
+    "WhatsApp del proveedor": "Supplier's WhatsApp",
+    "WhatsApp del proveedor de {0}": "WhatsApp of {0}'s supplier",
+    "Ya hay 20 archivos en esta ficha.": "This card already has 20 files.",
+    "Ya pasó la hora para anotarse en la fila hoy.": "It's past the time to join the line today.",
+    "Ya tiene una membresía.": "They already have a membership.",
+    "alquiler {0}": "rent {0}",
+    "cargos {0}": "fees {0}",
+    "espera promedio": "average wait",
+    "facturó {0}": "billed {0}",
+    "insumos {0}": "supplies {0}",
+    "pago {0}": "pay {0}",
+    "por mes": "per month",
+    "queda {0}": "leaves {0}",
+    "se anotaron": "joined",
+    "se fueron": "left",
+    "sin lugar en 2 semanas": "no room in 2 weeks",
+    "suele venir cada {0}": "usually every {0}",
+    "y {0} más": "and {0} more",
+    "{0} (hasta las {1})": "{0} (until {1})",
+    "{0} clientes atrasados; en cada visita dejan {1} en total.": "{0} customers overdue; together they leave {1} per visit.",
+    "{0} h libres": "{0} h free",
+    "{0} h reservadas": "{0} h booked",
+    "{0} para el profesional": "{0} for the professional",
+    "{0} por hora": "{0} per hour",
+    "{0} por mes": "{0} per month",
+    "{0} turnos en 60 días": "{0} bookings in 60 days",
+    "{0} turnos incluidos por mes": "{0} bookings included per month",
+    "{0}% menos en cada turno": "{0}% off every booking",
+    "{0}: quedan {1}, comprar {2}": "{0}: {1} left, buy {2}",
+    "¡Listo! Ya sos parte de {0}. Se renueva el {1}. Pago simulado: no se cobró nada.": "Done! You're now part of {0}. It renews on {1}. Simulated payment: nothing was charged.",
+    "¿Borrar {0}?": "Delete {0}?",
+    "¿Necesitás algo para venir? (opcional)": "Do you need anything to come? (optional)",
+    "¿Por qué cerrás el resto del día? Lo reciben los clientes que faltan.": "Why are you closing the rest of the day? The customers still to come get it.",
+    "¿Terminar la membresía de {0}?": "End {0}'s membership?",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -4359,6 +4641,288 @@ const TRANSLATIONS = {
     "Navidad": "Natal",
     "Mes": "Mês",
     "Cancelar igual": "Cancelar mesmo assim",
+    " Atención preferente (mayores, embarazadas, discapacidad)": " Atendimento preferencial (idosos, gestantes, deficiência)",
+    " Atención preferente (mayores, embarazadas, personas con discapacidad)": " Atendimento preferencial (idosos, gestantes, pessoas com deficiência)",
+    " Copiar solos los gastos fijos del mes anterior": " Copiar sozinhas as despesas fixas do mês anterior",
+    " Resumen de ayer a mi WhatsApp cada día (simulado)": " Resumo de ontem no meu WhatsApp todo dia (simulado)",
+    " Resumen de la semana los lunes (simulado)": " Resumo da semana às segundas (simulado)",
+    " Solo para clientes con membresía": " Só para clientes com assinatura",
+    " Venderlo en la página (pago simulado)": " Vender na página (pagamento simulado)",
+    "3 días": "3 dias",
+    "Abrir la fila": "Abrir a fila",
+    "Activar el plan": "Ativar o plano",
+    "Agendar seguimiento": "Agendar acompanhamento",
+    "Al marcar el turno como atendido se descuentan del stock.": "Ao marcar o horário como atendido, saem do estoque.",
+    "Alquiler del sillón por mes": "Aluguel da cadeira por mês",
+    "Anotado": "Anotado",
+    "Anotar": "Anotar",
+    "Anotar a alguien sin celular": "Anotar alguém sem celular",
+    "Archivo guardado": "Arquivo salvo",
+    "Atajo: S llama al siguiente.": "Atalho: S chama o próximo.",
+    "Atención preferente": "Atendimento preferencial",
+    "Avisamos a {0} clientes (simulado)": "Avisamos {0} clientes (simulado)",
+    "Avisar a los clientes de un profesional": "Avisar os clientes de um profissional",
+    "Avisaste que necesitás: {0}": "Você avisou que precisa de: {0}",
+    "Bajar a {0}": "Descer {0}",
+    "Bajar la lista": "Baixar a lista",
+    "Bajar mis datos": "Baixar meus dados",
+    "Buscar cliente": "Buscar cliente",
+    "Buscar cliente para la membresía": "Buscar cliente para a assinatura",
+    "Buscar lugar": "Buscar horário",
+    "Cancelar tarde: menos de (horas)": "Cancelar tarde: menos de (horas)",
+    "Canceló tarde": "Cancelou tarde",
+    "Cantidad de {0}": "Quantidade de {0}",
+    "Cargo": "Cobrança",
+    "Cargo por cancelar tarde": "Taxa por cancelar tarde",
+    "Cargo por no venir": "Taxa por não comparecer",
+    "Cargos (simulados, quedan como deuda del cliente)": "Taxas (simuladas, ficam como dívida do cliente)",
+    "Cargos por cancelar tarde y no venir": "Taxas por cancelar tarde e não comparecer",
+    "Cargos que deben": "Taxas devidas",
+    "Cargá productos en Productos para usarlos como insumos.": "Cadastre produtos em Produtos para usá-los como insumos.",
+    "Cerrado. Cancelamos {0} turnos y les avisamos (simulado).": "Fechado. Cancelamos {0} horários e avisamos (simulado).",
+    "Cerrar el resto del día": "Fechar o resto do dia",
+    "Cerrar la fila por hoy": "Fechar a fila por hoje",
+    "Clientes en riesgo": "Clientes em risco",
+    "Cobrado": "Cobrado",
+    "Cobrados": "Cobradas",
+    "Cobros de hoy fuera de turnos": "Recebimentos de hoje fora dos horários",
+    "Como le quede cómodo al negocio": "Como for melhor para o negócio",
+    "Compartir la propina con": "Dividir a gorjeta com",
+    "Con tolerancia, quien no aparece en ese tiempo después de llamarlo sale de la fila. Los minutos por persona calculan la espera.": "Com tolerância, quem não aparece nesse tempo depois de chamado sai da fila. Os minutos por pessoa calculam a espera.",
+    "Costo de insumos por turno: {0}": "Custo de insumos por horário: {0}",
+    "Crear link de un solo uso": "Criar link de uso único",
+    "Crear plan": "Criar plano",
+    "Cómo anduvo la fila (30 días)": "Como foi a fila (30 dias)",
+    "Cómo pagó el primer mes": "Como pagou o primeiro mês",
+    "Cómo preferís que te escriban": "Como você prefere ser contatado",
+    "Dar membresía": "Dar assinatura",
+    "Dar una": "Dar uma",
+    "Dar una membresía en el local": "Dar uma assinatura no local",
+    "De esos, fijos": "Dessas, fixas",
+    "Debe {0}": "Deve {0}",
+    "Debe {0} en cargos. ": "Deve {0} em taxas. ",
+    "Descripción del plan": "Descrição do plano",
+    "Descuento en cada turno (%)": "Desconto em cada horário (%)",
+    "Día del seguimiento": "Dia do acompanhamento",
+    "Días": "Dias",
+    "Días solo por orden de llegada (sin turnos online)": "Dias só por ordem de chegada (sem horários online)",
+    "El archivo tiene que pesar menos de 2 MB.": "O arquivo tem que ter menos de 2 MB.",
+    "El archivo tiene que ser una foto o un PDF de menos de 2 MB.": "O arquivo tem que ser uma foto ou um PDF de menos de 2 MB.",
+    "El mes: punto de equilibrio y proyección": "O mês: ponto de equilíbrio e projeção",
+    "Elegí a otro profesional para compartir la propina.": "Escolha outro profissional para dividir a gorjeta.",
+    "Elegí cliente y plan.": "Escolha cliente e plano.",
+    "En camino": "A caminho",
+    "En curso": "Em andamento",
+    "En la agenda, un botón arranca la nota de la visita con este texto.": "Na agenda, um botão começa a nota da visita com este texto.",
+    "Equipo: horas, pago por hora y alquiler": "Equipe: horas, pagamento por hora e aluguel",
+    "Esa persona ya no está esperando.": "Essa pessoa não está mais esperando.",
+    "Escribí el nombre.": "Escreva o nome.",
+    "Escribí la fórmula.": "Escreva a fórmula.",
+    "Ese cargo ya se cobró o se perdonó.": "Essa taxa já foi cobrada ou perdoada.",
+    "Ese día se atiende solo por orden de llegada, sin turnos online.": "Nesse dia o atendimento é só por ordem de chegada, sem horários online.",
+    "Ese plan no existe o está pausado.": "Esse plano não existe ou está pausado.",
+    "Espera aproximada: {0} min": "Espera aproximada: {0} min",
+    "Este link es para otro servicio.": "Este link é para outro serviço.",
+    "Este link no existe o lo borraron.": "Este link não existe ou foi apagado.",
+    "Este link ya se usó para reservar.": "Este link já foi usado para agendar.",
+    "Este servicio es solo para clientes con membresía.": "Este serviço é só para clientes com assinatura.",
+    "Estoy en camino": "Estou a caminho",
+    "Está pausada.": "Está pausada.",
+    "Facturación por hora del día": "Faturamento por hora do dia",
+    "Faltan {0} para cubrir los gastos del mes.": "Faltam {0} para cobrir as despesas do mês.",
+    "Faltas por servicio y por hora": "Faltas por serviço e por hora",
+    "Fila sin turno": "Fila sem horário",
+    "Fila, cargos y resúmenes": "Fila, taxas e resumos",
+    "Fotos y archivos": "Fotos e arquivos",
+    "Fórmula o receta": "Fórmula ou receita",
+    "Fórmulas": "Fórmulas",
+    "Gastos": "Despesas",
+    "Generados": "Geradas",
+    "Guardar fórmula": "Salvar fórmula",
+    "Guardar insumos": "Salvar insumos",
+    "Hola, quería hacer un pedido:": "Olá, queria fazer um pedido:",
+    "Horarios más pedidos": "Horários mais procurados",
+    "Horas libres de las próximas 2 semanas": "Horas livres das próximas 2 semanas",
+    "Hoy atendemos solo por orden de llegada.": "Hoje atendemos só por ordem de chegada.",
+    "Hoy no hubo cobros de cargos ni membresías.": "Hoje não houve recebimentos de taxas nem assinaturas.",
+    "Ingresó": "Entrou",
+    "Insumos guardados": "Insumos salvos",
+    "Insumos que usa": "Insumos que usa",
+    "Insumos usados en el mes": "Insumos usados no mês",
+    "La fila abrió": "A fila abriu",
+    "La fila cerró por hoy": "A fila fechou por hoje",
+    "La fila cerró por hoy.": "A fila fechou por hoje.",
+    "La fila está cerrada por hoy: nadie más se puede anotar.": "A fila está fechada por hoje: ninguém mais pode entrar.",
+    "La fila está llena por ahora. Probá en un rato.": "A fila está cheia por enquanto. Tente daqui a pouco.",
+    "Le avisaste al negocio que estás en camino.": "Você avisou o negócio que está a caminho.",
+    "Le quedan {0} turnos incluidos": "Restam {0} horários incluídos",
+    "Le quedan {0} turnos incluidos.": "Restam {0} horários incluídos.",
+    "Libres ahora: {0}": "Livres agora: {0}",
+    "Link creado": "Link criado",
+    "Links de un solo uso": "Links de uso único",
+    "Lista de compras": "Lista de compras",
+    "Llamado {0}": "Chamado {0}",
+    "Llamamos al siguiente (simulado)": "Chamamos o próximo (simulado)",
+    "Llamar a {0}": "Ligar para {0}",
+    "Llamar al siguiente (S)": "Chamar o próximo (S)",
+    "Llegaron": "Chegaram",
+    "Lo antes posible con cada profesional": "O quanto antes com cada profissional",
+    "Lo vas a ver en la agenda ese día": "Você vai ver na agenda nesse dia",
+    "Los gastos del mes ya están cubiertos.": "As despesas do mês já estão cobertas.",
+    "Margen por servicio (insumos)": "Margem por serviço (insumos)",
+    "Membresía": "Assinatura",
+    "Membresía creada": "Assinatura criada",
+    "Membresía, cargos y ficha": "Assinatura, taxas e ficha",
+    "Membresías": "Assinaturas",
+    "Membresías y cargos": "Assinaturas e taxas",
+    "Miembro": "Assinante",
+    "Miembros": "Assinantes",
+    "Miembros activos": "Assinantes ativos",
+    "Minutos por persona": "Minutos por pessoa",
+    "Mitad para {0}": "Metade para {0}",
+    "Más números": "Mais números",
+    "Máximo de personas en la fila": "Máximo de pessoas na fila",
+    "Nadie atrasado por ahora.": "Ninguém atrasado por enquanto.",
+    "Nadie debe cargos.": "Ninguém deve taxas.",
+    "Nadie libre ahora.": "Ninguém livre agora.",
+    "Nadie tiene membresía todavía.": "Ninguém tem assinatura ainda.",
+    "Necesita: {0}": "Precisa de: {0}",
+    "No debe cargos.": "Não deve taxas.",
+    "No encontramos esa membresía.": "Não encontramos essa assinatura.",
+    "No encontramos ese cargo.": "Não encontramos essa taxa.",
+    "No falta nada por ahora.": "Não falta nada por enquanto.",
+    "No hay clientes a quienes avisar.": "Não há clientes para avisar.",
+    "No hay lugar en los próximos 60 días.": "Não há horário nos próximos 60 dias.",
+    "No se cobra ninguna tarjeta: el cargo queda anotado y se paga en el local. 0 no cobra.": "Nenhum cartão é cobrado: a taxa fica anotada e se paga no local. 0 não cobra.",
+    "Nombre de quien llegó": "Nome de quem chegou",
+    "Nombre del plan": "Nome do plano",
+    "Nota con plantilla": "Nota com modelo",
+    "Nota del equipo": "Nota da equipe",
+    "Nuevo plan": "Novo plano",
+    "N° {0}": "Nº {0}",
+    "Otros cobros y propinas": "Outros recebimentos e gorjetas",
+    "Pago por hora": "Pagamento por hora",
+    "Para quién es el link": "Para quem é o link",
+    "Para tu turno: {0}": "Para o seu horário: {0}",
+    "Parte del cargo para el profesional (%)": "Parte da taxa para o profissional (%)",
+    "Pasá": "Pode entrar",
+    "Pasó la tolerancia": "Passou da tolerância",
+    "Pausada": "Pausada",
+    "Pausar": "Pausar",
+    "Pausar el plan": "Pausar o plano",
+    "Pedir por WhatsApp": "Pedir pelo WhatsApp",
+    "Pendientes": "Pendentes",
+    "Perdonado": "Perdoada",
+    "Perdonados": "Perdoadas",
+    "Perdonar": "Perdoar",
+    "Plan": "Plano",
+    "Plan creado": "Plano criado",
+    "Plan mensual": "Plano mensal",
+    "Plan {0}: se renueva el {1}.": "Plano {0}: renova em {1}.",
+    "Planes": "Planos",
+    "Plantilla de la nota del equipo": "Modelo da nota da equipe",
+    "Poné un nombre y un precio.": "Coloque um nome e um preço.",
+    "Por ejemplo: 7.1 + 20 vol, 35 min": "Por exemplo: 7.1 + 20 vol, 35 min",
+    "Por ejemplo: Fórmula: · Tiempo: · Próxima vez:": "Por exemplo: Fórmula: · Tempo: · Próxima vez:",
+    "Por ejemplo: venir con el pelo seco": "Por exemplo: vir com o cabelo seco",
+    "Por hora": "Por hora",
+    "Por llegar": "Por chegar",
+    "Por orden de llegada, sin turnos online: {0}.": "Por ordem de chegada, sem horários online: {0}.",
+    "Por servicio": "Por serviço",
+    "Precio por mes": "Preço por mês",
+    "Promedio": "Média",
+    "Propinas: {0}": "Gorjetas: {0}",
+    "Proyección del mes": "Projeção do mês",
+    "Próximo turno ({0})": "Próximo horário ({0})",
+    "Qué hacer": "O que fazer",
+    "Qué incluye (opcional)": "O que inclui (opcional)",
+    "Qué traer o cómo prepararse": "O que trazer ou como se preparar",
+    "Rampa, silla, un lugar tranquilo...": "Rampa, cadeira, um lugar tranquilo...",
+    "Reanudar": "Retomar",
+    "Reservado para lo que queda": "Agendado para o restante",
+    "Reservás con tu link personal: sirve para un solo turno.": "Você agenda com seu link pessoal: serve para um só horário.",
+    "Resúmenes y gastos": "Resumos e despesas",
+    "Sacar de la página": "Tirar da página",
+    "Se anotan hasta las": "Entram até as",
+    "Se renueva el {0}": "Renova em {0}",
+    "Se ve al reservar, en su turno y en la confirmación.": "Aparece ao agendar, no horário e na confirmação.",
+    "Se vende en la página": "Vendido na página",
+    "Seguimiento": "Acompanhamento",
+    "Servicio del link": "Serviço do link",
+    "Servicios para revisar (poca demanda)": "Serviços para revisar (pouca procura)",
+    "Si cancelás ahora, hay un cargo de {0}.": "Se cancelar agora, há uma taxa de {0}.",
+    "Si cancelás con menos de {0} h, hay un cargo de {1}.": "Se cancelar com menos de {0} h, há uma taxa de {1}.",
+    "Si no venís, hay un cargo de {0}.": "Se não vier, há uma taxa de {0}.",
+    "Si podés, elegí otro horario: vas a esperar menos.": "Se puder, escolha outro horário: vai esperar menos.",
+    "Sin cobros de cargos ni membresías.": "Sem recebimentos de taxas nem assinaturas.",
+    "Sin fórmulas.": "Sem fórmulas.",
+    "Sin insumos usados.": "Sem insumos usados.",
+    "Sin lugar": "Sem horário",
+    "Sin membresía. ": "Sem assinatura. ",
+    "Sin proveedor": "Sem fornecedor",
+    "Sin registrar el pago": "Sem registrar o pagamento",
+    "Sin turnos": "Sem horários",
+    "Sin usar": "Sem uso",
+    "Solo miembros": "Só assinantes",
+    "Solo para clientes con membresía.": "Só para clientes com assinatura.",
+    "Subir a {0}": "Subir {0}",
+    "Subir archivo": "Enviar arquivo",
+    "Subir foto (antes y después) o PDF, hasta 2 MB": "Enviar foto (antes e depois) ou PDF, até 2 MB",
+    "Suele venir cada": "Costuma vir a cada",
+    "Sumarme": "Entrar",
+    "Sumarme a {0}": "Entrar em {0}",
+    "Tablero": "Quadro",
+    "Te quedan {0} turnos incluidos este mes.": "Restam {0} horários incluídos este mês.",
+    "Tenés el plan {0}.": "Você tem o plano {0}.",
+    "Tenés un link personal para reservar una vez.": "Você tem um link pessoal para agendar uma vez.",
+    "Tenés {0} de cargos pendientes con {1}. Se pagan en el local.": "Você tem {0} de taxas pendentes com {1}. Pagam-se no local.",
+    "Terminados": "Terminados",
+    "Toda para {0}": "Toda para {0}",
+    "Todavía no hay datos.": "Ainda não há dados.",
+    "Todavía no hay planes.": "Ainda não há planos.",
+    "Tolerancia al llamarlo (minutos)": "Tolerância ao chamar (minutos)",
+    "Tu número: {0}": "Seu número: {0}",
+    "Turnos incluidos por mes": "Horários incluídos por mês",
+    "Un link para una persona: reserva una vez y deja de andar.": "Um link para uma pessoa: agenda uma vez e deixa de funcionar.",
+    "Usado": "Usado",
+    "Vamos con 20 minutos de demora": "Estamos com 20 minutos de atraso",
+    "Vender en la página": "Vender na página",
+    "Ver la semana": "Ver a semana",
+    "Visitas": "Visitas",
+    "WhatsApp del proveedor": "WhatsApp do fornecedor",
+    "WhatsApp del proveedor de {0}": "WhatsApp do fornecedor de {0}",
+    "Ya hay 20 archivos en esta ficha.": "Esta ficha já tem 20 arquivos.",
+    "Ya pasó la hora para anotarse en la fila hoy.": "Já passou a hora de entrar na fila hoje.",
+    "Ya tiene una membresía.": "Já tem uma assinatura.",
+    "alquiler {0}": "aluguel {0}",
+    "cargos {0}": "taxas {0}",
+    "espera promedio": "espera média",
+    "facturó {0}": "faturou {0}",
+    "insumos {0}": "insumos {0}",
+    "pago {0}": "pagamento {0}",
+    "por mes": "por mês",
+    "queda {0}": "sobra {0}",
+    "se anotaron": "entraram",
+    "se fueron": "saíram",
+    "sin lugar en 2 semanas": "sem horário em 2 semanas",
+    "suele venir cada {0}": "costuma vir a cada {0}",
+    "y {0} más": "e mais {0}",
+    "{0} (hasta las {1})": "{0} (até as {1})",
+    "{0} clientes atrasados; en cada visita dejan {1} en total.": "{0} clientes atrasados; juntos deixam {1} por visita.",
+    "{0} h libres": "{0} h livres",
+    "{0} h reservadas": "{0} h agendadas",
+    "{0} para el profesional": "{0} para o profissional",
+    "{0} por hora": "{0} por hora",
+    "{0} por mes": "{0} por mês",
+    "{0} turnos en 60 días": "{0} horários em 60 dias",
+    "{0} turnos incluidos por mes": "{0} horários incluídos por mês",
+    "{0}% menos en cada turno": "{0}% a menos em cada horário",
+    "{0}: quedan {1}, comprar {2}": "{0}: restam {1}, comprar {2}",
+    "¡Listo! Ya sos parte de {0}. Se renueva el {1}. Pago simulado: no se cobró nada.": "Pronto! Você já faz parte de {0}. Renova em {1}. Pagamento simulado: nada foi cobrado.",
+    "¿Borrar {0}?": "Apagar {0}?",
+    "¿Necesitás algo para venir? (opcional)": "Precisa de algo para vir? (opcional)",
+    "¿Por qué cerrás el resto del día? Lo reciben los clientes que faltan.": "Por que você vai fechar o resto do dia? Os clientes que faltam recebem.",
+    "¿Terminar la membresía de {0}?": "Encerrar a assinatura de {0}?",
   },
 };
 
@@ -4447,6 +5011,25 @@ const ERRORS = {
   full_payment_off: "Este negocio no acepta el pago total online.",
   spam_suspected: "No pudimos tomar la reserva. Probá de nuevo.",
   too_many_requests: "Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.",
+  plan_only: "Este servicio es solo para clientes con membresía.",
+  link_used: "Este link ya se usó para reservar.",
+  link_not_found: "Este link no existe o lo borraron.",
+  link_other_service: "Este link es para otro servicio.",
+  walk_ins_only: "Ese día se atiende solo por orden de llegada, sin turnos online.",
+  queue_closed: "La fila cerró por hoy.",
+  queue_late: "Ya pasó la hora para anotarse en la fila hoy.",
+  queue_full: "La fila está llena por ahora. Probá en un rato.",
+  already_member: "Ya tiene una membresía.",
+  plan_not_found: "Ese plan no existe o está pausado.",
+  charge_closed: "Ese cargo ya se cobró o se perdonó.",
+  charge_not_found: "No encontramos ese cargo.",
+  invalid_file: "El archivo tiene que ser una foto o un PDF de menos de 2 MB.",
+  too_many_files: "Ya hay 20 archivos en esta ficha.",
+  invalid_tip_split: "Elegí a otro profesional para compartir la propina.",
+  queue_empty: "No hay nadie esperando.",
+  membership_not_found: "No encontramos esa membresía.",
+  not_waiting: "Esa persona ya no está esperando.",
+  no_recipients: "No hay clientes a quienes avisar.",
 };
 
 const STATUS = {
@@ -4969,6 +5552,7 @@ function serviceCard(slug, business, service, suffix = "") {
         service.badge && el("span", { class: "tag ok own-badge" }, service.badge),
         service.featured && el("span", { class: "tag accent featured-tag" }, t("Recomendado")),
         service.only_tag && el("span", { class: "tag warn members-tag" }, t("Solo {0}", service.only_tag)),
+        service.members_only && el("span", { class: "tag warn plan-only-tag" }, t("Solo miembros")),
         service.min_seats > 1 && el("span", { class: "tag min-seats" }, t("Se dicta con {0} o más", service.min_seats)),
         service.requires_service_name && el("span", { class: "tag warn needs-previous" }, t("Antes hay que hacer {0}", service.requires_service_name)),
         service.popular && el("span", { class: "tag ok popular-tag" }, t("El más pedido")),
@@ -5104,6 +5688,9 @@ async function panelPage() {
   PANEL_BUSINESS = business;
   PANEL_QUICK_NOTES = business.quick_notes || [];
   const [resources, services] = await Promise.all([api("/api/resources"), api("/api/services")]);
+  PANEL_RESOURCES = resources;
+  PANEL_SERVICES = services;
+  await loadClubFlags();
   PANEL_PRO_PHONES = Object.fromEntries(resources.filter((r) => (r.phone || "").replace(/\D/g, "").length >= 8).map((r) => [r.id, r.phone.replace(/\D/g, "")]));
   const tools = el("div", { class: "no-print" });
   const banner = el("div");
@@ -5210,7 +5797,7 @@ async function panelPage() {
     list.replaceChildren(...(shown.length
       ? (columns ? [agendaColumns(shown, resources, card)] : shown.map(card))
       : [el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("No hay turnos este día."))]));
-    extrasBar.replaceChildren(dayExtrasBar(bookings, day, zone, draw, bulkSelect(list, draw)));
+    extrasBar.replaceChildren(dayExtrasBar(bookings, day, zone, draw, bulkSelect(list, draw)), clubDayBar(bookings, day, zone, resources, services, draw));
   };
   const goDay = (next) => {
     day = next;
@@ -5302,7 +5889,7 @@ async function panelPage() {
   // On a computer: ← and → change the day, T goes to today and N opens a new booking.
   panelKeys = (event) => {
     if (!document.body.contains(list)) return;
-    if (event.target.closest("input, textarea, select") || event.metaKey || event.ctrlKey || event.altKey) return;
+    if ((event.target.closest && event.target.closest("input, textarea, select")) || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === "ArrowLeft") goDay(shiftDay(day, -1));
     else if (event.key === "ArrowRight") goDay(shiftDay(day, 1));
     else if (event.key.toLowerCase() === "t") goDay(localDay(new Date(), zone));
@@ -5592,7 +6179,7 @@ function panelTabs(active, owner) {
   applySimple();
   return el("nav", { class: "panel-tabs no-print", "aria-label": t("Secciones del panel") },
     tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), tab("caja", t("Caja")), tab("servicios", t("Servicios")), adv(tab("productos", t("Productos"))), adv(tab("espera", t("Espera"))),
-    tab("equipo", t("Equipo")), adv(tab("fila", t("Fila"))), adv(tab("presupuestos", t("Presupuestos"))), adv(tab("fichaje", t("Fichaje"))),
+    tab("equipo", t("Equipo")), adv(tab("fila", t("Fila"))), adv(tab("presupuestos", t("Presupuestos"))), adv(tab("fichaje", t("Fichaje"))), adv(tab("membresias", t("Membresías"))),
     adv(tab("mensajes", t("Mensajes"))), adv(reviewsTab(tab)),
     owner && adv(tab("promos", t("Promos"))), owner && adv(tab("actividad", t("Actividad"))),
     owner && tab("reportes", t("Reportes")), owner && tab("negocio", t("Negocio")), simpleToggle());
@@ -5850,6 +6437,7 @@ async function panelReportsPage() {
         + (r.customers ? t(" · {0} clientes", r.customers) : "") + (r.average_ticket_minor ? t(" · ticket {0}", money(r.average_ticket_minor, report.currency)) : ""),
       r.rating_average === null || r.rating_average === undefined ? "–" : `${r.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ★ (${r.reviews})`])),
     reportExtrasBlock(report, month),
+    clubReportsBlock(report.currency, month),
     report.top_customers.length > 0 && el("h2", {}, t("Mejores clientes")),
     report.top_customers.length > 0 && el("div", { class: "card table-card" }, el("table", {},
       el("tbody", {}, report.top_customers.map((c) => el("tr", {}, el("td", {}, c.name), el("td", {}, t("{0} visitas", c.visits)), el("td", {}, money(c.spent_minor, report.currency))))))),
@@ -6016,6 +6604,7 @@ async function panelBusinessPage() {
     agendaRulesBlock(business, (saved) => { business = saved; }),
     pageExtrasBlock(Object.assign(business, { services_list: servicesList }), (saved) => { business = saved; }),
     holidaysBlock(business),
+    queueSettingsBlock(business, (saved) => { business = saved; }),
     el("section", { class: "card settings-block export-block" },
       el("h2", {}, t("Tus datos")),
       el("p", { class: "small muted" }, t("Un archivo con todo lo que guarda Turnos de tu negocio: servicios, equipo, clientes, turnos, gastos y productos.")),
@@ -6369,6 +6958,7 @@ async function panelCashPage() {
       el("a", { class: "btn secondary small-btn", href: "/panel/caja" }, t("Hoy")),
       el("a", { class: "btn secondary small-btn", href: `/panel/caja?dia=${shiftDay(day, 1)}`, "aria-label": t("Día siguiente") }, "›")),
     el("h2", { class: "agenda-day" }, capital(longDay(day))),
+    cashClubBlock(day, cash.currency, zone),
     el("div", { class: "agenda-summary report cash-summary" },
       stat(money(cash.total_minor, cur), t("entró en total")),
       stat(money(cash.counter_minor, cur), t("en el local")),
@@ -6605,6 +7195,8 @@ async function panelTeamPage() {
     const works = el("textarea", { rows: 2, maxlength: 2400, placeholder: "https://...", "aria-label": t("Fotos de trabajos") });
     works.value = (resource.portfolio || []).join("\n");
     const notifyNew = el("input", { type: "checkbox", checked: resource.notify_new || null });
+    const hourly = el("input", { type: "number", min: 0, step: "1", value: String((resource.hourly_rate_minor || 0) / 100), "aria-label": t("Pago por hora") });
+    const chairRent = el("input", { type: "number", min: 0, step: "1", value: String((resource.chair_rent_minor || 0) / 100), "aria-label": t("Alquiler del sillón por mes") });
     const saveProfile = el("button", { class: "btn small-btn", type: "button", onclick: () => {
       if (!name.value.trim()) return toast(t("Poné un nombre."));
       const limit = Number(dailyLimit.value);
@@ -6614,7 +7206,8 @@ async function panelTeamPage() {
       busyDo(saveProfile, () => api(`/api/resources/${resource.id}`, { name: name.value.trim(), kind: kind.value.trim(), bio: bio.value.trim(), specialties: [...new Set(specialties.value.split(",").map((x) => x.trim().slice(0, 30)).filter(Boolean))].slice(0, 5), is_active: active.checked, color: hasColor.checked ? color.value.toUpperCase() : "", daily_limit: limit, weekly_limit: perWeek, phone: proPhone.value.trim(), available_from: proFrom.value || null, available_until: proUntil.value || null, monthly_goal_minor: Math.max(0, Math.round(Number(proGoal.value || 0) * 100)), instagram: proInsta.value.trim().replace(/^@/, ""), online: bookable.checked, photo_url: photo.value.trim(),
         daily_minutes: Math.max(0, Math.min(1440, Math.round((Number(dayHours.value) || 0) * 60))),
         languages: [...new Set(langs.value.split(",").map((x) => x.trim().slice(0, 80)).filter(Boolean))].slice(0, 6),
-        portfolio: works.value.split(/\s+/).filter((x) => /^https:\/\/\S+$/.test(x)).slice(0, 8), notify_new: notifyNew.checked }, "PATCH"), t("{0} guardado", name.value.trim()));
+        portfolio: works.value.split(/\s+/).filter((x) => /^https:\/\/\S+$/.test(x)).slice(0, 8), notify_new: notifyNew.checked,
+        hourly_rate_minor: Math.max(0, Math.round((Number(hourly.value) || 0) * 100)), chair_rent_minor: Math.max(0, Math.round((Number(chairRent.value) || 0) * 100)) }, "PATCH"), t("{0} guardado", name.value.trim()));
     } }, t("Guardar datos"));
     // The weekly hours.
     const rows = [0, 1, 2, 3, 4, 5, 6].map((d) => hoursRow(d, resource.hours.filter((h) => h.weekday === d)));
@@ -7064,6 +7657,7 @@ async function panelProductsPage() {
     const active = el("input", { type: "checkbox", disabled: !owner });
     active.checked = p.is_active;
     const supplierBox = el("input", { maxlength: 80, value: p.supplier || "", disabled: !owner, placeholder: t("Opcional"), "aria-label": t("Proveedor de {0}", p.name) });
+    const supplierPhone = el("input", { type: "tel", maxlength: 40, value: p.supplier_phone || "", disabled: !owner, placeholder: "+54 9 11 ...", "aria-label": t("WhatsApp del proveedor de {0}", p.name) });
     const onlineBox = el("input", { type: "checkbox", checked: p.online || null, disabled: !owner });
     const groupBox = el("input", { maxlength: 40, value: p.category || "", disabled: !owner, placeholder: t("Opcional"), "aria-label": t("Categoría de {0}", p.name) });
     const codeBox = el("input", { maxlength: 40, value: p.code || "", disabled: !owner, placeholder: t("Opcional"), "aria-label": t("Código de {0}", p.name) });
@@ -7072,7 +7666,7 @@ async function panelProductsPage() {
       if (!Number.isFinite(minor) || minor < 0) return toast(t("Revisá el precio."));
       const costMinor = Math.round(Number(cost.value || 0) * 100);
       if (!Number.isFinite(costMinor) || costMinor < 0) return toast(t("Revisá el precio."));
-      const body = { price_minor: minor, cost_minor: costMinor, is_active: active.checked, track_stock: counts.checked, code: codeBox.value.trim(), category: groupBox.value.trim(), supplier: supplierBox.value.trim(), online: onlineBox.checked };
+      const body = { price_minor: minor, cost_minor: costMinor, is_active: active.checked, track_stock: counts.checked, code: codeBox.value.trim(), category: groupBox.value.trim(), supplier: supplierBox.value.trim(), supplier_phone: supplierPhone.value.trim(), online: onlineBox.checked };
       if (counts.checked) {
         const units = Number(stock.value);
         if (!Number.isInteger(units) || units < 0) return toast(t("Revisá el stock."));
@@ -7096,6 +7690,7 @@ async function panelProductsPage() {
         el("label", {}, t("Código"), codeBox),
         el("label", {}, t("Categoría"), groupBox),
         el("label", {}, t("Proveedor"), supplierBox),
+        el("label", {}, t("WhatsApp del proveedor"), supplierPhone),
         el("label", { class: "check small" }, onlineBox, t(" Se puede pedir al reservar, para retirarlo en el turno")),
         el("label", { class: "check small" }, active, t(" A la venta")),
         save));
@@ -7451,6 +8046,10 @@ function serviceForm(service, resources, cur, done, services = []) {
   const variantsBox = el("textarea", { rows: 3, maxlength: 600, placeholder: t("Uno por línea: nombre; minutos de más; precio de más. Por ejemplo: Pelo largo; 15; 3000"), "aria-label": t("Opciones del servicio") });
   variantsBox.value = (s.variants || []).map((v) => `${v.name}; ${v.minutes || 0}; ${(v.price_minor || 0) / 100}`).join("\n");
   const requestOnly = el("input", { type: "checkbox", checked: s.request_only || null });
+  const membersOnly = el("input", { type: "checkbox", checked: s.members_only || null });
+  const teamTemplate = el("textarea", { rows: 2, maxlength: 500, placeholder: t("Por ejemplo: Fórmula: · Tiempo: · Próxima vez:"), "aria-label": t("Plantilla de la nota del equipo") });
+  teamTemplate.value = s.team_note_template || "";
+  const prepare = el("input", { maxlength: 300, value: s.prepare_text || "", placeholder: t("Por ejemplo: venir con el pelo seco"), "aria-label": t("Qué traer o cómo prepararse") });
   const groupOff = el("input", { type: "number", min: 0, max: 80, step: "1", value: String(s.group_discount_percent || 0), "aria-label": t("Descuento por grupo (%)") });
   const kind = el("select", { "aria-label": t("Seña") }, [["none", t("Sin seña")], ["percent", t("Porcentaje del precio")], ["fixed", t("Monto fijo")]].map(([value, label]) => el("option", { value }, label)));
   kind.value = s.deposit_kind;
@@ -7593,6 +8192,7 @@ function serviceForm(service, resources, cur, done, services = []) {
       first_slot_only: firstOnly.checked, fixed_times: fixedTimes, weekly_repeat_max: Math.max(0, Math.min(12, Math.round(Number(repeatMax.value) || 0))),
       price_hidden: hidePrice.checked, consent_text: consentBox.value.trim(), price_options: priceOptions, ask_photo: askPhoto.checked,
       variants: versions, request_only: requestOnly.checked, group_discount_percent: Math.max(0, Math.min(80, Math.round(Number(groupOff.value) || 0))),
+      members_only: membersOnly.checked, team_note_template: teamTemplate.value.trim(), prepare_text: prepare.value.trim(),
     };
     busyDo(save, async () => {
       done(service ? await api(`/api/services/${service.id}`, body, "PATCH") : await api("/api/services", body));
@@ -7662,6 +8262,10 @@ function serviceForm(service, resources, cur, done, services = []) {
     el("label", { class: "check small" }, hidePrice, t(" Mostrar \"Consultar\" en vez del precio")),
     el("label", { class: "check small" }, askPhoto, t(" Pedir una foto de referencia al reservar (opcional para el cliente)")),
     el("label", { class: "check small" }, requestOnly, t(" Sin horario: el cliente pide día y franja, y vos le das la hora")),
+    el("label", { class: "check small" }, membersOnly, t(" Solo para clientes con membresía")),
+    el("label", {}, t("Qué traer o cómo prepararse"), prepare, el("small", { class: "field-hint block" }, t("Se ve al reservar, en su turno y en la confirmación."))),
+    el("label", {}, t("Plantilla de la nota del equipo"), teamTemplate, el("small", { class: "field-hint block" }, t("En la agenda, un botón arranca la nota de la visita con este texto."))),
+    service && suppliesEditor(service, (PANEL_BUSINESS && PANEL_BUSINESS.currency) || "ARS"),
     el("div", { class: "agenda-actions" }, save)));
 }
 
@@ -8451,6 +9055,7 @@ async function panelCustomerPage(id) {
       business.loyalty_visits > 0 && stat(`${c.loyalty_stamps}/${business.loyalty_visits}`, t("tarjeta"))),
     customerHabits(c),
     customerFieldsBlock(c, business),
+    customerClubBlock(c, business.currency, business.timezone),
     el("h2", {}, t("Próximos turnos")),
     upcoming.length ? el("ul", { class: "cash-list" }, upcoming.map(row)) : el("p", { class: "small muted" }, t("No tiene turnos por venir.")),
     el("h2", {}, t("Historial")),
@@ -8787,6 +9392,8 @@ function chargeBox(booking, redraw) {
   const units = (minor) => (minor / 100).toFixed(2).replace(/\.00$/, "");
   const amount = el("input", { type: "number", min: 0, step: "1", inputmode: "decimal", value: units(due), "aria-label": t("Monto") });
   const tip = el("input", { type: "number", min: 0, step: "1", inputmode: "decimal", value: "0", "aria-label": t("Propina") });
+  const others = PANEL_RESOURCES.filter((r) => r.is_active && r.id !== booking.resource.id);
+  const tipShare = others.length ? el("select", { class: "tip-share", "aria-label": t("Compartir la propina con") }, el("option", { value: "" }, t("Toda para {0}", booking.resource.name)), others.map((r) => el("option", { value: String(r.id) }, t("Mitad para {0}", r.name)))) : null;
   const how = el("select", { "aria-label": t("Medio de pago") }, ["cash", "transfer", "card", "other"].map((m) => el("option", { value: m }, capital(t(METHODS[m])))));
   const tips = (FREQUENT.tips || []).map((percent) => el("button", { class: "chip", type: "button", onclick: () => {
     const base = Math.round(Number(amount.value) * 100) || 0;
@@ -8811,7 +9418,7 @@ function chargeBox(booking, redraw) {
     const secondMinor = split.checked ? Math.round(Number(amount2.value) * 100) : 0;
     if (!Number.isFinite(amountMinor) || !Number.isFinite(tipMinor) || !Number.isFinite(secondMinor) || amountMinor < 0 || tipMinor < 0 || secondMinor < 0 || amountMinor + tipMinor + secondMinor === 0) return toast(t("Revisá el monto."));
     const done = await busyDo(take, async () => {
-      if (amountMinor + tipMinor > 0) await api(`/api/bookings/${booking.id}/counter-payments`, { method: how.value, amount_minor: amountMinor, tip_minor: tipMinor });
+      if (amountMinor + tipMinor > 0) await api(`/api/bookings/${booking.id}/counter-payments`, { method: how.value, amount_minor: amountMinor, tip_minor: tipMinor, ...(tipShare && tipShare.value && tipMinor > 0 ? { tip_split_resource_id: Number(tipShare.value) } : {}) });
       if (secondMinor > 0) await api(`/api/bookings/${booking.id}/counter-payments`, { method: how2.value, amount_minor: secondMinor, tip_minor: 0 });
     }, t("Cobrado {0}", money(amountMinor + tipMinor + secondMinor, cur)));
     if (done) await redraw();
@@ -8822,6 +9429,7 @@ function chargeBox(booking, redraw) {
     el("label", { class: "check small" }, split, t(" Paga con dos medios")),
     second,
     el("label", {}, t("Propina"), tip),
+    tipShare && el("label", {}, t("Compartir la propina con"), tipShare),
     tips.length > 0 && el("div", { class: "chips tip-chips" }, tips),
     el("div", { class: "agenda-actions" }, take));
 }
@@ -8841,7 +9449,17 @@ async function panelScreenPage() {
   document.title = `${t("Pantalla")} · ${business.name}`;
   const board = el("div", { class: "screen-board", "aria-live": "polite" });
   const clockLine = el("p", { class: "screen-clock" });
+  const lineBox = el("div", { class: "screen-line", "aria-live": "polite" });
   const draw = async () => {
+    if (business.queue_enabled) {
+      api("/api/queue").then((entries) => {
+        const called = entries.filter((e) => e.status === "called");
+        const waiting = entries.filter((e) => e.status === "waiting");
+        lineBox.replaceChildren(...(entries.length ? [el("h2", {}, t("Fila")),
+          ...called.map((e) => el("div", { class: "card screen-row on" }, el("strong", { class: "screen-time" }, t("N° {0}", e.number)), el("span", { class: "screen-name" }, e.name.split(" ")[0]), el("span", { class: "screen-state" }, t("Pasá")))),
+          ...waiting.slice(0, 6).map((e, i) => el("div", { class: "card screen-row" }, el("strong", { class: "screen-time" }, t("N° {0}", e.number)), el("span", { class: "screen-name" }, e.name.split(" ")[0]), el("span", { class: "screen-state" }, i === 0 ? t("Sigue") : "")))] : []));
+      }).catch(() => {});
+    }
     const today = localDay(new Date(), zone);
     const from = zonedInstant(today, "00:00", zone);
     const to = zonedInstant(shiftDay(today, 1), "00:00", zone);
@@ -8863,7 +9481,7 @@ async function panelScreenPage() {
   };
   await draw();
   const timer = setInterval(() => { if (location.pathname === "/panel/pantalla") draw().catch(() => {}); else clearInterval(timer); }, 30_000);
-  show(el("div", { class: "row between screen-head" }, el("h1", {}, business.name), clockLine), board,
+  show(el("div", { class: "row between screen-head" }, el("h1", {}, business.name), clockLine), board, lineBox,
     el("p", { class: "small muted no-print" }, t("Se actualiza sola cada 30 segundos. Muestra solo el nombre de pila."), " ", el("a", { href: "/panel" }, t("Volver al panel"))));
   document.body.classList.add("wide", "screen-mode");
 }
@@ -9188,7 +9806,11 @@ async function businessPage(slug) {
   if (linkCoupon && /^[A-Za-z0-9-]{3,30}$/.test(linkCoupon)) sessionStorage.setItem(`turnos.coupon.${slug}`, linkCoupon);
   const friend = new URLSearchParams(location.search).get("amigo");
   if (friend && /^[A-Za-z0-9]{6,8}$/.test(friend)) sessionStorage.setItem(`turnos.ref.${slug}`, friend.toUpperCase());
+  // A link that works once (?link=) is kept for the booking form.
+  const oneLink = new URLSearchParams(location.search).get("link");
+  if (oneLink && /^[A-Za-z0-9]{6,16}$/.test(oneLink)) sessionStorage.setItem(`turnos.link.${slug}`, oneLink.toUpperCase());
   show(
+    sessionStorage.getItem(`turnos.link.${slug}`) && el("p", { class: "notice ok one-link-note" }, t("Tenés un link personal para reservar una vez.")),
     business.referral_percent > 0 && sessionStorage.getItem(`turnos.ref.${slug}`) && el("p", { class: "notice ok referral-note" }, icon("tag"), " ",
       t("Te invitó un amigo: tenés {0}% de descuento en tu primer turno.", business.referral_percent)),
     business.online_paused && el("p", { class: "notice warn paused" }, pausedText(business)),
@@ -9206,6 +9828,7 @@ async function businessPage(slug) {
       } }, t("Usar")))),
     ...(business.closures || []).map((closure) => el("p", { class: "notice small closure" }, closureText(closure, business.timezone))),
     hero,
+    walkInNote(Object.assign(business, { slug })),
     amenityChips(business),
     againCard(slug, business),
     business.early_percent > 0 && business.early_days > 0 && el("p", { class: "notice ok early-note" }, icon("tag"), " ",
@@ -9231,6 +9854,8 @@ async function businessPage(slug) {
     el("div", { class: "classes-week" }),
     el("div", { class: "open-spots" }),
     postsBlock(business),
+    plansBlock(business, slug),
+    !EMBED && popularTimesBlock(slug),
     el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
     business.attended_count > 0 && el("p", { class: "small muted attended-count" }, business.attended_count === 1 ? t("Ya atendimos 1 turno.") : t("Ya atendimos {0} turnos.", business.attended_count.toLocaleString(LOCALE))),
     business.tax_percent > 0 && el("p", { class: "small muted tax-note" }, t("Precios con IVA incluido.")),
@@ -9614,6 +10239,11 @@ async function bookPage(slug, serviceId) {
   const attendee = service.asks_attendee ? field(t("¿Para quién es? (opcional)"), { maxlength: 120, placeholder: t("Si no es para vos: el nombre"), enterkeyhint: "next" }) : null;
   // A service at the customer's place needs where to go.
   const address = service.at_home ? field(t("Dirección donde te atendemos"), { autocomplete: "street-address", required: true, maxlength: 300, enterkeyhint: "next" }) : null;
+  const accessNeed = field(t("¿Necesitás algo para venir? (opcional)"), { maxlength: 200, placeholder: t("Rampa, silla, un lugar tranquilo..."), autocomplete: "off" });
+  // A link that works once, from the page or from its own ?link=.
+  const askedLink = new URLSearchParams(location.search).get("link");
+  if (askedLink && /^[A-Za-z0-9]{6,16}$/.test(askedLink)) sessionStorage.setItem(`turnos.link.${slug}`, askedLink.toUpperCase());
+  const linkCode = sessionStorage.getItem(`turnos.link.${slug}`) || "";
   // The business may ask a birthday (for a greeting) and how they heard of it, both optional.
   // A private page asks its code; a link can bring it as ?codigo=.
   const accessCode = business.needs_code ? field(t("Código para reservar"), { maxlength: 30, autocapitalize: "characters", autocomplete: "off", required: true }) : null;
@@ -9634,6 +10264,12 @@ async function bookPage(slug, serviceId) {
     name.input.value = me.full_name;
     phone.input.value = me.phone || "";
     email.input.value = me.email || "";
+  } else {
+    // A link from the business can bring the details: ?nombre=&tel=&email=.
+    const filled = new URLSearchParams(location.search);
+    if (filled.get("nombre")) name.input.value = filled.get("nombre").slice(0, 120);
+    if (filled.get("tel")) phone.input.value = filled.get("tel").slice(0, 30);
+    if (filled.get("email")) email.input.value = filled.get("email").slice(0, 200);
   }
   // The saved details are the customer's own: booking for someone else starts empty.
   const forOther = me && el("button", { type: "button", class: "linkbtn for-other" }, t("Es para otra persona"));
@@ -9984,7 +10620,10 @@ async function bookPage(slug, serviceId) {
           ...(repeatBox && Number(repeatBox.value) > 0 ? { repeat_weeks: Number(repeatBox.value) } : {}),
           ...(attendeePhone && attendeePhone.input.value.trim() && attendee.input.value.trim() ? { attendee_phone: attendeePhone.input.value.trim() } : {}),
           ...(openBox && openBox.checked ? { open_spots: Number(openSpots.value), open_note: openNote.input.value.trim() } : {}),
+          ...(accessNeed.input.value.trim() ? { access_need: accessNeed.input.value.trim() } : {}),
+          ...(linkCode ? { link_code: linkCode } : {}),
         });
+        if (linkCode) sessionStorage.removeItem(`turnos.link.${slug}`);
         if (photoInput && photoInput.files[0]) {
           try {
             await api(`/api/public/bookings/${encodeURIComponent(created.manage_token)}/photos`, { kind: "reference", content_type: photoInput.files[0].type, data: await readPhoto(photoInput.files[0]) });
@@ -10059,7 +10698,8 @@ async function bookPage(slug, serviceId) {
       el("label", { class: "trap", "aria-hidden": "true" }, "Website", honey),
       // Last of the form's boxes, after the ones the customer fills in.
       !kiosk && el("label", { class: "check small" }, remember, el("span", {}, t(" Recordar mis datos en este navegador"),
-        el("small", { class: "field-hint block" }, t("Así la próxima vez no los escribís de nuevo."))))),
+        el("small", { class: "field-hint block" }, t("Así la próxima vez no los escribís de nuevo.")))),
+      accessNeed.node),
     el("div", { class: "bookbar" }, el("div", { class: "bookbar-inner" }, el("div", { class: "info", "aria-live": "polite" }, barTitle, barLine), submit)));
   update();
   // Typed details and a time picked: leaving the page asks first.
@@ -10097,6 +10737,13 @@ async function bookPage(slug, serviceId) {
       el("p", { class: "small muted cancel-rule" }, t("Este servicio se cancela o cambia hasta {0} h antes.", service.cancel_until_hours)),
     steps,
     zoneNote(business.timezone),
+    service.prepare_text && el("p", { class: "notice small prepare-note" }, t("Para tu turno: {0}", service.prepare_text)),
+    service.members_only && el("p", { class: "notice warn small plan-only-note" }, t("Solo para clientes con membresía.")),
+    feePolicyNote(business),
+    linkCode && el("p", { class: "notice ok small one-link-note" }, t("Reservás con tu link personal: sirve para un solo turno.")),
+    !EMBED && el("div", { class: "book-helpers" },
+      nextFreeBlock(slug, service, business.timezone, (iso) => go(`${base(slug)}/reservar/${service.id}?dia=${localDay(new Date(iso), business.timezone)}`)),
+      weekGridBlock(slug, service, business.timezone, localDay(new Date(), business.timezone), (iso) => go(`${base(slug)}/reservar/${service.id}?dia=${localDay(new Date(iso), business.timezone)}`))),
     service.customer_note && el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", service.customer_note)),
     service.online_meeting && el("p", { class: "notice small meeting-note" }, t("Es por videollamada: el link te llega con la reserva.")),
     service.at_home && el("p", { class: "notice small home-note" }, t("Vamos a tu domicilio: escribí la dirección en tus datos.")),
@@ -10398,6 +11045,7 @@ async function bookingPage(token) {
       el("p", { class: "small muted" }, t("Para cambiarlos, usá el link que te llegó con cada uno.")));
     others.hidden = false;
   }).catch(() => {});
+  parts.push(...myBookingClub(booking, token, act));
   parts.push(el("label", { class: "check small messages-off" },
     el("input", { type: "checkbox", checked: Boolean(booking.messages_off), onchange: (event) => act("messages", { off: event.currentTarget.checked })() }),
     t(" No quiero recibir mensajes de {0} (recordatorios ni promociones)", booking.business_name)));
@@ -10789,13 +11437,14 @@ async function queueJoinPage(slug) {
   const me = savedMe() || {};
   const name = field(t("Tu nombre"), { value: me.full_name || "", autocomplete: "name", maxlength: 120 });
   const phone = field(t("Tu teléfono, para avisarte (opcional)"), { value: me.phone || "", type: "tel", autocomplete: "tel" });
+  const preferential = el("input", { type: "checkbox", class: "preferential-box" });
   const trap = el("input", { class: "trap", tabindex: "-1", autocomplete: "off", "aria-hidden": "true" });
   const join = el("button", { class: "btn" }, t("Anotarme"));
   join.addEventListener("click", async () => {
     if (!name.input.value.trim()) return toast(t("Escribí tu nombre."));
     join.disabled = true;
     try {
-      const joined = await api(`${businessUrl(slug)}/queue`, { name: name.input.value.trim(), phone: phone.input.value.trim(), website: trap.value });
+      const joined = await api(`${businessUrl(slug)}/queue`, { name: name.input.value.trim(), phone: phone.input.value.trim(), preferential: preferential.checked, website: trap.value });
       localStorage.setItem(`turnos.queue.${slug}`, joined.token);
       go(`/fila/${joined.token}`);
     } catch (error) {
@@ -10806,7 +11455,9 @@ async function queueJoinPage(slug) {
   const kept = localStorage.getItem(`turnos.queue.${slug}`);
   show(el("p", {}, el("a", { href: base(slug) }, `← ${business.name}`)), el("h1", {}, t("Fila de {0}", business.name)),
     kept && el("p", { class: "notice" }, el("a", { href: `/fila/${kept}` }, t("Ver mi lugar en la fila"))),
-    el("div", { class: "card" }, el("p", { class: "small muted" }, t("Sin turno: anotate y te avisamos cuando te toque.")), name.node, phone.node, trap, join));
+    el("div", { class: "card" }, el("p", { class: "small muted" }, t("Sin turno: anotate y te avisamos cuando te toque.")), name.node, phone.node,
+      el("label", { class: "check small" }, preferential, t(" Atención preferente (mayores, embarazadas, personas con discapacidad)")), trap, join),
+    walkInNote(Object.assign(business, { slug })));
 }
 
 async function queuePlacePage(token) {
@@ -10825,7 +11476,11 @@ async function queuePlacePage(token) {
       draw();
     } }, t("Salir de la fila"));
     show(el("h1", {}, place.business_name), el("div", { class: `card queue-place ${place.status}` },
-      el("p", {}, t("Hola {0}.", place.name)), el("p", { class: "code-big" }, status), leave,
+      el("p", {}, t("Hola {0}.", place.name)),
+      place.number > 0 && el("p", { class: "queue-number-big" }, t("Tu número: {0}", place.number)),
+      el("p", { class: "code-big" }, status),
+      place.status === "waiting" && place.wait_minutes > 0 && el("p", { class: "small wait-estimate" }, t("Espera aproximada: {0} min", place.wait_minutes)),
+      place.preferential && el("p", { class: "small muted" }, t("Atención preferente")), leave,
       el("p", { class: "small muted" }, t("Esta página se actualiza sola."))));
     if (place.status === "waiting" || place.status === "called") queuePlacePage.timer = setTimeout(draw, 20_000);
   };
@@ -11267,31 +11922,6 @@ function staffMessagesBlock(business) {
 }
 
 /** /panel/fila: who's waiting without a booking, to call them in order. */
-async function panelQueuePage() {
-  const session = await panelSession();
-  if (!session) return;
-  const { business, owner } = session;
-  const list = el("ol", { class: "queue-list" });
-  const draw = async () => {
-    const entries = await api("/api/queue");
-    list.replaceChildren(...(entries.length ? entries.map((entry, i) => el("li", { class: `card queue-item ${entry.status}` },
-      el("div", { class: "row between" }, el("strong", {}, `${i + 1}. ${entry.name}`), el("span", { class: "small muted" }, t("Llegó {0}", clock(entry.created_at, business.timezone)))),
-      entry.phone && el("p", { class: "small muted" }, entry.phone),
-      el("div", { class: "agenda-actions" },
-        entry.status === "waiting" && el("button", { class: "btn small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/queue/${entry.id}/call`, {}), t("Le avisamos (simulado)")).then(draw) }, t("Llamar")),
-        el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/queue/${entry.id}/done`, {})).then(draw) }, t("Atendido")),
-        el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/queue/${entry.id}/left`, {})).then(draw) }, t("Se fue")))))
-      : [el("li", { class: "small muted" }, business.queue_enabled ? t("No hay nadie esperando.") : t("La fila está apagada. Prendela en Negocio."))]));
-  };
-  show(el("div", { class: "panel-head" }, el("h1", {}, t("Fila"))), panelTabs("fila", owner),
-    el("p", { class: "small muted" }, t("Los que llegan sin turno se anotan en {0}/{1}/fila. Esta lista se actualiza sola.", location.host, business.slug)),
-    el("p", {}, el("a", { class: "btn secondary small-btn", href: `/${business.slug}/fila`, target: "_blank" }, t("Abrir la página de la fila"))),
-    list);
-  await draw();
-  clearInterval(panelQueuePage.timer);
-  panelQueuePage.timer = setInterval(() => { if (location.pathname === "/panel/fila") draw().catch(() => {}); else clearInterval(panelQueuePage.timer); }, 20_000);
-}
-
 /** /panel/presupuestos: quotes with their link to send. */
 async function panelQuotesPage() {
   const session = await panelSession();
@@ -11383,7 +12013,7 @@ function panelSearch() {
 }
 
 const PANEL_SECTIONS = [["/panel", "Agenda"], ["/panel/clientes", "Clientes"], ["/panel/caja", "Caja"], ["/panel/servicios", "Servicios"], ["/panel/productos", "Productos"],
-  ["/panel/espera", "Espera"], ["/panel/equipo", "Equipo"], ["/panel/fila", "Fila"], ["/panel/presupuestos", "Presupuestos"], ["/panel/fichaje", "Fichaje"], ["/panel/mensajes", "Mensajes"],
+  ["/panel/espera", "Espera"], ["/panel/equipo", "Equipo"], ["/panel/fila", "Fila"], ["/panel/membresias", "Membresías"], ["/panel/presupuestos", "Presupuestos"], ["/panel/fichaje", "Fichaje"], ["/panel/mensajes", "Mensajes"],
   ["/panel/resenas", "Reseñas"], ["/panel/promos", "Promos"], ["/panel/reportes", "Reportes"], ["/panel/negocio", "Negocio"], ["/panel/mes", "Mes"], ["/panel/cuenta", "Mi cuenta"]];
 
 function openPanelSearch() {
@@ -11435,6 +12065,7 @@ function agendaExtras(booking, zone, redraw) {
   if (booking.attendee_phone) lines.push(el("span", { class: "tag" }, t("Tel. de quien viene: {0}", booking.attendee_phone)));
   if (booking.online_tip_minor) lines.push(el("span", { class: "tag ok" }, t("Propina online {0}", money(booking.online_tip_minor, cur))));
   if (booking.consent_at) lines.push(el("span", { class: "tag" }, t("Aceptó el consentimiento")));
+  lines.push(...clubTags(booking));
   if (booking.arrived_at && booking.status === "confirmed" && !booking.started_at) {
     const waited = Math.max(0, Math.round((now - new Date(booking.arrived_at).getTime()) / 60000));
     lines.push(el("span", { class: `tag ${waited >= 15 ? "warn" : ""} waiting-tag` }, t("Espera hace {0} min", waited)));
@@ -11475,6 +12106,7 @@ function agendaExtras(booking, zone, redraw) {
     } }, t("Notas anteriores")),
     (booking.rest_due_minor || 0) > 0 && booking.customer.phone && el("a", { class: "btn secondary small-btn pay-whatsapp", target: "_blank", rel: "noopener",
       href: `https://wa.me/${booking.customer.phone.replace(/\D/g, "")}?text=${encodeURIComponent(payText(booking, zone))}` }, t("Pedir el pago")),
+    ...clubButtons(booking, zone, redraw),
   ].filter(Boolean);
   return [lines.length > 0 && el("div", { class: "tags agenda-extra-tags" }, lines), el("div", { class: "agenda-actions no-print agenda-extra-actions" }, buttons), photosBox, notesBox];
 }
@@ -11707,6 +12339,632 @@ function customerFieldsBlock(c, business) {
     el("div", { class: "agenda-actions no-print" }, save));
 }
 
+// Round 54: the walk-in line's rules, memberships, fees owed, supplies, a customer's formulas
+// and files, links that work once, the new reports and the customer's link.
+
+let CLUB_FLAGS = { members: [], debts: {} };
+let PANEL_RESOURCES = [];
+let PANEL_SERVICES = [];
+
+async function loadClubFlags() {
+  try { CLUB_FLAGS = await api("/api/club/flags"); } catch { CLUB_FLAGS = { members: [], debts: {} }; }
+}
+
+const WEEKDAY_KEYS = [0, 1, 2, 3, 4, 5, 6];
+
+/** Settings of the line, the fees and the owner's summaries. */
+function queueSettingsBlock(business, saved) {
+  const num = (value, max, label, step = "1") => el("input", { type: "number", min: 0, max, step, value: String(value || 0), "aria-label": label });
+  const money2 = (minor, label) => el("input", { type: "number", min: 0, step: "1", value: String((minor || 0) / 100), "aria-label": label });
+  const qMax = num(business.queue_max, 500, t("Máximo de personas en la fila"));
+  const qUntil = el("input", { type: "time", value: business.queue_until || "", "aria-label": t("Se anotan hasta las") });
+  const qTol = num(business.queue_tolerance_minutes, 60, t("Tolerancia al llamarlo (minutos)"));
+  const qEach = el("input", { type: "number", min: 1, max: 240, step: "1", value: String(business.queue_minutes_each || 20), "aria-label": t("Minutos por persona") });
+  const walkDays = WEEKDAY_KEYS.map((d) => [d, el("input", { type: "checkbox", checked: (business.walk_in_weekdays || []).includes(d) || null })]);
+  const lateHours = num(business.late_cancel_hours, 168, t("Cancelar tarde: menos de (horas)"));
+  const lateFee = money2(business.late_cancel_fee_minor, t("Cargo por cancelar tarde"));
+  const noShowFee = money2(business.no_show_fee_minor, t("Cargo por no venir"));
+  const staffPart = num(business.fee_staff_percent, 100, t("Parte del cargo para el profesional (%)"));
+  const daily = el("input", { type: "checkbox", checked: business.daily_summary || null });
+  const weekly = el("input", { type: "checkbox", checked: business.weekly_summary || null });
+  const autoFixed = el("input", { type: "checkbox", checked: business.auto_fixed_expenses || null });
+  const minor = (input) => Math.max(0, Math.round((Number(input.value) || 0) * 100));
+  const int = (input, max) => Math.max(0, Math.min(max, Math.round(Number(input.value) || 0)));
+  const save = el("button", { class: "btn small-btn", type: "button", onclick: () => busyDo(save, async () => {
+    saved(await api("/api/business", {
+      queue_max: int(qMax, 500), queue_until: qUntil.value || "", queue_tolerance_minutes: int(qTol, 60),
+      queue_minutes_each: Math.max(1, int(qEach, 240)),
+      walk_in_weekdays: walkDays.filter(([, box]) => box.checked).map(([d]) => d),
+      late_cancel_hours: int(lateHours, 168), late_cancel_fee_minor: minor(lateFee), no_show_fee_minor: minor(noShowFee),
+      fee_staff_percent: int(staffPart, 100), daily_summary: daily.checked, weekly_summary: weekly.checked, auto_fixed_expenses: autoFixed.checked,
+    }, "PATCH"));
+  }, t("Guardado")) }, t("Guardar"));
+  return el("section", { class: "card settings-block queue-settings-block" },
+    el("h2", {}, t("Fila, cargos y resúmenes")),
+    el("h3", { class: "small" }, t("Fila sin turno")),
+    el("div", { class: "grid-2" }, el("label", {}, t("Máximo de personas en la fila"), qMax), el("label", {}, t("Se anotan hasta las"), qUntil)),
+    el("div", { class: "grid-2" }, el("label", {}, t("Tolerancia al llamarlo (minutos)"), qTol), el("label", {}, t("Minutos por persona"), qEach)),
+    el("small", { class: "field-hint block" }, t("Con tolerancia, quien no aparece en ese tiempo después de llamarlo sale de la fila. Los minutos por persona calculan la espera.")),
+    el("fieldset", { class: "walk-days" }, el("legend", { class: "small" }, t("Días solo por orden de llegada (sin turnos online)")),
+      el("div", { class: "row" }, walkDays.map(([d, box]) => el("label", { class: "check small" }, box, ` ${weekdayNames([d])}`)))),
+    el("h3", { class: "small" }, t("Cargos (simulados, quedan como deuda del cliente)")),
+    el("div", { class: "grid-2" }, el("label", {}, t("Cancelar tarde: menos de (horas)"), lateHours), el("label", {}, t("Cargo por cancelar tarde"), lateFee)),
+    el("div", { class: "grid-2" }, el("label", {}, t("Cargo por no venir"), noShowFee), el("label", {}, t("Parte del cargo para el profesional (%)"), staffPart)),
+    el("small", { class: "field-hint block" }, t("No se cobra ninguna tarjeta: el cargo queda anotado y se paga en el local. 0 no cobra.")),
+    el("h3", { class: "small" }, t("Resúmenes y gastos")),
+    el("label", { class: "check small" }, daily, t(" Resumen de ayer a mi WhatsApp cada día (simulado)")),
+    el("label", { class: "check small" }, weekly, t(" Resumen de la semana los lunes (simulado)")),
+    el("label", { class: "check small" }, autoFixed, t(" Copiar solos los gastos fijos del mes anterior")),
+    el("div", { class: "agenda-actions" }, save));
+}
+
+/** /panel/fila: today's line with the team's tools. */
+async function panelQueuePage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { business, owner } = session;
+  const list = el("ol", { class: "queue-list" });
+  const freeBox = el("p", { class: "small muted free-now" });
+  const reportBox = el("div", { class: "queue-report" });
+  const run = (path, done) => (event) => busyDo(event.currentTarget, () => api(path, {}), done).then(draw);
+  const draw = async () => {
+    const [entries, free] = await Promise.all([api("/api/queue"), api("/api/queue/free-now").catch(() => [])]);
+    freeBox.textContent = free.length ? t("Libres ahora: {0}", free.map((f) => f.next_at ? t("{0} (hasta las {1})", f.name, clock(f.next_at, business.timezone)) : f.name).join(", ")) : t("Nadie libre ahora.");
+    const waiting = entries.filter((e) => e.status === "waiting");
+    list.replaceChildren(...(entries.length ? entries.map((entry, i) => el("li", { class: `card queue-item ${entry.status}${entry.preferential ? " preferential" : ""}` },
+      el("div", { class: "row between" },
+        el("strong", {}, `${i + 1}. ${entry.name}`),
+        el("span", { class: "tag queue-number" }, t("N° {0}", entry.number || i + 1))),
+      el("div", { class: "tags" },
+        entry.preferential && el("span", { class: "tag accent" }, t("Atención preferente")),
+        el("span", { class: "small muted" }, t("Llegó {0}", clock(entry.created_at, business.timezone))),
+        entry.called_at && el("span", { class: "tag ok" }, t("Llamado {0}", clock(entry.called_at, business.timezone)))),
+      entry.phone && el("p", { class: "small muted" }, entry.phone),
+      el("div", { class: "agenda-actions" },
+        entry.status === "waiting" && el("button", { class: "btn small-btn", type: "button", onclick: run(`/api/queue/${entry.id}/call`, t("Le avisamos (simulado)")) }, t("Llamar")),
+        entry.status === "waiting" && waiting.indexOf(entry) > 0 && el("button", { class: "btn secondary small-btn queue-up", type: "button", "aria-label": t("Subir a {0}", entry.name), onclick: run(`/api/queue/${entry.id}/up`) }, "↑"),
+        entry.status === "waiting" && waiting.indexOf(entry) < waiting.length - 1 && el("button", { class: "btn secondary small-btn queue-down", type: "button", "aria-label": t("Bajar a {0}", entry.name), onclick: run(`/api/queue/${entry.id}/down`) }, "↓"),
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: run(`/api/queue/${entry.id}/done`) }, t("Atendido")),
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: run(`/api/queue/${entry.id}/left`) }, t("Se fue")))))
+      : [el("li", { class: "small muted" }, business.queue_enabled ? t("No hay nadie esperando.") : t("La fila está apagada. Prendela en Negocio."))]));
+  };
+  const addName = el("input", { maxlength: 120, placeholder: t("Nombre"), "aria-label": t("Nombre de quien llegó") });
+  const addPhone = el("input", { type: "tel", maxlength: 40, placeholder: t("Teléfono (opcional)"), "aria-label": t("Teléfono") });
+  const addPref = el("input", { type: "checkbox" });
+  const add = el("button", { class: "btn secondary small-btn queue-add", type: "button", onclick: () => {
+    if (!addName.value.trim()) return toast(t("Escribí el nombre."));
+    busyDo(add, () => api("/api/queue", { name: addName.value.trim(), phone: addPhone.value.trim(), preferential: addPref.checked }), t("Anotado")).then(() => {
+      addName.value = ""; addPhone.value = ""; addPref.checked = false; draw();
+    });
+  } }, t("Anotar"));
+  const next = el("button", { class: "btn small-btn queue-next", type: "button", onclick: run("/api/queue-tools/next", t("Llamamos al siguiente (simulado)")) }, t("Llamar al siguiente (S)"));
+  const closed = business.queue_closed_on === localDay(new Date(), business.timezone);
+  const toggle = el("button", { class: "btn secondary small-btn queue-close", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/queue-tools/${closed ? "open" : "close"}`, {}), closed ? t("La fila abrió") : t("La fila cerró por hoy")).then(() => route()) }, closed ? t("Abrir la fila") : t("Cerrar la fila por hoy"));
+  const report = el("details", { class: "card queue-report-box" }, el("summary", {}, t("Cómo anduvo la fila (30 días)")), reportBox);
+  report.addEventListener("toggle", async () => {
+    if (!report.open || reportBox.firstChild) return;
+    const r = await api("/api/queue/report");
+    reportBox.replaceChildren(el("div", { class: "stats" },
+      el("div", { class: "stat" }, el("strong", {}, String(r.joined)), el("span", {}, t("se anotaron"))),
+      el("div", { class: "stat" }, el("strong", {}, String(r.attended)), el("span", {}, t("atendidos"))),
+      el("div", { class: "stat" }, el("strong", {}, String(r.left)), el("span", {}, t("se fueron"))),
+      el("div", { class: "stat" }, el("strong", {}, r.average_wait_minutes === null ? "–" : t("{0} min", Math.round(r.average_wait_minutes))), el("span", {}, t("espera promedio")))));
+  });
+  show(el("div", { class: "panel-head" }, el("h1", {}, t("Fila"))), panelTabs("fila", owner),
+    el("p", { class: "small muted" }, t("Los que llegan sin turno se anotan en {0}/{1}/fila. Esta lista se actualiza sola.", location.host, business.slug)),
+    closed && el("p", { class: "notice warn" }, t("La fila está cerrada por hoy: nadie más se puede anotar.")),
+    el("div", { class: "agenda-actions" }, next, toggle, el("a", { class: "btn secondary small-btn", href: `/${business.slug}/fila`, target: "_blank" }, t("Abrir la página de la fila"))),
+    freeBox,
+    el("div", { class: "card queue-add-box" }, el("strong", {}, t("Anotar a alguien sin celular")), el("div", { class: "grid-2" }, addName, addPhone),
+      el("label", { class: "check small" }, addPref, t(" Atención preferente (mayores, embarazadas, discapacidad)")), add),
+    list, report,
+    el("p", { class: "small muted keys" }, t("Atajo: S llama al siguiente.")));
+  await draw();
+  panelKeys = (event) => {
+    if (!document.body.contains(list)) return;
+    if ((event.target.closest && event.target.closest("input, textarea, select")) || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key.toLowerCase() === "s") { next.click(); event.preventDefault(); }
+  };
+  clearInterval(panelQueuePage.timer);
+  panelQueuePage.timer = setInterval(() => { if (location.pathname === "/panel/fila") draw().catch(() => {}); else clearInterval(panelQueuePage.timer); }, 20_000);
+}
+
+/** /panel/membresias: plans, members, fees owed and links that work once. */
+async function panelClubPage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { business, owner } = session;
+  const cur = business.currency;
+  const plansBox = el("div", { class: "stack plans-list" });
+  const membersBox = el("div", { class: "stack members-list" });
+  const chargesBox = el("div", { class: "stack charges-list" });
+  const linksBox = el("div", { class: "stack links-list" });
+  const incomeBox = el("div", { class: "small income-list" });
+  const methodSelect = () => el("select", { "aria-label": t("Medio de pago") }, ["cash", "transfer", "card", "other"].map((m) => el("option", { value: m }, capital(t(METHODS[m])))));
+  let plans = [];
+  const drawPlans = async () => {
+    plans = await api("/api/plans");
+    plansBox.replaceChildren(...(plans.length ? plans.map((p) => el("div", { class: `card plan-row${p.is_active ? "" : " off"}` },
+      el("div", { class: "row between" }, el("strong", {}, p.name), el("span", {}, t("{0} por mes", money(p.price_minor, cur)))),
+      el("p", { class: "small muted" }, [p.discount_percent ? t("{0}% menos en cada turno", p.discount_percent) : "", p.included_per_month ? t("{0} turnos incluidos por mes", p.included_per_month) : "", p.online ? t("Se vende en la página") : ""].filter(Boolean).join(" · ")),
+      owner && el("div", { class: "agenda-actions" },
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/plans/${p.id}`, { online: !p.online }, "PATCH")).then(drawPlans) }, p.online ? t("Sacar de la página") : t("Vender en la página")),
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/plans/${p.id}`, { is_active: !p.is_active }, "PATCH")).then(drawPlans) }, p.is_active ? t("Pausar el plan") : t("Activar el plan")))))
+      : [el("p", { class: "small muted" }, t("Todavía no hay planes."))]));
+  };
+  const drawMembers = async () => {
+    const members = await api("/api/memberships");
+    membersBox.replaceChildren(...(members.length ? members.map((m) => el("div", { class: `card member-row${m.paused ? " off" : ""}` },
+      el("div", { class: "row between" }, el("strong", {}, m.customer_name), el("span", { class: "tag" }, m.plan_name)),
+      el("p", { class: "small muted" }, m.paused ? t("Pausada") : t("Se renueva el {0}", longDay(m.renews_on)), m.included_left ? ` · ${t("Le quedan {0} turnos incluidos", m.included_left)}` : ""),
+      el("div", { class: "agenda-actions" },
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/memberships/${m.id}/${m.paused ? "resume" : "pause"}`, {})).then(drawMembers) }, m.paused ? t("Reanudar") : t("Pausar")),
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => {
+          if (!confirm(t("¿Terminar la membresía de {0}?", m.customer_name))) return;
+          busyDo(event.currentTarget, () => api(`/api/memberships/${m.id}/end`, {})).then(drawMembers);
+        } }, t("Terminar")))))
+      : [el("p", { class: "small muted" }, t("Nadie tiene membresía todavía."))]));
+  };
+  const drawCharges = async () => {
+    const charges = await api("/api/charges");
+    chargesBox.replaceChildren(...(charges.length ? charges.map((c) => {
+      const how = methodSelect();
+      return el("div", { class: "card charge-row" },
+        el("div", { class: "row between" }, el("strong", {}, c.customer_name), el("span", { class: "tag warn" }, money(c.amount_minor, cur))),
+        el("p", { class: "small muted" }, c.kind === "late_cancel" ? t("Canceló tarde") : t("No vino"), ` · ${longDay(localDay(new Date(c.created_at), business.timezone))}`, c.staff_minor ? ` · ${t("{0} para el profesional", money(c.staff_minor, cur))}` : ""),
+        el("div", { class: "agenda-actions" }, how,
+          el("button", { class: "btn small-btn charge-pay", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/charges/${c.id}/pay`, { method: how.value }), t("Cobrado")).then(() => { drawCharges(); drawIncome(); }) }, t("Cobrar")),
+          owner && el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/charges/${c.id}/waive`, {}), t("Perdonado")).then(drawCharges) }, t("Perdonar"))));
+    }) : [el("p", { class: "small muted" }, t("Nadie debe cargos."))]));
+  };
+  const drawLinks = async () => {
+    const links = await api("/api/links");
+    linksBox.replaceChildren(...links.map((l) => {
+      const url = `${location.origin}/${business.slug}${l.service_id ? `/reservar/${l.service_id}` : ""}?link=${l.code}`;
+      return el("div", { class: `card link-row${l.used_at ? " off" : ""}` },
+        el("div", { class: "row between" }, el("strong", {}, l.label || l.code), el("span", { class: `tag${l.used_at ? "" : " ok"}` }, l.used_at ? t("Usado") : t("Sin usar"))),
+        !l.used_at && el("p", { class: "small" }, el("code", {}, url)),
+        el("div", { class: "agenda-actions" },
+          !l.used_at && el("button", { class: "btn secondary small-btn", type: "button", onclick: () => share(l.label || business.name, url) }, t("Compartir")),
+          el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/links/${l.id}`, undefined, "DELETE")).then(drawLinks) }, t("Borrar"))));
+    }));
+  };
+  const drawIncome = async () => {
+    const rows = await api("/api/other-income");
+    incomeBox.replaceChildren(...(rows.length ? rows.map((r) => el("p", {}, `${clock(r.created_at, business.timezone)} · ${r.kind === "charge" ? t("Cargo") : t("Membresía")} · ${money(r.amount_minor, cur)} · ${capital(t(METHODS[r.method]))}${r.note ? ` · ${r.note}` : ""}`))
+      : [el("p", { class: "muted" }, t("Hoy no hubo cobros de cargos ni membresías."))]));
+  };
+  const pName = el("input", { maxlength: 80, placeholder: t("Plan mensual"), "aria-label": t("Nombre del plan") });
+  const pPrice = el("input", { type: "number", min: 0, step: "1", "aria-label": t("Precio por mes") });
+  const pOff = el("input", { type: "number", min: 0, max: 100, step: "1", value: "0", "aria-label": t("Descuento en cada turno (%)") });
+  const pIncluded = el("input", { type: "number", min: 0, max: 60, step: "1", value: "0", "aria-label": t("Turnos incluidos por mes") });
+  const pOnline = el("input", { type: "checkbox" });
+  const pDesc = el("input", { maxlength: 300, placeholder: t("Qué incluye (opcional)"), "aria-label": t("Descripción del plan") });
+  const addPlan = el("button", { class: "btn small-btn plan-add", type: "button", onclick: () => {
+    if (!pName.value.trim() || !(Number(pPrice.value) >= 0)) return toast(t("Poné un nombre y un precio."));
+    busyDo(addPlan, () => api("/api/plans", { name: pName.value.trim(), description: pDesc.value.trim(), price_minor: Math.round(Number(pPrice.value) * 100), discount_percent: Math.max(0, Math.min(100, Math.round(Number(pOff.value) || 0))), included_per_month: Math.max(0, Math.min(60, Math.round(Number(pIncluded.value) || 0))), online: pOnline.checked }), t("Plan creado")).then(() => {
+      pName.value = ""; pPrice.value = ""; drawPlans();
+    });
+  } }, t("Crear plan"));
+  const giveSearch = el("input", { type: "search", placeholder: t("Buscar cliente"), "aria-label": t("Buscar cliente para la membresía") });
+  const giveWho = el("select", { "aria-label": t("Cliente") });
+  const givePlan = el("select", { "aria-label": t("Plan") });
+  const giveHow = el("select", { "aria-label": t("Cómo pagó el primer mes") }, [["", t("Sin registrar el pago")], ...["cash", "transfer", "card", "other"].map((m) => [m, capital(t(METHODS[m]))])].map(([v, l]) => el("option", { value: v }, l)));
+  giveSearch.addEventListener("input", async () => {
+    if (giveSearch.value.trim().length < 2) return;
+    const found = await api(`/api/customers?search=${encodeURIComponent(giveSearch.value.trim())}`);
+    giveWho.replaceChildren(...found.slice(0, 20).map((c) => el("option", { value: String(c.id) }, `${c.full_name} · ${c.phone}`)));
+  });
+  const give = el("button", { class: "btn small-btn give-membership", type: "button", onclick: () => {
+    if (!giveWho.value || !givePlan.value) return toast(t("Elegí cliente y plan."));
+    busyDo(give, () => api("/api/memberships", { customer_id: Number(giveWho.value), plan_id: Number(givePlan.value), ...(giveHow.value ? { method: giveHow.value } : {}) }), t("Membresía creada")).then(() => { drawMembers(); drawIncome(); });
+  } }, t("Dar membresía"));
+  const linkLabel = el("input", { maxlength: 80, placeholder: t("Para quién (opcional)"), "aria-label": t("Para quién es el link") });
+  const linkService = el("select", { "aria-label": t("Servicio del link") }, el("option", { value: "" }, t("Cualquier servicio")), (await api("/api/services")).filter((s) => s.is_active).map((s) => el("option", { value: String(s.id) }, s.name)));
+  const addLink = el("button", { class: "btn small-btn link-add", type: "button", onclick: () => busyDo(addLink, () => api("/api/links", { label: linkLabel.value.trim(), ...(linkService.value ? { service_id: Number(linkService.value) } : {}) }), t("Link creado")).then(() => { linkLabel.value = ""; drawLinks(); }) }, t("Crear link de un solo uso"));
+  await drawPlans();
+  givePlan.replaceChildren(...plans.filter((p) => p.is_active).map((p) => el("option", { value: String(p.id) }, p.name)));
+  show(el("div", { class: "panel-head" }, el("h1", {}, t("Membresías y cargos"))), panelTabs("membresias", owner),
+    el("section", { class: "section" }, el("h2", {}, t("Planes")), plansBox,
+      owner && el("details", { class: "card" }, el("summary", {}, t("Nuevo plan")),
+        el("div", { class: "grid-2" }, el("label", {}, t("Nombre del plan"), pName), el("label", {}, t("Precio por mes"), pPrice)),
+        el("div", { class: "grid-2" }, el("label", {}, t("Descuento en cada turno (%)"), pOff), el("label", {}, t("Turnos incluidos por mes"), pIncluded)),
+        el("label", {}, t("Descripción del plan"), pDesc),
+        el("label", { class: "check small" }, pOnline, t(" Venderlo en la página (pago simulado)")), addPlan)),
+    el("section", { class: "section" }, el("h2", {}, t("Miembros")),
+      el("details", { class: "card" }, el("summary", {}, t("Dar una membresía en el local")), giveSearch, el("div", { class: "grid-2" }, giveWho, givePlan), giveHow, give),
+      membersBox),
+    el("section", { class: "section" }, el("h2", {}, t("Cargos que deben")), chargesBox),
+    el("section", { class: "section" }, el("h2", {}, t("Cobros de hoy fuera de turnos")), incomeBox),
+    el("section", { class: "section" }, el("h2", {}, t("Links de un solo uso")),
+      el("p", { class: "small muted" }, t("Un link para una persona: reserva una vez y deja de andar.")),
+      el("div", { class: "card" }, el("div", { class: "grid-2" }, linkLabel, linkService), addLink), linksBox));
+  await Promise.all([drawMembers(), drawCharges(), drawLinks(), drawIncome()]);
+}
+
+/** Marks on an agenda card: member, debt, on the way, access need, late past the tolerance. */
+function clubTags(booking) {
+  const tags = [];
+  const cur = booking.currency;
+  if (CLUB_FLAGS.members.includes(booking.customer.id)) tags.push(el("span", { class: "tag accent member-tag" }, t("Miembro")));
+  const debt = CLUB_FLAGS.debts[booking.customer.id];
+  if (debt) tags.push(el("span", { class: "tag warn debt-tag" }, t("Debe {0}", money(debt, cur))));
+  if (booking.on_the_way_at && booking.status === "confirmed" && !booking.arrived_at) tags.push(el("span", { class: "tag ok way-tag" }, t("En camino")));
+  if (booking.access_need) tags.push(el("span", { class: "tag access-tag" }, t("Necesita: {0}", booking.access_need)));
+  const tolerance = (PANEL_BUSINESS && PANEL_BUSINESS.late_tolerance_minutes) || 0;
+  if (tolerance > 0 && booking.status === "confirmed" && !booking.arrived_at && !booking.started_at
+    && Date.now() > new Date(booking.starts_at).getTime() + tolerance * 60000) tags.push(el("span", { class: "tag warn tolerance-tag" }, t("Pasó la tolerancia")));
+  return tags;
+}
+
+/** Buttons on an agenda card: the next visit after it's done, and a note from the template. */
+function clubButtons(booking, zone, redraw) {
+  const service = PANEL_SERVICES.find((s) => s.id === booking.service.id);
+  const out = [];
+  if (booking.status === "completed" || booking.finished_at) {
+    const days = (service && service.rebook_days) || 28;
+    const suggested = shiftDay(localDay(new Date(booking.starts_at), zone), days);
+    out.push(el("a", { class: "btn secondary small-btn next-visit", href: `/panel?dia=${suggested}` }, t("Próximo turno ({0})", longDay(suggested))));
+  }
+  if (service && service.team_note_template && !booking.staff_note) {
+    out.push(el("button", { class: "btn secondary small-btn note-template", type: "button", onclick: async (event) => {
+      const text = window.prompt(t("Nota del equipo"), service.team_note_template);
+      if (text === null) return;
+      if (await busyDo(event.currentTarget, () => api(`/api/bookings/${booking.id}/staff-note`, { note: text.trim().slice(0, 1000) }, "PUT"), t("Nota guardada"))) await redraw();
+    } }, t("Nota con plantilla")));
+  }
+  return out;
+}
+
+/** Day tools of round 54: a board by state, three days, finding a time, closing the rest of the day. */
+function clubDayBar(bookings, day, zone, resources, services, redraw) {
+  const box = el("div", { class: "club-view" });
+  const card = (b) => el("div", { class: "card mini-card" }, el("strong", {}, `${clock(b.starts_at, zone)} ${b.customer.full_name}`), el("span", { class: "small muted" }, `${b.service.name} · ${b.resource.name}`));
+  const kanban = el("button", { class: "btn secondary small-btn kanban-open", type: "button", onclick: () => {
+    if (box.dataset.kind === "kanban") { box.replaceChildren(); box.dataset.kind = ""; return; }
+    box.dataset.kind = "kanban";
+    const columns = [
+      [t("Por llegar"), bookings.filter((b) => ACTIVE.includes(b.status) && !b.arrived_at && !b.started_at)],
+      [t("Llegaron"), bookings.filter((b) => b.status === "confirmed" && b.arrived_at && !b.started_at)],
+      [t("En curso"), bookings.filter((b) => b.started_at && !b.finished_at && b.status === "confirmed")],
+      [t("Terminados"), bookings.filter((b) => b.status === "completed" || b.finished_at)],
+    ];
+    box.replaceChildren(el("div", { class: "kanban" }, columns.map(([title, items]) => el("div", { class: "kanban-col" }, el("h3", {}, `${title} (${items.length})`), items.map(card)))));
+  } }, t("Tablero"));
+  const three = el("button", { class: "btn secondary small-btn three-days-open", type: "button", onclick: async (event) => {
+    if (box.dataset.kind === "three") { box.replaceChildren(); box.dataset.kind = ""; return; }
+    await busyDo(event.currentTarget, async () => {
+      box.dataset.kind = "three";
+      const days = [day, shiftDay(day, 1), shiftDay(day, 2)];
+      const from = zonedInstant(day, "00:00", zone);
+      const to = zonedInstant(shiftDay(day, 3), "00:00", zone);
+      const all = await api(`/api/bookings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+      box.replaceChildren(el("div", { class: "kanban three-days" }, days.map((d) => {
+        const items = all.filter((b) => localDay(new Date(b.starts_at), zone) === d && !["cancelled", "expired"].includes(b.status)).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+        return el("div", { class: "kanban-col" }, el("h3", {}, el("a", { href: `/panel?dia=${d}` }, capital(longDay(d)))), items.length ? items.map(card) : el("p", { class: "small muted" }, t("Sin turnos")));
+      })));
+    });
+  } }, t("3 días"));
+  const svc = el("select", { "aria-label": t("Servicio") }, services.filter((s) => s.is_active).map((s) => el("option", { value: String(s.id) }, s.name)));
+  const pro = el("select", { "aria-label": t("Profesional") }, el("option", { value: "" }, t("Cualquiera")), resources.filter((r) => r.is_active).map((r) => el("option", { value: String(r.id) }, r.name)));
+  const findOut = el("ul", { class: "plain-list small found-slots" });
+  const find = el("button", { class: "btn secondary small-btn find-slots", type: "button", onclick: () => busyDo(find, async () => {
+    const slots = await api(`/api/club/find-slots?service_id=${svc.value}${pro.value ? `&resource_id=${pro.value}` : ""}&count=5`);
+    findOut.replaceChildren(...(slots.length ? slots.map((s) => el("li", {}, el("a", { href: `/panel?dia=${localDay(new Date(s.starts_at), zone)}` }, `${capital(longDay(localDay(new Date(s.starts_at), zone)))} ${clock(s.starts_at, zone)}`), ` · ${s.resource_name}`)) : [el("li", { class: "muted" }, t("No hay lugar en los próximos 60 días."))]));
+  }) }, t("Buscar"));
+  const closeRest = PANEL_OWNER && day === localDay(new Date(), zone) && el("button", { class: "btn secondary small-btn close-rest", type: "button", onclick: async (event) => {
+    const reason = window.prompt(t("¿Por qué cerrás el resto del día? Lo reciben los clientes que faltan."), "");
+    if (reason === null) return;
+    if (await busyDo(event.currentTarget, async () => {
+      const sent = await api("/api/club/close-rest", { reason: reason.trim().slice(0, 200) });
+      toast(t("Cerrado. Cancelamos {0} turnos y les avisamos (simulado).", sent.sent));
+    })) await redraw();
+  } }, t("Cerrar el resto del día"));
+  const notifyPro = el("select", { "aria-label": t("Profesional") }, resources.filter((r) => r.is_active).map((r) => el("option", { value: String(r.id) }, r.name)));
+  const notifyText = el("input", { maxlength: 500, placeholder: t("Vamos con 20 minutos de demora"), "aria-label": t("Mensaje") });
+  const notify = el("button", { class: "btn secondary small-btn notify-pro", type: "button", onclick: () => {
+    if (!notifyText.value.trim()) return toast(t("Escribí el mensaje."));
+    busyDo(notify, async () => {
+      const sent = await api("/api/club/notify-resource", { resource_id: Number(notifyPro.value), body: notifyText.value.trim() });
+      toast(t("Avisamos a {0} clientes (simulado)", sent.sent));
+    });
+  } }, t("Avisar"));
+  return el("div", { class: "club-day no-print" },
+    el("div", { class: "agenda-actions" }, kanban, three, closeRest),
+    el("details", { class: "card find-box" }, el("summary", {}, t("Buscar lugar")), el("div", { class: "grid-2" }, svc, pro), find, findOut),
+    resources.length > 0 && el("details", { class: "card notify-box" }, el("summary", {}, t("Avisar a los clientes de un profesional")), notifyPro, notifyText, notify),
+    box);
+}
+
+/** On a customer's card: membership, what they owe, formulas, files and a follow-up. */
+function customerClubBlock(c, cur, zone) {
+  const box = el("section", { class: "card customer-club" }, el("p", { class: "small muted" }, t("Cargando…")));
+  const draw = async () => {
+    const club = await api(`/api/customers/${c.id}/club`);
+    const formula = el("textarea", { rows: 2, maxlength: 500, placeholder: t("Por ejemplo: 7.1 + 20 vol, 35 min"), "aria-label": t("Fórmula o receta") });
+    const addFormula = el("button", { class: "btn secondary small-btn formula-add", type: "button", onclick: () => {
+      if (!formula.value.trim()) return toast(t("Escribí la fórmula."));
+      busyDo(addFormula, () => api(`/api/customers/${c.id}/formulas`, { text: formula.value.trim() }), t("Guardada")).then(draw);
+    } }, t("Guardar fórmula"));
+    const fileInput = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp,application/pdf", "aria-label": t("Subir archivo") });
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) return toast(t("El archivo tiene que pesar menos de 2 MB."));
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      try {
+        await api(`/api/customers/${c.id}/files`, { name: file.name.slice(0, 120), content_type: file.type, data });
+        toast(t("Archivo guardado"));
+        draw();
+      } catch (error) { toast(message(error)); }
+    });
+    const followDay = el("input", { type: "date", value: shiftDay(localDay(new Date(), zone), 30), "aria-label": t("Día del seguimiento") });
+    const followText = el("input", { maxlength: 150, value: t("Llamar a {0}", c.full_name), "aria-label": t("Qué hacer") });
+    const follow = el("button", { class: "btn secondary small-btn follow-add", type: "button", onclick: () => busyDo(follow, () => api("/api/todos", { text: followText.value.trim().slice(0, 200) || t("Llamar a {0}", c.full_name), due_on: followDay.value || null, customer_id: c.id }), t("Lo vas a ver en la agenda ese día")) }, t("Agendar seguimiento"));
+    box.replaceChildren(
+      el("h2", {}, t("Membresía, cargos y ficha")),
+      club.membership ? el("p", { class: "notice ok small" }, t("Plan {0}: se renueva el {1}.", club.membership.plan_name, longDay(club.membership.renews_on)), club.membership.included_left ? ` ${t("Le quedan {0} turnos incluidos.", club.membership.included_left)}` : "", club.membership.paused ? ` ${t("Está pausada.")}` : "")
+        : el("p", { class: "small muted" }, t("Sin membresía. "), el("a", { href: "/panel/membresias" }, t("Dar una"))),
+      club.debt_minor > 0 ? el("p", { class: "notice warn small debt-note" }, t("Debe {0} en cargos. ", money(club.debt_minor, cur)), el("a", { href: "/panel/membresias" }, t("Cobrar")))
+        : club.charges.length > 0 && el("p", { class: "small muted" }, t("No debe cargos.")),
+      el("h3", { class: "small" }, t("Fórmulas")),
+      club.formulas.length ? el("ul", { class: "plain-list small formulas" }, club.formulas.map((f) => el("li", {}, el("strong", {}, `${longDay(localDay(new Date(f.created_at), zone))}: `), f.text, " ",
+        el("button", { class: "linkbtn small", type: "button", onclick: (event) => busyDo(event.currentTarget, () => api(`/api/formulas/${f.id}`, undefined, "DELETE")).then(draw) }, t("Borrar"))))) : el("p", { class: "small muted" }, t("Sin fórmulas.")),
+      formula, addFormula,
+      el("h3", { class: "small" }, t("Fotos y archivos")),
+      club.files.length > 0 && el("div", { class: "customer-files" }, club.files.map((f) => el("div", { class: "file-chip" },
+        f.content_type.startsWith("image/") ? el("a", { href: `/api/customer-files/${f.id}`, target: "_blank", rel: "noopener" }, el("img", { src: `/api/customer-files/${f.id}`, alt: f.name, loading: "lazy" }))
+          : el("a", { href: `/api/customer-files/${f.id}`, target: "_blank", rel: "noopener" }, `📄 ${f.name}`),
+        el("button", { class: "linkbtn small", type: "button", onclick: (event) => { if (confirm(t("¿Borrar {0}?", f.name))) busyDo(event.currentTarget, () => api(`/api/customer-files/${f.id}`, undefined, "DELETE")).then(draw); } }, t("Borrar"))))),
+      el("label", { class: "small" }, t("Subir foto (antes y después) o PDF, hasta 2 MB"), fileInput),
+      el("h3", { class: "small" }, t("Seguimiento")),
+      el("div", { class: "grid-2" }, followDay, followText), follow);
+  };
+  draw().catch(() => box.replaceChildren());
+  return box;
+}
+
+/** Supplies a service uses each time, for the stock and its cost. */
+function suppliesEditor(service, cur) {
+  const box = el("details", { class: "card supplies-box" }, el("summary", {}, t("Insumos que usa")));
+  box.addEventListener("toggle", async () => {
+    if (!box.open || box.dataset.ready) return;
+    box.dataset.ready = "1";
+    const [products, current] = await Promise.all([api("/api/products"), api(`/api/services/${service.id}/supplies`)]);
+    const rows = products.filter((p) => p.is_active).map((p) => {
+      const found = current.find((s) => s.product_id === p.id);
+      const qty = el("input", { type: "number", min: 0, max: 1000, step: "1", value: String(found ? found.quantity : 0), "aria-label": t("Cantidad de {0}", p.name) });
+      return { p, qty, node: el("label", { class: "row between small" }, `${p.name}${p.cost_minor ? ` (${money(p.cost_minor, cur)})` : ""}`, qty) };
+    });
+    const total = el("p", { class: "small muted" });
+    const sum = () => { total.textContent = t("Costo de insumos por turno: {0}", money(rows.reduce((s, r) => s + r.p.cost_minor * (Number(r.qty.value) || 0), 0), cur)); };
+    rows.forEach((r) => r.qty.addEventListener("input", sum));
+    sum();
+    const save = el("button", { class: "btn small-btn supplies-save", type: "button", onclick: () => busyDo(save, () => api(`/api/services/${service.id}/supplies`, { items: rows.filter((r) => Number(r.qty.value) > 0).map((r) => ({ product_id: r.p.id, quantity: Math.round(Number(r.qty.value)) })) }, "PUT"), t("Insumos guardados")) }, t("Guardar insumos"));
+    box.append(...(rows.length ? [el("p", { class: "small muted" }, t("Al marcar el turno como atendido se descuentan del stock.")), ...rows.map((r) => r.node), total, save] : [el("p", { class: "small muted" }, t("Cargá productos en Productos para usarlos como insumos."))]));
+  });
+  return box;
+}
+
+/** Products running out, with how many to buy and an order by WhatsApp. */
+function shoppingListBlock() {
+  const box = el("details", { class: "card shopping-list" }, el("summary", {}, t("Lista de compras")));
+  box.addEventListener("toggle", async () => {
+    if (!box.open || box.dataset.ready) return;
+    box.dataset.ready = "1";
+    const rows = await api("/api/products/shopping-list");
+    if (!rows.length) return box.append(el("p", { class: "small muted" }, t("No falta nada por ahora.")));
+    const bySupplier = {};
+    rows.forEach((r) => { (bySupplier[r.supplier || t("Sin proveedor")] ||= []).push(r); });
+    box.append(...Object.entries(bySupplier).map(([supplier, items]) => {
+      const phone = (items.find((i) => i.supplier_phone) || {}).supplier_phone || "";
+      const text = [t("Hola, quería hacer un pedido:"), ...items.map((i) => `- ${i.suggested} × ${i.name}`)].join("\n");
+      return el("div", { class: "shopping-group" }, el("h3", { class: "small" }, supplier),
+        el("ul", { class: "plain-list small" }, items.map((i) => el("li", {}, t("{0}: quedan {1}, comprar {2}", i.name, i.stock, i.suggested)))),
+        phone.replace(/\D/g, "").length >= 8 && el("a", { class: "btn secondary small-btn order-whatsapp", target: "_blank", rel: "noopener", href: `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}` }, t("Pedir por WhatsApp")));
+    }));
+  });
+  return box;
+}
+
+/** Reports of round 54, each loaded when opened. */
+function clubReportsBlock(cur, month) {
+  const lazy = (title, load) => {
+    const body = el("div");
+    const box = el("details", { class: "card lazy-report" }, el("summary", {}, title), body);
+    box.addEventListener("toggle", async () => {
+      if (!box.open || body.dataset.ready) return;
+      body.dataset.ready = "1";
+      try { body.replaceChildren(...[].concat(await load()).filter(Boolean)); } catch (error) { body.replaceChildren(el("p", { class: "small muted" }, message(error))); }
+    });
+    return box;
+  };
+  const table = (rows) => el("table", {}, el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c) => el("td", {}, c))))));
+  const q = month ? `?month=${month}-01` : "";
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  return el("section", { class: "section club-reports" }, el("h2", {}, t("Más números")),
+    lazy(t("El mes: punto de equilibrio y proyección"), async () => {
+      const o = await api(`/api/reports/outlook${q}`);
+      return [table([[t("Ingresó"), money(o.earned_minor, cur)], [t("Reservado para lo que queda"), money(o.booked_ahead_minor, cur)], [t("Proyección del mes"), money(o.projected_minor, cur)],
+        [t("Gastos"), money(o.expenses_minor, cur)], [t("De esos, fijos"), money(o.fixed_expenses_minor, cur)], [t("Miembros activos"), `${o.members} · ${money(o.members_monthly_minor, cur)} ${t("por mes")}`]]),
+        o.to_break_even_minor > 0 ? el("p", { class: "notice warn small" }, t("Faltan {0} para cubrir los gastos del mes.", money(o.to_break_even_minor, cur))) : el("p", { class: "notice ok small" }, t("Los gastos del mes ya están cubiertos."))];
+    }),
+    lazy(t("Clientes en riesgo"), async () => {
+      const r = await api("/api/reports/at-risk");
+      if (!r.customers.length) return el("p", { class: "small muted" }, t("Nadie atrasado por ahora."));
+      return [el("p", { class: "small" }, t("{0} clientes atrasados; en cada visita dejan {1} en total.", r.customers.length, money(r.revenue_at_risk_minor, cur))),
+        table(r.customers.slice(0, 30).map((c) => [el("a", { href: `/panel/clientes/${c.customer_id}` }, c.name), t("hace {0} días", c.days_since), t("suele venir cada {0}", c.usual_days), money(c.average_minor, cur)])),
+        el("button", { class: "btn secondary small-btn at-risk-csv", type: "button", onclick: () => saveCsv("clientes-en-riesgo.csv", [[t("Nombre"), t("Teléfono"), t("Última visita"), t("Días"), t("Suele venir cada"), t("Visitas"), t("Promedio")], ...r.customers.map((c) => [c.name, c.phone, c.last_visit, c.days_since, c.usual_days, c.visits, (c.average_minor / 100).toFixed(2)])]) }, t("Bajar la lista"))];
+    }),
+    lazy(t("Horas libres de las próximas 2 semanas"), async () => {
+      const rows = await api("/api/reports/free-hours");
+      return table(rows.map((r) => [capital(weekdayNames([r.weekday])), t("{0} h libres", r.free_hours), t("{0} h reservadas", r.booked_hours)]));
+    }),
+    lazy(t("Faltas por servicio y por hora"), async () => {
+      const [bySvc, byHour] = await Promise.all([api("/api/reports/no-shows"), api("/api/reports/no-shows?by=hour")]);
+      return [el("h3", { class: "small" }, t("Por servicio")), table(bySvc.map((r) => [r.label, `${r.missed}/${r.total}`, pct(r.rate)])),
+        el("h3", { class: "small" }, t("Por hora")), table(byHour.map((r) => [r.label, `${r.missed}/${r.total}`, pct(r.rate)]))];
+    }),
+    lazy(t("Facturación por hora del día"), async () => {
+      const rows = await api("/api/reports/by-hour");
+      const top = Math.max(1, ...rows.map((r) => r.amount_minor));
+      return el("div", { class: "hour-bars" }, rows.map((r) => el("div", { class: "hour-bar" }, el("span", {}, `${String(r.hour).padStart(2, "0")}:00`),
+        el("span", { class: "bar", style: `width:${Math.round((r.amount_minor / top) * 100)}%` }), el("span", { class: "small" }, money(r.amount_minor, cur)))));
+    }),
+    lazy(t("Servicios para revisar (poca demanda)"), async () => {
+      const rows = await api("/api/reports/low-demand");
+      return table(rows.map((r) => [r.name, t("{0} turnos en 60 días", r.count)]));
+    }),
+    lazy(t("Margen por servicio (insumos)"), async () => {
+      const rows = await api("/api/reports/margins");
+      return table(rows.map((r) => [r.name, money(r.price_minor, cur), t("insumos {0}", money(r.supplies_minor, cur)), t("queda {0}", money(r.margin_minor, cur))]));
+    }),
+    lazy(t("Insumos usados en el mes"), async () => {
+      const rows = await api(`/api/reports/supplies-used${q}`);
+      return rows.length ? table(rows.map((r) => [r.name, t("{0} unidades", r.count), money(r.amount_minor, cur)])) : el("p", { class: "small muted" }, t("Sin insumos usados."));
+    }),
+    lazy(t("Equipo: horas, pago por hora y alquiler"), async () => {
+      const rows = await api(`/api/reports/team-pay${q}`);
+      return table(rows.map((r) => [r.name, t("{0} h", r.hours_worked), t("pago {0}", money(r.hourly_pay_minor, cur)), t("alquiler {0}", money(r.chair_rent_minor, cur)), t("facturó {0}", money(r.revenue_minor, cur)), r.revenue_per_hour_minor === null ? "–" : t("{0} por hora", money(r.revenue_per_hour_minor, cur)), r.fees_minor ? t("cargos {0}", money(r.fees_minor, cur)) : ""]));
+    }),
+    lazy(t("Cargos por cancelar tarde y no venir"), async () => {
+      const r = await api(`/api/charges/report${q}`);
+      return [table([[t("Generados"), `${r.count} · ${money(r.generated_minor, cur)}`], [t("Cobrados"), money(r.paid_minor, cur)], [t("Pendientes"), money(r.pending_minor, cur)], [t("Perdonados"), money(r.waived_minor, cur)]]),
+        r.staff.length > 0 && table(r.staff.map((s) => [s.name, money(s.amount_minor, cur)]))];
+    }));
+}
+
+/** On the cash page: debts and memberships paid, and tips with the shared ones split. */
+function cashClubBlock(day, cur, zone) {
+  const box = el("section", { class: "card cash-club" }, el("p", { class: "small muted" }, t("Cargando…")));
+  Promise.all([api(`/api/other-income?day=${day}`), api(`/api/cash/tips-split?day=${day}`)]).then(([income, tips]) => {
+    box.replaceChildren(el("h2", {}, t("Otros cobros y propinas")),
+      income.length ? el("ul", { class: "plain-list small" }, income.map((r) => el("li", {}, `${clock(r.created_at, zone)} · ${r.kind === "charge" ? t("Cargo") : t("Membresía")} · ${money(r.amount_minor, cur)} · ${capital(t(METHODS[r.method]))}`))) : el("p", { class: "small muted" }, t("Sin cobros de cargos ni membresías.")),
+      tips.length > 0 && el("p", { class: "small" }, t("Propinas: {0}", tips.map((x) => `${x.name} ${money(x.amount_minor, cur)}`).join(" · "))));
+  }).catch(() => box.replaceChildren());
+  return box;
+}
+
+/** The page's membership plans, to join from it (simulated payment). */
+function plansBlock(business, slug) {
+  if (!business.has_plans) return null;
+  const box = el("section", { class: "section plans-block" }, el("h2", {}, t("Membresías")));
+  api(`${businessUrl(slug)}/plans`).then((plans) => {
+    const me = savedMe() || {};
+    box.append(...plans.map((p) => {
+      const name = field(t("Nombre y apellido"), { value: me.full_name || "", autocomplete: "name", maxlength: 120 });
+      const phone = field(t("Teléfono"), { value: me.phone || "", type: "tel", autocomplete: "tel" });
+      const join = el("button", { class: "btn small-btn plan-join", type: "button", onclick: () => {
+        if (!name.input.value.trim() || !phone.input.value.trim()) return toast(t("Completá tu nombre y teléfono."));
+        busyDo(join, async () => {
+          const done = await api(`${businessUrl(slug)}/plans/${p.id}/join`, { customer: { full_name: name.input.value.trim(), phone: phone.input.value.trim() } });
+          form.replaceChildren(el("p", { class: "notice ok" }, t("¡Listo! Ya sos parte de {0}. Se renueva el {1}. Pago simulado: no se cobró nada.", done.plan_name, longDay(done.renews_on))));
+        });
+      } }, t("Sumarme"));
+      const form = el("details", {}, el("summary", { class: "btn secondary small-btn" }, t("Sumarme a {0}", p.name)), name.node, phone.node, join);
+      return el("div", { class: "card plan-card" }, el("div", { class: "row between" }, el("strong", {}, p.name), el("span", {}, t("{0} por mes", money(p.price_minor, p.currency)))),
+        p.description && el("p", { class: "small muted" }, p.description),
+        el("p", { class: "small" }, [p.discount_percent ? t("{0}% menos en cada turno", p.discount_percent) : "", p.included_per_month ? t("{0} turnos incluidos por mes", p.included_per_month) : ""].filter(Boolean).join(" · ")), form);
+    }));
+  }).catch(() => box.remove());
+  return box;
+}
+
+/** The weekdays the business only takes walk-ins, and the busiest hours. */
+function walkInNote(business) {
+  const days = business.walk_in_weekdays || [];
+  if (!days.length) return null;
+  const today = (new Date().getDay() + 6) % 7;
+  return el("p", { class: `notice small walk-in-note${days.includes(today) ? " warn" : ""}` },
+    days.includes(today) ? t("Hoy atendemos solo por orden de llegada.") : t("Por orden de llegada, sin turnos online: {0}.", weekdayNames(days)),
+    business.queue_enabled ? [" ", el("a", { href: `/${business.slug}/fila` }, t("Anotarme en la fila"))] : "");
+}
+
+function popularTimesBlock(slug) {
+  const box = el("details", { class: "card popular-times" }, el("summary", {}, t("Horarios más pedidos")));
+  box.addEventListener("toggle", async () => {
+    if (!box.open || box.dataset.ready) return;
+    box.dataset.ready = "1";
+    const rows = await api(`${businessUrl(slug)}/popular-times`);
+    box.append(rows.length ? el("ul", { class: "plain-list small" }, rows.map((r) => el("li", {}, `${capital(weekdayNames([r.weekday]))}: ${r.hours.map((h) => `${String(h).padStart(2, "0")}:00`).join(", ")}`)))
+      : el("p", { class: "small muted" }, t("Todavía no hay datos.")), el("p", { class: "small muted" }, t("Si podés, elegí otro horario: vas a esperar menos.")));
+  });
+  return box;
+}
+
+/** On the booking page: each professional's soonest time and the week at a glance. */
+function nextFreeBlock(slug, service, zone, onDay) {
+  const box = el("details", { class: "card next-free" }, el("summary", {}, t("Lo antes posible con cada profesional")));
+  box.addEventListener("toggle", async () => {
+    if (!box.open || box.dataset.ready) return;
+    box.dataset.ready = "1";
+    const rows = await api(`${businessUrl(slug)}/soonest-by-pro?service_id=${service.id}`);
+    box.append(el("ul", { class: "plain-list small" }, rows.map((r) => el("li", {}, el("strong", {}, `${r.name}: `),
+      r.starts_at ? el("button", { class: "linkbtn", type: "button", onclick: () => onDay(r.starts_at) }, longWhen(r.starts_at, zone)) : t("sin lugar en 2 semanas")))));
+  });
+  return box;
+}
+
+function weekGridBlock(slug, service, zone, startDay, onDay) {
+  const box = el("details", { class: "card week-grid-box" }, el("summary", {}, t("Ver la semana")));
+  box.addEventListener("toggle", async () => {
+    if (!box.open || box.dataset.ready) return;
+    box.dataset.ready = "1";
+    const days = Array.from({ length: 7 }, (_, i) => shiftDay(startDay, i));
+    const results = await Promise.all(days.map((d) => api(`${businessUrl(slug)}/availability?service_id=${service.id}&day=${d}`).catch(() => ({ slots: [] }))));
+    box.append(el("div", { class: "week-grid" }, days.map((d, i) => {
+      const slots = (results[i].slots || []);
+      return el("div", { class: "week-col" }, el("strong", { class: "small" }, capital(longDay(d))),
+        slots.length ? slots.slice(0, 8).map((s) => el("button", { class: "chip small", type: "button", onclick: () => onDay(s.starts_at) }, clock(s.starts_at, zone))) : el("span", { class: "small muted" }, t("Sin lugar")),
+        slots.length > 8 && el("span", { class: "small muted" }, t("y {0} más", slots.length - 8)));
+    })));
+  });
+  return box;
+}
+
+function feePolicyNote(business) {
+  const parts = [];
+  if (business.late_cancel_fee_minor > 0 && business.late_cancel_hours > 0) parts.push(t("Si cancelás con menos de {0} h, hay un cargo de {1}.", business.late_cancel_hours, money(business.late_cancel_fee_minor, business.currency)));
+  if (business.no_show_fee_minor > 0) parts.push(t("Si no venís, hay un cargo de {0}.", money(business.no_show_fee_minor, business.currency)));
+  return parts.length ? el("p", { class: "small notice warn fee-policy" }, parts.join(" ")) : null;
+}
+
+/** On the customer's booking page: what they owe, their plan, on the way, how to reach them, their data. */
+function myBookingClub(booking, token, act) {
+  const cur = booking.currency;
+  const parts = [];
+  if (booking.prepare_text) parts.push(el("p", { class: "notice small prepare-note" }, t("Para tu turno: {0}", booking.prepare_text)));
+  if (booking.membership_name) parts.push(el("p", { class: "notice ok small member-note" }, t("Tenés el plan {0}.", booking.membership_name), booking.included_left ? ` ${t("Te quedan {0} turnos incluidos este mes.", booking.included_left)}` : ""));
+  if (booking.debt_minor > 0) parts.push(el("p", { class: "notice warn small debt-note" }, t("Tenés {0} de cargos pendientes con {1}. Se pagan en el local.", money(booking.debt_minor, cur), booking.business_name)));
+  if (booking.cancel_fee_minor > 0) parts.push(el("p", { class: "small notice warn cancel-fee" }, t("Si cancelás ahora, hay un cargo de {0}.", money(booking.cancel_fee_minor, cur))));
+  if (booking.access_need) parts.push(el("p", { class: "small muted" }, t("Avisaste que necesitás: {0}", booking.access_need)));
+  if (booking.status === "confirmed" && !booking.arrived_at) {
+    parts.push(booking.on_the_way_at
+      ? el("p", { class: "small notice ok way-note" }, t("Le avisaste al negocio que estás en camino."))
+      : el("button", { class: "btn secondary small-btn on-the-way", type: "button", onclick: act("on-the-way", {}) }, t("Estoy en camino")));
+  }
+  const reach = el("select", { class: "contact-pick", "aria-label": t("Cómo preferís que te escriban") },
+    [["", t("Como le quede cómodo al negocio")], ["whatsapp", "WhatsApp"], ["llamada", t("Llamada")], ["email", "Email"], ["sms", "SMS"]].map(([v, l]) => el("option", { value: v, selected: (booking.contact_preference || "") === v || null }, l)));
+  reach.addEventListener("change", (event) => act("contact", { contact_preference: reach.value })(event));
+  parts.push(el("label", { class: "small contact-choice" }, t("Cómo preferís que te escriban"), reach));
+  parts.push(el("button", { class: "linkbtn small my-data", type: "button", onclick: async (event) => {
+    await busyDo(event.currentTarget, async () => {
+      const data = await api(`/api/public/bookings/${encodeURIComponent(token)}/my-data`);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const link = el("a", { href: URL.createObjectURL(blob), download: "mis-datos.json" });
+      document.body.append(link);
+      link.click();
+      setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+    });
+  } }, t("Bajar mis datos")));
+  return parts;
+}
+
 const SLUG = "[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])";
 
 // While a page loads, a thin bar at the top, and soft shapes if it takes a moment.
@@ -11746,6 +13004,7 @@ async function routeTo() {
     if (path === "/panel/cuenta") return await panelAccountPage();
     if (path === "/panel/pantalla") return await panelScreenPage();
     if (path === "/panel/fila") return await panelQueuePage();
+    if (path === "/panel/membresias") return await panelClubPage();
     if (path === "/panel/presupuestos") return await panelQuotesPage();
     if (path === "/panel/fichaje") return await panelClockPage();
     if ((match = path.match(/^\/panel\/clientes\/(\d+)$/))) return await panelCustomerPage(Number(match[1]));
