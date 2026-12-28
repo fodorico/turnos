@@ -123,6 +123,9 @@ async def list_waitlist(user: CurrentUser, db: DbSession) -> list[WaitlistRead]:
             notified_at=entry.notified_at,
             created_at=entry.created_at,
             part_of_day=entry.part_of_day,
+            request=entry.request,
+            note=entry.note,
+            booking_id=entry.booking_id,
         )
         for entry, service_name, name, phone in rows.all()
     ]

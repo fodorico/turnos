@@ -34,6 +34,8 @@ import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.ExploreBusiness
+import com.fodorico.turnos.domain.QueuePlace
 import com.fodorico.turnos.domain.Results
 import com.fodorico.turnos.domain.Expense
 import com.fodorico.turnos.domain.ProductSale
@@ -56,6 +58,20 @@ import java.time.LocalDate
 
 /** A business's side: its agenda, services and resources. */
 interface Panel {
+    /** The team marks when the visit really started and finished. */
+    suspend fun startVisit(bookingId: Int): Booking
+
+    suspend fun finishVisit(bookingId: Int): Booking
+
+    /** Tells the customer it's their turn (simulated WhatsApp). */
+    suspend fun callIn(bookingId: Int)
+
+    /** Asks the confirmed bookings of [day] that haven't said so to confirm; answers how many. */
+    suspend fun askConfirm(day: LocalDate): Int
+
+    /** Sends each professional their agenda of tomorrow; answers to how many. */
+    suspend fun tomorrowToTeam(): Int
+
     suspend fun business(): Business
 
     suspend fun updateBusiness(settings: BusinessSettings): Business
@@ -419,6 +435,33 @@ interface Booker {
     suspend fun mockPayment(reference: String): MockPayment
 
     suspend fun completeMockPayment(reference: String, approved: Boolean): MockPayment
+
+    /** The free times for a version of the service ([variant], by its place); null is the service as is. */
+    suspend fun availabilityFor(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int, extraIds: List<Int>, variant: Int?): List<Slot> =
+        availability(slug, serviceId, day, resourceId, seats, extraIds)
+
+    /** Asks for a time on [day] without choosing it ([part] is "", "morning", "afternoon" or
+     *  "evening"); the business writes back with the time. */
+    suspend fun requestTime(slug: String, serviceId: Int, day: LocalDate, part: String, note: String, customer: CustomerInput)
+
+    /** Businesses on Turnos's finder that match; each chose to be listed. */
+    suspend fun explore(query: String, kind: String = "", city: String = ""): List<ExploreBusiness>
+
+    /** Turns on or off hearing when an earlier time frees up for the same service. */
+    suspend fun toggleEarlier(token: String): MyBooking
+
+    /** A tip paid online after the visit (simulated). */
+    suspend fun tip(token: String, amountMinor: Long): MyBooking
+
+    /** The customer asks the business to erase their data. */
+    suspend fun forget(token: String): MyBooking
+
+    /** Joins the business's walk-in line; answers the private key to the place in it. */
+    suspend fun joinQueue(slug: String, name: String, phone: String): String
+
+    suspend fun queuePlace(token: String): QueuePlace
+
+    suspend fun leaveQueue(token: String): QueuePlace
 }
 
 /** The server said no; [code] is its reason (e.g. `slot_taken`). */

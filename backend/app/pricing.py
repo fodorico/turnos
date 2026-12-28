@@ -140,6 +140,15 @@ async def price_at(
     )
     if late:
         change -= percent_of(base + change, business.last_minute_percent)
+    early = (
+        online_at is not None
+        and starts_at is not None
+        and business.early_percent > 0
+        and business.early_days > 0
+        and starts_at - online_at >= timedelta(days=business.early_days)
+    )
+    if early:
+        change -= percent_of(base + change, business.early_percent)
     return Pricing(
         base_minor=base,
         adjustment_minor=change,
@@ -147,6 +156,52 @@ async def price_at(
         extras=extras,
         last_minute=late,
     )
+
+
+def virtual_extras(
+    business: Business,
+    service: Service,
+    variant: int | None = None,
+    zone: str = "",
+    price_option: int | None = None,
+) -> list[ServiceExtra]:
+    """What the customer's choices add, as extras that go on the booking and its receipt: the
+    version of the service, the zone's surcharge and the price they chose to pay. 422
+    invalid_variant, invalid_zone or invalid_price_option for one the service doesn't have."""
+    added: list[ServiceExtra] = []
+    if variant is not None:
+        if variant >= len(service.variants):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_variant")
+        chosen = service.variants[variant]
+        added.append(
+            ServiceExtra(
+                id=0,
+                name=str(chosen["name"]),
+                price_minor=int(str(chosen.get("price_minor", 0))),
+                minutes=int(str(chosen.get("minutes", 0))),
+            )
+        )
+    if zone:
+        found = next((z for z in business.zones if z.get("name") == zone), None)
+        if found is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_zone")
+        surcharge = int(str(found.get("surcharge_minor", 0)))
+        if surcharge:
+            added.append(ServiceExtra(id=0, name=f"Zona {zone}", price_minor=surcharge, minutes=0))
+    if price_option is not None:
+        if price_option not in service.price_options:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_price_option")
+        more = price_option - service.price_minor
+        if more > 0:
+            added.append(ServiceExtra(id=0, name="Aporte elegido", price_minor=more, minutes=0))
+    return added
+
+
+def group_discount(service: Service, per_person_minor: int, seats: int) -> int:
+    """The service's discount per person for a group of 2 or more."""
+    if seats < 2 or service.group_discount_percent <= 0:
+        return 0
+    return percent_of(per_person_minor, service.group_discount_percent)
 
 
 def percent_of(price_minor: int, percent: int) -> int:

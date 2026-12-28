@@ -371,6 +371,11 @@ data class Booking(
     val cancelReason: String = "",
     /** In the agenda: how many times the customer came before this booking. */
     val visitsBefore: Int? = null,
+    /** When the team marked the visit started and finished. */
+    val startedAt: Instant? = null,
+    val finishedAt: Instant? = null,
+    /** At the customer's place: the zone they chose. */
+    val zone: String = "",
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */
@@ -399,7 +404,31 @@ data class PublicResource(
     val specialties: List<String> = emptyList(),
     /** Their Instagram user; empty is none. */
     val instagram: String = "",
+    /** The languages they speak, besides the page's. */
+    val languages: List<String> = emptyList(),
+    /** Photos of their work, https only. */
+    val portfolio: List<String> = emptyList(),
 )
+
+/** A version of a service the customer picks, adding minutes and price. */
+data class VariantItem(val name: String, val minutes: Int = 0, val priceMinor: Long = 0)
+
+/** A piece of news on the booking page. */
+data class PostItem(val date: LocalDate, val title: String, val body: String = "")
+
+/** A button at the top of the page that shows only some services. */
+data class ShortcutItem(val label: String, val serviceIds: List<Int>)
+
+/** Where a service at the customer's place goes, and what it adds. */
+data class ZoneItem(val name: String, val surchargeMinor: Long = 0)
+
+/** A business that chose to show up on Turnos's finder. */
+data class ExploreBusiness(val slug: String, val name: String, val kind: String = "", val city: String = "", val description: String = "")
+
+/** Where someone is in a business's walk-in line. */
+data class QueuePlace(val businessName: String, val name: String, val status: String, val ahead: Int) {
+    val waiting: Boolean get() = status == "waiting"
+}
 
 /** What a service costs with one professional. */
 data class ResourcePrice(val resourceId: Int, val priceMinor: Long)
@@ -488,6 +517,22 @@ data class PublicService(
     val noteRequired: Boolean = false,
     /** Asks who it's for (a child, a pet). */
     val asksAttendee: Boolean = false,
+    /** Without a deposit: the same time can be booked for this many weeks after. */
+    val weeklyRepeatMax: Int = 0,
+    /** The page says "ask" instead of the price. */
+    val priceHidden: Boolean = false,
+    /** What the customer agrees to before booking; empty asks nothing. */
+    val consentText: String = "",
+    /** Prices the customer chooses from (pay what you can); empty is the usual price. */
+    val priceOptions: List<Long> = emptyList(),
+    /** The booking offers to send a reference photo. */
+    val askPhoto: Boolean = false,
+    /** Versions to pick, each with its own minutes and price. */
+    val variants: List<VariantItem> = emptyList(),
+    /** Asked for without a time: the business gives it. */
+    val requestOnly: Boolean = false,
+    /** A group class: per person off when 2 or more book together. */
+    val groupDiscountPercent: Int = 0,
 )
 
 /** Finding a service by what the customer types: any word of its name, description or
@@ -578,6 +623,20 @@ data class PublicBusiness(
     val firstVisitPercent: Int = 0,
     /** The business's words right after someone books; empty shows none. */
     val successMessage: String = "",
+    /** What the place has (wifi, parking...), as keys. */
+    val amenities: List<String> = emptyList(),
+    val posts: List<PostItem> = emptyList(),
+    val shortcuts: List<ShortcutItem> = emptyList(),
+    /** For services at the customer's place; empty asks only for the address. */
+    val zones: List<ZoneItem> = emptyList(),
+    /** Gift card amounts it sells on its page; empty sells none. */
+    val giftCardAmounts: List<Long> = emptyList(),
+    val sellPackages: Boolean = false,
+    /** Walk-ins can join its line. */
+    val queueEnabled: Boolean = false,
+    /** Booking [earlyDays] days or more ahead takes [earlyPercent] off; 0 is none. */
+    val earlyPercent: Int = 0,
+    val earlyDays: Int = 0,
 )
 
 /** A coupon shown on the business's page: [percent] says whether [value] is a percent or money. */
@@ -698,6 +757,18 @@ data class MyBooking(
     val googleReviewUrl: String = "",
     /** Come this many minutes before the time. */
     val arriveEarlyMinutes: Int = 0,
+    /** Which visit to the business this is, counting it. */
+    val visitNumber: Int = 1,
+    /** Sessions left in the package that paid for it; null when no package did. */
+    val packageSessionsLeft: Int? = null,
+    val onlineTipMinor: Long = 0,
+    val zone: String = "",
+    /** They asked to hear if an earlier time frees up. */
+    val waitingEarlier: Boolean = false,
+    /** They asked the business to erase their data. */
+    val deletionRequested: Boolean = false,
+    /** The business's own website, to go back to; empty is none. */
+    val website: String = "",
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

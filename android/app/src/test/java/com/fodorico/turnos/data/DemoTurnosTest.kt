@@ -1912,3 +1912,66 @@ class DemoRound21Test {
         assertFalse(com.fodorico.turnos.domain.SetupSteps.of(emptyList(), demo.resources(), false).hasServices)
     }
 }
+
+/** Round 53 in the demo: the page's extras, the walk-in line, explore, tips and the visit times. */
+class DemoRound53Test {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    @Test
+    fun thePageShowsAmenitiesNewsAndTheLine() = runTest {
+        val demo = DemoTurnos(clock)
+        val page = demo.business(DemoTurnos.SLUG)
+        assertTrue(page.amenities.isNotEmpty())
+        assertTrue(page.posts.isNotEmpty())
+        assertTrue(page.queueEnabled)
+    }
+
+    @Test
+    fun theLineKeepsOrderAndLeaving() = runTest {
+        val demo = DemoTurnos(clock)
+        val first = demo.joinQueue(DemoTurnos.SLUG, "Luis", "")
+        val second = demo.joinQueue(DemoTurnos.SLUG, "Eva", "1155550000")
+        assertEquals(0, demo.queuePlace(first).ahead)
+        assertEquals(1, demo.queuePlace(second).ahead)
+        assertEquals("left", demo.leaveQueue(first).status)
+        assertEquals(0, demo.queuePlace(second).ahead)
+    }
+
+    @Test
+    fun exploreFindsTheDemoBusiness() = runTest {
+        val demo = DemoTurnos(clock)
+        assertEquals(DemoTurnos.SLUG, demo.explore("corte").single().slug)
+        assertTrue(demo.explore("zzz nada").isEmpty())
+    }
+
+    @Test
+    fun earlierTipsAndForgetOnTheBooking() = runTest {
+        val demo = DemoTurnos(clock)
+        val page = demo.business(DemoTurnos.SLUG)
+        val service = page.services.first { it.depositMinor == 0L }
+        val day = LocalDate.of(2027, 3, 3)
+        val slot = demo.availability(DemoTurnos.SLUG, service.id, day, null).first()
+        val made = demo.book(DemoTurnos.SLUG, service.id, null, slot.startsAt, ana, "")
+        assertFalse(made.booking.waitingEarlier)
+        assertTrue(demo.toggleEarlier(made.token).waitingEarlier)
+        assertFalse(demo.toggleEarlier(made.token).waitingEarlier)
+        assertTrue(demo.forget(made.token).deletionRequested)
+        val failed = runCatching { demo.tip(made.token, 50000) }.exceptionOrNull() as? TurnosException
+        assertEquals("not_completed", failed?.code)
+        assertEquals(1, made.booking.visitNumber)
+    }
+
+    @Test
+    fun thePanelMarksStartAndFinish() = runTest {
+        val demo = DemoTurnos(clock)
+        val today = LocalDate.of(2027, 3, 1)
+        val booking = demo.bookings(today).first { it.status == BookingStatus.CONFIRMED }
+        val started = demo.startVisit(booking.id)
+        assertTrue(started.startedAt != null)
+        val done = demo.finishVisit(booking.id)
+        assertEquals(BookingStatus.COMPLETED, done.status)
+        assertTrue(done.finishedAt != null)
+    }
+}

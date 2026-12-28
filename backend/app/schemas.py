@@ -152,6 +152,49 @@ class FaqItem(BaseModel):
     answer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
 
+# What a review can say the customer liked most.
+Praise = Literal["puntual", "atencion", "limpieza", "resultado", "precio", "ambiente"]
+
+
+# The amenities a place can show on its page.
+Amenity = Literal[
+    "wifi", "parking", "accessible", "air", "card", "pets", "kids", "coffee", "shower", "lockers"
+]
+
+
+class PostItem(BaseModel):
+    """A piece of news on the booking page."""
+
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    body: Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)] = ""
+    date: date
+
+
+class ShortcutItem(BaseModel):
+    """A button at the top of the page that shows only some services."""
+
+    label: ShortText
+    service_ids: Annotated[list[int], Field(min_length=1, max_length=20)]
+
+
+class ZoneItem(BaseModel):
+    """Where a service at the customer's place goes, with what it adds to the price."""
+
+    name: ShortText
+    surcharge_minor: int = Field(default=0, ge=0)
+
+
+ClockText = Annotated[str, StringConstraints(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
+
+
+class VariantItem(BaseModel):
+    """A version of a service to choose, adding minutes and price to the service's."""
+
+    name: ShortText
+    minutes: int = Field(default=0, ge=0, le=480)
+    price_minor: int = Field(default=0, ge=0)
+
+
 class BusinessRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -256,6 +299,26 @@ class BusinessRead(BaseModel):
     birthday_percent: int = 0
     tip_percents: list[int] = []
     cancel_reasons: list[str] = []
+    compact_slots: bool = False
+    look_busy_percent: int = 0
+    balance_team: bool = False
+    amenities: list[str] = []
+    posts: list[PostItem] = []
+    shortcuts: list[ShortcutItem] = []
+    zones: list[ZoneItem] = []
+    gift_card_amounts: list[int] = []
+    sell_packages: bool = False
+    listed: bool = False
+    kind: str = ""
+    city: str = ""
+    same_day_alert: bool = False
+    idle_logout_minutes: int = 0
+    customer_fields: list[str] = []
+    queue_enabled: bool = False
+    early_percent: int = 0
+    early_days: int = 0
+    refund_as_credit: bool = False
+    open_matches: bool = False
 
 
 class BusinessUpdate(BaseModel):
@@ -446,6 +509,28 @@ class BusinessUpdate(BaseModel):
         list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]]
         | None
     ) = Field(default=None, max_length=10)
+    compact_slots: bool | None = None
+    look_busy_percent: int | None = Field(default=None, ge=0, le=60)
+    balance_team: bool | None = None
+    amenities: Annotated[list[Amenity], Field(max_length=10)] | None = None
+    posts: Annotated[list[PostItem], Field(max_length=10)] | None = None
+    shortcuts: Annotated[list[ShortcutItem], Field(max_length=6)] | None = None
+    zones: Annotated[list[ZoneItem], Field(max_length=30)] | None = None
+    gift_card_amounts: (
+        Annotated[list[Annotated[int, Field(ge=100)]], Field(max_length=6)] | None
+    ) = None
+    sell_packages: bool | None = None
+    listed: bool | None = None
+    kind: Short | None = None
+    city: Short | None = None
+    same_day_alert: bool | None = None
+    idle_logout_minutes: int | None = Field(default=None, ge=0, le=480)
+    customer_fields: Annotated[list[Tag], Field(max_length=10)] | None = None
+    queue_enabled: bool | None = None
+    early_percent: int | None = Field(default=None, ge=0, le=50)
+    early_days: int | None = Field(default=None, ge=0, le=365)
+    refund_as_credit: bool | None = None
+    open_matches: bool | None = None
 
 
 # Resources
@@ -464,6 +549,10 @@ class ResourceCreate(BaseModel):
         list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]],
         Field(max_length=5),
     ] = []
+    daily_minutes: int = Field(default=0, ge=0, le=24 * 60)
+    languages: Annotated[list[ShortText], Field(max_length=6)] = []
+    portfolio: Annotated[list[HttpsUrl], Field(max_length=8)] = []
+    notify_new: bool = False
 
 
 class ResourceUpdate(BaseModel):
@@ -496,6 +585,10 @@ class ResourceUpdate(BaseModel):
     phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
     online: bool | None = None
     photo_url: HttpsUrl | None = None
+    daily_minutes: int | None = Field(default=None, ge=0, le=24 * 60)
+    languages: Annotated[list[ShortText], Field(max_length=6)] | None = None
+    portfolio: Annotated[list[HttpsUrl], Field(max_length=8)] | None = None
+    notify_new: bool | None = None
 
 
 class HoursRange(BaseModel):
@@ -581,12 +674,18 @@ class ResourceRead(BaseModel):
     phone: str = ""
     online: bool = True
     photo_url: str = ""
+    daily_minutes: int = 0
+    languages: list[str] = []
+    portfolio: list[str] = []
+    notify_new: bool = False
 
 
 class TimeOffCreate(BaseModel):
     starts_at: AwareDatetime
     ends_at: AwareDatetime
     reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    # A request for the owner to approve, instead of blocking the time at once.
+    request: bool = False
 
     @model_validator(mode="after")
     def _starts_before_ends(self) -> TimeOffCreate:
@@ -616,6 +715,8 @@ class TimeOffRead(BaseModel):
     starts_at: datetime
     ends_at: datetime
     reason: str
+    # Asked by the professional, waiting for the owner's approval; it blocks nothing yet.
+    pending: bool = False
 
 
 # Services
@@ -747,6 +848,17 @@ class ServiceCreate(_DepositRules):
     questions: Questions = []
     # More than 1 makes it a group class: that many people at one time on a resource.
     capacity: int = Field(default=1, ge=1, le=200)
+    buffer_before_minutes: int = Field(default=0, ge=0, le=240)
+    first_slot_only: bool = False
+    fixed_times: Annotated[list[ClockText], Field(max_length=24)] = []
+    weekly_repeat_max: int = Field(default=0, ge=0, le=12)
+    price_hidden: bool = False
+    consent_text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
+    price_options: Annotated[list[Annotated[int, Field(ge=0)]], Field(max_length=5)] = []
+    ask_photo: bool = False
+    variants: Annotated[list[VariantItem], Field(max_length=6)] = []
+    request_only: bool = False
+    group_discount_percent: int = Field(default=0, ge=0, le=80)
 
 
 class ServiceUpdate(_DepositRules):
@@ -824,6 +936,19 @@ class ServiceUpdate(_DepositRules):
     questions: Questions | None = None
     capacity: int | None = Field(default=None, ge=1, le=200)
     is_active: bool | None = None
+    buffer_before_minutes: int | None = Field(default=None, ge=0, le=240)
+    first_slot_only: bool | None = None
+    fixed_times: Annotated[list[ClockText], Field(max_length=24)] | None = None
+    weekly_repeat_max: int | None = Field(default=None, ge=0, le=12)
+    price_hidden: bool | None = None
+    consent_text: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None
+    ) = None
+    price_options: Annotated[list[Annotated[int, Field(ge=0)]], Field(max_length=5)] | None = None
+    ask_photo: bool | None = None
+    variants: Annotated[list[VariantItem], Field(max_length=6)] | None = None
+    request_only: bool | None = None
+    group_discount_percent: int | None = Field(default=None, ge=0, le=80)
 
 
 class ServiceRead(BaseModel):
@@ -892,6 +1017,17 @@ class ServiceRead(BaseModel):
     questions: list[Question]
     capacity: int
     sort_order: int = 0
+    buffer_before_minutes: int = 0
+    first_slot_only: bool = False
+    fixed_times: list[str] = []
+    weekly_repeat_max: int = 0
+    price_hidden: bool = False
+    consent_text: str = ""
+    price_options: list[int] = []
+    ask_photo: bool = False
+    variants: list[VariantItem] = []
+    request_only: bool = False
+    group_discount_percent: int = 0
 
 
 # Public booking page
@@ -913,6 +1049,8 @@ class PublicResourceRead(BaseModel):
     rating_average: float | None = None
     rating_count: int = 0
     instagram: str = ""
+    languages: list[str] = []
+    portfolio: list[str] = []
 
 
 class ResourcePriceItem(BaseModel):
@@ -1033,6 +1171,14 @@ class PublicServiceRead(BaseModel):
     # Bookable only between these days, both included; null is open.
     available_from: date | None = None
     available_until: date | None = None
+    weekly_repeat_max: int = 0
+    price_hidden: bool = False
+    consent_text: str = ""
+    price_options: list[int] = []
+    ask_photo: bool = False
+    variants: list[VariantItem] = []
+    request_only: bool = False
+    group_discount_percent: int = 0
 
 
 class ServiceOrder(BaseModel):
@@ -1135,6 +1281,17 @@ class PublicBusinessRead(BaseModel):
     ask_heard_from: bool = False
     # When it will be closed soon (the next 60 days), so customers know before looking.
     closures: list[PublicClosureRead] = []
+    amenities: list[str] = []
+    posts: list[PostItem] = []
+    shortcuts: list[ShortcutItem] = []
+    zones: list[ZoneItem] = []
+    gift_card_amounts: list[int] = []
+    sell_packages: bool = False
+    queue_enabled: bool = False
+    early_percent: int = 0
+    early_days: int = 0
+    open_matches: bool = False
+    products: list[PublicProduct] = []
 
 
 class PublicClosureRead(BaseModel):
@@ -1196,6 +1353,20 @@ class CustomerIn(BaseModel):
     birth_day: int | None = Field(default=None, ge=1, le=31)
 
 
+class PublicProduct(BaseModel):
+    """A product customers can ask to pick up at their visit."""
+
+    id: int
+    name: str
+    price_minor: int
+    category: str = ""
+
+
+class ProductPick(BaseModel):
+    id: int
+    quantity: int = Field(default=1, ge=1, le=20)
+
+
 class PublicBookingCreate(BaseModel):
     service_id: int
     # None books whoever is free at that time.
@@ -1243,6 +1414,23 @@ class PublicBookingCreate(BaseModel):
     ] = ""
     # A field people never see on the page; anything in it is a bot's.
     website: Annotated[str, StringConstraints(max_length=200)] = ""
+    # The service's consent, where it has one.
+    accept_consent: bool = False
+    # The zone of a booking at the customer's place, one of the business's.
+    zone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
+    # A price from the service's options ("pagá lo que puedas").
+    price_option: int | None = Field(default=None, ge=0)
+    # Which of the service's versions (its place in the list).
+    variant: int | None = Field(default=None, ge=0, le=5)
+    # Products to pick up at the visit.
+    products: Annotated[list[ProductPick], Field(max_length=10)] = []
+    # The same time this many more weeks, where the service allows.
+    repeat_weeks: int = Field(default=0, ge=0, le=12)
+    # The phone of who it's for, when booking for someone else.
+    attendee_phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    # Places looked for, for other people to join, and a note.
+    open_spots: int = Field(default=0, ge=0, le=10)
+    open_note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
 
 
 class BookingReviewRead(BaseModel):
@@ -1264,6 +1452,9 @@ class QuoteCreate(BaseModel):
     pay_in_full: bool = False
     # The professional the customer picked, for their own price.
     resource_id: int | None = None
+    variant: int | None = Field(default=None, ge=0, le=5)
+    zone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
+    price_option: int | None = Field(default=None, ge=0)
 
 
 class QuoteRead(BaseModel):
@@ -1377,12 +1568,33 @@ class PublicBookingRead(BaseModel):
     arrive_early_minutes: int = 0
     # The customer asked for no more messages from the business.
     messages_off: bool = False
+    # Which visit to the business this is for them (1 is their first).
+    visit_number: int = 1
+    # Sessions left on the package that paid it.
+    package_sessions_left: int | None = None
+    # Pictures they attached, and whether one is the deposit's transfer.
+    photos: int = 0
+    transfer_sent: bool = False
+    online_tip_minor: int = 0
+    open_spots: int = 0
+    open_note: str = ""
+    products: list[dict[str, object]] = []
+    zone: str = ""
+    # They asked to hear of an earlier time.
+    waiting_earlier: bool = False
+    # They asked the business to delete their data.
+    deletion_requested: bool = False
+    # Whether the business takes online tips (a completed booking can leave one).
+    website: str = ""
 
 
 class PublicBookingCreated(PublicBookingRead):
     # The customer's private link to see, cancel or move the booking. Shown only once.
     manage_url: str
     manage_token: str
+    # With repeat_weeks: the weeks also booked at the same time, and those that weren't free.
+    repeated: list[AwareDatetime] = []
+    skipped: list[AwareDatetime] = []
 
 
 # Panel bookings
@@ -1477,6 +1689,15 @@ class BookingRead(BaseModel):
     visits_before: int | None = None
     # Who on the team booked it from the panel; empty for online bookings.
     created_by_name: str = ""
+    consent_at: datetime | None = None
+    zone: str = ""
+    products: list[dict[str, object]] = []
+    open_spots: int = 0
+    open_note: str = ""
+    online_tip_minor: int = 0
+    attendee_phone: str = ""
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
 
 
 class StaffNoteUpdate(BaseModel):
@@ -1708,10 +1929,17 @@ class CustomerRead(BaseModel):
     birthday: str | None = None
     # When they first came (an attended booking); null until they do.
     first_visit: datetime | None = None
+    # The business's own fields.
+    fields: dict[str, str] = {}
+    # When they asked, from their link, that their data be deleted.
+    deletion_requested_at: datetime | None = None
 
 
 class CustomerDetail(CustomerRead):
     history: list[BookingRead]
+    # The weekday (Monday 0) and hour they usually come, from 3 visits or more.
+    usual_weekday: int | None = None
+    usual_hour: int | None = None
 
 
 class CustomerUpdate(BaseModel):
@@ -1753,6 +1981,14 @@ class CustomerUpdate(BaseModel):
     preferred_resource_id: int | None = Field(default=None, ge=0)
     # "MM-DD" sets it; an empty string takes it off.
     birthday: Annotated[str, StringConstraints(pattern=r"^(\d{2}-\d{2})?$")] | None = None
+    # The business's own fields; an empty value takes one off.
+    fields: (
+        Annotated[
+            dict[Tag, Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]],
+            Field(max_length=10),
+        ]
+        | None
+    ) = None
 
     @model_validator(mode="after")
     def _real_birthday(self) -> CustomerUpdate:
@@ -1857,6 +2093,9 @@ class WaitlistRead(BaseModel):
     notified_at: datetime | None
     created_at: datetime
     part_of_day: str = ""
+    request: bool = False
+    note: str = ""
+    booking_id: int | None = None
 
 
 class WaitlistJoined(BaseModel):
@@ -1870,6 +2109,7 @@ class WaitlistJoined(BaseModel):
 class ReviewCreate(BaseModel):
     rating: int = Field(ge=1, le=5)
     comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    praise: Annotated[list[Praise], Field(max_length=6)] = []
 
 
 class PublicReviewRead(BaseModel):
@@ -1881,6 +2121,7 @@ class PublicReviewRead(BaseModel):
     reply: str = ""
     replied_at: datetime | None = None
     pinned: bool = False
+    praise: list[str] = []
 
 
 class ReviewRead(BaseModel):
@@ -1895,6 +2136,7 @@ class ReviewRead(BaseModel):
     reply: str = ""
     replied_at: datetime | None = None
     pinned: bool = False
+    praise: list[str] = []
 
 
 class ReviewUpdate(BaseModel):
@@ -1965,6 +2207,8 @@ class ResourceReport(BaseModel):
     tips_minor: int = 0
     # Their no-shows out of their bookings that weren't cancelled; null with none.
     no_show_rate: float | None = None
+    # What they attended by service, most earned first.
+    services: list[ServiceCount] = []
 
 
 class PeriodTotals(BaseModel):
@@ -2163,6 +2407,68 @@ class ReportRead(BaseModel):
     insurances: list[ReasonCount] = []
     # What came in by payment method: at the counter (with products) and "online".
     methods: list[CashMethodTotal] = []
+    extras: ReportExtras | None = None
+
+
+class ServiceCount(BaseModel):
+    name: str
+    bookings: int
+    revenue_minor: int = 0
+
+
+class ZoneTotal(BaseModel):
+    name: str
+    bookings: int
+    revenue_minor: int
+
+
+class Overrun(BaseModel):
+    """How much longer than its time a service took, on average, where the team marked when
+    visits started and finished (negative: shorter)."""
+
+    name: str
+    visits: int
+    average_minutes: float
+
+
+class ReportExtras(BaseModel):
+    """More of the period, in their own block of the report."""
+
+    # Online bookings: the average days between booking and the visit, and by stretches:
+    # the same day, 1 to 2 days, 3 to 7 and more than 7.
+    lead_days_average: float | None = None
+    lead_buckets: list[int] = [0, 0, 0, 0]
+    # Online bookings made at each hour of the day (0 to 23), business time.
+    booked_at_hours: list[int] = [0] * 24
+    # What's booked from now to 30 days ahead, and what it's worth.
+    upcoming_bookings: int = 0
+    upcoming_minor: int = 0
+    # Cancellations by weekday of the visit, Monday first.
+    cancels_by_weekday: list[int] = [0] * 7
+    # The booking page opened, and the online bookings made, in the period.
+    page_views: int = 0
+    online_bookings: int = 0
+    # Active services nobody booked in the period.
+    unbooked_services: list[str] = []
+    zones: list[ZoneTotal] = []
+    # Bought on the page: gift cards and packages.
+    online_gift_cards: int = 0
+    online_gift_cards_minor: int = 0
+    online_packages: int = 0
+    # Waiting lists in the period: who asked and who got a message of a free time.
+    waitlist_asked: int = 0
+    waitlist_notified: int = 0
+    # Customers whose first visit was in the period, and those who came again within 60 days.
+    first_timers: int = 0
+    back_within_60: int = 0
+    # Customers who came once, more than 60 days ago, and never again (of the whole history).
+    one_timers: int = 0
+    # Bookings of the period that were moved at least once.
+    moved: int = 0
+    overruns: list[Overrun] = []
+    # What reviews in the period said they liked most.
+    praise: list[ReasonCount] = []
+    online_tips_minor: int = 0
 
 
 # Team and calendar
@@ -2477,6 +2783,7 @@ class ProductCreate(BaseModel):
     price_minor: int = Field(ge=0)
     cost_minor: int = Field(default=0, ge=0)
     stock: int | None = Field(default=None, ge=0, le=1_000_000)
+    online: bool = False
 
 
 class ProductUpdate(BaseModel):
@@ -2492,6 +2799,7 @@ class ProductUpdate(BaseModel):
     track_stock: bool | None = None
     is_active: bool | None = None
     low_stock_at: int | None = Field(default=None, ge=0, le=10_000)
+    online: bool | None = None
 
 
 class ProductRead(BaseModel):
@@ -2507,6 +2815,7 @@ class ProductRead(BaseModel):
     code: str = ""
     category: str = ""
     supplier: str = ""
+    online: bool = False
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -2859,3 +3168,238 @@ class OtherBookingRead(BaseModel):
 
 class RunningLate(BaseModel):
     minutes: int = Field(ge=5, le=120)
+
+
+# Tanda 111: the page's shop, line, requests and quotes; the panel's tools for them.
+
+
+class GiftCardBuy(BaseModel):
+    amount_minor: int = Field(ge=100)
+    buyer: CustomerIn
+    recipient: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+
+
+class GiftCardBought(BaseModel):
+    """A gift card bought on the page (simulated payment): its code pays at the business."""
+
+    code: str
+    amount_minor: int
+    recipient: str
+    expires_at: datetime | None
+
+
+class PackageBuy(BaseModel):
+    buyer: CustomerIn
+
+
+class PackageBought(BaseModel):
+    """Sessions bought on the page (simulated payment): booking with that phone uses them."""
+
+    name: str
+    sessions_left: int
+    expires_at: datetime
+
+
+class OpenSpotRead(BaseModel):
+    """A booking whose customer looks for people to join: what, when, how many and the code to
+    ask the business about it."""
+
+    service_name: str
+    starts_at: datetime
+    resource_name: str
+    spots: int
+    note: str
+    code: str
+
+
+class OpenSpotsChange(BaseModel):
+    spots: int = Field(ge=0, le=10)
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+
+
+class TimeRequestCreate(BaseModel):
+    """Asking for a time on a day without choosing it; the business gives it."""
+
+    service_id: int
+    day: date
+    part_of_day: Literal["", "morning", "afternoon", "evening"] = ""
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    customer: CustomerIn
+    website: Annotated[str, StringConstraints(max_length=200)] = ""
+
+
+class PhotoUpload(BaseModel):
+    kind: Literal["reference", "transfer"]
+    content_type: Literal["image/jpeg", "image/png", "image/webp"]
+    # The picture in base64, at most 2 MB.
+    data: Annotated[str, StringConstraints(max_length=2_800_000)]
+
+
+class PhotoRead(BaseModel):
+    id: int
+    kind: str
+    content_type: str
+    created_at: datetime
+
+
+class TipCreate(BaseModel):
+    amount_minor: int = Field(ge=100)
+
+
+class ClassTimeRead(BaseModel):
+    """A time of a group class in the days ahead, with the places left."""
+
+    service_id: int
+    service_name: str
+    resource_id: int
+    resource_name: str
+    starts_at: datetime
+    seats_left: int
+    price_minor: int
+
+
+class ExploreRead(BaseModel):
+    name: str
+    slug: str
+    kind: str
+    city: str
+    description: str
+    cover_url: str
+    brand_color: str
+
+
+class QueueJoin(BaseModel):
+    name: Name
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    website: Annotated[str, StringConstraints(max_length=200)] = ""
+
+
+class QueueJoined(BaseModel):
+    token: str
+    position: int
+
+
+class QueuePlace(BaseModel):
+    """Where someone is in the line: people ahead of them, and whether they were called."""
+
+    business_name: str
+    name: str
+    status: str
+    ahead: int
+    called_at: datetime | None
+
+
+class QueueEntryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    phone: str
+    status: str
+    called_at: datetime | None
+    created_at: datetime
+
+
+class QuoteItem(BaseModel):
+    service_id: int | None = None
+    name: ShortText
+    price_minor: int = Field(ge=0)
+
+
+class PriceQuoteCreate(BaseModel):
+    customer_name: Name
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    items: Annotated[list[QuoteItem], Field(min_length=1, max_length=20)]
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    valid_until: date | None = None
+
+
+class PriceQuoteRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    customer_name: str
+    phone: str
+    items: list[QuoteItem]
+    note: str
+    valid_until: date | None
+    created_at: datetime
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def total_minor(self) -> int:
+        return sum(item.price_minor for item in self.items)
+
+
+class PublicQuoteRead(BaseModel):
+    business_name: str
+    business_slug: str
+    customer_name: str
+    items: list[QuoteItem]
+    total_minor: int
+    note: str
+    valid_until: date | None
+    currency: str
+
+
+class StaffMessageRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    kind: str
+    to: str
+    body: str
+    created_at: datetime
+
+
+class SentCount(BaseModel):
+    sent: int
+
+
+class DayPick(BaseModel):
+    day: date
+
+
+class EraseInactive(BaseModel):
+    # Customers with no booking in this many months, and none ahead.
+    months: int = Field(ge=6, le=120)
+
+
+class ClockEntryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    in_at: datetime
+    out_at: datetime | None
+
+
+class ClockPersonRead(BaseModel):
+    user_id: int
+    full_name: str
+    minutes: int
+    working: bool
+
+
+class ClockMonthRead(BaseModel):
+    people: list[ClockPersonRead]
+    entries: list[ClockEntryRead]
+
+
+class PaymentReassign(BaseModel):
+    resource_id: int
+
+
+class ServicesImported(BaseModel):
+    created: int
+    skipped: int
+
+
+class AnniversaryRead(BaseModel):
+    customer_id: int
+    full_name: str
+    phone: str
+    first_visit: date
+    accepts_marketing: bool

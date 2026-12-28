@@ -21,7 +21,9 @@ from app.models import (
     Customer,
     Notification,
     NotificationKind,
+    Resource,
     Service,
+    StaffMessage,
     WaitlistEntry,
 )
 from app.sales import release_credits
@@ -106,6 +108,7 @@ async def queue(
     body: str,
     send_at: datetime,
     booking: Booking | None = None,
+    to: str = "",
 ) -> Notification:
     if business.message_signature:
         body = f"{body}\n{business.message_signature}"[:1000]
@@ -120,7 +123,7 @@ async def queue(
         customer_id=customer.id,
         booking_id=booking.id if booking else None,
         kind=kind,
-        to=customer.phone,
+        to=to or customer.phone,
         body=body,
         send_at=send_at,
         # A customer who asked not to get messages: it stays in the outbox, not sent.
@@ -181,6 +184,24 @@ async def schedule_reminder(
     if business.map_in_reminder and business.address:
         body += f" Cómo llegar: {map_link(business.address)}"
     await queue(db, business, customer, NotificationKind.REMINDER, body, send_at, booking)
+    if booking.attendee_phone and booking.attendee_name:
+        # Who the booking is for gets their own reminder.
+        for_them = (
+            f"Hola {booking.attendee_name.split()[0]}, {called(customer)} te reservó un turno de "
+            f"{service.name} en {business.name}: {when(business, booking.starts_at)}."
+        )
+        if service.customer_note:
+            for_them += f" Tené en cuenta: {service.customer_note}"
+        await queue(
+            db,
+            business,
+            customer,
+            NotificationKind.REMINDER,
+            for_them,
+            send_at,
+            booking,
+            to=booking.attendee_phone,
+        )
     second = business.second_reminder_hours
     if second > 0 and second != hours:
         again_at = booking.starts_at - timedelta(hours=second)
@@ -292,6 +313,8 @@ async def offer_freed_time(
             WaitlistEntry.service_id == service_id,
             WaitlistEntry.day == day,
             WaitlistEntry.notified_at.is_(None),
+            WaitlistEntry.request.is_(False),
+            WaitlistEntry.booking_id.is_(None),
         )
     )
     service = await db.get_one(Service, service_id)
@@ -308,6 +331,30 @@ async def offer_freed_time(
             f"{page_url(settings, business)} antes de que lo tome otro."
         )
         await queue(db, business, customer, NotificationKind.WAITLIST, body, at)
+        entry.notified_at = at
+    if starts_at <= at:
+        return
+    # Whoever wants an earlier time than their own booking of the service.
+    earlier = await db.execute(
+        select(WaitlistEntry, Booking)
+        .join(Booking, Booking.id == WaitlistEntry.booking_id)
+        .where(
+            WaitlistEntry.business_id == business.id,
+            WaitlistEntry.service_id == service_id,
+            WaitlistEntry.notified_at.is_(None),
+            Booking.starts_at > starts_at,
+            Booking.status.in_(ACTIVE_STATUSES),
+        )
+    )
+    for entry, theirs in earlier.all():
+        customer = await db.get_one(Customer, entry.customer_id)
+        body = (
+            f"Hola {called(customer)}, se liberó un horario de {service.name} en "
+            f"{business.name} antes que tu turno: {when(business, starts_at)}. Si lo querés, "
+            f"movelo desde el link de tu reserva (tu turno sigue el "
+            f"{when(business, theirs.starts_at)})."
+        )
+        await queue(db, business, customer, NotificationKind.WAITLIST, body, at, theirs)
         entry.notified_at = at
 
 
@@ -592,3 +639,57 @@ async def refresh_birthdays(db: AsyncSession, business: Business, at: datetime) 
     )
     for customer in customers:
         await schedule_birthday(db, business, customer, at)
+
+
+async def staff_message(
+    db: AsyncSession, business: Business, kind: str, to: str, body: str
+) -> StaffMessage | None:
+    """A message to someone of the team or the business itself (simulated, like the rest);
+    none without a number to send it to."""
+    if not to:
+        return None
+    message = StaffMessage(business_id=business.id, kind=kind, to=to, body=body[:2000])
+    db.add(message)
+    await db.flush()
+    return message
+
+
+async def tell_team_new_booking(
+    db: AsyncSession, business: Business, booking: Booking, at: datetime
+) -> None:
+    """For a booking made online: its professional hears of it when they asked to, and the
+    business when it's for today and it asked to."""
+    service = await db.get_one(Service, booking.service_id)
+    customer = await db.get_one(Customer, booking.customer_id)
+    resource = await db.get_one(Resource, booking.resource_id)
+    starts = when(business, booking.starts_at)
+    text = f"Turno nuevo: {service.name} con {customer.full_name}, {starts}."
+    if resource.notify_new:
+        await staff_message(db, business, "new_booking", resource.phone, text)
+    tz = ZoneInfo(business.timezone)
+    if (
+        business.same_day_alert
+        and booking.starts_at.astimezone(tz).date() == at.astimezone(tz).date()
+    ):
+        await staff_message(
+            db,
+            business,
+            "same_day",
+            business.whatsapp or business.phone,
+            f"Reservaron para hoy. {text} ({resource.name})",
+        )
+
+
+async def tell_team_arrived(db: AsyncSession, business: Business, booking: Booking) -> None:
+    """The professional hears their customer arrived, when they asked for notices."""
+    resource = await db.get_one(Resource, booking.resource_id)
+    if not resource.notify_new:
+        return
+    customer = await db.get_one(Customer, booking.customer_id)
+    await staff_message(
+        db,
+        business,
+        "arrived",
+        resource.phone,
+        f"Llegó {customer.full_name} para su turno de las {when(business, booking.starts_at)}.",
+    )

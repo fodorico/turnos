@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import delete, select
 
 from app.auth import CurrentUser, DbSession, OwnerUser
-from app.models import Business, Resource, SpecialHours, TimeOff, WorkingHours
+from app.models import Business, Resource, Role, SpecialHours, TimeOff, WorkingHours
 from app.schemas import (
     ErrorRead,
     HoursRange,
@@ -56,6 +56,10 @@ async def _read(db: DbSession, resource: Resource) -> ResourceRead:
         available_until=resource.available_until,
         monthly_goal_minor=resource.monthly_goal_minor,
         instagram=resource.instagram,
+        daily_minutes=resource.daily_minutes,
+        languages=resource.languages,
+        portfolio=resource.portfolio,
+        notify_new=resource.notify_new,
         online=resource.online,
         photo_url=resource.photo_url,
         hours=[HoursRange.model_validate(item) for item in hours],
@@ -80,6 +84,10 @@ async def create_resource(body: ResourceCreate, user: OwnerUser, db: DbSession) 
         commission_percent=body.commission_percent,
         bio=body.bio,
         specialties=list(dict.fromkeys(body.specialties)),
+        daily_minutes=body.daily_minutes,
+        languages=body.languages,
+        portfolio=body.portfolio,
+        notify_new=body.notify_new,
     )
     db.add(resource)
     await db.commit()
@@ -168,8 +176,29 @@ async def add_time_off(
     """Block a stretch (a holiday, a day off). Bookings already in it stay; cancel them from the
     agenda if needed."""
     resource = await owned_resource(db, user.business_id, resource_id)
-    item = TimeOff(resource_id=resource.id, **body.model_dump())
+    item = TimeOff(
+        resource_id=resource.id,
+        **body.model_dump(exclude={"request"}),
+        # A request waits for the owner; the owner's own time off is set at once.
+        pending=body.request and user.role != Role.OWNER,
+    )
     db.add(item)
+    await db.commit()
+    return TimeOffRead.model_validate(item)
+
+
+@router.post("/{resource_id}/time-off/{time_off_id}/approve", responses=NOT_FOUND)
+async def approve_time_off(
+    resource_id: int, time_off_id: int, user: OwnerUser, db: DbSession
+) -> TimeOffRead:
+    """The owner approves time off someone asked for: from now on it blocks those times."""
+    resource = await owned_resource(db, user.business_id, resource_id)
+    item = await db.scalar(
+        select(TimeOff).where(TimeOff.id == time_off_id, TimeOff.resource_id == resource.id)
+    )
+    if item is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "time_off_not_found")
+    item.pending = False
     await db.commit()
     return TimeOffRead.model_validate(item)
 

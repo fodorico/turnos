@@ -660,6 +660,34 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                     Text(stringResource(R.string.booking_answers), style = MaterialTheme.typography.titleSmall)
                     booking.answers.forEach { Text("${it.question} ${it.answer.ifBlank { "–" }}", style = MaterialTheme.typography.bodySmall) }
                 }
+                if (booking.zone.isNotBlank()) Text(stringResource(R.string.booking_zone, booking.zone), style = MaterialTheme.typography.bodySmall)
+                // When the visit really started and finished, and calling the customer in.
+                if (booking.status == BookingStatus.CONFIRMED) {
+                    val visit: (suspend () -> Unit) -> Unit = { work ->
+                        scope.launch {
+                            try {
+                                work()
+                                onChanged()
+                            } catch (e: Exception) {
+                                snackbar.showSnackbar(errorMessage(context, e))
+                            }
+                        }
+                    }
+                    val calledText = stringResource(R.string.visit_called)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("visit_actions")) {
+                        if (booking.startedAt == null) {
+                            OutlinedButton(onClick = { visit { panel.callIn(booking.id); snackbar.showSnackbar(calledText) } }, modifier = Modifier.testTag("visit_call")) {
+                                Text(stringResource(R.string.visit_call))
+                            }
+                            OutlinedButton(onClick = { visit { panel.startVisit(booking.id) } }, modifier = Modifier.testTag("visit_start")) { Text(stringResource(R.string.visit_start)) }
+                        } else if (booking.finishedAt == null) {
+                            OutlinedButton(onClick = { visit { panel.finishVisit(booking.id) } }, modifier = Modifier.testTag("visit_finish")) { Text(stringResource(R.string.visit_finish)) }
+                        }
+                    }
+                    booking.startedAt?.let { started ->
+                        Text(stringResource(R.string.visit_started_at, time(started, business.timezone)), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
                 Transitions.from(booking.status).forEach { next ->
                     // Confirming a booking that waits for its deposit means the deposit came another way;
                     // accepting a request leaves the deposit to be paid.
@@ -2412,9 +2440,32 @@ private fun DayTools(panel: Panel, date: LocalDate, today: LocalDate, onChanged:
             color = if (text.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.testTag("day_note_text"),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { editing = true }, modifier = Modifier.testTag("day_note_edit")) { Text(stringResource(R.string.day_note_edit)) }
             TextButton(onClick = { noticing = true }, modifier = Modifier.testTag("day_notice_open")) { Text(stringResource(R.string.day_notice_open)) }
+            // Ask the day's customers to confirm, and send tomorrow's agenda to each professional (simulated).
+            if (!date.isBefore(today)) {
+                TextButton(onClick = {
+                    scope.launch {
+                        try {
+                            val sent = panel.askConfirm(date)
+                            snackbar.showSnackbar(context.getString(R.string.ask_confirm_done, sent))
+                        } catch (e: Exception) {
+                            snackbar.showSnackbar(errorMessage(context, e))
+                        }
+                    }
+                }, modifier = Modifier.testTag("day_ask_confirm")) { Text(stringResource(R.string.ask_confirm)) }
+            }
+            TextButton(onClick = {
+                scope.launch {
+                    try {
+                        val sent = panel.tomorrowToTeam()
+                        snackbar.showSnackbar(context.getString(R.string.tomorrow_team_done, sent))
+                    } catch (e: Exception) {
+                        snackbar.showSnackbar(errorMessage(context, e))
+                    }
+                }
+            }, modifier = Modifier.testTag("day_tomorrow_team")) { Text(stringResource(R.string.tomorrow_team)) }
         }
         if (!date.isAfter(today)) {
             TextButton(onClick = {

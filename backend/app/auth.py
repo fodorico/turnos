@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.db import get_session
-from app.models import Role, User, UserSession
+from app.models import Role, StaffMessage, User, UserSession
 from app.security import hash_token, new_session_token
 
 DbSession = Annotated[AsyncSession, Depends(get_session)]
@@ -31,6 +31,27 @@ async def create_session(
     SHA-256 is stored, with the device it was opened from."""
     token = new_session_token()
     expires_at = datetime.now(UTC) + timedelta(hours=settings.session_ttl_hours)
+    if device:
+        known = await db.scalar(
+            select(UserSession.id).where(UserSession.user_id == user.id).limit(1)
+        )
+        same = await db.scalar(
+            select(UserSession.id)
+            .where(UserSession.user_id == user.id, UserSession.device == device[:200])
+            .limit(1)
+        )
+        if known is not None and same is None:
+            # A sign-in from a device they never used: they hear of it (simulated email).
+            db.add(
+                StaffMessage(
+                    business_id=user.business_id,
+                    kind="new_device",
+                    to=user.email,
+                    body=f"Entraron a tu cuenta de Turnos desde un dispositivo nuevo: "
+                    f"{device[:120]}. Si no fuiste vos, cambiá la contraseña y cerrá las otras "
+                    f"sesiones desde Mi cuenta.",
+                )
+            )
     db.add(
         UserSession(
             user_id=user.id,

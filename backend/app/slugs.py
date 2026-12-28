@@ -28,6 +28,9 @@ RESERVED = frozenset(
         "robots",
         "sitemap",
         "manifest",
+        "explorar",
+        "fila",
+        "presupuesto",
     }
 )
 

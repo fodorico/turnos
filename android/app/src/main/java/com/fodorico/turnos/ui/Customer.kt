@@ -130,6 +130,8 @@ fun FindBusinessScreen(deps: AppDeps, go: (Route) -> Unit) {
                 Text(stringResource(R.string.find_demo))
             }
         }
+        OutlinedButton(onClick = { go(Route.Explore) }, modifier = Modifier.testTag("find_explore")) { Text(stringResource(R.string.explore_open)) }
+        SavedBusinesses(deps, go)
     }
 }
 
@@ -150,6 +152,7 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
     Loading(page) { business -> BrandTheme(business.brandColor) {
         var query by remember { mutableStateOf("") }
         var category by remember { mutableStateOf<String?>(null) }
+        var shortcut by remember { mutableStateOf<com.fodorico.turnos.domain.ShortcutItem?>(null) }
         val categories = business.services.map { it.category }.filter { it.isNotEmpty() }.distinct()
         // Each service's first free time, on its card.
         val soonLoad = rememberLoad(slug, "soonest") { runCatching { deps.booker.soonest(slug) }.getOrDefault(emptyMap()) }
@@ -219,6 +222,7 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 }
             }
             HeroBlock(deps, business)
+            BusinessExtras(deps, business, go)
             if (business.firstVisitPercent > 0) {
                 Text(
                     stringResource(R.string.welcome_promo, business.firstVisitPercent),
@@ -290,6 +294,7 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 }
             }
             Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
+            ShortcutChips(business.shortcuts, shortcut) { shortcut = it }
             // With many services, a search; with several categories, a filter for each.
             if (business.services.size > 5) {
                 OutlinedTextField(
@@ -312,7 +317,10 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                     }
                 }
             }
-            val shown = business.services.filter { !it.unlisted && (category == null || it.category == category) && ServiceSearch.matches(it, query) }
+            val shown = business.services.filter {
+                !it.unlisted && (category == null || it.category == category) && ServiceSearch.matches(it, query) &&
+                    (shortcut?.serviceIds?.contains(it.id) ?: true)
+            }
             if (shown.isEmpty() && business.services.isNotEmpty()) {
                 Text(stringResource(R.string.no_services_match), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
             }
@@ -539,9 +547,14 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         )
                     }
                     Text(
-                        if (service.priceFrom) stringResource(R.string.price_from, price) else price,
+                        when {
+                            service.priceHidden -> stringResource(R.string.price_hidden)
+                            service.priceFrom -> stringResource(R.string.price_from, price)
+                            else -> price
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.testTag("service_price_${service.id}"),
                     )
                     Text("${stringResource(R.string.book_short)} →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
@@ -560,8 +573,18 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
     val scope = rememberCoroutineScope()
     Loading(page) { business -> BrandTheme(business.brandColor) {
         val service = business.services.firstOrNull { it.id == serviceId } ?: return@BrandTheme
+        // Asked for without a time: the business writes back with it.
+        if (service.requestOnly) {
+            RequestTimeForm(deps, business, service, back)
+            return@BrandTheme
+        }
         val zone = business.timezone
         val today = LocalDate.now(deps.clock.withZone(zone))
+        // The version of the service, the zone of a visit at home, the consent and weekly repeats.
+        var variant by remember(service.id) { mutableStateOf<Int?>(null) }
+        var zonePick by remember { mutableStateOf<com.fodorico.turnos.domain.ZoneItem?>(null) }
+        var consented by remember(service.id) { mutableStateOf(false) }
+        var repeatWeeks by remember(service.id) { mutableIntStateOf(0) }
         // The professional chosen last time here starts chosen.
         var resourceId by remember {
             mutableStateOf(deps.rememberedResource(slug)?.takeIf { id -> !business.hideResourceChoice && service.resources.any { it.id == id } })
@@ -614,7 +637,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         // Extras the customer adds: more price, and with minutes, longer free times.
         val chosen = remember(service.id) { mutableStateListOf<Int>() }
         val extraIds = chosen.toList()
-        val slots = rememberLoad(resourceId, date, seats, extraIds) { deps.booker.availability(slug, serviceId, date, resourceId, seats, extraIds) }
+        val slots = rememberLoad(resourceId, date, seats, extraIds, variant) { deps.booker.availabilityFor(slug, serviceId, date, resourceId, seats, extraIds, variant) }
         // How many times each day has, to mark the full ones; when the first day is full, it opens
         // on the first one with room, unless the customer already picked a day.
         val dayCount = minOf((service.maxDaysAhead ?: business.maxDaysAhead) + 1, 30)
@@ -658,6 +681,9 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             business.needsCode && accessCode.isBlank() -> R.string.missing_code
             business.askDocument && document.isBlank() -> R.string.missing_document
             business.bookingPolicy.isNotBlank() && !policyAccepted -> R.string.missing_policy
+            service.variants.isNotEmpty() && variant == null -> R.string.missing_variant
+            service.atHome && business.zones.isNotEmpty() && zonePick == null -> R.string.missing_zone
+            service.consentText.isNotBlank() && !consented -> R.string.missing_consent
             else -> null
         }
         Column(Modifier.fillMaxSize()) {
@@ -712,6 +738,34 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             val shareServiceText = "${service.name} · ${business.name}" + (serviceLink?.let { "\n$it" } ?: "")
             TextButton(onClick = { deps.onShare(shareServiceText) }, modifier = Modifier.testTag("book_share_service")) { Text(stringResource(R.string.share_service)) }
             if (isClass) SeatsPicker(if (service.maxSeats > 0) minOf(service.capacity, service.maxSeats) else service.capacity, seats) { seats = it; slot = null }
+            if (isClass && service.groupDiscountPercent > 0) {
+                Text(stringResource(R.string.group_discount_note, service.groupDiscountPercent), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_group_discount"))
+            }
+            if (service.variants.isNotEmpty()) {
+                Text(stringResource(R.string.variant_title), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("book_variants")) {
+                    service.variants.forEachIndexed { index, item ->
+                        val extra = listOfNotNull(
+                            item.priceMinor.takeIf { it > 0 }?.let { "+" + Money.format(it, business.currency) },
+                            item.minutes.takeIf { it > 0 }?.let { "+" + stringResource(R.string.minutes, it) },
+                        ).joinToString(" · ")
+                        FilterChip(
+                            variant == index,
+                            { variant = index; slot = null },
+                            label = { Text(if (extra.isEmpty()) item.name else "${item.name} · $extra") },
+                            modifier = Modifier.testTag("book_variant_$index"),
+                        )
+                    }
+                }
+            }
+            if (variant != null || zonePick != null) {
+                Text(
+                    stringResource(R.string.price_with_options, Money.format(com.fodorico.turnos.domain.BookingPrice.of(service, variant, zonePick), business.currency),
+                        com.fodorico.turnos.domain.BookingPrice.minutes(service, variant)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("book_options_price"),
+                )
+            }
             if (service.extras.isNotEmpty()) {
                 Text(stringResource(R.string.extras_title), style = MaterialTheme.typography.titleMedium)
                 service.extras.forEach { extra ->
@@ -920,6 +974,19 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("book_address"),
                 )
+                if (business.zones.isNotEmpty()) {
+                    Text(stringResource(R.string.zone_pick), style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("book_zones")) {
+                        business.zones.forEach { item ->
+                            FilterChip(
+                                zonePick == item,
+                                { zonePick = item },
+                                label = { Text(if (item.surchargeMinor > 0) "${item.name} · +${Money.format(item.surchargeMinor, business.currency)}" else item.name) },
+                                modifier = Modifier.testTag("book_zone_${item.name}"),
+                            )
+                        }
+                    }
+                }
             }
             if (service.onlineMeeting) {
                 Text(stringResource(R.string.service_video_note), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_video_note"))
@@ -1015,6 +1082,28 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     val policyLabel = stringResource(R.string.policy_accept)
                     Switch(policyAccepted, { policyAccepted = it }, modifier = Modifier.testTag("book_policy").semantics { contentDescription = policyLabel })
                     Text(policyLabel, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            if (service.consentText.isNotBlank()) {
+                Text(stringResource(R.string.consent_title), style = MaterialTheme.typography.titleSmall)
+                Text(service.consentText, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_consent_text"))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val consentLabel = stringResource(R.string.consent_accept)
+                    Switch(consented, { consented = it }, modifier = Modifier.testTag("book_consent").semantics { contentDescription = consentLabel })
+                    Text(consentLabel, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            if (service.weeklyRepeatMax > 0 && service.depositMinor == 0L && !isClass) {
+                Text(stringResource(R.string.weekly_repeat_title), style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("book_repeat")) {
+                    (0..minOf(service.weeklyRepeatMax, 12)).forEach { weeks ->
+                        FilterChip(
+                            repeatWeeks == weeks,
+                            { repeatWeeks = weeks },
+                            label = { Text(if (weeks == 0) stringResource(R.string.weekly_repeat_none) else stringResource(R.string.weekly_repeat_weeks, weeks)) },
+                            modifier = Modifier.testTag("book_repeat_$weeks"),
+                        )
+                    }
                 }
             }
             if (business.allowFullPayment) {
@@ -1168,7 +1257,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 note.trim(),
                                 answers.map { it.trim() },
                                 BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee, accessCode = accessCode, insurance = insurance, document = document,
-                                    invoiceTaxId = if (wantsInvoice && taxId.count { it.isDigit() } >= 8) taxId else "", emergencyContact = emergency),
+                                    invoiceTaxId = if (wantsInvoice && taxId.count { it.isDigit() } >= 8) taxId else "", emergencyContact = emergency,
+                                    variant = variant, zone = zonePick?.name.orEmpty(), acceptConsent = consented, repeatWeeks = repeatWeeks),
                                 seats,
                                 extraIds,
                                 payAll && !usePackage,
@@ -1193,7 +1283,9 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     (business.bookingPolicy.isBlank() || policyAccepted) &&
                     (!business.requireEmail || email.isNotBlank()) && (!service.atHome || address.isNotBlank()) &&
                     (!service.noteRequired || note.isNotBlank()) && (!business.needsCode || accessCode.isNotBlank()) &&
-                    (!business.askDocument || document.isNotBlank()),
+                    (!business.askDocument || document.isNotBlank()) &&
+                    (service.variants.isEmpty() || variant != null) && (!service.atHome || business.zones.isEmpty() || zonePick != null) &&
+                    (service.consentText.isBlank() || consented),
                 modifier = Modifier.fillMaxWidth().testTag("book_submit"),
             ) {
                 Text(
@@ -1310,6 +1402,7 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             if (booking.transferInfo.isNotBlank()) {
                 Text(stringResource(R.string.booking_transfer, booking.transferInfo), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("booking_transfer"))
             }
+            MyBookingExtras(deps, token, booking) { loaded.reload() }
             val suggested = booking.suggestedServiceId
             if (suggested != null && booking.status.active) {
                 OutlinedButton(
@@ -1496,9 +1589,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                     Text(stringResource(R.string.again_book))
                 }
             }
-            if (booking.status.active && com.fodorico.turnos.domain.ReminderTime.of(booking.startsAt, deps.clock.instant()) != null) {
+            if (booking.status.active && com.fodorico.turnos.domain.ReminderTime.of(booking.startsAt, deps.clock.instant(), deps.reminderHours()) != null) {
                 Text(
-                    stringResource(R.string.reminder_on_phone),
+                    stringResource(R.string.reminder_on_phone_hours, deps.reminderHours()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("reminder_on_phone"),
@@ -1526,6 +1619,10 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
                 title = { Text(stringResource(R.string.booking_cancel_confirm, booking.serviceName)) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.cancel_offer_move), style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = { cancelling = false; moving = true }, modifier = Modifier.testTag("cancel_move_instead")) {
+                            Text(stringResource(R.string.booking_move))
+                        }
                         if (booking.depositPaid) Text(stringResource(R.string.booking_cancel_refund))
                         OutlinedTextField(
                             cancelReason,

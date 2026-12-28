@@ -253,6 +253,41 @@ async def price_list(slug: str) -> HTMLResponse:
     return _page()
 
 
+@router.get("/explorar")
+async def explore_page() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/fila/{token}")
+async def queue_place_page(token: str) -> HTMLResponse:
+    return _page()
+
+
+@router.get("/presupuesto/{code}")
+async def quote_page(code: str) -> HTMLResponse:
+    return _page()
+
+
+@router.get("/{slug}/fila")
+async def queue_page(slug: str) -> HTMLResponse:
+    return _page()
+
+
+@router.get("/{slug}/kiosco")
+async def kiosk_page(slug: str) -> HTMLResponse:
+    return _page()
+
+
+@router.get("/{slug}/regalar")
+async def gift_page(slug: str) -> HTMLResponse:
+    return _page()
+
+
+@router.get("/{slug}/bono/{package_id}")
+async def package_page(slug: str, package_id: int) -> HTMLResponse:
+    return _page()
+
+
 @router.get("/")
 async def home() -> HTMLResponse:
     return _page()
@@ -321,6 +356,21 @@ async def panel_activity() -> HTMLResponse:
 
 @router.get("/panel/servicios")
 async def panel_services() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/fila")
+async def panel_fila() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/presupuestos")
+async def panel_presupuestos() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/fichaje")
+async def panel_fichaje() -> HTMLResponse:
     return _page()
 
 

@@ -733,3 +733,83 @@ body.simple .simple-only { display: block; }
 .part-filter { margin: 6px 0; }
 .surname-hint { margin-top: 4px; }
 .book-another { margin-top: 8px; }
+
+/* Tanda 0.118: reading options, kiosk, page extras, panel tools. */
+html.text-large { font-size: 118%; }
+html.high-contrast { --fg: #000000; --muted: #1a1a1a; --line: #000000; --surface: #ffffff; --surface-2: #f2f2f2; --bg: #ffffff; --accent: #00513d; --accent-strong: #003528; --accent-fg: #ffffff; --accent-soft: #d6f0e6; --accent-ink: #00261c; }
+html.high-contrast .card, html.high-contrast .chip, html.high-contrast .btn { border-width: 2px; }
+html.high-contrast a { text-decoration: underline; }
+.reading { display: flex; gap: 10px; flex-wrap: wrap; }
+body.kiosk .site-header, body.kiosk footer, body.kiosk .prefs { display: none !important; }
+body.kiosk { font-size: 112%; }
+.kiosk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.kiosk-service { display: grid; gap: 4px; text-align: left; cursor: pointer; font: inherit; color: inherit; min-height: 96px; }
+.kiosk-service:hover { border-color: var(--accent); }
+.kiosk-done { text-align: center; }
+.code-big { font-size: 2.4rem; font-weight: 800; letter-spacing: .12em; margin: 8px 0; }
+.tags.amenities .tag { background: var(--surface-2); }
+.filters.shortcuts { margin: 8px 0 4px; }
+.posts { display: grid; gap: 8px; margin: 10px 0; }
+.card.post { margin: 0; }
+.card.post h3 { margin: 0 0 4px; font-size: 1rem; }
+.portfolio { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; }
+.portfolio img { width: 84px; height: 84px; object-fit: cover; border-radius: var(--radius-sm); flex: none; }
+.classes-week, .open-spots { display: grid; gap: 8px; margin: 10px 0; }
+.class-day { margin: 0; }
+.class-day .slots { margin-top: 6px; }
+.variants { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.consent-box { max-height: 160px; overflow-y: auto; background: var(--surface-2); padding: 10px 12px; border-radius: var(--radius-sm); white-space: pre-wrap; font-size: .9rem; }
+.photo-field, .photo-send { display: grid; gap: 6px; margin: 8px 0; }
+.booking-photos { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.booking-photos img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.tip-box, .split-box, .open-spots-edit { display: grid; gap: 8px; }
+.split-each { font-weight: 600; }
+.explore-list { display: grid; gap: 8px; }
+.business-row { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; text-decoration: none; color: inherit; margin: 0; }
+.business-row:hover { border-color: var(--accent); }
+.queue-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.queue-item { margin: 0; }
+.queue-item.called { border-left: 4px solid var(--accent); }
+.queue-place { text-align: center; }
+.quote-list { display: grid; gap: 8px; }
+.quote-item { margin: 0; }
+.plain-list { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; }
+.total td { font-weight: 700; border-top: 1px solid var(--line); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Panel */
+.agenda-card.pay-paid::after, .agenda-card.pay-deposit::after, .agenda-card.pay-due::after { content: ""; position: absolute; right: 10px; top: 10px; width: 10px; height: 10px; border-radius: 50%; }
+.agenda-card.pay-paid::after { background: var(--ok); }
+.agenda-card.pay-deposit::after { background: var(--warn); }
+.agenda-card.pay-due::after { background: var(--danger); }
+.agenda-extra-tags { margin-top: 4px; }
+.agenda-extra-actions { margin-top: 6px; }
+.previous-notes { background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px 10px; margin-top: 6px; }
+.previous-notes p { margin: 2px 0; }
+.day-extras { display: grid; gap: 8px; margin: 8px 0; }
+.day-extras .card { margin: 0; padding: 10px 14px; }
+.agenda-list.selecting .agenda-card { grid-template-columns: 24px 64px 1fr; }
+.bulk-pick { width: 20px; height: 20px; align-self: center; }
+.bulk { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.bulk-bar { display: inline-flex; }
+.second-method { margin-top: 6px; }
+.reassign { max-width: 180px; }
+.closure-item.pending { border-left: 4px solid var(--warn); }
+.holiday-list { max-height: 260px; overflow-y: auto; }
+.panel-search { position: fixed; inset: 0; background: color-mix(in srgb, #000 40%, transparent); display: grid; place-items: start center; padding-top: 12vh; z-index: 50; }
+.panel-search .card { width: min(560px, 92vw); }
+.panel-search input { width: 100%; font-size: 1.05rem; }
+.search-results a { display: block; padding: 8px 10px; border-radius: var(--radius-sm); text-decoration: none; color: inherit; }
+.search-results a:hover, .search-results li:first-child a { background: var(--accent-soft); }
+.hour-bars { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; align-items: end; height: 120px; padding: 12px; }
+.hour-bars .bar-col { display: grid; grid-template-rows: 1fr auto; height: 100%; text-align: center; }
+.hour-bars .bar-fill { align-self: end; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; }
+.hour-bars small { font-size: .65rem; color: var(--muted); }
+.settlement summary { cursor: pointer; font-weight: 600; }
+.print-title { display: none; }
+@media print {
+  body.print-one main > * { display: none !important; }
+  body.print-one main .report-extras { display: block !important; }
+  body.print-one .report-extras > *:not(.settlement.print-this) { display: none !important; }
+  body.print-one .settlement.print-this { display: block !important; border: 0; box-shadow: none; }
+  body.print-one .print-title { display: block; }
+}

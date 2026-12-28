@@ -1,6 +1,7 @@
 """The booking page: no account needed. Customers find a business by its slug, see free times,
 book, pay the deposit and manage their booking with the private link they get."""
 
+import secrets
 import time
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
@@ -63,6 +64,7 @@ from app.models import (
     Notification,
     Package,
     PriceRule,
+    Product,
     Resource,
     Review,
     Service,
@@ -71,16 +73,26 @@ from app.models import (
     WaitlistEntry,
     WorkingHours,
 )
-from app.notify import booking_changed, manage_url, page_url, schedule_birthday
+from app.notify import (
+    booking_changed,
+    manage_url,
+    page_url,
+    schedule_birthday,
+    tell_team_arrived,
+    tell_team_new_booking,
+)
 from app.pause import refresh_pause
+from app.payments import PaymentProvider
 from app.pricing import (
     adjustment,
     base_price,
     chosen_extras,
+    group_discount,
     price_at,
     resource_prices,
     rule_at,
     rules_for,
+    virtual_extras,
 )
 from app.receipts import receipt
 from app.sales import (
@@ -110,6 +122,8 @@ from app.schemas import (
     NextFreeRead,
     NoteChange,
     OtherBookingRead,
+    PostItem,
+    ProductPick,
     ProposalAnswer,
     PublicBookingCreate,
     PublicBookingCreated,
@@ -117,6 +131,7 @@ from app.schemas import (
     PublicBusinessRead,
     PublicClosureRead,
     PublicPackage,
+    PublicProduct,
     PublicPromo,
     PublicResourceRead,
     PublicReviewRead,
@@ -128,10 +143,13 @@ from app.schemas import (
     ReceiptRead,
     ReviewCreate,
     RunningLate,
+    ShortcutItem,
     SlotRead,
     SoonestRead,
+    VariantItem,
     WaitlistCreate,
     WaitlistJoined,
+    ZoneItem,
 )
 from app.security import hash_token
 
@@ -285,7 +303,18 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         .where(WorkingHours.resource_id.in_(giving))
         .order_by(WorkingHours.weekday, WorkingHours.starts)
     )
+    products = await db.scalars(
+        select(Product)
+        .where(Product.business_id == business.id, Product.is_active, Product.online)
+        .order_by(Product.category, Product.name)
+        .limit(40)
+    )
     return PublicBusinessRead(
+        products=[
+            PublicProduct(id=p.id, name=p.name, price_minor=p.price_minor, category=p.category)
+            for p in products
+            if p.stock is None or p.stock > 0
+        ],
         opening_hours=opening_hours(list(hours)),
         loyalty_visits=business.loyalty_visits,
         loyalty_reward=business.loyalty_reward,
@@ -297,6 +326,16 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         brand_color=business.brand_color,
         faq=[FaqItem.model_validate(item) for item in business.faq],
         website=business.website,
+        amenities=business.amenities,
+        posts=[PostItem.model_validate(post) for post in business.posts],
+        shortcuts=[ShortcutItem.model_validate(item) for item in business.shortcuts],
+        zones=[ZoneItem.model_validate(zone) for zone in business.zones],
+        gift_card_amounts=business.gift_card_amounts,
+        sell_packages=business.sell_packages,
+        queue_enabled=business.queue_enabled,
+        early_percent=business.early_percent,
+        early_days=business.early_days,
+        open_matches=business.open_matches,
         facebook=business.facebook,
         tiktok=business.tiktok,
         accepted_methods=list(business.accepted_methods),
@@ -399,6 +438,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 reply=review.reply,
                 replied_at=review.replied_at,
                 pinned=review.pinned,
+                praise=review.praise,
             )
             for review, name in latest
         ],
@@ -431,6 +471,14 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 online_meeting=bool(service.meeting_url),
                 photo_url=service.photo_url,
                 video_url=service.video_url,
+                weekly_repeat_max=service.weekly_repeat_max,
+                price_hidden=service.price_hidden,
+                consent_text=service.consent_text,
+                price_options=service.price_options,
+                ask_photo=service.ask_photo,
+                variants=[VariantItem.model_validate(item) for item in service.variants],
+                request_only=service.request_only,
+                group_discount_percent=service.group_discount_percent,
                 deposit_non_refundable=service.deposit_non_refundable,
                 includes=service.includes,
                 keywords=service.keywords,
@@ -470,6 +518,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                         rating_average=pro_stars.get(resource.id, (None, 0))[0],
                         rating_count=pro_stars.get(resource.id, (None, 0))[1],
                         instagram=resource.instagram,
+                        languages=resource.languages,
+                        portfolio=resource.portfolio,
                     )
                     for resource in sorted(service.resources, key=lambda item: item.id)
                     if resource.is_active and resource.online
@@ -489,6 +539,7 @@ async def get_availability(
     resource_id: int | None = None,
     seats: Annotated[int, Query(ge=1, le=50)] = 1,
     extra_ids: Annotated[list[int], Query(max_length=10)] = [],  # noqa: B006
+    variant: Annotated[int | None, Query(ge=0, le=5)] = None,
 ) -> AvailabilityRead:
     """Free start times for the service on `day` (the business's local date), with who is free
     at each; `resource_id` narrows it to one. For a group class, the times with `seats` left,
@@ -497,7 +548,7 @@ async def get_availability(
     business = await _business(db, slug)
     # A service only the team books still lists its times, for a customer moving a booking.
     service = await bookable_service(db, business, service_id, online_only=False)
-    return await _free_times(db, business, service, day, resource_id, seats, extra_ids)
+    return await _free_times(db, business, service, day, resource_id, seats, extra_ids, variant)
 
 
 @router.get("/businesses/{slug}/next-free", responses=NOT_FOUND)
@@ -509,6 +560,7 @@ async def get_next_free(
     resource_id: int | None = None,
     seats: Annotated[int, Query(ge=1, le=50)] = 1,
     extra_ids: Annotated[list[int], Query(max_length=10)] = [],  # noqa: B006
+    variant: Annotated[int | None, Query(ge=0, le=5)] = None,
 ) -> NextFreeRead:
     """The first day from `from_day` (today when left out) to the last one customers can book
     with a free time, and its times, as in availability; no day when none has one."""
@@ -519,7 +571,9 @@ async def get_next_free(
     last = window(business, at, service).last_day
     day = max(from_day or today, today)
     while day <= last:
-        found = await _free_times(db, business, service, day, resource_id, seats, extra_ids)
+        found = await _free_times(
+            db, business, service, day, resource_id, seats, extra_ids, variant
+        )
         if found.slots:
             return NextFreeRead(date=day, slots=found.slots)
         day += timedelta(days=1)
@@ -563,6 +617,7 @@ async def get_free_days(
     resource_id: int | None = None,
     seats: Annotated[int, Query(ge=1, le=50)] = 1,
     extra_ids: Annotated[list[int], Query(max_length=10)] = [],  # noqa: B006
+    variant: Annotated[int | None, Query(ge=0, le=5)] = None,
 ) -> FreeDaysRead:
     """How many free times each day has, from `from_day` (today when left out) for `days` days
     up to the last one customers can book, so the calendar can mark the full ones."""
@@ -574,7 +629,9 @@ async def get_free_days(
     day = max(from_day or today, today)
     counts: list[FreeDayRead] = []
     while day <= last and len(counts) < days:
-        found = await _free_times(db, business, service, day, resource_id, seats, extra_ids)
+        found = await _free_times(
+            db, business, service, day, resource_id, seats, extra_ids, variant
+        )
         counts.append(FreeDayRead(date=day, free=len(found.slots)))
         day += timedelta(days=1)
     return FreeDaysRead(days=counts)
@@ -588,11 +645,13 @@ async def _free_times(
     resource_id: int | None,
     seats: int,
     extra_ids: list[int],
+    variant: int | None = None,
 ) -> AvailabilityRead:
     """The service's free times on `day`, with who is free and the price of each."""
     ids = active_resource_ids(service, resource_id)
     chosen = await chosen_extras(db, service, extra_ids)
-    added = sum(extra.minutes for extra in chosen)
+    version = virtual_extras(business, service, variant)
+    added = sum(extra.minutes for extra in chosen + version)
     if await day_is_full(db, business, service, day):
         return AvailabilityRead(date=day, slots=[])
     slots = await class_slots(
@@ -600,7 +659,7 @@ async def _free_times(
     )
     length = timedelta(minutes=service.duration_minutes + added)
     rules = await rules_for(db, business, service)
-    base = await base_price(db, service, resource_id)
+    base = await base_price(db, service, resource_id) + sum(v.price_minor for v in version)
     read: list[SlotRead] = []
     for start, free in slots.items():
         rule = rule_at(rules, business, start)
@@ -686,10 +745,28 @@ async def create_booking(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "too_many_seats")
     if business.booking_code and body.access_code.upper() != business.booking_code.upper():
         raise HTTPException(status.HTTP_403_FORBIDDEN, "code_required")
-    chosen = await chosen_extras(db, service, body.extra_ids)
+    if service.consent_text and not body.accept_consent:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "consent_required")
+    if service.request_only:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "request_only")
+    if service.at_home and business.zones and not body.zone:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "zone_required")
+    if service.variants and body.variant is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "variant_required")
+    if body.repeat_weeks > service.weekly_repeat_max:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "too_many_weeks")
+    chosen = await chosen_extras(db, service, body.extra_ids) + virtual_extras(
+        business,
+        service,
+        body.variant,
+        body.zone if service.at_home else "",
+        body.price_option,
+    )
     pricing = await price_at(
         db, business, service, body.starts_at, chosen, body.resource_id, online_at=at
     )
+    pricing.adjustment_minor -= group_discount(service, pricing.per_person_minor, body.seats)
+    picks = await picked_products(db, business, body.products)
     customer = await customer_for(db, business, body.customer)
     if service.only_tag and service.only_tag not in customer.tags:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "members_only")
@@ -795,6 +872,13 @@ async def create_booking(
     booking.attendee_name = body.attendee_name if service.asks_attendee else ""
     booking.ref = body.ref.lower()
     booking.invoice_tax_id = body.invoice_tax_id if business.ask_invoice else ""
+    if service.consent_text:
+        booking.consent_at = at
+    booking.zone = body.zone if service.at_home else ""
+    booking.products = picks
+    booking.attendee_phone = body.attendee_phone if body.attendee_name else ""
+    booking.open_spots = body.open_spots if business.open_matches else 0
+    booking.open_note = body.open_note if body.open_spots else ""
     if business.ask_insurance and body.insurance:
         customer.insurance = body.insurance
     if service.at_home and body.address:
@@ -806,6 +890,10 @@ async def create_booking(
     if body.customer.birth_month and business.birthday_greeting:
         await schedule_birthday(db, business, customer, at)
     await booking_changed(db, settings, booking, None, at, token=token)
+    await tell_team_new_booking(db, business, booking, at)
+    repeated, skipped = await _repeat_weekly(
+        db, settings, payments, business, service, booking, body, customer, at
+    )
     await db.commit()
     view = await public_view(db, booking, at)
     return PublicBookingCreated(
@@ -813,7 +901,110 @@ async def create_booking(
         checkout_url=payment.checkout_url if payment else None,
         manage_url=manage_url(settings, token),
         manage_token=token,
+        repeated=repeated,
+        skipped=skipped,
     )
+
+
+async def _repeat_weekly(
+    db: AsyncSession,
+    settings: Settings,
+    payments: PaymentProvider,
+    business: Business,
+    service: Service,
+    first: Booking,
+    body: PublicBookingCreate,
+    customer: Customer,
+    at: datetime,
+) -> tuple[list[datetime], list[datetime]]:
+    """The same time with the same professional for the weeks asked, each a booking of its own
+    in one series; a week that isn't free is skipped. Only for a service without a deposit."""
+    if body.repeat_weeks <= 0:
+        return [], []
+    if first.deposit_minor > 0:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "repeat_with_deposit")
+    first.series_id = first.series_id or secrets.token_hex(8)
+    chosen = await chosen_extras(db, service, body.extra_ids) + virtual_extras(
+        business, service, body.variant, body.zone if service.at_home else "", body.price_option
+    )
+    repeated: list[datetime] = []
+    skipped: list[datetime] = []
+    for week in range(1, body.repeat_weeks + 1):
+        starts = first.starts_at + timedelta(weeks=week)
+        pricing = await price_at(
+            db, business, service, starts, chosen, first.resource_id, online_at=at
+        )
+        try:
+            resource_id = await pick_resource(
+                db,
+                business,
+                service,
+                starts,
+                first.resource_id,
+                at,
+                seats=first.seats,
+                extra_minutes=pricing.extra_minutes,
+            )
+            booking, token, _ = await create_online_booking(
+                db,
+                settings,
+                payments,
+                business,
+                service,
+                resource_id,
+                starts,
+                customer,
+                body.note,
+                at,
+                list(first.answers),
+                None,
+                first.seats,
+                pricing,
+            )
+        except HTTPException:
+            skipped.append(starts)
+            continue
+        booking.series_id = first.series_id
+        booking.zone = first.zone
+        booking.consent_at = first.consent_at
+        booking.policy_accepted_at = first.policy_accepted_at
+        await booking_changed(db, settings, booking, None, at, token=token)
+        repeated.append(starts)
+    return repeated, skipped
+
+
+async def picked_products(
+    db: AsyncSession, business: Business, picks: list[ProductPick]
+) -> list[dict[str, object]]:
+    """The products asked for at the visit, with their names and prices now. 422
+    invalid_product for one the business doesn't offer online."""
+    if not picks:
+        return []
+    found = {
+        product.id: product
+        for product in await db.scalars(
+            select(Product).where(
+                Product.business_id == business.id,
+                Product.id.in_([pick.id for pick in picks]),
+                Product.is_active,
+                Product.online,
+            )
+        )
+    }
+    chosen: list[dict[str, object]] = []
+    for pick in picks:
+        product = found.get(pick.id)
+        if product is None or (product.stock is not None and product.stock < pick.quantity):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_product")
+        chosen.append(
+            {
+                "id": product.id,
+                "name": product.name,
+                "quantity": pick.quantity,
+                "price_minor": product.price_minor,
+            }
+        )
+    return chosen
 
 
 async def _public_packages(db: DbSession, business: Business) -> list[PublicPackage]:
@@ -953,10 +1144,12 @@ async def quote(slug: str, body: QuoteCreate, db: DbSession) -> QuoteRead:
         business,
         service,
         body.starts_at,
-        await chosen_extras(db, service, body.extra_ids),
+        await chosen_extras(db, service, body.extra_ids)
+        + virtual_extras(business, service, body.variant, body.zone, body.price_option),
         body.resource_id,
         online_at=at,
     )
+    pricing.adjustment_minor -= group_discount(service, pricing.per_person_minor, body.seats)
     coupon = (
         await find_coupon(db, business, body.coupon_code, service, at) if body.coupon_code else None
     )
@@ -1044,6 +1237,11 @@ async def cancel_my_booking(
     booking.hold_expires_at = None
     service = await db.get_one(Service, booking.service_id)
     booking.refund_due = booking.deposit_paid and refund_on_cancel(business, booking, at, service)
+    if booking.refund_due and business.refund_as_credit:
+        # The deposit stays as their credit for the next booking instead of going back.
+        customer = await db.get_one(Customer, booking.customer_id)
+        customer.credit_minor += booking.deposit_minor
+        booking.refund_due = False
     await booking_changed(db, settings, booking, before, at, by_customer=True)
     await db.commit()
     return await public_view(db, booking, at)
@@ -1261,6 +1459,7 @@ async def arrive(token: str, db: DbSession) -> PublicBookingRead:
         booking.arrived_at = at
         if booking.attendance_confirmed_at is None:
             booking.attendance_confirmed_at = at
+        await tell_team_arrived(db, await db.get_one(Business, booking.business_id), booking)
     await db.commit()
     return await public_view(db, booking, at)
 
@@ -1321,6 +1520,7 @@ async def check_in(
         booking.arrived_at = at
         if booking.attendance_confirmed_at is None:
             booking.attendance_confirmed_at = at
+        await tell_team_arrived(db, business, booking)
     service = await db.get_one(Service, booking.service_id)
     resource = await db.get_one(Resource, booking.resource_id)
     await db.commit()
@@ -1395,6 +1595,7 @@ async def review_my_booking(token: str, body: ReviewCreate, db: DbSession) -> Pu
             customer_id=booking.customer_id,
             rating=body.rating,
             comment=body.comment,
+            praise=list(dict.fromkeys(body.praise)),
         )
     )
     await db.commit()
@@ -1592,6 +1793,7 @@ async def public_reviews(
                 reply=review.reply,
                 replied_at=review.replied_at,
                 pinned=review.pinned,
+                praise=review.praise,
             )
             for review, name in rows[:20]
         ],

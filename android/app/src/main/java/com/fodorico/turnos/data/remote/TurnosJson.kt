@@ -58,6 +58,12 @@ import com.fodorico.turnos.domain.DepositKind
 import com.fodorico.turnos.domain.HoursRange
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.ExploreBusiness
+import com.fodorico.turnos.domain.PostItem
+import com.fodorico.turnos.domain.QueuePlace
+import com.fodorico.turnos.domain.ShortcutItem
+import com.fodorico.turnos.domain.VariantItem
+import com.fodorico.turnos.domain.ZoneItem
 import com.fodorico.turnos.domain.Results
 import com.fodorico.turnos.domain.ResultDay
 import com.fodorico.turnos.domain.Expense
@@ -95,6 +101,13 @@ object TurnosJson {
     private inline fun <T> JSONArray.map(read: (JSONObject) -> T): List<T> = (0 until length()).map { read(getJSONObject(it)) }
 
     private fun JSONArray.ints(): List<Int> = (0 until length()).map { getInt(it) }
+
+
+    fun explore(json: JSONArray): List<ExploreBusiness> = json.map {
+        ExploreBusiness(it.getString("slug"), it.getString("name"), it.optString("kind"), it.optString("city"), it.optString("description"))
+    }
+
+    fun queuePlace(json: JSONObject) = QueuePlace(json.optString("business_name"), json.optString("name"), json.getString("status"), json.optInt("ahead"))
 
     private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
 
@@ -328,6 +341,9 @@ object TurnosJson {
             staffNote = json.optString("staff_note"),
             cancelReason = json.optString("cancel_reason"),
             visitsBefore = if (!json.has("visits_before") || json.isNull("visits_before")) null else json.getInt("visits_before"),
+            startedAt = json.instantOrNull("started_at"),
+            finishedAt = json.instantOrNull("finished_at"),
+            zone = json.optString("zone"),
         )
     }
 
@@ -544,6 +560,8 @@ object TurnosJson {
                         it.optString("bio"),
                         it.optJSONArray("specialties")?.let { list -> (0 until list.length()).map(list::getString) }.orEmpty(),
                         it.optString("instagram"),
+                        it.optJSONArray("languages")?.strings().orEmpty(),
+                        it.optJSONArray("portfolio")?.strings().orEmpty().filter { url -> url.startsWith("https://") },
                     )
                 },
                 questions = questions(service.optJSONArray("questions")),
@@ -585,6 +603,14 @@ object TurnosJson {
                 noteHint = service.optString("note_hint"),
                 noteRequired = service.optBoolean("note_required"),
                 asksAttendee = service.optBoolean("asks_attendee"),
+                weeklyRepeatMax = service.optInt("weekly_repeat_max"),
+                priceHidden = service.optBoolean("price_hidden"),
+                consentText = service.optString("consent_text"),
+                priceOptions = service.optJSONArray("price_options")?.let { list -> (0 until list.length()).map(list::getLong) }.orEmpty(),
+                askPhoto = service.optBoolean("ask_photo"),
+                variants = service.optJSONArray("variants")?.map { VariantItem(it.getString("name"), it.optInt("minutes"), it.optLong("price_minor")) }.orEmpty(),
+                requestOnly = service.optBoolean("request_only"),
+                groupDiscountPercent = service.optInt("group_discount_percent"),
             )
         },
         ratingAverage = json.doubleOrNull("rating_average"),
@@ -617,6 +643,15 @@ object TurnosJson {
         birthdayPercent = json.optInt("birthday_percent"),
         firstVisitPercent = json.optInt("first_visit_percent"),
         successMessage = json.optString("success_message"),
+        amenities = json.optJSONArray("amenities")?.strings().orEmpty(),
+        posts = json.optJSONArray("posts")?.map { PostItem(LocalDate.parse(it.getString("date")), it.getString("title"), it.optString("body")) }.orEmpty(),
+        shortcuts = json.optJSONArray("shortcuts")?.map { ShortcutItem(it.getString("label"), it.getJSONArray("service_ids").ints()) }.orEmpty(),
+        zones = json.optJSONArray("zones")?.map { ZoneItem(it.getString("name"), it.optLong("surcharge_minor")) }.orEmpty(),
+        giftCardAmounts = json.optJSONArray("gift_card_amounts")?.let { list -> (0 until list.length()).map(list::getLong) }.orEmpty(),
+        sellPackages = json.optBoolean("sell_packages"),
+        queueEnabled = json.optBoolean("queue_enabled"),
+        earlyPercent = json.optInt("early_percent"),
+        earlyDays = json.optInt("early_days"),
         packages = json.optJSONArray("packages")?.map {
             PublicPackage(
                 it.getString("name"),
@@ -708,6 +743,13 @@ object TurnosJson {
         code = json.optString("code"),
         googleReviewUrl = json.optString("google_review_url"),
         arriveEarlyMinutes = json.optInt("arrive_early_minutes"),
+        visitNumber = json.optInt("visit_number", 1),
+        packageSessionsLeft = if (!json.has("package_sessions_left") || json.isNull("package_sessions_left")) null else json.getInt("package_sessions_left"),
+        onlineTipMinor = json.optLong("online_tip_minor"),
+        zone = json.optString("zone"),
+        waitingEarlier = json.optBoolean("waiting_earlier"),
+        deletionRequested = json.optBoolean("deletion_requested"),
+        website = json.optString("website").takeIf { it.startsWith("https://") }.orEmpty(),
     )
 
     fun receipt(json: JSONObject) = Receipt(
@@ -837,6 +879,11 @@ object TurnosJson {
         if (codes.document.isNotBlank()) body.put("document", codes.document.trim())
         if (codes.invoiceTaxId.isNotBlank()) body.put("invoice_tax_id", codes.invoiceTaxId.trim())
         if (codes.emergencyContact.isNotBlank()) body.put("emergency_contact", codes.emergencyContact.trim())
+        codes.variant?.let { body.put("variant", it) }
+        if (codes.zone.isNotBlank()) body.put("zone", codes.zone)
+        if (codes.acceptConsent) body.put("accept_consent", true)
+        if (codes.repeatWeeks > 0) body.put("repeat_weeks", codes.repeatWeeks)
+        if (codes.attendeePhone.isNotBlank()) body.put("attendee_phone", codes.attendeePhone.trim())
         return body
     }
 

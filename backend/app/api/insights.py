@@ -8,11 +8,14 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import CurrentUser, DbSession, OwnerUser
 from app.availability import day_bounds
+from app.bookings import now
 from app.csvfile import csv_response
 from app.models import (
+    ACTIVE_STATUSES,
     Booking,
     BookingSource,
     BookingStatus,
@@ -25,6 +28,7 @@ from app.models import (
     Expense,
     GiftCard,
     Package,
+    PageView,
     Payment,
     PaymentStatus,
     Product,
@@ -33,6 +37,7 @@ from app.models import (
     Review,
     Service,
     TimeOff,
+    WaitlistEntry,
     WorkingHours,
 )
 from app.schemas import (
@@ -46,17 +51,21 @@ from app.schemas import (
     MonthGoal,
     MonthTotals,
     NoShowCustomer,
+    Overrun,
     PeriodTotals,
     ProductCategoryReport,
     ProductReport,
     ReasonCount,
+    ReportExtras,
     ReportRead,
     ResourceReport,
     ReviewRead,
     ReviewUpdate,
+    ServiceCount,
     ServiceReport,
     TopCustomer,
     YearReportRead,
+    ZoneTotal,
 )
 
 router = APIRouter(tags=["insights"])
@@ -107,6 +116,161 @@ def _rate(bookings: list[Booking]) -> float | None:
     if not bookings:
         return None
     return round(sum(1 for b in bookings if b.status == BookingStatus.NO_SHOW) / len(bookings), 3)
+
+
+def _by_service(attended: list[Booking], services: dict[int, Service]) -> list[ServiceCount]:
+    counts: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for booking in attended:
+        name = services[booking.service_id].name if booking.service_id in services else ""
+        counts[name][0] += 1
+        counts[name][1] += booking.price_minor
+    return [
+        ServiceCount(name=name, bookings=n, revenue_minor=money)
+        for name, (n, money) in sorted(counts.items(), key=lambda kv: (-kv[1][1], kv[0]))
+    ]
+
+
+async def report_extras(
+    db: AsyncSession,
+    business: Business,
+    bookings: list[Booking],
+    services: dict[int, Service],
+    start: datetime,
+    end: datetime,
+) -> ReportExtras:
+    """The report's newer numbers for the period."""
+    tz = ZoneInfo(business.timezone)
+    at = now()
+    extras = ReportExtras()
+    online = [b for b in bookings if b.source == BookingSource.ONLINE]
+    extras.online_bookings = len(online)
+    leads: list[float] = []
+    for booking in online:
+        days = (booking.starts_at - booking.created_at).total_seconds() / 86400
+        leads.append(days)
+        local_days = (
+            booking.starts_at.astimezone(tz).date() - booking.created_at.astimezone(tz).date()
+        ).days
+        bucket = 0 if local_days <= 0 else 1 if local_days <= 2 else 2 if local_days <= 7 else 3
+        extras.lead_buckets[bucket] += 1
+        extras.booked_at_hours[booking.created_at.astimezone(tz).hour] += 1
+    extras.lead_days_average = round(sum(leads) / len(leads), 1) if leads else None
+    for booking in bookings:
+        if booking.status == BookingStatus.CANCELLED:
+            extras.cancels_by_weekday[booking.starts_at.astimezone(tz).weekday()] += 1
+        if booking.move_count > 0:
+            extras.moved += 1
+    upcoming = await db.execute(
+        select(func.count(Booking.id), func.coalesce(func.sum(Booking.price_minor), 0)).where(
+            Booking.business_id == business.id,
+            Booking.status.in_(ACTIVE_STATUSES),
+            Booking.starts_at >= at,
+            Booking.starts_at < at + timedelta(days=30),
+        )
+    )
+    count, worth = upcoming.one()
+    extras.upcoming_bookings, extras.upcoming_minor = int(count), int(worth)
+    first_day, last_day = (
+        start.astimezone(tz).date(),
+        (end - timedelta(seconds=1)).astimezone(tz).date(),
+    )
+    extras.page_views = int(
+        await db.scalar(
+            select(func.coalesce(func.sum(PageView.views), 0)).where(
+                PageView.business_id == business.id,
+                PageView.day >= first_day,
+                PageView.day <= last_day,
+            )
+        )
+        or 0
+    )
+    booked_services = {b.service_id for b in bookings}
+    extras.unbooked_services = sorted(
+        s.name for s in services.values() if s.is_active and s.id not in booked_services
+    )[:20]
+    zones: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for booking in bookings:
+        if booking.zone and booking.status not in (BookingStatus.CANCELLED, BookingStatus.EXPIRED):
+            zones[booking.zone][0] += 1
+            if booking.status == BookingStatus.COMPLETED:
+                zones[booking.zone][1] += booking.price_minor
+    extras.zones = [
+        ZoneTotal(name=name, bookings=n, revenue_minor=money)
+        for name, (n, money) in sorted(zones.items(), key=lambda kv: (-kv[1][0], kv[0]))
+    ]
+    cards = await db.execute(
+        select(func.count(GiftCard.id), func.coalesce(func.sum(GiftCard.amount_minor), 0)).where(
+            GiftCard.business_id == business.id,
+            GiftCard.online,
+            GiftCard.created_at >= start,
+            GiftCard.created_at < end,
+        )
+    )
+    n_cards, cards_minor = cards.one()
+    extras.online_gift_cards, extras.online_gift_cards_minor = int(n_cards), int(cards_minor)
+    extras.online_packages = int(
+        await db.scalar(
+            select(func.count(CustomerPackage.id)).where(
+                CustomerPackage.business_id == business.id,
+                CustomerPackage.online,
+                CustomerPackage.created_at >= start,
+                CustomerPackage.created_at < end,
+            )
+        )
+        or 0
+    )
+    waits = await db.execute(
+        select(func.count(WaitlistEntry.id), func.count(WaitlistEntry.notified_at)).where(
+            WaitlistEntry.business_id == business.id,
+            WaitlistEntry.created_at >= start,
+            WaitlistEntry.created_at < end,
+            WaitlistEntry.request.is_(False),
+        )
+    )
+    asked, notified = waits.one()
+    extras.waitlist_asked, extras.waitlist_notified = int(asked), int(notified)
+    visits: dict[int, list[datetime]] = defaultdict(list)
+    for customer_id, starts in await db.execute(
+        select(Booking.customer_id, Booking.starts_at)
+        .where(Booking.business_id == business.id, Booking.status == BookingStatus.COMPLETED)
+        .order_by(Booking.starts_at)
+    ):
+        visits[customer_id].append(starts)
+    for times in visits.values():
+        if start <= times[0] < end:
+            extras.first_timers += 1
+            if len(times) > 1 and times[1] - times[0] <= timedelta(days=60):
+                extras.back_within_60 += 1
+        if len(times) == 1 and times[0] < at - timedelta(days=60):
+            extras.one_timers += 1
+    took: dict[int, list[float]] = defaultdict(list)
+    for booking in bookings:
+        if booking.started_at and booking.finished_at and booking.service_id in services:
+            real = (booking.finished_at - booking.started_at).total_seconds() / 60
+            took[booking.service_id].append(real - _minutes(booking.starts_at, booking.ends_at))
+    extras.overruns = sorted(
+        (
+            Overrun(
+                name=services[sid].name,
+                visits=len(diffs),
+                average_minutes=round(sum(diffs) / len(diffs), 1),
+            )
+            for sid, diffs in took.items()
+        ),
+        key=lambda row: -row.average_minutes,
+    )
+    liked: Counter[str] = Counter()
+    for praise in await db.scalars(
+        select(Review.praise).where(
+            Review.business_id == business.id,
+            Review.created_at >= start,
+            Review.created_at < end,
+        )
+    ):
+        liked.update(praise)
+    extras.praise = [ReasonCount(reason=key, count=n) for key, n in liked.most_common()]
+    extras.online_tips_minor = sum(b.online_tip_minor for b in bookings)
+    return extras
 
 
 def _average_gap(came: list[Booking]) -> float | None:
@@ -267,7 +431,10 @@ async def get_report(
         select(TimeOff.resource_id, TimeOff.starts_at, TimeOff.ends_at)
         .join(Resource, Resource.id == TimeOff.resource_id)
         .where(
-            Resource.business_id == business.id, TimeOff.starts_at < end, TimeOff.ends_at > start
+            Resource.business_id == business.id,
+            TimeOff.starts_at < end,
+            TimeOff.ends_at > start,
+            TimeOff.pending.is_(False),
         )
     ):
         off[resource_id].append((off_start, off_end))
@@ -299,6 +466,8 @@ async def get_report(
         )
     ):
         tips[resource_id] += tip
+    for booking in came:
+        tips[booking.resource_id] += booking.online_tip_minor
     resource_rows = []
     for resource in resources:
         blocked = off[resource.id] + [(a, b) for a, b in closed]
@@ -349,6 +518,7 @@ async def get_report(
                 if attended_minutes
                 else None,
                 goal_minor=resource.monthly_goal_minor,
+                services=_by_service(attended, services),
                 new_customers=sum(1 for b in attended if b.id in first_ids),
                 tips_minor=tips.get(resource.id, 0),
                 no_show_rate=_rate(
@@ -673,7 +843,9 @@ async def get_report(
         )
     ):
         spent_by[category] += amount
+    extras = await report_extras(db, business, bookings, services, start, end)
     return ReportRead(
+        extras=extras,
         from_day=from_day,
         to_day=to_day,
         currency=business.currency,
@@ -887,6 +1059,7 @@ async def list_reviews(user: CurrentUser, db: DbSession) -> list[ReviewRead]:
             reply=review.reply,
             replied_at=review.replied_at,
             pinned=review.pinned,
+            praise=review.praise,
         )
         for review, name, service_name in rows.all()
     ]
