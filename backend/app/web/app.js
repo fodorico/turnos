@@ -3137,6 +3137,8 @@ const TRANSLATIONS = {
     "{0} horarios": "{0} times",
     "1 lugar": "1 spot",
     "{0} lugares": "{0} spots",
+    "1 servicio": "1 service",
+    "{0} servicios": "{0} services",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -6236,6 +6238,8 @@ const TRANSLATIONS = {
     "{0} horarios": "{0} horários",
     "1 lugar": "1 vaga",
     "{0} lugares": "{0} vagas",
+    "1 servicio": "1 serviço",
+    "{0} servicios": "{0} serviços",
   },
 };
 
@@ -7008,19 +7012,17 @@ function serviceCard(slug, business, service, suffix = "") {
       el("span", { class: "price" },
         service.was_price_minor > 0 && el("s", { class: "was-price" }, money(service.was_price_minor, business.currency)),
         priceLabel(service, business.currency), service.price_note ? el("small", { class: "per" }, service.price_note) : service.capacity > 1 ? el("small", { class: "per" }, t("por persona")) : null),
-      el("span", { class: "go", "aria-hidden": "true" }, "›")));
+      el("span", { class: "go", "aria-hidden": "true" }, t("Reservar"))));
 }
 
 function dayChipLabel(isoDay, index, today) {
   const [y, m, d] = isoDay.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
   const weekday = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", weekday: "short" }).format(date).replace(".", "");
-  // The date as the full label writes it, without the weekday.
-  const parts = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric" }).formatToParts(date);
-  const kept = parts.map((part) => part.type).reduce((acc, type, i) => (type === "day" || type === "month" ? [...acc, i] : acc), []);
-  const dm = parts.slice(kept[0], kept[kept.length - 1] + 1).map((part) => part.value).join("");
+  const month = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", month: "short" }).format(date).replace(".", "");
+  // As the known booking apps show a day: its name, the number large and the month under it.
   const top = isoDay === today ? t("Hoy") : index === 1 && today ? t("Mañana") : weekday;
-  return [el("span", { class: "wd" }, top), el("span", { class: "dm" }, dm)];
+  return [el("span", { class: "wd" }, top), el("span", { class: "dm" }, String(d)), el("span", { class: "mo" }, month)];
 }
 
 function longDay(isoDay) {
@@ -7232,7 +7234,7 @@ async function panelPage() {
     const shown = bookings.filter((b) => (shownStatus === null || STATUS_GROUPS[shownStatus].includes(b.status)) && (shownLabel === null || (b.labels || []).includes(shownLabel)) && (!onlyFlagged || b.flagged) && (quick === null || QUICK[quick](b)) && (shownService === null || b.service.name === shownService));
     list.replaceChildren(...(shown.length
       ? (columns ? [agendaColumns(shown, resources, card)] : shown.map(card))
-      : [el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("No hay turnos este día."))]));
+      : [el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, icon("calendar")), t("No hay turnos este día."))]));
     extrasBar.replaceChildren(dayExtrasBar(bookings, day, zone, draw, bulkSelect(list, draw)), clubDayBar(bookings, day, zone, resources, services, draw));
   };
   const goDay = (next) => {
@@ -8482,7 +8484,7 @@ async function panelWaitlistPage() {
     const today = localDay(new Date(), business.timezone);
     const entries = (await api("/api/waitlist")).filter((e) => e.day >= today);
     if (entries.length === 0) {
-      list.replaceChildren(el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🕒"), t("Nadie está esperando un lugar.")));
+      list.replaceChildren(el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, icon("clock")), t("Nadie está esperando un lugar.")));
       return;
     }
     const days = [...new Set(entries.map((e) => e.day))].sort();
@@ -8582,7 +8584,7 @@ async function panelReviewsPage() {
     reviews.length > 0 && reviewFilters,
     owner && reviews.length > 0 && el("p", { class: "no-print" }, el("a", { class: "btn secondary small-btn reviews-csv", href: "/api/reviews/export.csv", target: "_blank", rel: "noopener" }, t("Bajar reseñas (CSV)"))),
     reviews.length === 0
-      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "⭐"), t("Todavía no hay reseñas. Después de cada turno atendido, el cliente recibe el pedido (simulado)."))
+      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, icon("check")), t("Todavía no hay reseñas. Después de cada turno atendido, el cliente recibe el pedido (simulado)."))
       : list,
   );
   drawReviews();
@@ -9184,7 +9186,7 @@ async function panelProductsPage() {
     panelTabs("productos", owner),
     el("p", { class: "small muted" }, t("Lo que vendés en el local. Las ventas se cargan en la caja y entran en el resultado del día.")),
     products.length === 0
-      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🧴"), t("Todavía no cargaste productos."))
+      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, icon("tag")), t("Todavía no cargaste productos."))
       : [findBox, rows].filter(Boolean),
     owner && el("section", { class: "card settings-block no-print" },
       el("h2", {}, t("Agregar un producto")),
@@ -9844,7 +9846,7 @@ async function panelServicesPage() {
         });
       } })),
     services.length === 0
-      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "✂️"), t("Todavía no hay servicios."))
+      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, icon("tag")), t("Todavía no hay servicios."))
       : services.map(card),
   );
   document.body.classList.add("wide");
@@ -11196,7 +11198,7 @@ function recentCard() {
 
 async function myBookingsPage() {
   const tokens = savedTokens();
-  const empty = (text) => el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), el("p", {}, text),
+  const empty = (text) => el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, icon("calendar")), el("p", {}, text),
     el("a", { class: "btn secondary", href: "/" }, t("Reservar un turno")));
   if (!tokens.length) {
     show(el("h1", {}, t("Mis turnos")), empty(t("Los turnos que reserves desde este navegador van a aparecer acá.")));
@@ -11334,7 +11336,7 @@ async function businessPage(slug) {
         category ? el("h3", { class: "category" }, category) : null,
         ...services.map((service) => serviceCard(slug, business, service, pro ? `?con=${pro.id}` : "")),
       ]).filter(Boolean)
-      : [el("div", { class: "empty" }, el("span", { class: "icon", "aria-hidden": "true" }, "🔍"), t("No hay servicios que coincidan."))]));
+      : [el("div", { class: "empty" }, el("span", { class: "icon", "aria-hidden": "true" }, icon("search")), t("No hay servicios que coincidan."))]));
   };
   const search = business.services.length > 5 && el("div", { class: "search" }, icon("search"),
     el("input", { type: "search", placeholder: t("Buscar un servicio"), "aria-label": t("Buscar un servicio"), oninput: (event) => { state.query = event.target.value; drawList(); } }));
@@ -11398,14 +11400,19 @@ async function businessPage(slug) {
       business.sell_packages
         ? el("p", { class: "package-buy" }, business.packages.map((p) => el("a", { class: "btn secondary small-btn", href: `/${slug}/bono/${p.id}` }, t("Comprar {0}", p.name))))
         : el("p", { class: "small muted" }, t("Se compran en el local. Escribinos para pedir el tuyo."))),
-    el("h2", {}, t("Servicios")),
+    el("h2", { id: "servicios" }, t("Servicios")),
     // The rules people check before booking, next to the services and not at the end of the page.
     el("p", { class: "small policy-strip" }, icon("clock"), el("span", {}, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours))),
     pro && el("p", { class: "notice small pro-link" }, t("Turnos con {0}.", pro.name), " ", el("a", { href: base(slug) }, t("Ver todos los profesionales"))),
     zoneNotice(business), delayNotice(business), finder, shortcuts, search, filters,
     business.services.length === 0
-      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"), t("Este negocio todavía no tiene servicios para reservar."))
+      ? el("div", { class: "empty card" }, el("span", { class: "icon", "aria-hidden": "true" }, icon("calendar")), t("Este negocio todavía no tiene servicios para reservar."))
       : list,
+    // A bar fixed at the bottom on phones: how many services there are and a way to them.
+    !EMBED && !business.online_paused && business.services.some((x) => !x.unlisted) && el("div", { class: "venue-bar no-print" },
+      el("span", { class: "venue-bar-count" }, business.services.filter((x) => !x.unlisted).length === 1
+        ? t("1 servicio") : t("{0} servicios", business.services.filter((x) => !x.unlisted).length)),
+      el("button", { type: "button", class: "btn venue-bar-go", onclick: () => document.getElementById("servicios").scrollIntoView({ behavior: "smooth", block: "start" }) }, t("Reservar"))),
     el("div", { class: "classes-week" }),
     el("div", { class: "open-spots" }),
     postsBlock(business),
@@ -11714,7 +11721,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
           }
         }
         box.replaceChildren(head, dayChips, el("div", { class: "empty" },
-          el("span", { class: "icon", "aria-hidden": "true" }, "🗓️"),
+          el("span", { class: "icon", "aria-hidden": "true" }, icon("calendar")),
           el("p", { class: "muted" }, t("No hay horarios libres ese día.")),
           business.no_slots_message && el("p", { class: "small no-slots-message" }, business.no_slots_message),
           others,

@@ -422,8 +422,8 @@ court2Chip.click();
 await waitFor(w, () => text(w).includes("Cancha techada con luz."), "the professional's few words show");
 check(w.document.querySelector(".bio").textContent === "Cancha techada con luz.", "the professional's few words show once chosen");
 // Late in the day today may have no times left, so look at tomorrow.
-await waitFor(w, () => [...w.document.querySelectorAll("button")].filter((b) => /\d-\d/.test(b.textContent)).length > 1, "day chips");
-[...w.document.querySelectorAll("button")].filter((b) => /\d-\d/.test(b.textContent))[1].click();
+await waitFor(w, () => [...w.document.querySelectorAll("button[data-day]")].length > 1, "day chips");
+[...w.document.querySelectorAll("button[data-day]")][1].click();
 await waitFor(w, () => [...w.document.querySelectorAll("button")].some((b) => /^\d\d:\d\d · \$\s30\.000/.test(b.textContent)), "the times with them say their price");
 check(true, "the times with the professional say their price");
 

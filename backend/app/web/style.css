@@ -1032,3 +1032,124 @@ details.book-more[open] > summary::after { content: "▴"; }
 .svc-meta > span + .soon::before { content: none !important; }
 .svc-side .go { width: 26px; height: 26px; font-size: 1.1rem; }
 .daybar .linkbtn, .daybar .other-day { padding: 5px 10px; font-size: .82rem; }
+
+/* v0.137: the look of the known booking apps, seen side by side (Fresha, Cal.com, Booksy).
+   A real typeface; a calm grey page with white cards that have a thin line and no shadow;
+   black pill buttons for the main action and the brand's violet only for what is chosen;
+   no gradients; the business page reads like a venue page, with a bar fixed at the bottom. */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("/static/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("/static/fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+:root {
+  --bg: #f6f6f8; --surface: #ffffff; --surface-2: #f1f1f4; --fg: #0f1115; --muted: #6b6e7b; --faint: #a0a3ae;
+  --line: #e7e7ec; --line-strong: #d6d6de; --ink: #0f1115; --ink-fg: #ffffff;
+  --radius: 16px; --radius-sm: 12px;
+  --shadow-1: none; --shadow-2: 0 1px 2px rgb(15 17 21 / 6%); --shadow-3: 0 18px 40px -12px rgb(15 17 21 / 25%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0f1013; --surface: #17181c; --surface-2: #1e2025; --fg: #f3f3f5; --muted: #a2a5b0; --faint: #6e717c;
+    --line: #26282e; --line-strong: #34363d; --ink: #f3f3f5; --ink-fg: #0f1013; }
+}
+:root[data-theme="dark"] { --bg: #0f1013; --surface: #17181c; --surface-2: #1e2025; --fg: #f3f3f5; --muted: #a2a5b0; --faint: #6e717c;
+  --line: #26282e; --line-strong: #34363d; --ink: #f3f3f5; --ink-fg: #0f1013; }
+body { font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; background: var(--bg);
+  font-feature-settings: "cv11", "ss03"; letter-spacing: -.006em; }
+h1 { font-size: clamp(1.6rem, 1.35rem + 1.2vw, 2rem); font-weight: 750; letter-spacing: -.03em; }
+h2 { font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; margin: 34px 0 12px; }
+h3 { font-weight: 650; letter-spacing: -.01em; }
+.small, small { letter-spacing: 0; }
+header { background: color-mix(in srgb, var(--surface) 88%, transparent); box-shadow: 0 1px 0 var(--line); }
+
+/* Cards and panels: white, a thin line, no shadow. */
+.card, .section, details.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; }
+button.card:hover, a.card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-2); }
+.notice { background: var(--surface-2); color: var(--fg); border: 0; border-radius: 14px; }
+.notice.warn { background: var(--warn-soft); color: var(--fg); }
+.notice.ok { background: var(--ok-soft); color: var(--fg); }
+
+/* Buttons: the main one black (white in dark mode), pill shaped; the rest white with a line. */
+.btn { background: var(--ink); color: var(--ink-fg); border: 1px solid var(--ink); border-radius: 999px; box-shadow: none; font-weight: 650; min-height: 48px; }
+.btn:hover { background: color-mix(in srgb, var(--ink) 86%, var(--bg)); border-color: transparent; color: var(--ink-fg); filter: none; }
+.btn.secondary, .btn.danger-btn { background: var(--surface); color: var(--fg); border: 1px solid var(--line-strong); }
+.btn.secondary:hover { background: var(--surface-2); color: var(--fg); border-color: var(--line-strong); }
+.btn.danger { background: var(--surface); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.btn.small-btn { min-height: 38px; padding: 7px 16px; }
+.btn.busy::after { border-color: var(--ink-fg); border-right-color: transparent; }
+
+/* Chips: white with a line; a chosen one takes the brand's violet; filters chosen read black. */
+.chip { background: var(--surface); border: 1px solid var(--line-strong); color: var(--fg); font-weight: 550; }
+.chip:hover { border-color: var(--fg); }
+.chip[aria-pressed="true"], .week-day.on { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--accent-fg) !important; }
+.filters button { background: var(--surface); border: 1px solid var(--line-strong); color: var(--fg); border-radius: 999px; font-weight: 550; }
+.filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ink-fg); }
+.tag { border-radius: 999px; font-weight: 550; }
+input, textarea, select { border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); }
+input:focus, textarea:focus, select:focus { border-color: var(--fg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 10%, transparent); outline: none; }
+
+/* The business page as a venue page: the cover photo on top, the name, a line with stars and
+   hours, the address in a grey pill, and contact buttons as white circles with a label. */
+.hero { background: none !important; border: 0; box-shadow: none !important; padding: 0; border-radius: 0; margin: 4px 0 8px; }
+.hero .cover { max-height: 240px; border-radius: 20px; margin-bottom: 18px; }
+.hero .avatar { width: 64px; height: 64px; border-radius: 18px; background: var(--hero, var(--accent)); font-size: 1.35rem; box-shadow: none; }
+.hero h1 { font-size: clamp(1.7rem, 1.4rem + 1.4vw, 2.2rem); }
+.hero .rating { color: var(--muted); }
+.hero .about { color: var(--muted); }
+.hero .where { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-2); color: var(--fg); border-radius: 12px; padding: 10px 14px; font-size: .92rem; }
+.hero .where .ico { color: var(--fg); }
+.actions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 18px; }
+.action { background: none; border: 0; padding: 4px 2px; font-weight: 550; font-size: .8rem; color: var(--fg); gap: 8px; }
+.action svg { box-sizing: content-box; width: 20px; height: 20px; padding: 13px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); }
+.action:hover { background: none; transform: none; }
+.action:hover svg { border-color: var(--fg); }
+details.more-actions[open] > summary { background: none; }
+details.hours { border-top: 1px solid var(--line); margin-top: 18px; }
+.again-card { border-left: 1px solid var(--line); }
+.again-card .again-go { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.policy-strip .ico { color: var(--muted); }
+
+/* Services: one white card each, name and length, the price under them, and a "Reservar" pill. */
+.service-list { gap: 10px; }
+.service-list > h3.category { margin: 22px 2px 2px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.service-list > .service, .service-list > .service:first-child, .service-list > h3 + .service,
+.service-list > .service:last-child, .service-list > .service:has(+ h3) { border: 1px solid var(--line) !important; border-radius: 16px !important; box-shadow: none !important; padding: 16px; }
+.service-list > .service:hover { background: var(--surface); border-color: var(--line-strong) !important; }
+.service::before { display: none; }
+.service[style*="--svc"] .svc-name::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--svc); margin-right: 8px; vertical-align: 2px; }
+.svc-name { font-size: 1.02rem; font-weight: 600; }
+.svc-desc { font-size: .9rem; }
+.svc-meta { font-size: .88rem; }
+.svc-meta .soon { color: var(--accent); }
+.svc-side { flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.svc-side .price { font-size: 1rem; font-weight: 700; }
+.svc-side .go { width: auto; height: auto; display: inline-flex; padding: 7px 16px; border-radius: 999px; background: var(--surface); color: var(--fg); border: 1px solid var(--line-strong); font-size: .86rem; font-weight: 600; }
+.service:hover .svc-side .go { border-color: var(--fg); }
+
+/* The bar fixed at the bottom of the business page on phones. */
+.venue-bar { display: none; }
+@media (max-width: 760px) {
+  .venue-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+  .venue-bar-count { color: var(--muted); font-size: .95rem; }
+  .venue-bar .btn { width: auto; margin: 0; padding: 10px 26px; min-height: 46px; }
+  main:has(.venue-bar) { padding-bottom: 96px; }
+}
+
+/* Booking: the summary on top, days as tiles with the number large, times as white boxes. */
+.book-summary { border-radius: 20px; }
+.book-summary .meta { color: var(--muted); font-weight: 550; }
+.days .chip { min-width: 60px; padding: 10px 8px; border-radius: 16px; gap: 2px; }
+.days .chip .wd { font-size: .78rem; text-transform: capitalize; letter-spacing: 0; font-weight: 500; color: var(--muted); }
+.days .chip .dm { font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
+.days .chip .mo { font-size: .74rem; color: var(--muted); text-transform: lowercase; }
+.days .chip[aria-pressed="true"] .wd, .days .chip[aria-pressed="true"] .mo { color: inherit; opacity: .9; }
+.slots .chip { border-radius: 12px; min-height: 46px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.part h4 { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.daybar .linkbtn, .daybar .other-day { background: var(--surface); color: var(--fg); border: 1px solid var(--line-strong); }
+.steps li.current::before { background: var(--accent); }
+.bookbar { background: var(--surface); border-top: 1px solid var(--line); box-shadow: none; }
+.bookbar .btn { border-radius: 999px; }
+.section-title .num { background: var(--surface-2); color: var(--fg); }
+.empty .icon .ico { width: 28px; height: 28px; color: var(--faint); }
