@@ -736,7 +736,41 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             if (slot != null && name.isBlank() && detailsY > 0) formScroll.animateScrollTo(detailsY)
         }
         Column(Modifier.weight(1f).verticalScroll(formScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("${business.name} · ${service.name}", style = MaterialTheme.typography.titleLarge)
+            // What is being booked stays together on top: name, length, price and deposit, the
+            // cancel rule; changing or sharing the service are small links inside it.
+            BorderCard(modifier = Modifier.fillMaxWidth().testTag("book_summary"), spacing = 4.dp) {
+                Text(service.name, style = MaterialTheme.typography.titleLarge)
+                Text(business.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.minutes, service.durationMinutes) + " · " +
+                        if (isClass) stringResource(R.string.per_person, Money.format(service.priceMinor, business.currency))
+                        else priceText(service.priceMinor, service.depositMinor, business.currency, service.priceFrom),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                service.cancelUntilHours?.let {
+                    Text(stringResource(R.string.service_cancel_rule, it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("service_cancel_rule"))
+                }
+                val serviceLink = deps.serverUrl?.takeIf { !deps.demo }?.trimEnd('/')?.let { "$it/$slug/reservar/$serviceId" }
+                val shareServiceText = "${service.name} · ${business.name}" + (serviceLink?.let { "\n$it" } ?: "")
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val otherServices = business.services.filter { !it.unlisted && it.id != service.id }
+                    if (otherServices.isNotEmpty()) {
+                        Box {
+                            TextButton(onClick = { switching = true }, modifier = Modifier.testTag("book_switch_service")) { Text(stringResource(R.string.switch_service)) }
+                            androidx.compose.material3.DropdownMenu(expanded = switching, onDismissRequest = { switching = false }) {
+                                otherServices.forEach { other ->
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text(other.name) },
+                                        onClick = { switching = false; replace(Route.Book(slug, other.id)) },
+                                        modifier = Modifier.testTag("book_switch_${other.id}"),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    TextButton(onClick = { deps.onShare(shareServiceText) }, modifier = Modifier.testTag("book_share_service")) { Text(stringResource(R.string.share_service)) }
+                }
+            }
             // Where the booking stands: time, details, confirm.
             val detailsOk = name.isNotBlank() && phone.count { it.isDigit() } >= 6
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("book_steps")) {
@@ -744,32 +778,6 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     Tag(stringResource(R.string.step_numbered, i + 1, stringResource(label)) + if (done) " ✓" else "", if (done) Tone.BRAND else Tone.PLAIN)
                 }
             }
-            val otherServices = business.services.filter { !it.unlisted && it.id != service.id }
-            if (otherServices.isNotEmpty()) {
-                Box {
-                    TextButton(onClick = { switching = true }, modifier = Modifier.testTag("book_switch_service")) { Text(stringResource(R.string.switch_service)) }
-                    androidx.compose.material3.DropdownMenu(expanded = switching, onDismissRequest = { switching = false }) {
-                        otherServices.forEach { other ->
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(other.name) },
-                                onClick = { switching = false; replace(Route.Book(slug, other.id)) },
-                                modifier = Modifier.testTag("book_switch_${other.id}"),
-                            )
-                        }
-                    }
-                }
-            }
-            Text(
-                stringResource(R.string.minutes, service.durationMinutes) + " · " +
-                    if (isClass) stringResource(R.string.per_person, Money.format(service.priceMinor, business.currency))
-                    else priceText(service.priceMinor, service.depositMinor, business.currency, service.priceFrom),
-            )
-            service.cancelUntilHours?.let {
-                Text(stringResource(R.string.service_cancel_rule, it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("service_cancel_rule"))
-            }
-            val serviceLink = deps.serverUrl?.takeIf { !deps.demo }?.trimEnd('/')?.let { "$it/$slug/reservar/$serviceId" }
-            val shareServiceText = "${service.name} · ${business.name}" + (serviceLink?.let { "\n$it" } ?: "")
-            TextButton(onClick = { deps.onShare(shareServiceText) }, modifier = Modifier.testTag("book_share_service")) { Text(stringResource(R.string.share_service)) }
             if (isClass) SeatsPicker(if (service.maxSeats > 0) minOf(service.capacity, service.maxSeats) else service.capacity, seats) { seats = it; slot = null }
             if (isClass && service.groupDiscountPercent > 0) {
                 Text(stringResource(R.string.group_discount_note, service.groupDiscountPercent), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_group_discount"))
