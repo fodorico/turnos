@@ -197,6 +197,7 @@ fun CashDialog(deps: AppDeps, panel: Panel, business: Business, onDismiss: () ->
                                         }
                                     }
                                 }) { Text(stringResource(R.string.cash_undo)) }
+                                ReassignPaymentButton(panel, payment.id) { version++ }
                             }
                         }
                     }

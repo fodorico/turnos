@@ -1,6 +1,18 @@
 package com.fodorico.turnos.data
 
+import com.fodorico.turnos.data.TurnosException
 import com.fodorico.turnos.data.demo.DemoTurnos
+import com.fodorico.turnos.domain.ReviewSort
+import com.fodorico.turnos.domain.PackageInput
+import com.fodorico.turnos.domain.CouponKind
+import com.fodorico.turnos.domain.QueueTool
+import com.fodorico.turnos.domain.QueueAction
+import com.fodorico.turnos.domain.NoShowsBy
+import com.fodorico.turnos.domain.CounterMethod
+import com.fodorico.turnos.domain.QuoteLine
+import com.fodorico.turnos.domain.PriceQuoteInput
+import com.fodorico.turnos.domain.MembershipAction
+import com.fodorico.turnos.domain.PlanInput
 import com.fodorico.turnos.domain.ResourcePrice
 import com.fodorico.turnos.domain.BookingCodes
 import com.fodorico.turnos.domain.BookingStatus
@@ -16,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
+import java.time.YearMonth
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -2012,5 +2025,247 @@ class DemoRound54Test {
         assertTrue(demo.onTheWay(made.token).onTheWayAt != null)
         assertTrue(demo.myData(made.token).contains("Ana Gómez"))
         assertTrue(demo.popularTimes(DemoTurnos.SLUG).isNotEmpty())
+    }
+}
+
+class DemoClubPanelTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun plansAreSoldPausedAndEnded() = runTest {
+        val demo = DemoTurnos(clock)
+        val plan = demo.createPlan(PlanInput("Plan barba", "Dos barbas", 900_000, 10, 2, online = false))
+        val customer = demo.customers().first()
+        val sold = demo.sellMembership(customer.id, plan.id, CounterMethod.CASH)
+        assertEquals("Plan barba", sold.planName)
+        assertTrue(sold.includedLeft in 0..2)
+        assertEquals(900_000, demo.otherIncome(LocalDate.of(2027, 3, 1)).single().amountMinor)
+        assertTrue(customer.id in demo.clubFlags().members)
+        assertTrue(demo.changeMembership(sold.id, MembershipAction.PAUSE).paused)
+        demo.changeMembership(sold.id, MembershipAction.END)
+        assertTrue(demo.memberships().none { it.id == sold.id })
+        // Offline plans aren't on the booking page.
+        assertTrue(demo.plans(DemoTurnos.SLUG).none { it.id == plan.id })
+        val off = demo.updatePlan(plan.id, PlanInput("Plan barba", "", 900_000, 10, 2, online = true, active = false))
+        assertFalse(off.active)
+    }
+
+    @Test
+    fun feesArePaidOrForgiven() = runTest {
+        val demo = DemoTurnos(clock)
+        val first = demo.charges().single()
+        assertEquals(first.amountMinor, demo.clubFlags().debts[first.customerId])
+        demo.payCharge(first.id, CounterMethod.TRANSFER)
+        assertTrue(demo.charges().isEmpty())
+        assertEquals(1, demo.charges(pending = false).size)
+        val report = demo.chargeReport(YearMonth.of(2027, 3))
+        assertEquals(first.amountMinor, report.paidMinor)
+        assertEquals(0, report.pendingMinor)
+        val error = runCatching { demo.waiveCharge(first.id) }.exceptionOrNull() as TurnosException
+        assertEquals("charge_closed", error.code)
+    }
+
+    @Test
+    fun linksSuppliesAndShopping() = runTest {
+        val demo = DemoTurnos(clock)
+        val service = demo.services().first()
+        val link = demo.createLink("Para Juan", service.id)
+        assertTrue(link.code.startsWith("L"))
+        assertEquals(listOf(link.id), demo.links().map { it.id })
+        demo.deleteLink(link.id)
+        assertTrue(demo.links().isEmpty())
+        val dye = demo.createProduct("Tintura", 500_000, 2)
+        val used = demo.setSupplies(service.id, listOf(dye.id to 2))
+        assertEquals(200_000, used.single().costMinor)
+        val margin = demo.margins().first { it.serviceId == service.id }
+        assertEquals(service.priceMinor - 400_000, margin.marginMinor)
+        assertEquals(4, demo.shoppingList().single().suggested)
+    }
+
+    @Test
+    fun quotesClockAndTodos() = runTest {
+        val demo = DemoTurnos(clock)
+        val quote = demo.createPriceQuote(PriceQuoteInput("Ana", "", listOf(QuoteLine(null, "Color", 1_500_000), QuoteLine(null, "Corte", 1_200_000)), "", null))
+        assertEquals(2_700_000, quote.totalMinor)
+        demo.deletePriceQuote(quote.id)
+        assertTrue(demo.priceQuotes().isEmpty())
+        val shift = demo.clockInOut()
+        assertEquals(null, shift.outAt)
+        assertTrue(demo.clockMonth(YearMonth.of(2027, 3)).people.first().working)
+        assertTrue(demo.clockInOut().outAt != null)
+        val todo = demo.createTodo("Pedir tintura", LocalDate.of(2027, 3, 2), null)
+        assertTrue(demo.setTodoDone(todo.id, true).doneAt != null)
+        demo.deleteTodo(todo.id)
+        assertTrue(demo.todos().isEmpty())
+    }
+}
+
+class DemoClubReportsTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun reportsAnswerOnTheDemo() = runTest {
+        val demo = DemoTurnos(clock)
+        val outlook = demo.outlook(YearMonth.of(2027, 3))
+        assertEquals(outlook.earnedMinor + outlook.bookedAheadMinor, outlook.projectedMinor)
+        assertEquals(12, demo.yearReport(2027).months.size)
+        assertEquals(7, demo.freeHours().size)
+        assertTrue(demo.lowDemand().isNotEmpty())
+        assertTrue(demo.teamPay(YearMonth.of(2027, 3)).isNotEmpty())
+        demo.atRisk()
+        demo.noShowRates(NoShowsBy.HOUR)
+        demo.revenueByHour()
+    }
+
+    @Test
+    fun theLineIsRunFromThePanel() = runTest {
+        val demo = DemoTurnos(clock)
+        demo.addToQueue("Luis", "", false)
+        demo.addToQueue("Eva", "", false)
+        val (luis, eva) = demo.queueToday()
+        demo.queueAction(eva.id, QueueAction.UP)
+        assertEquals(listOf("Eva", "Luis"), demo.queueToday().map { it.name })
+        demo.queueAction(luis.id, QueueAction.LEFT)
+        assertEquals(1, demo.queueTool(QueueTool.CLOSE))
+        val closed = runCatching { demo.addToQueue("Ana", "", false) }.exceptionOrNull() as TurnosException
+        assertEquals("queue_closed", closed.code)
+        demo.queueTool(QueueTool.OPEN)
+        assertEquals(1, demo.queueReport().left)
+    }
+
+    @Test
+    fun dayToolsAndTheCustomerCard() = runTest {
+        val demo = DemoTurnos(clock)
+        val service = demo.services().first()
+        val slots = demo.findSlots(service.id, null, 3)
+        assertEquals(3, slots.size)
+        assertTrue(slots.all { it.startsAt > Instant.parse("2027-03-01T11:00:00Z") })
+        val customer = demo.customers().first()
+        val formula = demo.addFormula(customer.id, "7.1 + 20 vol")
+        demo.addCustomerFile(customer.id, "ficha.pdf", "application/pdf", byteArrayOf(1, 2, 3))
+        val club = demo.customerClub(customer.id)
+        assertEquals(listOf(formula.id), club.formulas.map { it.id })
+        assertEquals(1, club.files.size)
+        val bad = runCatching { demo.addCustomerFile(customer.id, "x.exe", "application/octet-stream", byteArrayOf(1)) }.exceptionOrNull() as TurnosException
+        assertEquals("invalid_file", bad.code)
+        val cancelled = demo.closeRestOfDay("Corte de luz")
+        assertTrue(demo.bookings(LocalDate.of(2027, 3, 1)).filter { it.startsAt > Instant.parse("2027-03-01T11:00:00Z") }.none { it.status.active })
+        assertTrue(cancelled >= 0)
+    }
+}
+
+class DemoOfficeTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun customersInBulk() = runTest {
+        val demo = DemoTurnos(clock)
+        val ids = demo.customers().take(2).map { it.id }
+        assertEquals(2, demo.tagCustomers(ids, "VIP"))
+        assertEquals(2, demo.customerTags().first { it.tag == "VIP" }.count)
+        assertEquals(2, demo.renameTag("VIP", "Oro"))
+        val result = demo.importCustomers("nombre,telefono,email,etiquetas\nJuana Paz,+54 9 11 4444-1111,,Nueva\n,123,,\n")
+        assertEquals(1, result.created)
+        assertEquals(1, result.skipped.size)
+        assertTrue(demo.exportContacts().contains("FN:Juana Paz"))
+        assertEquals(500, demo.changeCredit(ids.first(), 500, "regalo"))
+        val juana = demo.customers("Juana").single()
+        demo.eraseCustomer(juana.id)
+        assertTrue(demo.customers("Juana").isEmpty())
+    }
+
+    @Test
+    fun bookingFixesAndWholeDays() = runTest {
+        val demo = DemoTurnos(clock)
+        val day = LocalDate.of(2027, 3, 1)
+        val b = demo.bookings(day).first { it.status.active }
+        assertTrue(demo.setFlag(b.id, true).flagged)
+        assertEquals(listOf("color"), demo.setLabels(b.id, listOf("color", "")).labels)
+        assertEquals(999_00, demo.changePrice(b.id, 999_00, "").priceMinor)
+        val later = Instant.parse("2027-03-05T15:00:00Z")
+        assertEquals(later, demo.proposeTime(b.id, later).proposedStartsAt)
+        val cancelled = demo.cancelDay(day, "Duelo", close = true)
+        assertTrue(cancelled.closed)
+        assertTrue(demo.bookings(day).none { it.status.active })
+    }
+
+    @Test
+    fun pricesCouponsAndAccount() = runTest {
+        val demo = DemoTurnos(clock)
+        val before = demo.services().first()
+        val priced = demo.bulkPrices(10.0, "", 1, includeProfessionals = false)
+        assertTrue(priced.services > 0)
+        assertEquals(Math.round(before.priceMinor * 1.1), demo.services().first { it.id == before.id }.priceMinor)
+        val ids = demo.services().map { it.id }.reversed()
+        demo.reorderServices(ids)
+        assertEquals(ids, demo.services().map { it.id })
+        val codes = demo.couponBatch("ver", 3, CouponKind.PERCENT, 10, null)
+        assertEquals(3, codes.map { it.code }.distinct().size)
+        assertTrue(codes.all { it.code.startsWith("VER-") && it.maxUses == 1 })
+        assertEquals(1, demo.importServices("nombre,minutos,precio\nPeinado,40,9000\n").created)
+        val short = runCatching { demo.changePassword("x", "corta") }.exceptionOrNull() as TurnosException
+        assertEquals("password_too_short", short.code)
+        assertTrue(demo.exportBookings(LocalDate.of(2027, 3, 1), LocalDate.of(2027, 3, 31)).startsWith("fecha,"))
+    }
+}
+
+class DemoVisitTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    @Test
+    fun giftCardsAndPackagesAreBought() = runTest {
+        val demo = DemoTurnos(clock)
+        val bought = demo.buyGiftCard(DemoTurnos.SLUG, 2_000_000, ana, "Mamá", "Feliz día")
+        val balance = demo.checkGiftCard(DemoTurnos.SLUG, bought.code)
+        assertEquals(2_000_000, balance.balanceMinor)
+        assertTrue(balance.usable)
+        val pack = demo.createPackage(PackageInput("Bono 4 cortes", emptyList(), 4, 4_000_000, 60))
+        val page = demo.business(DemoTurnos.SLUG)
+        assertTrue(page.packages.any { it.id == pack.id })
+        assertEquals(4, demo.buyPackage(DemoTurnos.SLUG, pack.id, ana).sessionsLeft)
+    }
+
+    @Test
+    fun aLinkWorksOnce() = runTest {
+        val demo = DemoTurnos(clock)
+        val service = demo.services().first()
+        val link = demo.createLink("Juan", service.id)
+        assertEquals(service.id, demo.link(link.code).serviceId)
+        val slot = demo.nextFreeDay(DemoTurnos.SLUG, service.id, null, null).slots.first()
+        demo.book(DemoTurnos.SLUG, service.id, null, slot.startsAt, ana, "", emptyList(), BookingCodes(linkCode = link.code), 1, emptyList(), false)
+        assertTrue(demo.link(link.code).used)
+    }
+
+    @Test
+    fun theBookingTakesNotesLatenessAndPreferences() = runTest {
+        val demo = DemoTurnos(clock)
+        val service = demo.services().first()
+        val slot = demo.nextFreeDay(DemoTurnos.SLUG, service.id, null, null).slots.first()
+        val made = demo.book(DemoTurnos.SLUG, service.id, null, slot.startsAt, ana, "", emptyList(), BookingCodes(), 1, emptyList(), false)
+        assertEquals("Traigo foto", demo.setBookingNote(made.token, "Traigo foto").note)
+        assertEquals(10, demo.runningLate(made.token, 10).lateMinutes)
+        assertTrue(demo.setMessagesOff(made.token, true).messagesOff)
+        assertEquals("whatsapp", demo.setContactPreference(made.token, "whatsapp").contactPreference)
+        assertEquals(1, demo.addBookingPhoto(made.token, "image/png", byteArrayOf(1, 2)).photos)
+        assertTrue(demo.soonestByPro(DemoTurnos.SLUG, service.id).isNotEmpty())
+        demo.recordView(DemoTurnos.SLUG)
+        demo.otherBookings(made.token)
+        assertTrue(demo.reviewsPage(DemoTurnos.SLUG, 0, ReviewSort.BEST, null).reviews.size <= 10)
+    }
+}
+
+class DemoMoreSettingsTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun settingsAreKeptAndChecked() = runTest {
+        val demo = DemoTurnos(clock)
+        assertEquals(20L, demo.moreSettings()["queue_minutes_each"])
+        val after = demo.saveMoreSettings(mapOf("late_cancel_hours" to 24L, "walk_in_weekdays" to listOf(0L, 6L)))
+        assertEquals(24L, after["late_cancel_hours"])
+        assertEquals(listOf(0, 6), demo.business(DemoTurnos.SLUG).walkInWeekdays)
+        val bad = runCatching { demo.saveMoreSettings(mapOf("late_cancel_hours" to 999L)) }.exceptionOrNull() as TurnosException
+        assertEquals("invalid", bad.code)
     }
 }

@@ -962,6 +962,196 @@ class BookingFlowTest {
         compose.onNodeWithTag("explore_${DemoTurnos.SLUG}").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("business_extras") > 0 }
     }
+
+    private fun openBusiness(demo: DemoTurnos, shared: MutableList<String> = mutableListOf()) {
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf(), shared = shared)) } }
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("tab_business") > 0 }
+        compose.onNodeWithTag("tab_business").performClick()
+    }
+
+    @Test
+    fun theOwnerSellsAMembershipInTheApp() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.customers("Ana") }.first()
+        openBusiness(demo)
+        compose.onNodeWithTag("business_memberships").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("membership_customer") > 0 }
+        compose.onNodeWithTag("membership_customer").performScrollTo().performTextInput("Ana")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("membership_pick_${ana.id}") > 0 }
+        compose.onNodeWithTag("membership_pick_${ana.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("membership_plan_1").performScrollTo().performClick()
+        compose.onNodeWithTag("membership_sell").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.memberships() }.isNotEmpty() }
+        assertEquals(ana.id, runBlocking { demo.memberships() }.single().customerId)
+    }
+
+    @Test
+    fun theOwnerForgivesAFeeInTheApp() {
+        val demo = DemoTurnos(clock)
+        val fee = runBlocking { demo.charges() }.single()
+        openBusiness(demo)
+        compose.onNodeWithTag("business_charges").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("charge_waive_${fee.id}") > 0 }
+        compose.onNodeWithTag("charge_waive_${fee.id}").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.charges() }.isEmpty() }
+    }
+
+    @Test
+    fun theOwnerSendsAQuoteInTheApp() {
+        val demo = DemoTurnos(clock)
+        val shared = mutableListOf<String>()
+        val service = runBlocking { demo.services() }.first()
+        openBusiness(demo, shared)
+        compose.onNodeWithTag("business_quotes").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("quote_customer") > 0 }
+        compose.onNodeWithTag("quote_customer").performScrollTo().performTextInput("Juana Pérez")
+        compose.onNodeWithTag("quote_service_${service.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("quote_create").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.priceQuotes() }.isNotEmpty() }
+        val quote = runBlocking { demo.priceQuotes() }.single()
+        assertEquals(service.priceMinor, quote.totalMinor)
+        compose.waitUntil(5_000) { shared.isNotEmpty() }
+        assertEquals(quote.code, shared.last())
+    }
+
+    @Test
+    fun theTeamClocksInAndAddsATask() {
+        val demo = DemoTurnos(clock)
+        openBusiness(demo)
+        compose.onNodeWithTag("business_clock").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("clock_toggle") > 0 }
+        compose.onNodeWithTag("clock_toggle").performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.clockMonth(java.time.YearMonth.of(2027, 3)) }.entries.isNotEmpty() }
+    }
+
+
+    @Test
+    fun theOwnerSeesTheMonthOutlookInTheApp() {
+        val demo = DemoTurnos(clock)
+        openBusiness(demo)
+        compose.onNodeWithTag("business_club_reports").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("outlook_projected") > 0 }
+        compose.onNodeWithTag("report_page_year").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("year_total") > 0 }
+    }
+
+    @Test
+    fun theFrontDeskAddsAndCallsSomeoneInTheLine() {
+        val demo = DemoTurnos(clock)
+        openBusiness(demo)
+        compose.onNodeWithTag("business_line").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("line_add_name") > 0 }
+        compose.onNodeWithTag("line_add_name").performScrollTo().performTextInput("Tito Fila")
+        compose.onNodeWithTag("line_add_button").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.queueToday() }.isNotEmpty() }
+        val entry = runBlocking { demo.queueToday() }.single()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("line_call_${entry.id}") > 0 }
+        compose.onNodeWithTag("line_call_${entry.id}").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.queueToday() }.single().status == "called" }
+    }
+
+    @Test
+    fun theDayToolsFindTheNextFreeTime() {
+        val demo = DemoTurnos(clock)
+        val service = runBlocking { demo.services() }.first()
+        openBusiness(demo)
+        compose.onNodeWithTag("business_day_help").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("find_service_${service.id}") > 0 }
+        compose.onNodeWithTag("find_service_${service.id}").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("found_slot") > 0 }
+    }
+
+    @Test
+    fun theCustomerCardKeepsAFormula() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+        compose.onNodeWithTag("start_panel").performClick()
+        compose.onNodeWithTag("tab_customers").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Bruno Díaz") > 0 }
+        compose.onNodeWithText("Bruno Díaz").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("formula_text") > 0 }
+        compose.onNodeWithTag("formula_text").performScrollTo().performTextInput("Tintura 7.1 + 20 vol")
+        compose.onNodeWithTag("formula_add").performScrollTo().performClick()
+        val bruno = runBlocking { demo.customers(search = "Bruno").single() }
+        compose.waitUntil(5_000) { runBlocking { demo.customerClub(bruno.id) }.formulas.isNotEmpty() }
+    }
+
+
+    @Test
+    fun theBackOfficeCancelsAWholeDay() {
+        val demo = DemoTurnos(clock)
+        openBusiness(demo)
+        compose.onNodeWithTag("business_back_office").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("office_page_days") > 0 }
+        compose.onNodeWithTag("office_page_days").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("cancel_day_reason") > 0 }
+        compose.onNodeWithTag("cancel_day_reason").performScrollTo().performTextInput("Corte de luz")
+        compose.onNodeWithTag("cancel_day").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("cancel_day_yes") > 0 }
+        compose.onNodeWithTag("cancel_day_yes").performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.bookings(java.time.LocalDate.of(2027, 3, 1)) }.none { it.status.active } }
+    }
+
+    @Test
+    fun theCustomerToolsTagSeveral() {
+        val demo = DemoTurnos(clock)
+        val ana = runBlocking { demo.customers("Ana") }.first()
+        openBusiness(demo)
+        compose.onNodeWithTag("business_customer_tools").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("bulk_tag_search") > 0 }
+        compose.onNodeWithTag("bulk_tag_search").performScrollTo().performTextInput("Ana")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("bulk_pick_${ana.id}") > 0 }
+        compose.onNodeWithTag("bulk_pick_${ana.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("bulk_tag_name").performScrollTo().performTextInput("VIP")
+        compose.onNodeWithTag("bulk_tag_save").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.customerTags() }.any { it.tag == "VIP" } }
+    }
+
+
+    @Test
+    fun aCustomerBuysAGiftCardInTheApp() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf()), start = listOf(Route.Start, Route.BusinessPage(DemoTurnos.SLUG))) } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("visit_gift") > 0 }
+        compose.onNodeWithTag("visit_gift").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("gift_name") > 0 }
+        compose.onNodeWithTag("gift_name").performScrollTo().performTextInput("Ana Gómez")
+        compose.onNodeWithTag("gift_phone").performScrollTo().performTextInput("+54 9 11 5555-0000")
+        compose.onNodeWithTag("gift_buy").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("gift_code") > 0 }
+    }
+
+    @Test
+    fun aCustomerSaysTheyRunLate() {
+        val demo = DemoTurnos(clock)
+        val service = runBlocking { demo.services() }.first()
+        val made = runBlocking {
+            val slot = demo.nextFreeDay(DemoTurnos.SLUG, service.id, null, null).slots.first()
+            demo.book(DemoTurnos.SLUG, service.id, null, slot.startsAt, CustomerInput("Ana Gómez", "+54 9 11 5555-0000"), "")
+        }
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf(made.token)), start = listOf(Route.Start, Route.MyBooking(made.token))) } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("late_10") > 0 }
+        compose.onNodeWithTag("late_10").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.myBooking(made.token) }.lateMinutes == 10 }
+    }
+
+
+    @Test
+    fun theOwnerSavesMoreSettingsInTheApp() {
+        val demo = DemoTurnos(clock)
+        openBusiness(demo)
+        compose.onNodeWithTag("business_more_settings").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("settings_group_line") > 0 }
+        compose.onNodeWithTag("settings_group_line").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("setting_queue_max") > 0 }
+        compose.onNodeWithTag("setting_queue_max").performScrollTo().performTextClearance()
+        compose.onNodeWithTag("setting_queue_max").performTextInput("12")
+        compose.onNodeWithTag("setting_queue_enabled").performScrollTo().performClick()
+        compose.onNodeWithTag("more_settings_save").performClick()
+        compose.waitUntil(5_000) { runBlocking { demo.moreSettings() }["queue_max"] == 12L }
+    }
+
 }
 
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagCount(tag: String): Int =

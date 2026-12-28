@@ -170,7 +170,7 @@ data class SpecialRange(val starts: LocalTime, val ends: LocalTime) {
 data class SpecialDay(val day: LocalDate, val hours: List<SpecialRange>)
 
 /** A stretch when a resource (time off) or the whole business (a closure) can't be booked. */
-data class Block(val id: Int, val startsAt: Instant, val endsAt: Instant, val reason: String)
+data class Block(val id: Int, val startsAt: Instant, val endsAt: Instant, val reason: String, val pending: Boolean = false)
 
 /** One range of a resource's weekly hours in the business's local time; Monday is 0. */
 data class HoursRange(val weekday: Int, val starts: LocalTime, val ends: LocalTime) {
@@ -382,6 +382,11 @@ data class Booking(
     val accessNeed: String = "",
     /** When the customer said they're on their way. */
     val onTheWayAt: Instant? = null,
+    /** Marked by the team to look at again. */
+    val flagged: Boolean = false,
+    val labels: List<String> = emptyList(),
+    /** A new time the business offered and the customer hasn't answered. */
+    val proposedStartsAt: Instant? = null,
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */
@@ -693,6 +698,9 @@ data class PublicPackage(
     val sessions: Int,
     val priceMinor: Long,
     val serviceNames: List<String> = emptyList(),
+    val id: Int = 0,
+    /** Days it lasts from the purchase; null is no end. */
+    val validDays: Int? = null,
 )
 
 data class Promo(
@@ -827,6 +835,18 @@ data class MyBooking(
     /** Their membership's plan, and the bookings it still includes this month. */
     val membershipName: String = "",
     val includedLeft: Int = 0,
+    /** What the customer wrote for the business. */
+    val note: String = "",
+    /** They said they'd be this many minutes late. */
+    val lateMinutes: Int? = null,
+    /** They asked for no reminders. */
+    val messagesOff: Boolean = false,
+    /** Places of a group booking they offered to others. */
+    val openSpots: Int = 0,
+    val openNote: String = "",
+    /** whatsapp, sms, email or call; empty is no choice. */
+    val contactPreference: String = "",
+    val photos: Int = 0,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

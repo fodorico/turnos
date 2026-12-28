@@ -33,6 +33,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material.icons.filled.Search
@@ -669,6 +677,7 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                 if (booking.zone.isNotBlank()) Text(stringResource(R.string.booking_zone, booking.zone), style = MaterialTheme.typography.bodySmall)
                 ClubTags(booking, flags, business.lateToleranceMinutes, deps.clock.instant())
                 NextVisitNote(booking, rebookDays, business.timezone)
+                BookingOfficeRow(panel, booking, business, onChanged)
                 // When the visit really started and finished, and calling the customer in.
                 if (booking.status == BookingStatus.CONFIRMED) {
                     val visit: (suspend () -> Unit) -> Unit = { work ->
@@ -1781,6 +1790,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     var calendar by remember { mutableStateOf(false) }
     var sales by remember { mutableStateOf(false) }
     var campaigns by remember { mutableStateOf(false) }
+    var clubOpen by remember { mutableStateOf("") }
     var faqOpen by remember { mutableStateOf(false) }
     val simple = LocalSimpleMode.current
     val scope = rememberCoroutineScope()
@@ -1882,12 +1892,23 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             if (!simple) MenuRow(Icons.Filled.Info, stringResource(R.string.faq_title), Modifier.testTag("business_faq")) { faqOpen = true }
             MenuRow(Icons.Filled.Person, stringResource(R.string.team_title), Modifier.testTag("business_team")) { team = true }
             if (!simple) MenuRow(Icons.Filled.DateRange, stringResource(R.string.calendar_title), Modifier.testTag("business_calendar")) { calendar = true }
+            if (!simple) MenuRow(Icons.Filled.PlayArrow, stringResource(R.string.clock_title), Modifier.testTag("business_clock")) { clubOpen = "clock" }
+            if (!simple) MenuRow(Icons.Filled.Person, stringResource(R.string.line_title), Modifier.testTag("business_line")) { clubOpen = "line" }
+            if (!simple) MenuRow(Icons.Filled.DateRange, stringResource(R.string.day_help_title), Modifier.testTag("business_day_help")) { clubOpen = "day_help" }
+            if (!simple) MenuRow(Icons.Filled.Settings, stringResource(R.string.back_office_title), Modifier.testTag("business_back_office")) { clubOpen = "back_office" }
+            if (!simple) MenuRow(Icons.Filled.Settings, stringResource(R.string.more_settings_title), Modifier.testTag("business_more_settings")) { clubOpen = "more_settings" }
+            if (!simple) MenuRow(Icons.Filled.Check, stringResource(R.string.todos_title), Modifier.testTag("business_todos")) { clubOpen = "todos" }
         }
         MenuGroup(stringResource(R.string.group_customers)) {
             if (!simple) MenuRow(Icons.Filled.Email, stringResource(R.string.messages_title), Modifier.testTag("business_messages")) { outbox = true }
             if (!simple) MenuRow(Icons.Filled.Notifications, stringResource(R.string.waitlist_title), Modifier.testTag("business_waitlist")) { waitlist = true }
             if (!simple) MenuRow(Icons.AutoMirrored.Filled.Send, stringResource(R.string.campaigns_title), Modifier.testTag("business_campaigns")) { campaigns = true }
             if (!simple) MenuRow(Icons.Filled.Star, stringResource(R.string.sales_title), Modifier.testTag("business_sales")) { sales = true }
+            if (!simple) MenuRow(Icons.Filled.Favorite, stringResource(R.string.memberships_title), Modifier.testTag("business_memberships")) { clubOpen = "memberships" }
+            if (!simple) MenuRow(Icons.Filled.Warning, stringResource(R.string.charges_title), Modifier.testTag("business_charges")) { clubOpen = "charges" }
+            if (!simple) MenuRow(Icons.Filled.AddCircle, stringResource(R.string.links_title), Modifier.testTag("business_links")) { clubOpen = "links" }
+            if (!simple) MenuRow(Icons.Filled.MailOutline, stringResource(R.string.quotes_title), Modifier.testTag("business_quotes")) { clubOpen = "quotes" }
+            if (!simple) MenuRow(Icons.Filled.Face, stringResource(R.string.customer_tools_title), Modifier.testTag("business_customer_tools")) { clubOpen = "customer_tools" }
             if (!simple) MenuRow(Icons.Filled.ThumbUp, stringResource(R.string.reviews_title), Modifier.testTag("business_reviews")) { reviewing = true }
             if (!simple) MenuRow(Icons.Filled.Share, stringResource(R.string.export_customers), Modifier.testTag("business_export")) {
                 scope.launch {
@@ -1904,6 +1925,8 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             MenuRow(Icons.Filled.CheckCircle, stringResource(R.string.cash_title), Modifier.testTag("business_cash")) { cashOpen = true }
             if (!simple) MenuRow(Icons.Filled.ShoppingCart, stringResource(R.string.products_title), Modifier.testTag("business_products")) { productsOpen = true }
             if (!simple) MenuRow(Icons.Filled.Create, stringResource(R.string.expenses_title), Modifier.testTag("business_expenses")) { expensesOpen = true }
+            if (!simple) MenuRow(Icons.Filled.Build, stringResource(R.string.supplies_title), Modifier.testTag("business_supplies")) { clubOpen = "supplies" }
+            if (!simple) MenuRow(Icons.Filled.Info, stringResource(R.string.club_reports_title), Modifier.testTag("business_club_reports")) { clubOpen = "reports" }
             if (!simple) MenuRow(Icons.Filled.Info, stringResource(R.string.activity_title), Modifier.testTag("business_activity")) { activityOpen = true }
         }
         if (deps.account != null) {
@@ -1949,6 +1972,23 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
     if (calendar) CalendarDialog(deps, panel, onDismiss = { calendar = false })
     if (sales) SalesDialog(deps, panel, business, onDismiss = { sales = false })
     if (campaigns) CampaignsDialog(panel, onDismiss = { campaigns = false })
+    val clubToday = LocalDate.now(deps.clock.withZone(business.timezone))
+    val closeClub = { clubOpen = "" }
+    when (clubOpen) {
+        "memberships" -> MembershipsDialog(panel, business, onDismiss = closeClub)
+        "charges" -> ChargesDialog(panel, business, clubToday, onDismiss = closeClub)
+        "links" -> OneUseLinksDialog(deps, panel, business, onDismiss = closeClub)
+        "quotes" -> PriceQuotesDialog(deps, panel, business, onDismiss = closeClub)
+        "supplies" -> SuppliesDialog(deps, panel, business, clubToday, onDismiss = closeClub)
+        "clock" -> ClockDialog(panel, business, clubToday, onDismiss = closeClub)
+        "todos" -> TodosDialog(panel, onDismiss = closeClub)
+        "reports" -> ClubReportsDialog(deps, panel, business, clubToday, onDismiss = closeClub)
+        "line" -> LineDialog(panel, business, onDismiss = closeClub)
+        "day_help" -> DayHelpDialog(panel, business, onDismiss = closeClub)
+        "customer_tools" -> CustomersToolsDialog(deps, panel, onDismiss = closeClub)
+        "back_office" -> BackOfficeDialog(deps, panel, business, clubToday, onDismiss = closeClub)
+        "more_settings" -> MoreSettingsDialog(panel, business, onDismiss = closeClub)
+    }
 }
 
 @Composable

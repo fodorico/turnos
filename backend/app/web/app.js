@@ -10059,7 +10059,9 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   let searches = 0;
   // The first day from `from` on with a free time; it moves there.
   const firstFree = async (button, from, pickFirst = false) => {
-    state.pickFirst = pickFirst;
+    // Set only once the day is known: a render already under way would take the first time and
+    // then lose it when this one draws the day again.
+    state.pickFirst = false;
     button.disabled = true;
     const label = button.lastChild.textContent;
     button.lastChild.textContent = t("Buscando…");
@@ -10073,6 +10075,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
         userPicked = true;
         kept.set(query(found.date), { at: Date.now(), value: Promise.resolve({ date: found.date, slots: found.slots }) });
         state.day = found.date;
+        state.pickFirst = pickFirst;
         onPick(null);
         render();
         return;

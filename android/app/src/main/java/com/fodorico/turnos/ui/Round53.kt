@@ -114,6 +114,7 @@ fun BusinessExtras(deps: AppDeps, business: PublicBusiness, go: (Route) -> Unit)
         }
     }
     BusinessClub(deps, business)
+    VisitExtras(deps, business, go)
 }
 
 /** The business's shortcuts as chips: each shows only its services. */
@@ -330,6 +331,7 @@ fun MyBookingExtras(deps: AppDeps, token: String, booking: MyBooking, onChanged:
         if (booking.onlineTipMinor > 0) Tag(stringResource(R.string.tip_given, Money.format(booking.onlineTipMinor, booking.currency)), Tone.OK)
     }
     MyBookingClub(deps, token, booking, act)
+    MyBookingVisit(deps, token, booking, act)
     if (booking.status.active && booking.startsAt.isAfter(deps.clock.instant())) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("booking_earlier")) {
             Checkbox(booking.waitingEarlier, { act { deps.booker.toggleEarlier(token) } }, enabled = !busy)

@@ -61,7 +61,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 /** A business's side: its agenda, services and resources. */
-interface Panel {
+interface Panel : ClubPanel, OfficePanel, MorePanel {
     /** The team marks when the visit really started and finished. */
     suspend fun startVisit(bookingId: Int): Booking
 
@@ -357,7 +357,7 @@ interface Panel {
 }
 
 /** A customer's side: a business's page, its free times and their own bookings. */
-interface Booker {
+interface Booker : VisitBooker {
     suspend fun business(slug: String): PublicBusiness
 
     /** For a group class, the times with [seats] left. Extras with minutes need longer times. */

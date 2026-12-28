@@ -1838,6 +1838,7 @@ class CompletedCount(BaseModel):
 
 
 class PublicPackage(BaseModel):
+    id: int
     name: str
     sessions: int
     price_minor: int
