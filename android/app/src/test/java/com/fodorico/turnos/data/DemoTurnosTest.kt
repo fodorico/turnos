@@ -2369,3 +2369,83 @@ class DemoToolboxTest {
         assertEquals("silver", demo.customerExtras(made.customer.id).tier)
     }
 }
+
+class DemoGrowthTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val tomorrow = LocalDate.of(2027, 3, 2)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    private fun at(hour: Int): Instant = tomorrow.atTime(hour, 0).atZone(zone).toInstant()
+
+    @Test
+    fun pointsAreEarnedRedeemedAndUndone() = runTest {
+        val demo = DemoTurnos(clock)
+        demo.saveMoreSettings(mapOf("points_per_thousand" to 10L, "point_value_minor" to 1_000L))
+        val barba = demo.services().first { it.name == "Barba" }
+        val made = demo.book(DemoTurnos.SLUG, barba.id, null, at(15), ana, "")
+        val booking = demo.bookings(tomorrow).single()
+        demo.setStatus(booking.id, BookingStatus.COMPLETED)
+        val earned = com.fodorico.turnos.domain.Points.earned(booking.priceMinor, 10)
+        assertTrue(earned > 0)
+        assertEquals(earned, demo.customerPoints(booking.customer.id).points)
+        val mine = demo.myBooking(made.token)
+        assertEquals(earned, mine.points)
+        assertTrue(mine.canRedeemPoints)
+        val after = demo.redeemMyPoints(made.token)
+        assertEquals(0, after.points)
+        assertEquals(earned * 1_000L, after.creditMinorLeft)
+        assertEquals("cant_redeem", (runCatching { demo.redeemMyPoints(made.token) }.exceptionOrNull() as TurnosException).code)
+        val adjusted = demo.adjustPoints(booking.customer.id, 50, "Bienvenida")
+        assertEquals(50, adjusted.points)
+        assertEquals("adjust", adjusted.entries.first().reason)
+        val report = demo.pointsReport()
+        assertEquals(50, report.outstanding)
+        assertEquals(earned, report.redeemed)
+    }
+
+    @Test
+    fun branchesPlaceTheTeamAndShowOnTheBooking() = runTest {
+        val demo = DemoTurnos(clock)
+        val palermo = demo.createLocation(com.fodorico.turnos.domain.LocationInput("Palermo", "Honduras 4000", note = "Timbre 2"))
+        val barba = demo.services().first { it.name == "Barba" }
+        val resource = barba.resourceIds.first()
+        demo.setResourceLocation(resource, palermo.id)
+        assertEquals(palermo.id, demo.resources().first { it.id == resource }.locationId)
+        assertEquals(1, demo.locations().single().resources)
+        val made = demo.book(DemoTurnos.SLUG, barba.id, resource, at(16), ana, "")
+        assertEquals("Palermo", made.booking.locationName)
+        assertEquals("Honduras 4000", demo.myBooking(made.token).locationAddress)
+        demo.deleteLocation(palermo.id)
+        assertEquals(null, demo.resources().first { it.id == resource }.locationId)
+        assertEquals("location_not_found", (runCatching { demo.setResourceLocation(resource, palermo.id) }.exceptionOrNull() as TurnosException).code)
+    }
+
+    @Test
+    fun keysWebhooksAndEmbed() = runTest {
+        val demo = DemoTurnos(clock)
+        val key = demo.createApiKey("Mi web")
+        assertTrue(key.key.startsWith("tk_"))
+        assertEquals("", demo.apiKeys().single().key)
+        demo.revokeApiKey(key.id)
+        assertNotNull(demo.apiKeys().single().revokedAt)
+        assertEquals("invalid_url", (runCatching { demo.createWebhook("http://x.com", listOf("booking.created")) }.exceptionOrNull() as TurnosException).code)
+        val hook = demo.createWebhook("https://ejemplo.com/hook", listOf("booking.created"))
+        val barba = demo.services().first { it.name == "Barba" }
+        demo.book(DemoTurnos.SLUG, barba.id, null, at(17), ana, "")
+        demo.testWebhook(hook.id)
+        assertEquals(2, demo.webhooks().single().deliveries)
+        assertEquals(listOf("test", "booking.created").sorted(), demo.webhookDeliveries(hook.id).map { it.event }.sorted())
+        assertTrue(demo.embedCode().iframe.contains("/embed/${DemoTurnos.SLUG}"))
+    }
+
+    @Test
+    fun questionKindsCheckTheAnswer() {
+        val choice = com.fodorico.turnos.domain.Question("¿Largo?", true, "choice", listOf("Corto", "Largo"))
+        assertTrue(choice.accepts("Corto"))
+        assertTrue(!choice.accepts("Mediano"))
+        assertTrue(com.fodorico.turnos.domain.Question("¿Fumás?", kind = "yes_no").accepts("No"))
+        assertTrue(!com.fodorico.turnos.domain.Question("¿Edad?", kind = "number").accepts("diez"))
+        assertTrue(!com.fodorico.turnos.domain.Question("¿Primera vez?", required = true, newOnly = true).mustAnswer)
+    }
+}

@@ -2,6 +2,7 @@ package com.fodorico.turnos.data.remote
 
 import com.fodorico.turnos.data.MorePanel
 import com.fodorico.turnos.data.ToolboxPanel
+import com.fodorico.turnos.data.GrowthPanel
 import com.fodorico.turnos.data.VisitBooker
 import com.fodorico.turnos.data.OfficePanel
 import com.fodorico.turnos.data.ClubPanel
@@ -205,6 +206,9 @@ class RemoteBooker(private val api: ApiClient) : Booker, VisitBooker by RemoteVi
     override suspend fun myBooking(token: String): MyBooking =
         TurnosJson.myBooking(api.get("/api/public/bookings/${encode(token)}") as JSONObject)
 
+    override suspend fun redeemMyPoints(token: String): MyBooking =
+        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/points", JSONObject()) as JSONObject)
+
     override suspend fun review(token: String, rating: Int, comment: String, nps: Int?): MyBooking {
         val body = JSONObject().put("rating", rating).put("comment", comment)
         nps?.let { body.put("nps", it) }
@@ -257,7 +261,7 @@ class RemoteBooker(private val api: ApiClient) : Booker, VisitBooker by RemoteVi
 }
 
 /** The business's side, with the owner's session [token]. */
-class RemotePanel(private val api: ApiClient, private val token: String) : Panel, ClubPanel by RemoteClub(api, token), OfficePanel by RemoteOffice(api, token), MorePanel by RemoteMore(api, token), ToolboxPanel by RemoteToolbox(api, token) {
+class RemotePanel(private val api: ApiClient, private val token: String) : Panel, ClubPanel by RemoteClub(api, token), OfficePanel by RemoteOffice(api, token), MorePanel by RemoteMore(api, token), ToolboxPanel by RemoteToolbox(api, token), GrowthPanel by RemoteGrowth(api, token) {
     override suspend fun startVisit(bookingId: Int): Booking =
         TurnosJson.booking(api.post("/api/bookings/$bookingId/start", null, token) as JSONObject)
 

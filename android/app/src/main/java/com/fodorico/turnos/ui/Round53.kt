@@ -114,6 +114,7 @@ fun BusinessExtras(deps: AppDeps, business: PublicBusiness, go: (Route) -> Unit)
         }
     }
     AwayNote(business)
+    BranchesNote(business)
     BusinessClub(deps, business)
     VisitExtras(deps, business, go)
 }

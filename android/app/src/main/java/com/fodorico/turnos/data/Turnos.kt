@@ -61,7 +61,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 /** A business's side: its agenda, services and resources. */
-interface Panel : ClubPanel, OfficePanel, MorePanel, ToolboxPanel {
+interface Panel : ClubPanel, OfficePanel, MorePanel, ToolboxPanel, GrowthPanel {
     /** The team marks when the visit really started and finished. */
     suspend fun startVisit(bookingId: Int): Booking
 
@@ -426,6 +426,9 @@ interface Booker : VisitBooker {
     /** Rate a booking they came to, once. */
     /** [nps] is how likely they are to recommend the business, 0..10, when it asks. */
     suspend fun review(token: String, rating: Int, comment: String, nps: Int? = null): MyBooking
+
+    /** Turns the customer's points into credit for their bookings. */
+    suspend fun redeemMyPoints(token: String): MyBooking
 
     /** The customer says they're coming. */
     suspend fun confirmAttendance(token: String): MyBooking

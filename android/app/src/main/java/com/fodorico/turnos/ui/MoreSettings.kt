@@ -155,6 +155,18 @@ private val SETTING_LABELS: Map<String, Int> = mapOf(
     "winback_percent" to R.string.setting_winback_percent,
     "ask_nps" to R.string.setting_ask_nps,
     "away_message" to R.string.setting_away_message,
+    "points_per_thousand" to R.string.setting_points_per_thousand,
+    "points_online_bonus" to R.string.setting_points_online_bonus,
+    "points_birthday_bonus" to R.string.setting_points_birthday_bonus,
+    "points_referral_bonus" to R.string.setting_points_referral_bonus,
+    "point_value_minor" to R.string.setting_point_value_minor,
+    "points_min_redeem" to R.string.setting_points_min_redeem,
+    "points_expire_days" to R.string.setting_points_expire_days,
+    "referral_reward_minor" to R.string.setting_referral_reward_minor,
+    "referral_min_minor" to R.string.setting_referral_min_minor,
+    "customer_portal" to R.string.setting_customer_portal,
+    "embed_label" to R.string.setting_embed_label,
+    "embed_color" to R.string.setting_embed_color,
 )
 
 private fun groupLabel(group: SettingGroup): Int = when (group) {
