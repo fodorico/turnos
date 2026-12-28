@@ -652,9 +652,23 @@ def answers_for(service: Service, answers: list[str]) -> list[dict[str, str]]:
     paired = []
     for index, question in enumerate(service.questions):
         answer = answers[index].strip() if index < len(answers) else ""
-        if question.get("required") and not answer:
+        if question.get("required") and not answer and not question.get("new_only"):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "missing_answer")
-        paired.append({"question": str(question["label"]), "answer": answer})
+        kind = question.get("kind", "text")
+        raw_options = question.get("options") or []
+        options = [str(o) for o in raw_options] if isinstance(raw_options, list) else []
+        if answer and kind == "yes_no" and answer not in ("Sí", "No"):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_answer")
+        if answer and kind == "choice" and options and answer not in options:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_answer")
+        if answer and kind == "number":
+            try:
+                float(answer.replace(",", "."))
+            except ValueError:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_answer"
+                ) from None
+        paired.append({"question": str(question["label"]), "answer": answer[:300]})
     return paired
 
 
@@ -968,6 +982,9 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
     service = await db.get_one(Service, booking.service_id)
     resource = await db.get_one(Resource, booking.resource_id)
     customer = await db.get_one(Customer, booking.customer_id)
+    from app.api.growth import can_redeem, location_of
+
+    place = await location_of(db, booking.resource_id)
     checkout_url = None
     if booking.status == BookingStatus.PENDING_DEPOSIT and not booking.deposit_paid:
         checkout_url = await db.scalar(
@@ -1038,6 +1055,13 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         tier_percent=tier_percent,
         refunded_minor=booking.refunded_minor,
         ask_nps=business.ask_nps,
+        points=customer.points if business.points_per_thousand > 0 else 0,
+        point_value_minor=business.point_value_minor if business.points_per_thousand > 0 else 0,
+        can_redeem_points=business.points_per_thousand > 0 and can_redeem(business, customer),
+        credit_minor_left=customer.credit_minor,
+        location_name=place.name if place else "",
+        location_address=place.address if place else "",
+        location_note=place.note if place else "",
         visit_number=(visits or 0) + 1,
         package_sessions_left=package_left,
         photos=len(photos),

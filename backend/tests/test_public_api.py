@@ -49,6 +49,7 @@ async def test_the_page_lists_services_with_price_and_deposit(
             "id": setup["resource_id"],
             "name": "Rosa",
             "kind": "Profesional",
+            "location_id": None,
             "price_minor": None,
             "bio": "",
             "specialties": [],

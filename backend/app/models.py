@@ -380,6 +380,27 @@ class Business(Base):
         JSONB, default=dict, server_default="{}"
     )
     away_message: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Loyalty points: earned per 1000 of the currency of attended bookings (0 turns points off),
+    # extra points for booking online, a visit in the birthday month and bringing a friend.
+    points_per_thousand: Mapped[int] = mapped_column(default=0, server_default="0")
+    points_online_bonus: Mapped[int] = mapped_column(default=0, server_default="0")
+    points_birthday_bonus: Mapped[int] = mapped_column(default=0, server_default="0")
+    points_referral_bonus: Mapped[int] = mapped_column(default=0, server_default="0")
+    # What one point is worth when it becomes credit, in minor units, and the fewest points
+    # that can be used at once.
+    point_value_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    points_min_redeem: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Points go away after this many days without a visit; 0 keeps them.
+    points_expire_days: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Credit for whoever brought a friend, once the friend's first visit is attended.
+    referral_reward_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # The fewest the friend's first booking must cost for the referral discount.
+    referral_min_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # Customers see their bookings, points and credit with a code sent to their phone.
+    customer_portal: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The embeddable booking button: its words and color (#RRGGBB).
+    embed_label: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    embed_color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -544,6 +565,11 @@ class Resource(Base):
     )
     # Minutes to clean or get ready after each booking, on top of the service's own.
     cleanup_minutes: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
+    # The branch it works at; null is the business's only place.
+    location_id: Mapped[int | None] = mapped_column(
+        ForeignKey("locations.id", ondelete="SET NULL", name="resources_location_id_fkey"),
+        index=True,
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -863,6 +889,10 @@ class Customer(Base):
     # Money in their favor at the business (a refund kept, a courtesy): it pays deposits online
     # first.
     credit_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # Loyalty points to spend; see PointEntry for how they came.
+    points: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Whoever brought them already got the reward for it.
+    referral_rewarded: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Their ID number (DNI), when the business asks for it.
     document: Mapped[str] = mapped_column(String(20), default="", server_default="")
     marketing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -2102,4 +2132,124 @@ class ChecklistTick(Base):
     )
     day: Mapped[date] = mapped_column(Date)
     by: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Location(Base):
+    """A branch of the business: its own address, where some professionals work."""
+
+    __tablename__ = "locations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    address: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # Shown on the page and in the messages ("Entrada por el costado").
+    note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    sort_order: Mapped[int] = mapped_column(default=0, server_default="0")
+    is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PointEntry(Base):
+    """A change to a customer's points: earned at a visit, used, given by hand or expired."""
+
+    __tablename__ = "point_entries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.id", ondelete="CASCADE"), index=True
+    )
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id", ondelete="SET NULL"))
+    change: Mapped[int] = mapped_column()
+    # visit, online, birthday, referral, redeem, adjust, expire, undo.
+    reason: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    by: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ApiKey(Base):
+    """A key another program uses to read the business's data; only its hash is kept."""
+
+    __tablename__ = "api_keys"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    prefix: Mapped[str] = mapped_column(String(12))
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Webhook(Base):
+    """An address told about bookings as they happen (simulated: the deliveries are logged)."""
+
+    __tablename__ = "webhooks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    url: Mapped[str] = mapped_column(String(300))
+    events: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    secret: Mapped[str] = mapped_column(String(64))
+    is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class WebhookDelivery(Base):
+    """One event that would have gone to a webhook, with its body and signature."""
+
+    __tablename__ = "webhook_deliveries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    webhook_id: Mapped[int] = mapped_column(
+        ForeignKey("webhooks.id", ondelete="CASCADE"), index=True
+    )
+    event: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict[str, object]] = mapped_column(JSONB)
+    signature: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PortalCode(Base):
+    """A code sent to a customer's phone (simulated) to open their page; only its hash is kept."""
+
+    __tablename__ = "portal_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    tries: Mapped[int] = mapped_column(default=0, server_default="0")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PortalSession(Base):
+    """A customer signed in to their page; the token's hash is kept, for a day."""
+
+    __tablename__ = "portal_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

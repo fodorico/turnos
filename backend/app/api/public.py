@@ -68,6 +68,7 @@ from app.models import (
     Coupon,
     Customer,
     GiftCard,
+    Location,
     MembershipPlan,
     NoShowRule,
     Notification,
@@ -128,10 +129,12 @@ from app.schemas import (
     GiftCardBalance,
     GiftCardCheck,
     HoursRange,
+    LocationRead,
     MessagesChoice,
     NextFreeRead,
     NoteChange,
     OtherBookingRead,
+    PointsRedeem,
     PostItem,
     ProductPick,
     ProposalAnswer,
@@ -428,6 +431,17 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         ask_birthday=business.ask_birthday,
         ask_heard_from=business.ask_heard_from,
         away_message=business.away_message,
+        locations=[
+            LocationRead.model_validate(loc)
+            for loc in await db.scalars(
+                select(Location)
+                .where(Location.business_id == business.id, Location.is_active)
+                .order_by(Location.sort_order, Location.id)
+            )
+        ],
+        points_per_thousand=business.points_per_thousand,
+        point_value_minor=business.point_value_minor,
+        customer_portal=business.customer_portal,
         ask_nps=business.ask_nps,
         closures=[
             PublicClosureRead.model_validate(closure)
@@ -550,6 +564,7 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                         instagram=resource.instagram,
                         languages=resource.languages,
                         portfolio=resource.portfolio,
+                        location_id=resource.location_id,
                     )
                     for resource in sorted(service.resources, key=lambda item: item.id)
                     if resource.is_active and resource.online
@@ -909,7 +924,9 @@ async def create_booking(
         must_pay_deposit=rule == NoShowRule.DEPOSIT,
         came_before=not is_new,
         referral_percent=max(
-            business.referral_percent if referrer else 0,
+            business.referral_percent
+            if referrer and pricing.per_person_minor * body.seats >= business.referral_min_minor
+            else 0,
             await birthday_percent_for(db, business, customer, body.starts_at),
             await first_visit_percent_for(db, business, customer),
             await member_percent_for(db, business, customer, body.starts_at),
@@ -1666,6 +1683,20 @@ async def join_waitlist(
         entry.part_of_day = body.part_of_day
     await db.commit()
     return WaitlistJoined(service_name=service.name, day=body.day)
+
+
+@router.post("/bookings/{token}/points", responses=NOT_FOUND)
+async def redeem_my_points(token: str, body: PointsRedeem, db: DbSession) -> PublicBookingRead:
+    """The customer turns their points into credit for their bookings. 409 points_off or
+    not_enough_points."""
+    from app.api.growth import redeem
+
+    booking = await _booking(db, token)
+    business = await db.get_one(Business, booking.business_id)
+    customer = await db.get_one(Customer, booking.customer_id)
+    await redeem(db, business, customer, body.points)
+    await db.commit()
+    return await public_view(db, booking, now())
 
 
 @router.post(
