@@ -27,12 +27,14 @@ interface VisitBooker {
     suspend fun recordView(slug: String)
 
     /** Pays a gift card (simulated) and answers its code. */
-    suspend fun buyGiftCard(slug: String, amountMinor: Long, buyer: CustomerInput, recipient: String, message: String): GiftCardBought
+    /** With [recipientPhone] and [deliverAt], the code reaches the recipient then (simulated). */
+    suspend fun buyGiftCard(slug: String, amountMinor: Long, buyer: CustomerInput, recipient: String, message: String, recipientPhone: String? = null, deliverAt: java.time.Instant? = null): GiftCardBought
 
     suspend fun checkGiftCard(slug: String, code: String): GiftCardBalance
 
     /** Pays a package of sessions (simulated). */
-    suspend fun buyPackage(slug: String, packageId: Int, buyer: CustomerInput): PackageBought
+    /** With [giftTo], the sessions are a present for that person. */
+    suspend fun buyPackage(slug: String, packageId: Int, buyer: CustomerInput, giftTo: CustomerInput? = null, message: String = ""): PackageBought
 
     suspend fun classes(slug: String, days: Int = 14): List<ClassTime>
 

@@ -99,6 +99,7 @@ fun ClubReportsDialog(deps: AppDeps, panel: Panel, business: Business, today: Lo
         "year" to R.string.year_title,
         "tips" to R.string.tips_split_title,
         "line" to R.string.queue_report_title,
+        "more" to R.string.more_reports_title,
     )
     Dialog2(stringResource(R.string.club_reports_title), "club_reports", onDismiss) { _ ->
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,6 +107,7 @@ fun ClubReportsDialog(deps: AppDeps, panel: Panel, business: Business, today: Lo
         }
         HorizontalDivider()
         when (page) {
+            "more" -> MoreReportsPage(panel, business, today)
             "outlook" -> Loading(rememberLoad(month) { panel.outlook(month) }) { o ->
                 Line2(stringResource(R.string.outlook_earned), Money.format(o.earnedMinor, cur))
                 Line2(stringResource(R.string.outlook_ahead), Money.format(o.bookedAheadMinor, cur))

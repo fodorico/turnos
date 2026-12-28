@@ -379,6 +379,9 @@ object TurnosJson {
             flagged = json.optBoolean("flagged"),
             labels = json.optJSONArray("labels")?.let { list -> (0 until list.length()).map { list.getString(it) } }.orEmpty(),
             proposedStartsAt = json.instantOrNull("proposed_starts_at"),
+            tentativeUntil = json.instantOrNull("tentative_until"),
+            overbooked = json.optBoolean("overbooked"),
+            refundedMinor = json.optLong("refunded_minor"),
         )
     }
 
@@ -694,6 +697,8 @@ object TurnosJson {
         lateCancelFeeMinor = json.optLong("late_cancel_fee_minor"),
         noShowFeeMinor = json.optLong("no_show_fee_minor"),
         hasPlans = json.optBoolean("has_plans"),
+        awayMessage = json.optString("away_message"),
+        askNps = json.optBoolean("ask_nps"),
         packages = json.optJSONArray("packages")?.map {
             PublicPackage(
                 it.getString("name"),
@@ -808,6 +813,10 @@ object TurnosJson {
         openNote = json.optString("open_note"),
         contactPreference = json.optString("contact_preference"),
         photos = json.optInt("photos"),
+        tier = json.optString("tier"),
+        tierPercent = json.optInt("tier_percent"),
+        refundedMinor = json.optLong("refunded_minor"),
+        askNps = json.optBoolean("ask_nps"),
     )
 
     fun receipt(json: JSONObject) = Receipt(

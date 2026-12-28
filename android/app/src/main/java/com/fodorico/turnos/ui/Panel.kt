@@ -524,6 +524,7 @@ private fun BookingCard(booking: Booking, business: Business, badge: String? = n
                 if (booking.visitsBefore == 0 && booking.status != BookingStatus.CANCELLED && booking.status != BookingStatus.EXPIRED) {
                     Tag(stringResource(R.string.agenda_first_visit), Tone.BRAND, modifier = Modifier.padding(end = 6.dp).testTag("booking_first_${booking.id}"))
                 }
+                BookingToolboxTags(booking)
                 StatusBadge(booking.status)
             }
             Text(booking.customer.fullName, style = MaterialTheme.typography.bodyLarge)
@@ -678,6 +679,7 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                 ClubTags(booking, flags, business.lateToleranceMinutes, deps.clock.instant())
                 NextVisitNote(booking, rebookDays, business.timezone)
                 BookingOfficeRow(panel, booking, business, onChanged)
+                BookingToolboxRow(deps, panel, booking, business, onChanged)
                 // When the visit really started and finished, and calling the customer in.
                 if (booking.status == BookingStatus.CONFIRMED) {
                     val visit: (suspend () -> Unit) -> Unit = { work ->
@@ -875,6 +877,7 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
     var weekly by remember { mutableStateOf(false) }
     var weeks by remember { mutableStateOf("8") }
     var seats by remember { mutableIntStateOf(1) }
+    var pencil by remember { mutableStateOf(false) }
     val chosenExtras = remember(serviceId) { mutableStateListOf<Int>() }
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
@@ -978,6 +981,7 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                         Switch(weekly, { weekly = it }, modifier = Modifier.testTag("booking_weekly"))
                         Text(stringResource(R.string.weekly_booking), modifier = Modifier.padding(start = 8.dp))
                     }
+                    if (!simple && !weekly) PencilSwitch(pencil) { pencil = it }
                     if (weekly) {
                         OutlinedTextField(
                             weeks,
@@ -1004,7 +1008,8 @@ private fun NewBookingDialog(deps: AppDeps, panel: Panel, business: Business, da
                                 val series = panel.bookWeekly(s, r, picked.startsAt, who, "", count)
                                 snackbar.showSnackbar(context.getString(R.string.weekly_done, series.created.size, series.skipped.size))
                             } else {
-                                panel.book(s, r, picked.startsAt, who, "", seats, chosenExtras.toList())
+                                if (pencil) panel.bookSpecial(s, r, picked.startsAt, who, "", tentative = true, overbook = false, seats = seats, extraIds = chosenExtras.toList())
+                                else panel.book(s, r, picked.startsAt, who, "", seats, chosenExtras.toList())
                             }
                             onBooked()
                         } catch (e: Exception) {
@@ -1898,6 +1903,11 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             if (!simple) MenuRow(Icons.Filled.Settings, stringResource(R.string.back_office_title), Modifier.testTag("business_back_office")) { clubOpen = "back_office" }
             if (!simple) MenuRow(Icons.Filled.Settings, stringResource(R.string.more_settings_title), Modifier.testTag("business_more_settings")) { clubOpen = "more_settings" }
             if (!simple) MenuRow(Icons.Filled.Check, stringResource(R.string.todos_title), Modifier.testTag("business_todos")) { clubOpen = "todos" }
+            if (!simple) MenuRow(Icons.Filled.Check, stringResource(R.string.checklist_title), Modifier.testTag("business_checklist")) { clubOpen = "checklist" }
+            if (!simple) MenuRow(Icons.Filled.DateRange, stringResource(R.string.polls_title), Modifier.testTag("business_polls")) { clubOpen = "polls" }
+            if (!simple) MenuRow(Icons.Filled.ShoppingCart, stringResource(R.string.stock_title), Modifier.testTag("business_stock")) { clubOpen = "stock" }
+            if (!simple) MenuRow(Icons.Filled.Share, stringResource(R.string.pay_links_title), Modifier.testTag("business_pay_links")) { clubOpen = "pay_links" }
+            MenuRow(Icons.Filled.Search, stringResource(R.string.search_title), Modifier.testTag("business_search")) { clubOpen = "search" }
         }
         MenuGroup(stringResource(R.string.group_customers)) {
             if (!simple) MenuRow(Icons.Filled.Email, stringResource(R.string.messages_title), Modifier.testTag("business_messages")) { outbox = true }
@@ -1982,6 +1992,11 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         "supplies" -> SuppliesDialog(deps, panel, business, clubToday, onDismiss = closeClub)
         "clock" -> ClockDialog(panel, business, clubToday, onDismiss = closeClub)
         "todos" -> TodosDialog(panel, onDismiss = closeClub)
+        "checklist" -> ChecklistDialog(panel, clubToday, onDismiss = closeClub)
+        "polls" -> PollsDialog(deps, panel, business, clubToday, onDismiss = closeClub)
+        "stock" -> StockDialog(deps, panel, business, onDismiss = closeClub)
+        "pay_links" -> PayLinksDialog(deps, panel, business, onDismiss = closeClub)
+        "search" -> PanelSearchDialog(panel, business, onDismiss = closeClub)
         "reports" -> ClubReportsDialog(deps, panel, business, clubToday, onDismiss = closeClub)
         "line" -> LineDialog(panel, business, onDismiss = closeClub)
         "day_help" -> DayHelpDialog(panel, business, onDismiss = closeClub)

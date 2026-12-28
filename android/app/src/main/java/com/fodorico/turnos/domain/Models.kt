@@ -387,6 +387,12 @@ data class Booking(
     val labels: List<String> = emptyList(),
     /** A new time the business offered and the customer hasn't answered. */
     val proposedStartsAt: Instant? = null,
+    /** Set while the booking is in pencil: it's freed at that time unless confirmed. */
+    val tentativeUntil: Instant? = null,
+    /** Booked over a time already taken. */
+    val overbooked: Boolean = false,
+    /** What was given back of the online payment. */
+    val refundedMinor: Long = 0,
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */
@@ -690,6 +696,9 @@ data class PublicBusiness(
     val noShowFeeMinor: Long = 0,
     /** It sells membership plans on its page. */
     val hasPlans: Boolean = false,
+    /** Shown on the page while the business is away; empty is none. */
+    val awayMessage: String = "",
+    val askNps: Boolean = false,
 )
 
 /** A coupon shown on the business's page: [percent] says whether [value] is a percent or money. */
@@ -847,6 +856,13 @@ data class MyBooking(
     /** whatsapp, sms, email or call; empty is no choice. */
     val contactPreference: String = "",
     val photos: Int = 0,
+    /** The customer's level this year: "", "silver" or "gold". */
+    val tier: String = "",
+    val tierPercent: Int = 0,
+    /** What was given back of the online payment. */
+    val refundedMinor: Long = 0,
+    /** The business asks 0..10 how likely they'd recommend it. */
+    val askNps: Boolean = false,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

@@ -3,7 +3,7 @@ package com.fodorico.turnos.domain
 /** How a setting of the business is edited. */
 enum class SettingType { BOOL, INT, MONEY, DECIMAL, HOUR, TEXT, LONGTEXT, TIME_TEXT, TIME_NULL, LIST_TEXT, LIST_INT, LIST_MONEY, WEEKDAYS, METHODS }
 
-enum class SettingGroup { BOOKING, MONEY, PROMOS, MESSAGES, LINE, PAGE, TEAM }
+enum class SettingGroup { BOOKING, RULES, MONEY, PROMOS, MESSAGES, LINE, PAGE, TEAM }
 
 /** One setting the business edits as a plain value: its server key, kind, limits and default. */
 data class SettingSpec(
@@ -115,4 +115,21 @@ val MORE_SETTINGS: List<SettingSpec> = listOf(
     SettingSpec("idle_logout_minutes", SettingGroup.TEAM, SettingType.INT, 0L, 480L, 0, 0, 0L),
     SettingSpec("quick_notes", SettingGroup.TEAM, SettingType.LIST_TEXT, 0L, 0L, 10, 60, emptyList<Any>()),
     SettingSpec("note_templates", SettingGroup.TEAM, SettingType.LIST_TEXT, 0L, 0L, 12, 120, emptyList<Any>()),
+    SettingSpec("block_with_debt", SettingGroup.RULES, SettingType.BOOL, 0L, 0L, 0, 0, false),
+    SettingSpec("no_show_deposit_percent", SettingGroup.RULES, SettingType.INT, 0L, 100L, 0, 0, 0L),
+    SettingSpec("no_show_deposit_cap_percent", SettingGroup.RULES, SettingType.INT, 0L, 100L, 0, 0, 100L),
+    SettingSpec("unconfirmed_release_hours", SettingGroup.RULES, SettingType.INT, 0L, 72L, 0, 0, 0L),
+    SettingSpec("new_customers_daily", SettingGroup.RULES, SettingType.INT, 0L, 100L, 0, 0, 0L),
+    SettingSpec("new_customer_notice_hours", SettingGroup.RULES, SettingType.INT, 0L, 168L, 0, 0, 0L),
+    SettingSpec("forgive_first_late_cancel", SettingGroup.RULES, SettingType.BOOL, 0L, 0L, 0, 0, false),
+    SettingSpec("pencil_hours", SettingGroup.RULES, SettingType.INT, 1L, 168L, 0, 0, 24L),
+    SettingSpec("overbook_daily", SettingGroup.RULES, SettingType.INT, 0L, 20L, 0, 0, 0L),
+    SettingSpec("tier_silver_minor", SettingGroup.PROMOS, SettingType.MONEY, 0L, 0L, 0, 0, 0L),
+    SettingSpec("tier_silver_percent", SettingGroup.PROMOS, SettingType.INT, 0L, 50L, 0, 0, 0L),
+    SettingSpec("tier_gold_minor", SettingGroup.PROMOS, SettingType.MONEY, 0L, 0L, 0, 0, 0L),
+    SettingSpec("tier_gold_percent", SettingGroup.PROMOS, SettingType.INT, 0L, 50L, 0, 0, 0L),
+    SettingSpec("winback_days", SettingGroup.PROMOS, SettingType.INT, 0L, 730L, 0, 0, 0L),
+    SettingSpec("winback_percent", SettingGroup.PROMOS, SettingType.INT, 0L, 50L, 0, 0, 0L),
+    SettingSpec("ask_nps", SettingGroup.MESSAGES, SettingType.BOOL, 0L, 0L, 0, 0, false),
+    SettingSpec("away_message", SettingGroup.PAGE, SettingType.LONGTEXT, 0L, 0L, 0, 300, ""),
 )

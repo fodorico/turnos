@@ -28,6 +28,7 @@ from app.bookings import (
     public_view,
     window,
 )
+from app.club import amount
 from app.config import Settings
 from app.limits import RateLimiter
 from app.models import (
@@ -39,6 +40,7 @@ from app.models import (
     Customer,
     CustomerPackage,
     GiftCard,
+    NotificationKind,
     Package,
     PageView,
     PhotoKind,
@@ -49,10 +51,12 @@ from app.models import (
     Service,
     WaitlistEntry,
 )
+from app.notify import page_url, queue
 from app.pricing import base_price
 from app.sales import normalize_code
 from app.schemas import (
     ClassTimeRead,
+    CustomerIn,
     ErrorRead,
     ExploreRead,
     GiftCardBought,
@@ -200,8 +204,31 @@ async def buy_gift_card(
     business = await _business(db, slug)
     if body.amount_minor not in business.gift_card_amounts:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_amount")
-    await customer_for(db, business, body.buyer)
+    buyer = await customer_for(db, business, body.buyer)
     card = await _new_card(db, business, body)
+    if body.recipient_phone:
+        # A present: the code reaches them when the buyer chose (simulated), or now.
+        at = now()
+        card.recipient_phone = body.recipient_phone
+        card.deliver_at = body.deliver_at if body.deliver_at and body.deliver_at > at else at
+        recipient = await customer_for(
+            db,
+            business,
+            CustomerIn(
+                full_name=body.recipient or body.buyer.full_name, phone=body.recipient_phone
+            ),
+        )
+        words = f' "{body.message}"' if body.message else ""
+        await queue(
+            db,
+            business,
+            recipient,
+            NotificationKind.NOTICE,
+            f"Hola {card.recipient.split()[0]}, {buyer.full_name} te regaló una gift card de "
+            f"{amount(card.amount_minor, business.currency)} en {business.name}.{words} "
+            f"Tu código: {card.code}. Usalo al reservar en {page_url(settings, business)}",
+            card.deliver_at,
+        )
     await db.commit()
     return GiftCardBought(
         code=card.code,
@@ -239,6 +266,10 @@ async def buy_package(
     if package is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "package_not_found")
     customer = await customer_for(db, business, body.buyer)
+    buyer = customer
+    if body.gift_to is not None:
+        # A present: the sessions are theirs, and they're told (simulated).
+        customer = await customer_for(db, business, body.gift_to)
     owned = CustomerPackage(
         business_id=business.id,
         customer_id=customer.id,
@@ -248,6 +279,18 @@ async def buy_package(
         online=True,
     )
     db.add(owned)
+    if body.gift_to is not None:
+        words = f' "{body.message}"' if body.message else ""
+        await queue(
+            db,
+            business,
+            customer,
+            NotificationKind.NOTICE,
+            f"Hola {customer.full_name.split()[0]}, {buyer.full_name} te regaló {package.name} "
+            f"({package.sessions} sesiones) en {business.name}.{words} Reservá con tu teléfono "
+            f"en {page_url(settings, business)} y elegí usar tu bono.",
+            now(),
+        )
     await db.commit()
     return PackageBought(
         name=package.name, sessions_left=owned.sessions_left, expires_at=owned.expires_at

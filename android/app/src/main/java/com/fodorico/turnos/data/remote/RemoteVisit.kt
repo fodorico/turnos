@@ -57,8 +57,10 @@ class RemoteVisit(private val api: ApiClient) : VisitBooker {
         api.post("${base(slug)}/view")
     }
 
-    override suspend fun buyGiftCard(slug: String, amountMinor: Long, buyer: CustomerInput, recipient: String, message: String): GiftCardBought {
+    override suspend fun buyGiftCard(slug: String, amountMinor: Long, buyer: CustomerInput, recipient: String, message: String, recipientPhone: String?, deliverAt: Instant?): GiftCardBought {
         val body = JSONObject().put("amount_minor", amountMinor).put("buyer", buyer(buyer)).put("recipient", recipient).put("message", message)
+        recipientPhone?.takeIf { it.isNotBlank() }?.let { body.put("recipient_phone", it) }
+        deliverAt?.let { body.put("deliver_at", it.toString()) }
         val json = api.post("${base(slug)}/gift-cards", body) as JSONObject
         return GiftCardBought(json.getString("code"), json.getLong("amount_minor"), json.optString("recipient"), json.atOrNull("expires_at"))
     }
@@ -71,8 +73,10 @@ class RemoteVisit(private val api: ApiClient) : VisitBooker {
         )
     }
 
-    override suspend fun buyPackage(slug: String, packageId: Int, buyer: CustomerInput): PackageBought {
-        val json = api.post("${base(slug)}/packages/$packageId/buy", JSONObject().put("buyer", buyer(buyer))) as JSONObject
+    override suspend fun buyPackage(slug: String, packageId: Int, buyer: CustomerInput, giftTo: CustomerInput?, message: String): PackageBought {
+        val body = JSONObject().put("buyer", buyer(buyer)).put("message", message)
+        giftTo?.let { body.put("gift_to", buyer(it)) }
+        val json = api.post("${base(slug)}/packages/$packageId/buy", body) as JSONObject
         return PackageBought(json.getString("name"), json.getInt("sessions_left"), json.at("expires_at"))
     }
 

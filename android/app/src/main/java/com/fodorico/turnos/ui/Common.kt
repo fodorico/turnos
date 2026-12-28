@@ -105,6 +105,22 @@ fun errorMessage(context: Context, error: Throwable): String {
     val code = (error as? TurnosException)?.code
     val id = when (code) {
         "slot_taken" -> R.string.error_slot_taken
+        "overbook_off" -> R.string.error_overbook_off
+        "overbook_full" -> R.string.error_overbook_full
+        "not_pencilled" -> R.string.error_not_pencilled
+        "not_cancelled" -> R.string.error_not_cancelled
+        "already_started" -> R.string.error_already_started
+        "too_much" -> R.string.error_too_much
+        "poll_closed" -> R.string.error_poll_closed
+        "already_received" -> R.string.error_already_received
+        "already_paid" -> R.string.error_already_paid
+        "link_expired" -> R.string.error_link_expired
+        "invalid_family" -> R.string.error_invalid_family
+        "no_change" -> R.string.error_no_change
+        "invalid_hours" -> R.string.error_invalid_hours
+        "unpaid_charges" -> R.string.error_unpaid_charges
+        "too_soon_for_new" -> R.string.error_too_soon_for_new
+        "new_customers_full" -> R.string.error_new_customers_full
         "slot_unavailable" -> R.string.error_slot_unavailable
         "too_late" -> R.string.error_too_late
         "not_active", "not_pending" -> R.string.error_not_active

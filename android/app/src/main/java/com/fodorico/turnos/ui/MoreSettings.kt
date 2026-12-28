@@ -138,10 +138,28 @@ private val SETTING_LABELS: Map<String, Int> = mapOf(
     "idle_logout_minutes" to R.string.setting_idle_logout_minutes,
     "quick_notes" to R.string.setting_quick_notes,
     "note_templates" to R.string.setting_note_templates,
+    "block_with_debt" to R.string.setting_block_with_debt,
+    "no_show_deposit_percent" to R.string.setting_no_show_deposit_percent,
+    "no_show_deposit_cap_percent" to R.string.setting_no_show_deposit_cap_percent,
+    "unconfirmed_release_hours" to R.string.setting_unconfirmed_release_hours,
+    "new_customers_daily" to R.string.setting_new_customers_daily,
+    "new_customer_notice_hours" to R.string.setting_new_customer_notice_hours,
+    "forgive_first_late_cancel" to R.string.setting_forgive_first_late_cancel,
+    "pencil_hours" to R.string.setting_pencil_hours,
+    "overbook_daily" to R.string.setting_overbook_daily,
+    "tier_silver_minor" to R.string.setting_tier_silver_minor,
+    "tier_silver_percent" to R.string.setting_tier_silver_percent,
+    "tier_gold_minor" to R.string.setting_tier_gold_minor,
+    "tier_gold_percent" to R.string.setting_tier_gold_percent,
+    "winback_days" to R.string.setting_winback_days,
+    "winback_percent" to R.string.setting_winback_percent,
+    "ask_nps" to R.string.setting_ask_nps,
+    "away_message" to R.string.setting_away_message,
 )
 
 private fun groupLabel(group: SettingGroup): Int = when (group) {
     SettingGroup.BOOKING -> R.string.setting_group_booking
+    SettingGroup.RULES -> R.string.setting_group_rules
     SettingGroup.MONEY -> R.string.setting_group_money
     SettingGroup.PROMOS -> R.string.setting_group_promos
     SettingGroup.MESSAGES -> R.string.setting_group_messages

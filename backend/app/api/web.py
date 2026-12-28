@@ -263,6 +263,16 @@ async def queue_place_page(token: str) -> HTMLResponse:
     return _page()
 
 
+@router.get("/encuesta/{code}")
+async def poll_page(code: str) -> HTMLResponse:
+    return _page()
+
+
+@router.get("/cobro/{code}")
+async def pay_link_page(code: str) -> HTMLResponse:
+    return _page()
+
+
 @router.get("/presupuesto/{code}")
 async def quote_page(code: str) -> HTMLResponse:
     return _page()
@@ -361,6 +371,26 @@ async def panel_services() -> HTMLResponse:
 
 @router.get("/panel/fila")
 async def panel_fila() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/encuestas")
+async def panel_polls_page() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/stock")
+async def panel_stock_page() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/cobros")
+async def panel_pay_links_page() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/checklist")
+async def panel_checklist_page() -> HTMLResponse:
     return _page()
 
 

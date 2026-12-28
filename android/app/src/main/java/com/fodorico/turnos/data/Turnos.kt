@@ -61,7 +61,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 /** A business's side: its agenda, services and resources. */
-interface Panel : ClubPanel, OfficePanel, MorePanel {
+interface Panel : ClubPanel, OfficePanel, MorePanel, ToolboxPanel {
     /** The team marks when the visit really started and finished. */
     suspend fun startVisit(bookingId: Int): Booking
 
@@ -424,7 +424,8 @@ interface Booker : VisitBooker {
     suspend fun myBooking(token: String): MyBooking
 
     /** Rate a booking they came to, once. */
-    suspend fun review(token: String, rating: Int, comment: String): MyBooking
+    /** [nps] is how likely they are to recommend the business, 0..10, when it asks. */
+    suspend fun review(token: String, rating: Int, comment: String, nps: Int? = null): MyBooking
 
     /** The customer says they're coming. */
     suspend fun confirmAttendance(token: String): MyBooking
@@ -436,7 +437,8 @@ interface Booker : VisitBooker {
     suspend fun arrive(token: String): MyBooking
 
     /** Hear when a time frees up on [day] for the service. */
-    suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput)
+    /** Optionally only with [resourceId] and between [fromHour] and [untilHour]. */
+    suspend fun joinWaitlist(slug: String, serviceId: Int, day: LocalDate, customer: CustomerInput, resourceId: Int? = null, fromHour: Int? = null, untilHour: Int? = null)
 
     suspend fun cancel(token: String, reason: String = ""): MyBooking
 

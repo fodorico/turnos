@@ -842,3 +842,18 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .lazy-report td { padding: 4px 6px; border-bottom: 1px solid var(--border, #e5e5e5); font-size: .9rem; }
 .screen-line { display: grid; gap: 8px; margin-top: 16px; }
 .contact-choice select { display: block; margin-top: 4px; }
+/* Tanda 121: polls, stock, checklist, budgets and the hours line. */
+.poll-pick.yes { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.poll-pick.maybe { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.poll-option.chosen, .poll-options li.chosen { outline: 2px solid var(--accent); }
+.poll-row input, .order-line input, .order-line select { min-width: 0; }
+.order-item.late, .budget-lines li.over { border-left: 3px solid var(--warn); padding-left: 8px; }
+.checklist-days { flex-wrap: wrap; gap: 4px; }
+.day-dot { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-size: 12px; background: var(--danger-soft); color: var(--danger); }
+.day-dot.half { background: var(--warn-soft); color: var(--warn); }
+.day-dot.ok { background: var(--ok-soft); color: var(--ok); }
+.nps-row { flex-wrap: wrap; gap: 4px; }
+.nps-chip { min-width: 36px; }
+.preview-item .bubble { background: var(--accent-soft); border-radius: 12px; padding: 8px 12px; }
+.booking-history { margin: 6px 0 0; padding-left: 18px; }
+.closes-at, .opens-at { margin-left: 4px; }

@@ -5,7 +5,7 @@ import calendar
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.availability import day_bounds
@@ -90,7 +90,10 @@ async def active_membership(
             select(Membership, MembershipPlan)
             .join(MembershipPlan, MembershipPlan.id == Membership.plan_id)
             .where(
-                Membership.customer_id == customer_id,
+                or_(
+                    Membership.customer_id == customer_id,
+                    Membership.partner_customer_id == customer_id,
+                ),
                 Membership.ended_at.is_(None),
                 Membership.paused_at.is_(None),
                 Membership.started_on <= day,
@@ -125,8 +128,12 @@ async def included_left(
     start = period_start(membership, day)
     end = add_months(start, 1)
     tz = ZoneInfo(business.timezone)
+    # A shared membership's visits count for both people.
     query = select(func.count(Booking.id)).where(
-        Booking.customer_id == membership.customer_id,
+        Booking.customer_id.in_(
+            [membership.customer_id]
+            + ([membership.partner_customer_id] if membership.partner_customer_id else [])
+        ),
         Booking.starts_at >= day_bounds(start, tz)[0],
         Booking.starts_at < day_bounds(end, tz)[0],
         Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
@@ -245,6 +252,9 @@ async def use_supplies(db: AsyncSession, business: Business, booking: Booking) -
             continue
         before = product.stock
         product.stock = max(0, product.stock - supply.quantity * max(1, booking.seats))
+        from app.api.toolbox import record_move
+
+        record_move(db, product, product.stock - before, "service", note=f"Turno {booking.id}")
         await low_stock_alert(db, business, product, before)
 
 
