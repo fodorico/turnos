@@ -1,15 +1,16 @@
 /* Turnos: the booking web's design. Tokens first, then the layout, then each piece. */
 :root {
-  --bg: #f6f5f1; --surface: #ffffff; --surface-2: #f0efe9; --fg: #1b1c1a; --muted: #686a64; --faint: #9a9b94;
-  --line: #e3e2da; --line-strong: #cfcdc3;
-  --accent: #2f6f5e; --accent-strong: #245848; --accent-fg: #ffffff; --accent-soft: #e3f0eb; --accent-ink: #1f4e41;
-  --danger: #b03a2b; --danger-soft: #fbe9e6; --warn: #8a5a00; --warn-soft: #fdf1d8; --ok: #2b6f3a; --ok-soft: #e4f3e7;
-  --info: #2f5a8a; --info-soft: #e6eef8;
-  --star: #d29318;
-  --radius: 16px; --radius-sm: 10px; --radius-pill: 999px;
-  --shadow-1: 0 1px 2px rgb(20 24 20 / 6%), 0 1px 1px rgb(20 24 20 / 4%);
-  --shadow-2: 0 6px 20px -6px rgb(20 24 20 / 18%), 0 2px 6px rgb(20 24 20 / 6%);
-  --shadow-3: 0 18px 40px -12px rgb(20 24 20 / 28%);
+  --bg: #f7f7fb; --surface: #ffffff; --surface-2: #f1f1f8; --fg: #11121a; --muted: #5c5f73; --faint: #9598ab;
+  --line: #e8e8f1; --line-strong: #d5d5e3;
+  --accent: #5b4cf5; --accent-strong: #4a3be0; --accent-fg: #ffffff; --accent-soft: #efedff; --accent-ink: #3a2cbf;
+  --accent-2: color-mix(in srgb, var(--accent) 45%, #e0479e);
+  --danger: #d23a3a; --danger-soft: #fdeceb; --warn: #9a5b00; --warn-soft: #fff3dc; --ok: #138a52; --ok-soft: #e2f6ec;
+  --info: #2563c9; --info-soft: #e7effd;
+  --star: #f5a524;
+  --radius: 20px; --radius-sm: 12px; --radius-pill: 999px;
+  --shadow-1: 0 1px 2px rgb(17 18 40 / 5%), 0 2px 8px -2px rgb(17 18 40 / 6%);
+  --shadow-2: 0 10px 30px -10px rgb(40 30 120 / 22%), 0 2px 6px rgb(17 18 40 / 5%);
+  --shadow-3: 0 24px 50px -14px rgb(40 30 120 / 32%);
   --ease: cubic-bezier(.2, .7, .2, 1);
   --card: var(--surface);
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -18,21 +19,23 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #111312; --surface: #1a1d1b; --surface-2: #232725; --fg: #ecede8; --muted: #a4a69e; --faint: #74776f;
-    --line: #2b2f2c; --line-strong: #3a3f3b;
-    --accent: #6fc2a8; --accent-strong: #8fd3bc; --accent-fg: #0b1f19; --accent-soft: #1b3029; --accent-ink: #a6e0cd;
-    --danger: #ef8a7a; --danger-soft: #3a201c; --warn: #f0c060; --warn-soft: #33290f; --ok: #82d494; --ok-soft: #173020;
-    --info: #8cb7ea; --info-soft: #18263a; --star: #f0b43c;
+    --bg: #0c0d14; --surface: #15161f; --surface-2: #1d1f2b; --fg: #f0f0f6; --muted: #a3a6ba; --faint: #6f7287;
+    --line: #262838; --line-strong: #35384b;
+    --accent: #8f85ff; --accent-strong: #aaa2ff; --accent-fg: #0d0b26; --accent-soft: #221f45; --accent-ink: #c3bdff;
+    --accent-2: color-mix(in srgb, var(--accent) 50%, #f472b6);
+    --danger: #ff8a80; --danger-soft: #3a1c1c; --warn: #f5c15c; --warn-soft: #33270e; --ok: #5ad69a; --ok-soft: #10301f;
+    --info: #8db4ff; --info-soft: #172440; --star: #f7b63e;
     --shadow-1: 0 1px 2px rgb(0 0 0 / 40%); --shadow-2: 0 8px 24px -8px rgb(0 0 0 / 60%); --shadow-3: 0 20px 44px -12px rgb(0 0 0 / 70%);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #111312; --surface: #1a1d1b; --surface-2: #232725; --fg: #ecede8; --muted: #a4a69e; --faint: #74776f;
-  --line: #2b2f2c; --line-strong: #3a3f3b;
-  --accent: #6fc2a8; --accent-strong: #8fd3bc; --accent-fg: #0b1f19; --accent-soft: #1b3029; --accent-ink: #a6e0cd;
-  --danger: #ef8a7a; --danger-soft: #3a201c; --warn: #f0c060; --warn-soft: #33290f; --ok: #82d494; --ok-soft: #173020;
-  --info: #8cb7ea; --info-soft: #18263a; --star: #f0b43c;
+  --bg: #0c0d14; --surface: #15161f; --surface-2: #1d1f2b; --fg: #f0f0f6; --muted: #a3a6ba; --faint: #6f7287;
+  --line: #262838; --line-strong: #35384b;
+  --accent: #8f85ff; --accent-strong: #aaa2ff; --accent-fg: #0d0b26; --accent-soft: #221f45; --accent-ink: #c3bdff;
+  --accent-2: color-mix(in srgb, var(--accent) 50%, #f472b6);
+  --danger: #ff8a80; --danger-soft: #3a1c1c; --warn: #f5c15c; --warn-soft: #33270e; --ok: #5ad69a; --ok-soft: #10301f;
+  --info: #8db4ff; --info-soft: #172440; --star: #f7b63e;
   --shadow-1: 0 1px 2px rgb(0 0 0 / 40%); --shadow-2: 0 8px 24px -8px rgb(0 0 0 / 60%); --shadow-3: 0 20px 44px -12px rgb(0 0 0 / 70%);
   color-scheme: dark;
 }
@@ -213,7 +216,7 @@ body.has-bar #toast { bottom: calc(100px + env(safe-area-inset-bottom)); }
   border: 1px solid var(--line); box-shadow: var(--shadow-1); }
 .hero .top { display: flex; gap: 14px; align-items: center; }
 .avatar { width: 64px; height: 64px; flex: none; border-radius: 18px; display: grid; place-items: center; font-size: 1.45rem; font-weight: 800; color: #fff; letter-spacing: -.02em;
-  background: linear-gradient(135deg, var(--hero, #2f6f5e), color-mix(in srgb, var(--hero, #2f6f5e) 60%, #000)); box-shadow: var(--shadow-2); }
+  background: linear-gradient(135deg, var(--hero, var(--accent)), color-mix(in srgb, var(--hero, var(--accent)) 60%, #000)); box-shadow: var(--shadow-2); }
 .avatar.sm { width: 38px; height: 38px; border-radius: 50%; font-size: .9rem; box-shadow: none; }
 .hero h1 { margin: 0; }
 .hero .rating { display: flex; align-items: center; gap: 6px; font-size: .92rem; color: var(--muted); margin: 4px 0 0; }
@@ -881,3 +884,81 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .photo-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .photo-row figure, .team-photo { margin: 0; text-align: center; }
 .photo-row img, .team-photo img { width: 140px; height: 140px; object-fit: cover; border-radius: 10px; }
+
+/* 2026 refresh: a brighter palette, more air, bigger type, a gradient for the main actions and
+   cards that float instead of sitting on lines. Later rules here win over the ones above. */
+body { font-size: 16.5px; background:
+  radial-gradient(900px 420px at 85% -120px, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
+  radial-gradient(700px 360px at -10% -80px, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 70%),
+  var(--bg); background-attachment: fixed; }
+h1 { font-weight: 850; letter-spacing: -.035em; }
+h2 { font-size: 1.22rem; font-weight: 800; letter-spacing: -.02em; margin-top: 30px; }
+header { border-bottom-color: transparent; box-shadow: 0 1px 0 color-mix(in srgb, var(--line) 80%, transparent); }
+.brand { font-weight: 850; letter-spacing: -.02em; }
+.brand::before { border-radius: 9px; }
+.card, .section { border-color: color-mix(in srgb, var(--line) 70%, transparent); box-shadow: var(--shadow-1); }
+button.card:hover, a.card:hover { box-shadow: var(--shadow-2); border-color: color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.btn { border-radius: 14px; border: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--accent) 85%, transparent); }
+.btn:hover { background: linear-gradient(135deg, var(--accent-strong), var(--accent-2)); filter: saturate(1.08); }
+.btn.secondary { background: var(--surface); border: 1px solid var(--line-strong); color: var(--fg); }
+.btn.secondary:hover { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent-ink); }
+.btn.danger { border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line)); background: transparent; }
+.btn svg { width: 18px; height: 18px; }
+.chip { border-color: var(--line); font-weight: 600; }
+.chip[aria-pressed="true"] { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; }
+.tag { border-radius: 8px; padding: 3px 8px; font-weight: 650; }
+.notice { border: 0; background: var(--accent-soft); border-radius: 14px; }
+input, textarea, select { border-radius: 14px; border-color: var(--line-strong); background: var(--surface); }
+
+/* The business page: a hero with the brand's glow, calm contact buttons, services as cards. */
+.hero { border: 0; border-radius: 28px; padding: 22px; box-shadow: var(--shadow-2);
+  background: radial-gradient(140% 120% at 100% 0%, color-mix(in srgb, var(--hero, var(--accent)) 26%, transparent) 0%, transparent 60%),
+    radial-gradient(90% 90% at 0% 100%, color-mix(in srgb, var(--accent-2) 12%, transparent) 0%, transparent 60%), var(--surface); }
+.hero .avatar { border-radius: 20px; background: linear-gradient(135deg, var(--hero, var(--accent)), var(--accent-2)); }
+.actions { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); }
+.action { background: color-mix(in srgb, var(--surface-2) 80%, transparent); border-radius: 16px; font-weight: 650; padding: 12px 6px; transition: transform .12s var(--ease), background .12s; }
+.action:hover { background: var(--accent-soft); border-color: transparent; transform: translateY(-1px); }
+details.more-actions { display: contents; }
+details.more-actions > summary { list-style: none; }
+details.more-actions > summary::-webkit-details-marker { display: none; }
+details.more-actions[open] > summary { background: var(--accent-soft); }
+.more-actions-list { grid-column: 1 / -1; margin-top: 0; }
+.again-card { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; border-left: 4px solid var(--accent); }
+.again-card .again-go { color: var(--accent); font-weight: 700; white-space: nowrap; font-size: .92rem; }
+.service { border-radius: 22px; padding: 18px; }
+.service::before { width: 5px; border-radius: 0 4px 4px 0; }
+.svc-name { font-size: 1.08rem; }
+.svc-side .price { font-size: 1.1rem; font-weight: 850; letter-spacing: -.01em; }
+.svc-side .go { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; color: var(--accent-fg);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); font-size: .84rem; }
+.class-day > summary { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; cursor: pointer; list-style: none; }
+.class-day > summary::-webkit-details-marker { display: none; }
+.class-day[open] > summary { margin-bottom: 8px; }
+.class-group { margin-top: 8px; }
+.class-name { margin: 0 0 6px; font-weight: 650; }
+.class-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+.class-slot { min-height: 34px; padding: 4px 10px; gap: 6px; font-variant-numeric: tabular-nums; }
+.class-slot .seats { font-size: .76rem; color: var(--muted); font-weight: 600; }
+
+/* The panel: the day's bookings come first; the tools fold under "Herramientas del día". */
+.day-nav { align-items: center; }
+.day-nav .new-booking-open { margin-left: auto; width: auto; }
+.agenda-filters { margin: 6px 0; }
+details.day-tools { margin-top: 18px; }
+details.day-tools > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; list-style: none; }
+details.day-tools > summary::-webkit-details-marker { display: none; }
+details.day-tools > summary::after { content: "▾"; margin-left: auto; color: var(--muted); transition: transform .15s; }
+details.day-tools[open] > summary::after { transform: rotate(180deg); }
+details.day-tools[open] > summary { margin-bottom: 10px; }
+.panel-tabs .tab.on { color: var(--accent); }
+.week-day.on { background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important; border-color: transparent !important; }
+details.more-booking-actions { margin-top: 8px; }
+details.more-booking-actions > summary { cursor: pointer; color: var(--accent); font-weight: 650; font-size: .9rem; list-style: none; display: inline-flex; align-items: center; gap: 4px; }
+details.more-booking-actions > summary::-webkit-details-marker { display: none; }
+details.more-booking-actions > summary::after { content: "▾"; font-size: .8em; }
+details.more-booking-actions[open] > summary::after { content: "▴"; }
+.again-card { flex-wrap: wrap; }
+.again-card .again-text { flex: 1 1 200px; min-width: 0; }
+.actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.class-slot .seats { color: var(--warn); }

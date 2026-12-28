@@ -42,7 +42,7 @@ class AppScreenshotsTest {
     @Before
     fun onlyWhenAsked() = assumeTrue(System.getProperty("shots") == "true")
 
-    private fun deps(demo: DemoTurnos, tokens: MutableList<String>) = AppDeps(
+    private fun deps(demo: DemoTurnos, tokens: MutableList<String>, simple: Boolean = false) = AppDeps(
         booker = demo,
         panel = demo,
         demo = true,
@@ -58,6 +58,7 @@ class AppScreenshotsTest {
         onSignOut = {},
         account = null,
         clock = clock,
+        simpleMode = { simple },
     )
 
     private fun count(tag: String? = null, text: String? = null): Int =
@@ -94,10 +95,10 @@ class AppScreenshotsTest {
         shot("05-turno-$theme")
     }
 
-    private fun panel(dark: Boolean) {
-        val theme = if (dark) "dark" else "light"
+    private fun panel(dark: Boolean, simple: Boolean = false) {
+        val theme = (if (simple) "simple-" else "") + if (dark) "dark" else "light"
         val demo = DemoTurnos(clock)
-        compose.setContent { TurnosTheme(dark = dark) { TurnosApp(deps(demo, mutableListOf()), start = listOf(Route.Start, Route.Panel)) } }
+        compose.setContent { TurnosTheme(dark = dark) { TurnosApp(deps(demo, mutableListOf(), simple), start = listOf(Route.Start, Route.Panel)) } }
         compose.waitForIdle()
         shot("10-agenda-$theme")
         compose.onNodeWithTag("tab_customers").performClick()
@@ -118,6 +119,9 @@ class AppScreenshotsTest {
 
     @Test
     fun panelLight() = panel(dark = false)
+
+    @Test
+    fun panelSimple() = panel(dark = false, simple = true)
 
     @Test
     fun panelDark() = panel(dark = true)

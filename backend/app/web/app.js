@@ -3130,6 +3130,13 @@ const TRANSLATIONS = {
     "del {0}": "from {0}",
     "Trasladables, según la regla de la ley. Confirmalos antes de tildarlos: el Gobierno puede moverlos.": "Movable holidays, by the law's rule. Check them before ticking: the government can move them.",
     "Los feriados fijos, con Carnaval y Viernes Santo según la Pascua, y los trasladables con la fecha que da la ley. Los días puente cambian cada año: cargalos a mano en Días cerrados.": "The fixed holidays, with Carnival and Good Friday worked out from Easter, and the movable ones on the date the law gives. Bridge days change every year: add them by hand in Closed days.",
+    "Herramientas del día": "Day tools",
+    "Más acciones": "More actions",
+    "Más": "More",
+    "1 horario": "1 time",
+    "{0} horarios": "{0} times",
+    "1 lugar": "1 spot",
+    "{0} lugares": "{0} spots",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -6222,6 +6229,13 @@ const TRANSLATIONS = {
     "del {0}": "de {0}",
     "Trasladables, según la regla de la ley. Confirmalos antes de tildarlos: el Gobierno puede moverlos.": "Móveis, pela regra da lei. Confirme antes de marcar: o governo pode mudá-los.",
     "Los feriados fijos, con Carnaval y Viernes Santo según la Pascua, y los trasladables con la fecha que da la ley. Los días puente cambian cada año: cargalos a mano en Días cerrados.": "Os feriados fixos, com Carnaval e Sexta-feira Santa pela Páscoa, e os móveis na data que a lei dá. As pontes mudam todo ano: carregue à mão em Dias fechados.",
+    "Herramientas del día": "Ferramentas do dia",
+    "Más acciones": "Mais ações",
+    "Más": "Mais",
+    "1 horario": "1 horário",
+    "{0} horarios": "{0} horários",
+    "1 lugar": "1 vaga",
+    "{0} lugares": "{0} vagas",
   },
 };
 
@@ -6548,6 +6562,17 @@ async function share(title, url) {
 }
 
 /** el("p", {class: "x"}, "text", child) builds an element; strings become text nodes. */
+// append and replaceChildren print `false` and `null` as text, and the pages build children with
+// "cond && node": drop those, as el() does.
+for (const proto of [Element.prototype, DocumentFragment.prototype]) {
+  for (const name of ["append", "prepend", "replaceChildren"]) {
+    const original = proto[name];
+    proto[name] = function (...nodes) {
+      return original.apply(this, nodes.flat(Infinity).filter((node) => node !== false && node !== null && node !== undefined));
+    };
+  }
+}
+
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -6864,6 +6889,8 @@ function icon(name) {
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
     tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   };
   const holder = document.createElement("span");
   holder.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="ico">${paths[name] || ""}</svg>`;
@@ -6888,7 +6915,7 @@ function applyBrand(color) {
   ["--hero", "--accent", "--accent-strong", "--accent-soft", "--accent-ink"].forEach((name) => root.removeProperty(name));
   const meta = document.querySelector('meta[name="theme-color"]');
   const brand = safeColor(color);
-  if (meta) meta.setAttribute("content", brand || "#2f6f5e");
+  if (meta) meta.setAttribute("content", brand || "#5b4cf5");
   if (!brand) return;
   root.setProperty("--hero", brand);
   const theme = document.documentElement.dataset.theme;
@@ -6964,7 +6991,7 @@ function serviceCard(slug, business, service, suffix = "") {
         service.min_seats > 1 && el("span", { class: "tag min-seats" }, t("Se dicta con {0} o más", service.min_seats)),
         service.requires_service_name && el("span", { class: "tag warn needs-previous" }, t("Antes hay que hacer {0}", service.requires_service_name)),
         service.popular && el("span", { class: "tag ok popular-tag" }, t("El más pedido")),
-        service.is_new && el("span", { class: "tag accent new-tag" }, t("Nuevo")),
+        service.is_new && !business.services.every((x) => x.is_new) && el("span", { class: "tag accent new-tag" }, t("Nuevo")),
         service.was_price_minor > 0 && el("span", { class: "tag ok offer-tag" }, t("Oferta")),
         service.online_meeting && el("span", { class: "tag accent" }, t("Por videollamada")),
         service.at_home && el("span", { class: "tag accent" }, t("A domicilio")),
@@ -6972,9 +6999,7 @@ function serviceCard(slug, business, service, suffix = "") {
         service.available_from && service.available_from > localDay(new Date(), business.timezone) && el("span", { class: "tag accent" }, t("Desde el {0}", longDay(service.available_from))),
         service.available_until && el("span", { class: "tag warn" }, t("Hasta el {0}", longDay(service.available_until))),
         service.deposit_first_visit_only && service.deposit_minor > 0 && el("span", { class: "tag ok" }, t("Sin seña si ya viniste")),
-        service.deposit_minor > 0
-          ? el("span", { class: "tag warn" }, t("seña {0}", money(service.deposit_minor, business.currency)))
-          : el("span", { class: "tag" }, t("sin seña")),
+        service.deposit_minor > 0 && el("span", { class: "tag warn" }, t("seña {0}", money(service.deposit_minor, business.currency))),
         el("span", { class: "tag accent soon", hidden: true }))),
     el("span", { class: "svc-side" },
       el("span", { class: "price" },
@@ -7253,6 +7278,22 @@ async function panelPage() {
       el("button", { class: "btn secondary small-btn", onclick: () => goDay(localDay(new Date(), zone)) }, t("Hoy")),
       el("button", { class: "btn secondary small-btn", "aria-label": t("Día siguiente"), onclick: () => goDay(shiftDay(day, 1)) }, "›"),
       el("input", { type: "date", class: "day-pick", value: day, "aria-label": t("Elegir día"), onchange: (event) => event.target.value && goDay(event.target.value) }),
+      el("button", { class: "btn small-btn new-booking-open", onclick: async () => {
+        if (adding.firstChild) return adding.replaceChildren();
+        const form = await newBookingForm(business.slug, zone, day, () => { adding.replaceChildren(); draw().catch(failed); });
+        if (form) adding.replaceChildren(form);
+      } }, icon("plus"), t("Nuevo turno"))),
+    adding,
+    banner,
+    week,
+    title,
+    summary,
+    el("div", { class: "filters no-print agenda-filters" }, mineToggle, statusChips),
+    list,
+    // Everything else for the day, one tap away, so the bookings come first.
+    el("details", { class: "card day-tools no-print adv-block" },
+      el("summary", {}, icon("settings"), t("Herramientas del día")),
+      el("div", { class: "agenda-actions" },
       el("button", { class: "btn secondary small-btn", onclick: () => window.print() }, t("Imprimir el día")),
       el("button", { class: "btn secondary small-btn complete-past", onclick: async (event) => {
         const button = event.currentTarget;
@@ -7273,23 +7314,10 @@ async function panelPage() {
         event.currentTarget.setAttribute("aria-pressed", String(columns));
         event.currentTarget.textContent = columns ? t("En una lista") : t("Por profesional");
         draw().catch(failed);
-      } }, columns ? t("En una lista") : t("Por profesional")),
-      el("button", { class: "btn small-btn new-booking-open", onclick: async () => {
-        if (adding.firstChild) return adding.replaceChildren();
-        const form = await newBookingForm(business.slug, zone, day, () => { adding.replaceChildren(); draw().catch(failed); });
-        if (form) adding.replaceChildren(form);
-      } }, t("Nuevo turno"))),
-    adding,
-    banner,
-    week,
-    title,
-    summary,
-    tools,
-    todosBlock(resources),
-    mineToggle && el("div", { class: "filters no-print" }, mineToggle),
-    statusChips,
-    extrasBar,
-    list,
+      } }, columns ? t("En una lista") : t("Por profesional"))),
+      tools,
+      todosBlock(resources),
+      extrasBar),
     el("p", { class: "small muted" }, t("Los horarios son los de {0}.", zone.split("/").pop().replace(/_/g, " "))),
     el("p", { class: "small muted keys no-print" }, t("Atajos: ← y → cambian el día, T vuelve a hoy, N carga un turno.")),
   );
@@ -8846,13 +8874,14 @@ function businessProfileBlock(business, saved) {
       }, "PATCH"));
     }, t("Datos guardados"));
   } }, t("Guardar datos"));
-  return el("section", { class: "card settings-block profile-block" },
-    el("h2", {}, t("Datos del negocio")),
-    el("p", { class: "small muted" }, t("Lo que ven tus clientes en tu página.")),
-    el("label", {}, t("Nombre del negocio"), name),
-    el("label", {}, t("Descripción"), description),
-    el("label", {}, t("Dirección"), address),
-    el("div", { class: "grid-2" }, el("label", {}, t("Teléfono"), phone), el("label", {}, "WhatsApp", whatsapp)),
+  // In simple mode the name, the description and how to reach it; the rest under "Más opciones".
+  return simpleForm(el("section", { class: "card settings-block profile-block" },
+    el("h2", { class: "basic" }, t("Datos del negocio")),
+    el("p", { class: "small muted basic" }, t("Lo que ven tus clientes en tu página.")),
+    el("label", { class: "basic" }, t("Nombre del negocio"), name),
+    el("label", { class: "basic" }, t("Descripción"), description),
+    el("label", { class: "basic" }, t("Dirección"), address),
+    el("div", { class: "grid-2 basic" }, el("label", {}, t("Teléfono"), phone), el("label", {}, "WhatsApp", whatsapp)),
     el("div", { class: "grid-2" }, el("label", {}, "Instagram", instagram), el("label", {}, "TikTok", tiktok)),
     el("div", { class: "grid-2" }, el("label", {}, "Facebook", facebook), el("label", {}, t("Sitio web"), website)),
     el("div", { class: "grid-2" },
@@ -8864,7 +8893,7 @@ function businessProfileBlock(business, saved) {
       el("label", {}, t("Texto cuando no hay horarios"), noSlots, el("small", { class: "field-hint block" }, t("Sale cuando un día o las próximas semanas están llenos.")))),
     el("fieldset", { class: "methods-set" }, el("legend", { class: "small" }, t("Medios de pago que aceptás")), el("div", { class: "row" }, methodBoxes)),
     el("div", { class: "row" }, el("label", { class: "check small" }, ownColor, t(" Color propio para tu página")), color, preview),
-    el("div", { class: "agenda-actions" }, save));
+    el("div", { class: "agenda-actions" }, save)));
 }
 
 function businessRulesBlock(business, saved) {
@@ -9746,7 +9775,7 @@ function extrasBlock(service, cur, owner) {
     }
   } }, t("Agregar extra"));
   draw().catch(failed);
-  return el("details", { class: "edit-block extras-block" },
+  return el("details", { class: "edit-block extras-block adv-block" },
     el("summary", {}, t("Extras")),
     el("p", { class: "small muted" }, t("Lo que el cliente puede sumar al reservar.")),
     list,
@@ -9784,12 +9813,12 @@ async function panelServicesPage() {
     owner && el("details", { class: "edit-block" }, el("summary", {}, t("Editar")), serviceForm(s, resources, cur, () => route(), services)),
     extrasBlock(s, cur, owner),
     owner && el("div", { class: "agenda-actions" },
-      services.length > 1 && el("button", { class: "btn secondary small-btn move-up", type: "button", "aria-label": t("Subir {0}", s.name), disabled: services[0] === s, onclick: (event) => move(event.currentTarget, s, -1) }, "↑"),
-      services.length > 1 && el("button", { class: "btn secondary small-btn move-down", type: "button", "aria-label": t("Bajar {0}", s.name), disabled: services[services.length - 1] === s, onclick: (event) => move(event.currentTarget, s, 1) }, "↓"),
-      el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+      services.length > 1 && el("button", { class: "btn secondary small-btn move-up adv-block", type: "button", "aria-label": t("Subir {0}", s.name), disabled: services[0] === s, onclick: (event) => move(event.currentTarget, s, -1) }, "↑"),
+      services.length > 1 && el("button", { class: "btn secondary small-btn move-down adv-block", type: "button", "aria-label": t("Bajar {0}", s.name), disabled: services[services.length - 1] === s, onclick: (event) => move(event.currentTarget, s, 1) }, "↓"),
+      el("button", { class: "btn secondary small-btn adv-block", type: "button", onclick: async (event) => {
         if (await busyDo(event.currentTarget, () => api(`/api/services/${s.id}/duplicate`, {}), t("Servicio duplicado"))) route();
       } }, t("Duplicar")),
-      s.online && s.is_active && el("button", { class: "btn secondary small-btn copy-service-link", type: "button", onclick: () => share(s.name, `${location.origin}/${business.slug}/reservar/${s.id}`) }, t("Link del servicio")),
+      s.online && s.is_active && el("button", { class: "btn secondary small-btn copy-service-link adv-block", type: "button", onclick: () => share(s.name, `${location.origin}/${business.slug}/reservar/${s.id}`) }, t("Link del servicio")),
       el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
         if (await busyDo(event.currentTarget, () => api(`/api/services/${s.id}`, { is_active: !s.is_active }, "PATCH"), s.is_active ? t("{0} apagado", s.name) : t("{0} activo", s.name))) route();
       } }, s.is_active ? t("Apagar") : t("Activar"))));
@@ -10758,7 +10787,7 @@ function comboBlock(services, cur) {
     const done = await busyDo(make, () => api("/api/services/combo", { name: name.value.trim(), service_ids: list.map((s) => s.id), discount_percent: Number(discount.value) || 0 }), t("Combo creado"));
     if (done) route();
   } }, t("Crear combo"));
-  return el("details", { class: "card settings-block combo-block" },
+  return el("details", { class: "card settings-block combo-block adv-block" },
     el("summary", {}, el("strong", {}, t("Armar un combo"))),
     el("p", { class: "small muted" }, t("Un servicio nuevo hecho de varios, uno detrás del otro: suma los minutos y los precios, con descuento. Lo dan quienes hacen todos.")),
     el("div", { class: "check-grid" }, ...picks), el("div", { class: "grid-2" }, name, el("label", { class: "small" }, t("Descuento % "), discount)),
@@ -10810,7 +10839,7 @@ function bulkPriceBlock(services, cur) {
     const done = await busyDo(apply, () => api("/api/services/prices", body), t("Precios cambiados"));
     if (done) route();
   } }, t("Cambiar precios"));
-  return el("details", { class: "card settings-block bulk-price" },
+  return el("details", { class: "card settings-block bulk-price adv-block" },
     el("summary", {}, el("strong", {}, t("Subir o bajar precios"))),
     el("p", { class: "small muted" }, t("Todos de una vez, por porcentaje. Con menos de 0 bajan.")),
     el("div", { class: "grid-2" }, el("label", {}, t("Porcentaje"), percent), el("label", {}, t("Qué servicios"), which)),
@@ -11222,9 +11251,10 @@ function againCard(slug, business) {
       const service = business.services.find((x) => x.id === last.service_id);
       const withPro = service.resources.some((r) => r.id === last.resource_id) && !business.hide_resource_choice;
       box.replaceChildren(el("a", { class: "card again-card", href: `/${slug}/reservar/${service.id}${withPro ? `?con=${last.resource_id}` : ""}` },
-        el("span", { class: "small muted" }, t("Lo último que reservaste")),
-        el("strong", {}, withPro ? t("{0} con {1}", service.name, last.resource_name) : service.name),
-        el("span", { class: "small" }, t("Reservar de nuevo"))));
+        el("span", { class: "again-text" },
+          el("span", { class: "small muted block" }, t("Lo último que reservaste")),
+          el("strong", { class: "block" }, withPro ? t("{0} con {1}", service.name, last.resource_name) : service.name)),
+        el("span", { class: "again-go" }, t("Reservar de nuevo"), " →")));
     });
   return box;
 }
@@ -11235,7 +11265,8 @@ async function businessPage(slug) {
   applyBrand(business.brand_color);
   document.title = `${business.name} · Turnos`;
   const action = (href, iconName, label, extra = {}) => el("a", { class: "action", href, ...extra }, icon(iconName), label);
-  const actions = el("div", { class: "actions no-print" },
+  // The ways to reach it first; the rest behind "Más", so the page stays calm.
+  const allActions = [
     business.whatsapp && action(`https://wa.me/${business.whatsapp.replace(/\D/g, "")}`, "chat", "WhatsApp", { target: "_blank", rel: "noopener" }),
     business.phone && action(`tel:${business.phone.replace(/[^\d+]/g, "")}`, "phone", t("Llamar")),
     business.instagram && action(`https://instagram.com/${encodeURIComponent(business.instagram.replace(/^@/, ""))}`, "camera", "Instagram", { target: "_blank", rel: "noopener" }),
@@ -11248,7 +11279,15 @@ async function businessPage(slug) {
     !EMBED && business.services.length > 0 && action(`/${slug}/precios`, "tag", t("Precios")),
     !EMBED && action(`/${slug}/gift-card`, "check", t("Saldo de gift card")),
     !EMBED && business.queue_enabled && action(`/${slug}/fila`, "clock", t("Anotarme en la fila")),
-    !EMBED && (business.gift_card_amounts || []).length > 0 && action(`/${slug}/regalar`, "tag", t("Regalar una gift card")));
+    !EMBED && (business.gift_card_amounts || []).length > 0 && action(`/${slug}/regalar`, "tag", t("Regalar una gift card")),
+  ].filter(Boolean);
+  // Four tiles fit a row: four actions, or three and "Más".
+  const mainActions = allActions.length > 4 ? allActions.slice(0, 3) : allActions;
+  const moreActions = allActions.length > 4 ? allActions.slice(3) : [];
+  const actions = el("div", { class: "actions no-print" }, mainActions,
+    moreActions.length > 0 && el("details", { class: "more-actions" },
+      el("summary", { class: "action" }, icon("more"), t("Más")),
+      el("div", { class: "actions more-actions-list" }, moreActions)));
   const rated = business.rating_average !== null && business.rating_average !== undefined;
   const hero = el("section", { class: "hero" },
     business.cover_url && /^https:\/\//.test(business.cover_url) && el("img", { class: "cover", src: business.cover_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (event) => event.currentTarget.remove() }),
@@ -12868,14 +12907,26 @@ async function fillClassesWeek(slug, business) {
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day).push(item);
   }
+  // Each day folds, the first one open: its classes as time chips, by class and teacher.
   box.replaceChildren(el("h2", {}, t("Clases de la semana")),
-    ...[...byDay].map(([day, items]) => el("div", { class: "card class-day" }, el("h3", {}, longDay(day)),
-      el("ul", { class: "plain-list" }, items.map((item) => {
-        const hour = clock(item.starts_at, business.timezone);
-        return el("li", {}, el("a", { href: `${base(slug)}/reservar/${item.service_id}?dia=${day}&hora=${hour}&con=${item.resource_id}` },
-          el("strong", {}, hour), ` ${item.service_name}`, item.resource_name ? ` · ${item.resource_name}` : "",
-          " · ", item.seats_left === 1 ? t("queda 1 lugar") : t("quedan {0} lugares", item.seats_left)));
-      })))));
+    ...[...byDay].map(([day, items], index) => {
+      const groups = new Map();
+      for (const item of items) {
+        const key = `${item.service_name}${item.resource_name ? ` · ${item.resource_name}` : ""}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(item);
+      }
+      return el("details", { class: "card class-day", open: index === 0 },
+        el("summary", {}, el("strong", {}, capital(longDay(day))), el("span", { class: "muted small" }, items.length === 1 ? t("1 horario") : t("{0} horarios", items.length))),
+        ...[...groups].map(([name, group]) => el("div", { class: "class-group" },
+          el("p", { class: "small muted class-name" }, name),
+          el("div", { class: "class-slots" }, group.map((item) => {
+            const hour = clock(item.starts_at, business.timezone);
+            return el("a", { class: "chip class-slot", href: `${base(slug)}/reservar/${item.service_id}?dia=${day}&hora=${hour}&con=${item.resource_id}`,
+              title: item.seats_left === 1 ? t("queda 1 lugar") : t("quedan {0} lugares", item.seats_left) },
+              el("strong", {}, hour), item.seats_left <= 3 && el("span", { class: "seats" }, item.seats_left === 1 ? t("1 lugar") : t("{0} lugares", item.seats_left)));
+          })))));
+    }));
 }
 
 /** Bookings whose customer looks for people to join, to ask the business for a place. */
@@ -13671,10 +13722,12 @@ function agendaExtras(booking, zone, redraw) {
   const live = booking.status === "confirmed";
   const photosBox = el("div", { class: "booking-photos", hidden: true });
   const notesBox = el("div", { class: "previous-notes small", hidden: true });
-  const buttons = [
+  const flow = [
     live && !booking.started_at && el("button", { class: "btn secondary small-btn call-in", type: "button", onclick: post(`/api/bookings/${booking.id}/call`, t("Le avisamos que pase (simulado)")) }, t("Llamar")),
     live && !booking.started_at && el("button", { class: "btn secondary small-btn start-visit", type: "button", onclick: post(`/api/bookings/${booking.id}/start`, t("Empezó")) }, t("Empezar")),
     live && booking.started_at && !booking.finished_at && el("button", { class: "btn small-btn finish-visit", type: "button", onclick: post(`/api/bookings/${booking.id}/finish`, t("Terminado")) }, t("Terminar")),
+  ].filter(Boolean);
+  const buttons = [
     el("button", { class: "btn secondary small-btn see-photos", type: "button", onclick: async (event) => {
       if (!photosBox.hidden) { photosBox.hidden = true; return; }
       const PHOTO_NAMES = { transfer: "Comprobante", reference: "Foto de referencia", before: "Antes", after: "Después" };
@@ -13713,7 +13766,11 @@ function agendaExtras(booking, zone, redraw) {
     ...clubButtons(booking, zone, redraw),
     ...toolboxButtons(booking, zone, redraw),
   ].filter(Boolean);
-  return [lines.length > 0 && el("div", { class: "tags agenda-extra-tags" }, lines), el("div", { class: "agenda-actions no-print agenda-extra-actions" }, buttons), photosBox, notesBox];
+  // The visit's own steps stay in sight; the rest folds under "Más acciones" (hidden in simple mode).
+  return [lines.length > 0 && el("div", { class: "tags agenda-extra-tags" }, lines),
+    flow.length > 0 && el("div", { class: "agenda-actions no-print agenda-flow-actions" }, flow),
+    el("details", { class: "more-booking-actions no-print adv-block" }, el("summary", {}, t("Más acciones")),
+      el("div", { class: "agenda-actions agenda-extra-actions" }, buttons)), photosBox, notesBox];
 }
 
 /** A WhatsApp text that asks for what's left, with the transfer details when the business has them. */
@@ -13813,7 +13870,7 @@ function servicesCsvBlock() {
       route();
     });
   } }, t("Importar"));
-  return el("details", { class: "card settings-block csv-import" },
+  return el("details", { class: "card settings-block csv-import adv-block" },
     el("summary", {}, t("Importar servicios desde un CSV")),
     el("p", { class: "small muted" }, t("Columnas: nombre, duración (minutos), precio y, si querés, categoría y descripción. Los nombres que ya existen se saltean. Quedan sin profesional: asignalo para que se reserven online.")),
     file, el("div", { class: "agenda-actions" }, go));

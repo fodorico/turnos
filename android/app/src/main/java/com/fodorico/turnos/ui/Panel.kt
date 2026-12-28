@@ -313,7 +313,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(business.name, style = MaterialTheme.typography.headlineSmall)
-            if (date == LocalDate.now(deps.clock.withZone(zone))) DelayChip(panel)
+            if (date == LocalDate.now(deps.clock.withZone(zone)) && !LocalSimpleMode.current) DelayChip(panel)
             OutlinedTextField(
                 search,
                 { search = it.take(80) },
@@ -323,7 +323,6 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().testTag("agenda_search"),
             )
-            if (!searching && !LocalSimpleMode.current) DayTools(panel, date, LocalDate.now(deps.clock.withZone(zone)), day.reload)
             if (searching) {
                 Loading(results) { found ->
                     if (found.isEmpty()) Text(stringResource(R.string.agenda_search_empty))
@@ -334,7 +333,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                 }
                 Box(Modifier.padding(36.dp))
             } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!LocalSimpleMode.current) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!weekView, { weekView = false }, label = { Text(stringResource(R.string.agenda_day_view)) }, modifier = Modifier.testTag("agenda_view_day"))
                 FilterChip(weekView, { weekView = true }, label = { Text(stringResource(R.string.agenda_week_view)) }, modifier = Modifier.testTag("agenda_view_week"))
             }
@@ -470,6 +469,18 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                     } == true
                     BookingCard(booking, business, badge, fresh) { open = booking }
                 }
+            }
+            // The day's tools after the bookings, folded, so the list comes first.
+            if (!LocalSimpleMode.current) {
+                var toolsOpen by remember { mutableStateOf(false) }
+                OutlinedButton(onClick = { toolsOpen = !toolsOpen }, modifier = Modifier.fillMaxWidth().testTag("agenda_tools")) {
+                    Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.agenda_tools))
+                    Spacer(Modifier.weight(1f))
+                    Text(if (toolsOpen) "▴" else "▾")
+                }
+                if (toolsOpen) DayTools(panel, date, LocalDate.now(deps.clock.withZone(zone)), day.reload)
             }
             // Room for the button over the list.
             Box(Modifier.padding(36.dp))
@@ -1869,6 +1880,8 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
                 listOf(description, address, phone, whatsapp, instagram).filter { it.isNotBlank() }.forEach { Text(it) }
             }
         }
+        // The booking rules are for those who tune them; simple mode leaves them out.
+        if (!simple) {
         GroupLabel(stringResource(R.string.business_rules), modifier = Modifier.padding(top = 8.dp, start = 4.dp))
         BorderCard(modifier = Modifier.fillMaxWidth()) {
         if (business.requiresApproval) Text(stringResource(R.string.business_approval))
@@ -1893,6 +1906,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             )
         }
         }
+        }
         MenuGroup(stringResource(R.string.group_business)) {
             MenuRow(Icons.Filled.Edit, stringResource(R.string.business_edit), Modifier.testTag("business_edit")) { editing = true }
             MenuRow(Icons.Filled.Lock, stringResource(R.string.closures_title), Modifier.testTag("business_closures")) { closing = true }
@@ -1911,13 +1925,15 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             if (!simple) MenuRow(Icons.Filled.Share, stringResource(R.string.pay_links_title), Modifier.testTag("business_pay_links")) { clubOpen = "pay_links" }
             if (!simple) MenuRow(Icons.Filled.Home, stringResource(R.string.locations_title), Modifier.testTag("business_locations")) { clubOpen = "locations" }
             if (!simple) MenuRow(Icons.Filled.Build, stringResource(R.string.integrations_title), Modifier.testTag("business_integrations")) { clubOpen = "integrations" }
-            MenuRow(Icons.Filled.Notifications, stringResource(R.string.delay_title), Modifier.testTag("business_delay")) { clubOpen = "delay" }
-            MenuRow(Icons.Filled.DateRange, stringResource(R.string.holidays_title), Modifier.testTag("business_holidays")) { clubOpen = "holidays" }
+            if (!simple) MenuRow(Icons.Filled.Notifications, stringResource(R.string.delay_title), Modifier.testTag("business_delay")) { clubOpen = "delay" }
+            if (!simple) MenuRow(Icons.Filled.DateRange, stringResource(R.string.holidays_title), Modifier.testTag("business_holidays")) { clubOpen = "holidays" }
             if (!simple) MenuRow(Icons.Filled.Notifications, stringResource(R.string.automations_title), Modifier.testTag("business_automations")) { clubOpen = "automations" }
             if (!simple) MenuRow(Icons.Filled.Edit, stringResource(R.string.forms_title), Modifier.testTag("business_forms")) { clubOpen = "forms" }
             if (!simple) MenuRow(Icons.Filled.Search, stringResource(R.string.finder_title), Modifier.testTag("business_finder")) { clubOpen = "finder" }
             MenuRow(Icons.Filled.Search, stringResource(R.string.search_title), Modifier.testTag("business_search")) { clubOpen = "search" }
         }
+        // Every row here is for the full mode, so simple mode skips the group and its title.
+        if (!simple) {
         MenuGroup(stringResource(R.string.group_customers)) {
             if (!simple) MenuRow(Icons.Filled.Email, stringResource(R.string.messages_title), Modifier.testTag("business_messages")) { outbox = true }
             if (!simple) MenuRow(Icons.Filled.Notifications, stringResource(R.string.waitlist_title), Modifier.testTag("business_waitlist")) { waitlist = true }
@@ -1938,6 +1954,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
                     }
                 }
             }
+        }
         }
         MenuGroup(stringResource(R.string.group_numbers)) {
             MenuRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reports_title), Modifier.testTag("business_reports")) { reports = true }

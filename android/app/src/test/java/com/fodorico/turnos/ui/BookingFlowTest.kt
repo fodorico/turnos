@@ -853,13 +853,16 @@ class BookingFlowTest {
         compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
 
         compose.onNodeWithTag("start_panel").performClick()
+        // The day's tools fold under the bookings now.
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_tools") > 0 }
+        compose.onNodeWithTag("agenda_tools").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("day_tools") > 0 }
-        compose.onNodeWithTag("day_note_edit").performClick()
+        compose.onNodeWithTag("day_note_edit").performScrollTo().performClick()
         compose.onNodeWithTag("day_note_field").performTextInput("Cubre Rosa")
         compose.onNodeWithTag("day_note_save").performClick()
         compose.waitUntil(5_000) { runBlocking { demo.dayNote(java.time.LocalDate.of(2027, 3, 1)) } == "Cubre Rosa" }
         compose.waitUntil(5_000) { compose.onAllNodesWithTextCount("Cubre Rosa") > 0 }
-        compose.onNodeWithTag("day_notice_open").performClick()
+        compose.onNodeWithTag("day_notice_open").performScrollTo().performClick()
         compose.onNodeWithTag("day_notice_field").performTextInput("Vamos 20 minutos atrasados")
         compose.onNodeWithTag("day_notice_send").performClick()
         compose.waitUntil(5_000) { runBlocking { demo.messages() }.any { it.kind == "notice" } }
