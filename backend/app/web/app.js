@@ -11265,7 +11265,7 @@ async function businessPage(slug) {
   applyBrand(business.brand_color);
   document.title = `${business.name} · Turnos`;
   const action = (href, iconName, label, extra = {}) => el("a", { class: "action", href, ...extra }, icon(iconName), label);
-  // The ways to reach it first (four at most); the rest behind "Más", so the page stays calm.
+  // The ways to reach it first; the rest behind "Más", so the page stays calm.
   const allActions = [
     business.whatsapp && action(`https://wa.me/${business.whatsapp.replace(/\D/g, "")}`, "chat", "WhatsApp", { target: "_blank", rel: "noopener" }),
     business.phone && action(`tel:${business.phone.replace(/[^\d+]/g, "")}`, "phone", t("Llamar")),
@@ -11281,8 +11281,9 @@ async function businessPage(slug) {
     !EMBED && business.queue_enabled && action(`/${slug}/fila`, "clock", t("Anotarme en la fila")),
     !EMBED && (business.gift_card_amounts || []).length > 0 && action(`/${slug}/regalar`, "tag", t("Regalar una gift card")),
   ].filter(Boolean);
-  const mainActions = allActions.slice(0, 4);
-  const moreActions = allActions.slice(4);
+  // Four tiles fit a row: four actions, or three and "Más".
+  const mainActions = allActions.length > 4 ? allActions.slice(0, 3) : allActions;
+  const moreActions = allActions.length > 4 ? allActions.slice(3) : [];
   const actions = el("div", { class: "actions no-print" }, mainActions,
     moreActions.length > 0 && el("details", { class: "more-actions" },
       el("summary", { class: "action" }, icon("more"), t("Más")),
@@ -12923,7 +12924,7 @@ async function fillClassesWeek(slug, business) {
             const hour = clock(item.starts_at, business.timezone);
             return el("a", { class: "chip class-slot", href: `${base(slug)}/reservar/${item.service_id}?dia=${day}&hora=${hour}&con=${item.resource_id}`,
               title: item.seats_left === 1 ? t("queda 1 lugar") : t("quedan {0} lugares", item.seats_left) },
-              el("strong", {}, hour), el("span", { class: "seats" }, item.seats_left === 1 ? t("1 lugar") : t("{0} lugares", item.seats_left)));
+              el("strong", {}, hour), item.seats_left <= 3 && el("span", { class: "seats" }, item.seats_left === 1 ? t("1 lugar") : t("{0} lugares", item.seats_left)));
           })))));
     }));
 }

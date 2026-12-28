@@ -333,7 +333,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
                 }
                 Box(Modifier.padding(36.dp))
             } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!LocalSimpleMode.current) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!weekView, { weekView = false }, label = { Text(stringResource(R.string.agenda_day_view)) }, modifier = Modifier.testTag("agenda_view_day"))
                 FilterChip(weekView, { weekView = true }, label = { Text(stringResource(R.string.agenda_week_view)) }, modifier = Modifier.testTag("agenda_view_week"))
             }
@@ -1932,6 +1932,8 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             if (!simple) MenuRow(Icons.Filled.Search, stringResource(R.string.finder_title), Modifier.testTag("business_finder")) { clubOpen = "finder" }
             MenuRow(Icons.Filled.Search, stringResource(R.string.search_title), Modifier.testTag("business_search")) { clubOpen = "search" }
         }
+        // Every row here is for the full mode, so simple mode skips the group and its title.
+        if (!simple) {
         MenuGroup(stringResource(R.string.group_customers)) {
             if (!simple) MenuRow(Icons.Filled.Email, stringResource(R.string.messages_title), Modifier.testTag("business_messages")) { outbox = true }
             if (!simple) MenuRow(Icons.Filled.Notifications, stringResource(R.string.waitlist_title), Modifier.testTag("business_waitlist")) { waitlist = true }
@@ -1952,6 +1954,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
                     }
                 }
             }
+        }
         }
         MenuGroup(stringResource(R.string.group_numbers)) {
             MenuRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reports_title), Modifier.testTag("business_reports")) { reports = true }

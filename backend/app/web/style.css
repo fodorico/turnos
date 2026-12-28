@@ -958,3 +958,7 @@ details.more-booking-actions > summary { cursor: pointer; color: var(--accent); 
 details.more-booking-actions > summary::-webkit-details-marker { display: none; }
 details.more-booking-actions > summary::after { content: "▾"; font-size: .8em; }
 details.more-booking-actions[open] > summary::after { content: "▴"; }
+.again-card { flex-wrap: wrap; }
+.again-card .again-text { flex: 1 1 200px; min-width: 0; }
+.actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.class-slot .seats { color: var(--warn); }

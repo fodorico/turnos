@@ -488,7 +488,7 @@ fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, currency: Str
                     }.let { text ->
                         // A time that starts soon says how long until it does.
                         val soon = now?.let { com.fodorico.turnos.domain.BookingHelp.soonMinutes(slot.startsAt, it) }
-                        if (soon != null) text + " · " + if (soon < 60) stringResource(R.string.slot_in_minutes, soon.toInt()) else stringResource(R.string.slot_in_hours, (soon / 60).toInt(), (soon % 60).toInt()) else text
+                        if (soon != null) text + " · " + if (soon < 60) stringResource(R.string.slot_in_minutes, soon.toInt()) else if (soon % 60 == 0L) stringResource(R.string.in_hours, (soon / 60).toInt()) else stringResource(R.string.slot_in_hours, (soon / 60).toInt(), (soon % 60).toInt()) else text
                     }
                     FilterChip(
                         selected = slot.startsAt == selected,
