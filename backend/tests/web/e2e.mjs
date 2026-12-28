@@ -2193,6 +2193,9 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   w = await open(`/${slug}`);
   await waitFor(w, () => w.document.querySelector(".delay-note"), "the delay on the page");
   check(text(w).includes("20 minutos de demora"), "customers see today's delay");
+  w = await open(`/${slug}/kiosco`);
+  await waitFor(w, () => w.document.querySelector(".kiosk-grid"), "the kiosk");
+  check(Boolean(w.document.querySelector(".delay-note")), "the kiosk shows today's delay");
   await api("/api/business/delay", { __method: "PUT", minutes: 0 }, cookie);
 }
 // Round 63: the movable holidays, on the Monday the law gives and left to confirm.

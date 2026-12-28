@@ -147,6 +147,7 @@ los pagos online y los mensajes (WhatsApp, email) están simulados por ahora.
 - **Tanda 129, feriados:** en Feriados de Argentina se suman los cuatro trasladables (Güemes, San Martín, Diversidad Cultural, Soberanía) movidos al lunes que indica la Ley 27.399; vienen sin tildar para confirmarlos, porque el Gobierno puede cambiarlos. La app tiene Feriados de Argentina en el menú del negocio, para cerrar esos días (v0.129.0).
 - **Tanda 130:** quien reserva desde la app ve en la página del negocio la demora del día, igual que en la web (v0.130.0).
 - **Tanda 131:** la agenda de hoy en la app muestra la demora del día (o "A horario") y al tocarla se abre Demora de hoy para cambiarla o avisar a los que faltan (v0.131.0).
+- **Tanda 132:** el kiosco del mostrador y la página para anotarse en la fila muestran la demora del día, como la página del negocio (v0.132.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.
