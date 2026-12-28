@@ -415,7 +415,8 @@ private fun WholeDayTools(panel: Panel, business: Business, today: LocalDate, ru
 private fun PriceTools(panel: Panel, run: (suspend () -> Unit) -> Unit) {
     var percent by remember { mutableStateOf("10") }
     var category by remember { mutableStateOf("") }
-    var roundTo by remember { mutableIntStateOf(10_000) }
+    var roundTo by remember { mutableIntStateOf(100) }
+    var applyOn by remember { mutableStateOf("") }
     var pros by remember { mutableStateOf(true) }
     var csv by remember { mutableStateOf("") }
     var version by remember { mutableIntStateOf(0) }
@@ -429,17 +430,48 @@ private fun PriceTools(panel: Panel, run: (suspend () -> Unit) -> Unit) {
     OutlinedTextField(category, { category = it.take(40) }, label = { Text(stringResource(R.string.bulk_prices_category)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     Text(stringResource(R.string.bulk_prices_round), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(1, 10_000, 50_000, 100_000).forEach { r -> FilterChip(roundTo == r, { roundTo = r }, label = { Text(if (r == 1) stringResource(R.string.bulk_prices_no_round) else Money.format(r.toLong(), "ARS")) }) }
+        listOf(1, 100, 500, 1000).forEach { r -> FilterChip(roundTo == r, { roundTo = r }, label = { Text(if (r == 1) stringResource(R.string.bulk_prices_no_round) else Money.format(r * 100L, "ARS")) }) }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Switch(pros, { pros = it })
         Text(stringResource(R.string.bulk_prices_pros), modifier = Modifier.padding(start = 8.dp))
     }
+    OutlinedTextField(
+        applyOn,
+        { applyOn = it.take(10) },
+        label = { Text(stringResource(R.string.bulk_prices_when)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("bulk_when"),
+    )
+    val day = applyOn.trim().takeIf { it.isNotEmpty() }?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
     Button(
-        onClick = { val p = value ?: return@Button; run { val r = panel.bulkPrices(p, category.trim(), roundTo, pros); snackbar.showSnackbar(context.getString(R.string.bulk_prices_done, r.services, r.professionalPrices)); version++ } },
-        enabled = value != null,
+        onClick = {
+            val p = value ?: return@Button
+            run {
+                if (day != null) {
+                    panel.schedulePrices(p, category.trim(), roundTo, pros, day)
+                    snackbar.showSnackbar(context.getString(R.string.bulk_prices_scheduled))
+                    applyOn = ""
+                } else {
+                    val r = panel.bulkPrices(p, category.trim(), roundTo, pros)
+                    snackbar.showSnackbar(context.getString(R.string.bulk_prices_done, r.services, r.professionalPrices))
+                }
+                version++
+            }
+        },
+        enabled = value != null && (applyOn.isBlank() || day != null),
         modifier = Modifier.fillMaxWidth().testTag("bulk_prices"),
     ) { Text(stringResource(R.string.bulk_prices_button)) }
+    Loading(rememberLoad(version) { panel.priceSchedules().filter { it.appliedAt == null } }) { pending ->
+        pending.forEach { s ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("price_schedule_${s.id}")) {
+                Text(stringResource(R.string.bulk_prices_pending, s.percent, s.applyOn.toString()), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { run { panel.deletePriceSchedule(s.id); version++ } }) { Text(stringResource(R.string.service_question_remove)) }
+            }
+        }
+    }
+    HorizontalDivider()
+    ComboTools(panel, run) { version++ }
     HorizontalDivider()
     GroupLabel(stringResource(R.string.order_services_title))
     Loading(services) { list ->

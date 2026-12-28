@@ -3,6 +3,8 @@ package com.fodorico.turnos.data.demo
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.domain.PriceSchedule
+import com.fodorico.turnos.domain.Combos
 import com.fodorico.turnos.domain.Finder
 import com.fodorico.turnos.domain.FinderStep
 import com.fodorico.turnos.domain.Automation
@@ -3325,7 +3327,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         if (percent < -90 || percent > 500) fail(422, "invalid")
         fun round(value: Long): Long {
             val raised = Math.round(value * (1 + percent / 100))
-            return if (roundTo > 1) Math.round(raised.toDouble() / roundTo) * roundTo else raised
+            // Whole units, like the server: 100 rounds to $100.
+            val step = roundTo * 100L
+            return if (roundTo > 1) Math.round(raised.toDouble() / step) * step else raised
         }
         val chosen = services.filter { category.isBlank() || it.category == category }
         chosen.forEach { s -> services[services.indexOf(s)] = s.copy(priceMinor = round(s.priceMinor)) }
@@ -4403,6 +4407,43 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         steps.flatMap { it.answers }.flatMap { it.serviceIds }.distinct().forEach { service(it) }
         finderSteps = steps.map { step -> step.copy(question = step.question.trim().take(120), answers = step.answers.map { it.copy(label = it.label.trim().take(60)) }) }
         finderSteps
+    }
+
+    // Tanda 125: combos and raises scheduled for a day.
+
+    private val schedules = mutableListOf<PriceSchedule>()
+    private val wasPrices = mutableMapOf<Int, Long>()
+
+    override suspend fun schedulePrices(percent: Double, category: String, roundTo: Int, includeProfessionals: Boolean, applyOn: LocalDate): PriceSchedule = mutex.withLock {
+        if (percent < -90 || percent > 500 || percent == 0.0) fail(422, "invalid")
+        if (!applyOn.isAfter(LocalDate.now(clock.withZone(zone)))) fail(422, "past_date")
+        if (schedules.count { it.appliedAt == null } >= 12) fail(409, "too_many_schedules")
+        PriceSchedule(id(), percent, category.trim(), roundTo, includeProfessionals, applyOn, null).also { schedules += it }
+    }
+
+    override suspend fun priceSchedules(): List<PriceSchedule> = mutex.withLock { schedules.sortedByDescending { it.applyOn } }
+
+    override suspend fun deletePriceSchedule(id: Int) = mutex.withLock {
+        val found = schedules.firstOrNull { it.id == id } ?: fail(404, "schedule_not_found")
+        if (found.appliedAt != null) fail(409, "already_applied")
+        schedules.remove(found)
+        Unit
+    }
+
+    override suspend fun makeCombo(name: String, serviceIds: List<Int>, discountPercent: Int): Service = mutex.withLock {
+        if (serviceIds.size !in 2..5 || discountPercent !in 0..50) fail(422, "invalid")
+        if (serviceIds.distinct().size != serviceIds.size) fail(422, "same_service")
+        val parts = serviceIds.map { service(it) }
+        val common = Combos.commonResources(parts.map { it.resourceIds })
+        if (common.isEmpty()) fail(422, "no_common_resource")
+        val total = parts.sumOf { it.priceMinor }
+        val price = Combos.price(parts.map { it.priceMinor }, discountPercent)
+        val first = parts.first()
+        Service(
+            id(), name.trim().ifBlank { parts.joinToString(" + ") { it.name } }.take(80), "Incluye: ${parts.joinToString(" + ") { it.name }}.",
+            (parts.sumOf { it.durationMinutes } + parts.dropLast(1).sumOf { it.bufferMinutes }).coerceAtMost(1440), price,
+            first.depositKind, first.depositValue, true, common, parts.last().bufferMinutes, category = first.category,
+        ).also { services += it; if (price < total) wasPrices[it.id] = total }
     }
 
 }

@@ -1825,4 +1825,13 @@
     <string name="visit_photos_title">Fotos da sua visita</string>
     <string name="photo_before">Antes</string>
     <string name="photo_after">Depois</string>
+    <string name="bulk_prices_when">Aplicar no dia, AAAA-MM-DD (vazio é agora)</string>
+    <string name="bulk_prices_scheduled">Aumento agendado</string>
+    <string name="bulk_prices_pending">%1$.1f%% em %2$s</string>
+    <string name="combo_title">Montar um combo</string>
+    <string name="combo_note">Um serviço novo feito de vários, um depois do outro, com desconto. Quem faz todos atende.</string>
+    <string name="combo_preview">%1$d minutos, %2$s</string>
+    <string name="combo_name">Nome (vazio usa os serviços)</string>
+    <string name="combo_discount">Desconto %</string>
+    <string name="combo_create">Criar combo</string>
 </resources>

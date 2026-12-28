@@ -3028,6 +3028,26 @@ const TRANSLATIONS = {
     "Te recomendamos: {0}": "We recommend: {0}",
     "Ver todos": "See all",
     "¿No sabés qué elegir? Te ayudamos": "Not sure what to choose? We'll help",
+    "Aplicar el día (opcional)": "Apply on day (optional)",
+    "Aplicar el día (vacío es ahora)": "Apply on day (empty is now)",
+    "Armar un combo": "Make a combo",
+    "Aumento programado": "Raise scheduled",
+    "Combo creado": "Combo created",
+    "Crear combo": "Create combo",
+    "Descuento % ": "Discount % ",
+    "Descuento del combo": "Combo discount",
+    "Elegí de 2 a 5 servicios.": "Pick 2 to 5 services.",
+    "Elegí servicios distintos.": "Pick different services.",
+    "Elegí un día después de hoy.": "Pick a day after today.",
+    "Ese aumento ya se aplicó.": "That raise was already applied.",
+    "Nadie del equipo da todos esos servicios.": "Nobody on the team gives all those services.",
+    "No encontramos ese aumento.": "We couldn't find that raise.",
+    "Nombre (vacío usa los servicios)": "Name (empty uses the services)",
+    "Nombre del combo": "Combo name",
+    "Un servicio nuevo hecho de varios, uno detrás del otro: suma los minutos y los precios, con descuento. Lo dan quienes hacen todos.": "A new service made of several, one after the other: it adds up the minutes and prices, with a discount. It's given by whoever does all of them.",
+    "Ya tenés 12 aumentos programados.": "You already have 12 scheduled raises.",
+    "{0} minutos, {1} en vez de {2}.": "{0} minutes, {1} instead of {2}.",
+    "{0}% el {1}": "{0}% on {1}",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -6018,6 +6038,26 @@ const TRANSLATIONS = {
     "Te recomendamos: {0}": "Recomendamos: {0}",
     "Ver todos": "Ver todos",
     "¿No sabés qué elegir? Te ayudamos": "Não sabe o que escolher? Ajudamos",
+    "Aplicar el día (opcional)": "Aplicar no dia (opcional)",
+    "Aplicar el día (vacío es ahora)": "Aplicar no dia (vazio é agora)",
+    "Armar un combo": "Montar um combo",
+    "Aumento programado": "Aumento agendado",
+    "Combo creado": "Combo criado",
+    "Crear combo": "Criar combo",
+    "Descuento % ": "Desconto % ",
+    "Descuento del combo": "Desconto do combo",
+    "Elegí de 2 a 5 servicios.": "Escolha de 2 a 5 serviços.",
+    "Elegí servicios distintos.": "Escolha serviços diferentes.",
+    "Elegí un día después de hoy.": "Escolha um dia depois de hoje.",
+    "Ese aumento ya se aplicó.": "Esse aumento já foi aplicado.",
+    "Nadie del equipo da todos esos servicios.": "Ninguém da equipe faz todos esses serviços.",
+    "No encontramos ese aumento.": "Não encontramos esse aumento.",
+    "Nombre (vacío usa los servicios)": "Nome (vazio usa os serviços)",
+    "Nombre del combo": "Nome do combo",
+    "Un servicio nuevo hecho de varios, uno detrás del otro: suma los minutos y los precios, con descuento. Lo dan quienes hacen todos.": "Um serviço novo feito de vários, um depois do outro: soma os minutos e os preços, com desconto. Quem faz todos atende.",
+    "Ya tenés 12 aumentos programados.": "Você já tem 12 aumentos agendados.",
+    "{0} minutos, {1} en vez de {2}.": "{0} minutos, {1} em vez de {2}.",
+    "{0}% el {1}": "{0}% em {1}",
   },
 };
 
@@ -6076,6 +6116,12 @@ const ERRORS = {
   invalid_product: "Uno de los productos ya no está o no alcanza el stock.",
   not_for_sale: "Este negocio no vende bonos por la página.",
   photo_not_found: "No encontramos esa foto.",
+  same_service: "Elegí servicios distintos.",
+  no_common_resource: "Nadie del equipo da todos esos servicios.",
+  past_date: "Elegí un día después de hoy.",
+  too_many_schedules: "Ya tenés 12 aumentos programados.",
+  schedule_not_found: "No encontramos ese aumento.",
+  already_applied: "Ese aumento ya se aplicó.",
   queue_off: "Este negocio no tiene la fila sin turno.",
   quote_not_found: "No encontramos ese presupuesto. Revisá el link.",
   repeat_with_deposit: "Los turnos con seña no se pueden repetir todas las semanas. Reservá de a uno.",
@@ -9529,6 +9575,7 @@ async function panelServicesPage() {
       el("summary", {}, el("strong", {}, t("Nuevo servicio"))),
       serviceForm(null, resources, cur, () => route(), services)),
     owner && services.length > 0 && bulkPriceBlock(services, cur),
+    owner && services.length > 1 && comboBlock(services, cur),
     owner && servicesCsvBlock(),
     services.length > 5 && el("div", { class: "search service-search no-print" }, icon("search"),
       el("input", { type: "search", placeholder: t("Buscar un servicio"), "aria-label": t("Buscar un servicio"), oninput: (event) => {
@@ -10461,6 +10508,37 @@ async function privacyPage(slug) {
   );
 }
 
+/** Services: make a combo of several, one after the other, with a discount. */
+function comboBlock(services, cur) {
+  const picks = services.filter((s) => s.is_active).map((s) => el("label", { class: "check small" }, el("input", { type: "checkbox", value: String(s.id) }), ` ${s.name}`));
+  const name = el("input", { maxlength: 80, placeholder: t("Nombre (vacío usa los servicios)"), "aria-label": t("Nombre del combo") });
+  const discount = el("input", { type: "number", min: 0, max: 50, step: "1", value: "10", "aria-label": t("Descuento del combo") });
+  const preview = el("p", { class: "small muted combo-preview" });
+  const chosen = () => picks.map((p) => p.querySelector("input")).filter((b) => b.checked).map((b) => services.find((s) => s.id === Number(b.value)));
+  const draw = () => {
+    const list = chosen();
+    if (list.length < 2) { preview.textContent = t("Elegí de 2 a 5 servicios."); return; }
+    const total = list.reduce((a, s) => a + s.price_minor, 0);
+    const minutes = list.reduce((a, s) => a + s.duration_minutes, 0);
+    const price = Math.floor((total * (100 - (Number(discount.value) || 0))) / 100 / 100 + 0.5) * 100;
+    preview.textContent = t("{0} minutos, {1} en vez de {2}.", minutes, money(price, cur), money(total, cur));
+  };
+  picks.forEach((p) => p.querySelector("input").addEventListener("change", draw));
+  discount.addEventListener("input", draw);
+  draw();
+  const make = el("button", { class: "btn small-btn combo-create", type: "button", onclick: async () => {
+    const list = chosen();
+    if (list.length < 2 || list.length > 5) return toast(t("Elegí de 2 a 5 servicios."));
+    const done = await busyDo(make, () => api("/api/services/combo", { name: name.value.trim(), service_ids: list.map((s) => s.id), discount_percent: Number(discount.value) || 0 }), t("Combo creado"));
+    if (done) route();
+  } }, t("Crear combo"));
+  return el("details", { class: "card settings-block combo-block" },
+    el("summary", {}, el("strong", {}, t("Armar un combo"))),
+    el("p", { class: "small muted" }, t("Un servicio nuevo hecho de varios, uno detrás del otro: suma los minutos y los precios, con descuento. Lo dan quienes hacen todos.")),
+    el("div", { class: "check-grid" }, ...picks), el("div", { class: "grid-2" }, name, el("label", { class: "small" }, t("Descuento % "), discount)),
+    preview, el("div", { class: "agenda-actions" }, make));
+}
+
 function bulkPriceBlock(services, cur) {
   const categories = [...new Set(services.map((s) => s.category).filter(Boolean))];
   const percent = el("input", { type: "number", min: -90, max: 500, step: "0.5", value: "10", "aria-label": t("Porcentaje") });
@@ -10484,11 +10562,26 @@ function bulkPriceBlock(services, cur) {
   };
   [percent, which, rounding].forEach((input) => input.addEventListener("input", draw));
   draw();
-  const apply = el("button", { class: "btn small-btn", type: "button", onclick: async () => {
+  const when = el("input", { type: "date", class: "bulk-when", "aria-label": t("Aplicar el día (opcional)") });
+  const scheduled = el("div", { class: "price-schedules small" });
+  const drawScheduled = async () => {
+    const rows = await api("/api/price-schedules").catch(() => []);
+    scheduled.replaceChildren(...rows.filter((r) => !r.applied_at).map((r) => el("div", { class: "row between price-schedule" },
+      el("span", {}, t("{0}% el {1}", r.percent > 0 ? `+${r.percent}` : r.percent, longDay(r.apply_on)), r.category ? ` · ${r.category}` : ""),
+      el("button", { class: "linkbtn", type: "button", onclick: async () => { await api(`/api/price-schedules/${r.id}`, undefined, "DELETE"); drawScheduled(); } }, t("Quitar")))));
+  };
+  drawScheduled();
+  const apply = el("button", { class: "btn small-btn bulk-apply", type: "button", onclick: async () => {
     const p = Number(percent.value);
     if (!Number.isFinite(p) || p < -90 || p > 500 || p === 0) return toast(t("Revisá el porcentaje."));
+    const body = { percent: p, category: which.value, round_to: Number(rounding.value), include_professionals: own.checked };
+    if (when.value) {
+      const done = await busyDo(apply, () => api("/api/price-schedules", { ...body, apply_on: when.value }), t("Aumento programado"));
+      if (done) { when.value = ""; drawScheduled(); }
+      return;
+    }
     if (!window.confirm(t("¿Cambiar los precios {0}%? Los turnos ya reservados no cambian.", p > 0 ? `+${p}` : p))) return;
-    const done = await busyDo(apply, () => api("/api/services/prices", { percent: p, category: which.value, round_to: Number(rounding.value), include_professionals: own.checked }), t("Precios cambiados"));
+    const done = await busyDo(apply, () => api("/api/services/prices", body), t("Precios cambiados"));
     if (done) route();
   } }, t("Cambiar precios"));
   return el("details", { class: "card settings-block bulk-price" },
@@ -10496,8 +10589,9 @@ function bulkPriceBlock(services, cur) {
     el("p", { class: "small muted" }, t("Todos de una vez, por porcentaje. Con menos de 0 bajan.")),
     el("div", { class: "grid-2" }, el("label", {}, t("Porcentaje"), percent), el("label", {}, t("Qué servicios"), which)),
     el("div", { class: "grid-2" }, el("label", {}, t("Redondear"), rounding), el("label", { class: "check small" }, own, t(" También el precio de cada profesional"))),
+    el("label", {}, t("Aplicar el día (vacío es ahora)"), when),
     preview,
-    el("div", { class: "agenda-actions" }, apply));
+    el("div", { class: "agenda-actions" }, apply), scheduled);
 }
 
 function unpaidBlock(cur, zone) {

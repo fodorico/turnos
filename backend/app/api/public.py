@@ -219,7 +219,9 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
     """The business and what it offers: active services customers book online, with the
     resources that give them."""
     business = await _business(db, slug)
-    if refresh_pause(business, now()):
+    from app.api.flows import apply_due_prices
+
+    if refresh_pause(business, now()) | bool(await apply_due_prices(db, business, now())):
         await db.commit()
     services = list(
         await db.scalars(

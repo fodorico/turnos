@@ -1825,4 +1825,13 @@
     <string name="visit_photos_title">Pictures of your visit</string>
     <string name="photo_before">Before</string>
     <string name="photo_after">After</string>
+    <string name="bulk_prices_when">Apply on day, YYYY-MM-DD (empty is now)</string>
+    <string name="bulk_prices_scheduled">Raise scheduled</string>
+    <string name="bulk_prices_pending">%1$.1f%% on %2$s</string>
+    <string name="combo_title">Make a combo</string>
+    <string name="combo_note">A new service made of several, one after the other, with a discount. Given by whoever does all of them.</string>
+    <string name="combo_preview">%1$d minutes, %2$s</string>
+    <string name="combo_name">Name (empty uses the services)</string>
+    <string name="combo_discount">Discount %</string>
+    <string name="combo_create">Create combo</string>
 </resources>

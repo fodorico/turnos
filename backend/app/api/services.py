@@ -2,13 +2,15 @@ import math
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.auth import CurrentUser, DbSession, OwnerUser
-from app.models import Resource, ResourcePrice, Service, ServiceExtra
+from app.models import Business, Resource, ResourcePrice, Service, ServiceExtra
 from app.schemas import (
     BulkPrice,
     BulkPriced,
+    ComboIn,
     ErrorRead,
     Question,
     ResourcePriceItem,
@@ -135,6 +137,12 @@ async def _owned(db: DbSession, business_id: int, service_id: int) -> Service:
 
 @router.get("")
 async def list_services(user: CurrentUser, db: DbSession) -> list[ServiceRead]:
+    from app.api.flows import apply_due_prices
+    from app.bookings import now
+
+    business = await db.get_one(Business, user.business_id)
+    if await apply_due_prices(db, business, now()):
+        await db.commit()
     services = await db.scalars(
         select(Service)
         .where(Service.business_id == user.business_id)
@@ -149,6 +157,13 @@ async def change_prices(body: BulkPrice, user: OwnerUser, db: DbSession) -> Bulk
     """Raise (or lower) every price at once by a percent, for all services or one category, and
     what each professional charges for them, rounded to whole units. Bookings already made keep
     their price."""
+    done = await apply_price_change(db, user.business_id, body)
+    await db.commit()
+    return done
+
+
+async def apply_price_change(db: AsyncSession, business_id: int, body: BulkPrice) -> BulkPriced:
+    """The change itself, without committing; a scheduled raise uses it too."""
     # Prices are kept in hundredths, as everywhere in Turnos.
     step = body.round_to * 100
 
@@ -160,7 +175,7 @@ async def change_prices(body: BulkPrice, user: OwnerUser, db: DbSession) -> Bulk
     services = list(
         await db.scalars(
             select(Service).where(
-                Service.business_id == user.business_id,
+                Service.business_id == business_id,
                 *([Service.category == body.category] if body.category else []),
             )
         )
@@ -178,7 +193,6 @@ async def change_prices(body: BulkPrice, user: OwnerUser, db: DbSession) -> Bulk
         )
         for item in own:
             item.price_minor = changed(item.price_minor)
-    await db.commit()
     return BulkPriced(services=len(services), professional_prices=len(own))
 
 
@@ -335,6 +349,42 @@ async def duplicate_service(service_id: int, user: OwnerUser, db: DbSession) -> 
         )
     await db.commit()
     return _read(await _owned(db, user.business_id, copy.id))
+
+
+@router.post("/combo", status_code=status.HTTP_201_CREATED, responses=ERRORS)
+async def make_combo(body: ComboIn, user: OwnerUser, db: DbSession) -> ServiceRead:
+    """A new service made of several, one after the other: their minutes and prices added up,
+    less the discount, with whoever gives all of them. 422 same_service when one repeats; 422
+    no_common_resource when nobody gives all of them."""
+    if len(set(body.service_ids)) != len(body.service_ids):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "same_service")
+    parts = [await _owned(db, user.business_id, sid) for sid in body.service_ids]
+    common = set.intersection(*({r.id for r in part.resources} for part in parts))
+    if not common:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "no_common_resource")
+    total = sum(part.price_minor for part in parts)
+    price = math.floor(total * (100 - body.discount_percent) / 100 / 100 + 0.5) * 100
+    minutes = sum(part.duration_minutes for part in parts) + sum(
+        part.buffer_minutes for part in parts[:-1]
+    )
+    first = parts[0]
+    service = Service(
+        business_id=user.business_id,
+        name=body.name or " + ".join(part.name for part in parts)[:80],
+        description=f"Incluye: {' + '.join(part.name for part in parts)}."[:1000],
+        duration_minutes=min(minutes, 1440),
+        price_minor=price,
+        was_price_minor=total if price < total else 0,
+        deposit_kind=first.deposit_kind,
+        deposit_value=first.deposit_value,
+        buffer_minutes=parts[-1].buffer_minutes,
+        category=first.category,
+        resources=[r for r in first.resources if r.id in common],
+        is_active=True,
+    )
+    db.add(service)
+    await db.commit()
+    return _read(await _owned(db, user.business_id, service.id))
 
 
 @router.get("/{service_id}/resource-prices", responses=ERRORS)
