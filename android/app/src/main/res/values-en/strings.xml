@@ -1969,4 +1969,6 @@
     <string name="holidays_save">Close those days</string>
     <string name="holidays_done">Done: %1$d days closed.</string>
     <string name="delay_business_note">We\'re running about %1$d minutes late today.</string>
+    <string name="delay_chip">Delay: %1$d min</string>
+    <string name="delay_chip_none">On time</string>
 </resources>

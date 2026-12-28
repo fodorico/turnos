@@ -515,3 +515,20 @@ fun HolidaysDialog(panel: Panel, zone: java.time.ZoneId, onDismiss: () -> Unit) 
         if (done >= 0) Text(stringResource(R.string.holidays_done, done), style = MaterialTheme.typography.bodySmall)
     }
 }
+
+
+/** On today's agenda: the delay customers see, one tap to change it. */
+@Composable
+fun DelayChip(panel: Panel) {
+    var version by remember { mutableIntStateOf(0) }
+    var editing by remember { mutableStateOf(false) }
+    val loaded = rememberLoad(version) { runCatching { panel.delayToday() }.getOrDefault(0) }
+    val minutes = (loaded.state as? Load.Ready)?.value ?: 0
+    FilterChip(
+        minutes > 0,
+        { editing = true },
+        label = { Text(if (minutes > 0) stringResource(R.string.delay_chip, minutes) else stringResource(R.string.delay_chip_none)) },
+        modifier = Modifier.testTag("agenda_delay"),
+    )
+    if (editing) DelayDialog(panel, onDismiss = { editing = false; version++ })
+}

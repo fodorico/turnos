@@ -1993,4 +1993,6 @@
     <string name="holidays_save">Cerrar esos días</string>
     <string name="holidays_done">Listo: %1$d días cerrados.</string>
     <string name="delay_business_note">Hoy vamos con unos %1$d minutos de demora.</string>
+    <string name="delay_chip">Demora: %1$d min</string>
+    <string name="delay_chip_none">A horario</string>
 </resources>
