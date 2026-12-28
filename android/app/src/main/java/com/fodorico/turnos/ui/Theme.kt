@@ -11,6 +11,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -51,14 +53,16 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF8F85FF),
-    onPrimary = Color(0xFF0D0B26),
-    primaryContainer = Color(0xFF2B2670),
-    onPrimaryContainer = Color(0xFFC3BDFF),
-    secondary = Color(0xFFD59BFF),
-    onSecondary = Color(0xFF2A0F45),
-    secondaryContainer = Color(0xFF221F45),
-    onSecondaryContainer = Color(0xFFC3BDFF),
+    // Dark grey tinted blue, not black, and a lighter, less saturated violet, as the dark-mode
+    // guides advise; surfaces get lighter the higher they sit.
+    primary = Color(0xFFA29BFA),
+    onPrimary = Color(0xFF13102E),
+    primaryContainer = Color(0xFF2E2A6B),
+    onPrimaryContainer = Color(0xFFCBC6FF),
+    secondary = Color(0xFFBDB7FF),
+    onSecondary = Color(0xFF1C1466),
+    secondaryContainer = Color(0xFF25224A),
+    onSecondaryContainer = Color(0xFFCBC6FF),
     tertiary = Color(0xFFF5C15C),
     onTertiary = Color(0xFF3D2800),
     tertiaryContainer = Color(0xFF33270E),
@@ -66,20 +70,44 @@ private val DarkColors = darkColorScheme(
     error = Color(0xFFFF8A80),
     errorContainer = Color(0xFF3A1C1C),
     onErrorContainer = Color(0xFFFFDAD4),
-    background = Color(0xFF0C0D14),
+    background = Color(0xFF0F1017),
     onBackground = Color(0xFFF0F0F6),
-    surface = Color(0xFF0C0D14),
+    surface = Color(0xFF0F1017),
     onSurface = Color(0xFFF0F0F6),
-    surfaceVariant = Color(0xFF1D1F2B),
+    surfaceVariant = Color(0xFF1F2130),
     onSurfaceVariant = Color(0xFFA3A6BA),
-    surfaceContainerLowest = Color(0xFF08090E),
-    surfaceContainerLow = Color(0xFF15161F),
-    surfaceContainer = Color(0xFF1A1C27),
-    surfaceContainerHigh = Color(0xFF1D1F2B),
-    surfaceContainerHighest = Color(0xFF15161F),
-    outline = Color(0xFF35384B),
-    outlineVariant = Color(0xFF262838),
+    surfaceContainerLowest = Color(0xFF0B0C12),
+    surfaceContainerLow = Color(0xFF14151E),
+    surfaceContainer = Color(0xFF171823),
+    surfaceContainerHigh = Color(0xFF1B1C28),
+    surfaceContainerHighest = Color(0xFF1F2130),
+    outline = Color(0xFF393C52),
+    outlineVariant = Color(0xFF2A2C3D),
 )
+
+/** A booking's state and other small signals: green for done well, amber for waiting, red for
+ *  a problem, blue for news, grey for what ended; each with a soft background, as on the web. */
+data class StatusColors(
+    val ok: Color, val okSoft: Color,
+    val warn: Color, val warnSoft: Color,
+    val danger: Color, val dangerSoft: Color,
+    val info: Color, val infoSoft: Color,
+    val idle: Color, val idleSoft: Color,
+)
+
+private val LightStatus = StatusColors(
+    Color(0xFF138A52), Color(0xFFE2F6EC), Color(0xFF8A5200), Color(0xFFFFF3DC),
+    Color(0xFFC62F2F), Color(0xFFFDECEB), Color(0xFF2563C9), Color(0xFFE7EFFD),
+    Color(0xFF5F6378), Color(0xFFEEF0F4),
+)
+
+private val DarkStatus = StatusColors(
+    Color(0xFF5AD69A), Color(0xFF10301F), Color(0xFFF5C15C), Color(0xFF33270E),
+    Color(0xFFFF8A80), Color(0xFF3A1C1C), Color(0xFF8DB4FF), Color(0xFF172440),
+    Color(0xFFA3A6BA), Color(0xFF23253A),
+)
+
+val LocalStatusColors = staticCompositionLocalOf { LightStatus }
 
 /** Rounder than the default, as on the web: cards at 20, sheets and dialogs at 32. */
 private val TurnosShapes = Shapes(
@@ -118,5 +146,7 @@ fun TurnosTheme(dark: Boolean = isSystemInDarkTheme(), phoneColors: Boolean = fa
         dark -> DarkColors
         else -> LightColors
     }
-    MaterialTheme(colorScheme = colors, shapes = TurnosShapes, typography = TurnosType, content = content)
+    CompositionLocalProvider(LocalStatusColors provides if (dark) DarkStatus else LightStatus) {
+        MaterialTheme(colorScheme = colors, shapes = TurnosShapes, typography = TurnosType, content = content)
+    }
 }

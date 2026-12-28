@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Place
@@ -222,7 +224,6 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 }
             }
             HeroBlock(deps, business)
-            BusinessExtras(deps, business, go)
             if (business.firstVisitPercent > 0) {
                 Text(
                     stringResource(R.string.welcome_promo, business.firstVisitPercent),
@@ -297,6 +298,11 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 Text(stringResource(R.string.delay_business_note, business.delayMinutes), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("business_delay_note"))
             }
             Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
+            // The cancel rule beside the services, as booking pages show their policies before booking.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("business_policy")) {
+                Icon(Icons.Filled.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             ShortcutChips(business.shortcuts, shortcut) { shortcut = it }
             FinderCard(business.finder, business.services.associate { it.id to it.name }) { ids ->
                 shortcut = ids?.let { com.fodorico.turnos.domain.ShortcutItem("", it) }
@@ -339,7 +345,9 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                     }
                 }
             }
-            Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Saving the business, the queue, news and memberships come after the services:
+            // booking is what most people come for.
+            BusinessExtras(deps, business, go)
             if (business.faq.isNotEmpty()) {
                 Text(stringResource(R.string.faq_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 business.faq.forEachIndexed { index, item -> FaqCard(item, index) }
@@ -502,8 +510,26 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                     if (service.description.isNotBlank()) {
                         Text(service.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                        if (!service.hideDuration) Tag(stringResource(R.string.minutes, service.durationMinutes))
+                    // Duration, deposit and the first free time as one quiet line, so name and price lead.
+                    val meta = listOfNotNull(
+                        stringResource(R.string.minutes, service.durationMinutes).takeIf { !service.hideDuration },
+                        stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)).takeIf { service.depositMinor > 0 },
+                    ).joinToString(" · ")
+                    if (meta.isNotEmpty() || soon != null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (soon != null) {
+                                Text(
+                                    (if (meta.isNotEmpty()) "· " else "") + soon,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.testTag("service_soon_${service.id}"),
+                                )
+                            }
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (service.videoUrl.isNotEmpty()) {
                             val links = LocalUriHandler.current
                             Tag(
@@ -536,12 +562,9 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                             until != null -> Tag(stringResource(R.string.service_starts_until, until.toString().take(5)), modifier = Modifier.testTag("service_window_${service.id}"))
                         }
                         if (service.depositFirstVisitOnly && service.depositMinor > 0) Tag(stringResource(R.string.service_deposit_first_only), Tone.OK, modifier = Modifier.testTag("service_first_deposit_${service.id}"))
-                        if (service.depositMinor > 0) Tag(stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)), Tone.WARN)
-                        else Tag(stringResource(R.string.no_deposit))
-                        if (soon != null) Tag(soon, Tone.OK, modifier = Modifier.testTag("service_soon_${service.id}"))
                     }
                 }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val price = Money.format(service.priceMinor, currency)
                     if (service.wasPriceMinor > service.priceMinor) {
                         Text(
@@ -562,7 +585,10 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.testTag("service_price_${service.id}"),
                     )
-                    Text("${stringResource(R.string.book_short)} →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    // The whole card books; a small round arrow says so without a button on every row.
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = CircleShape) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.book_short), modifier = Modifier.padding(4.dp).size(20.dp))
+                    }
                 }
             }
         }
