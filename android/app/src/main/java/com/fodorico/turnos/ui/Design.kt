@@ -30,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -109,24 +108,37 @@ fun BorderCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad
 fun Avatar(name: String, size: Dp = 60.dp, round: Boolean = false, color: Color? = null) {
     val letters = name.split(Regex("\\s+")).filter { it.firstOrNull()?.isLetterOrDigit() == true }.take(2)
         .joinToString("") { it.first().uppercase() }.ifEmpty { "·" }
-    val primary = color ?: MaterialTheme.colorScheme.primary
+    // The brand's violet, flat, as on the web.
+    val primary = color ?: MaterialTheme.colorScheme.secondary
     Box(
         Modifier.size(size).clip(if (round) CircleShape else RoundedCornerShape(size / 3.5f))
-            .background(Brush.linearGradient(listOf(primary, primary.copy(alpha = 0.72f)))),
+            .background(primary),
         contentAlignment = Alignment.Center,
     ) {
         Text(letters, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = (size.value / 2.6f).sp)
     }
 }
 
-/** A square button with an icon over its label, for the business's actions. */
+/** A contact button as on the known booking apps: a round white button with a thin line and an
+ *  icon, its label under it. */
 @Composable
 fun ActionTile(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = modifier) {
-        Column(Modifier.padding(vertical = 10.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    Column(
+        modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.size(46.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+            }
         }
+        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
 
