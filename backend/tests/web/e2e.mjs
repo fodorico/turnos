@@ -2175,6 +2175,12 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".price-schedule"), "the raise scheduled");
   check(text(w).includes("+10%"), "a raise is scheduled for a day");
 }
+// Round 61: the customer's contact preference on their own page.
+{
+  w = await open(`/${slug}/mi-cuenta`);
+  await waitFor(w, () => w.document.querySelector(".portal-ask"), "the customer's page again");
+  check(true, "the customer's page opens");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

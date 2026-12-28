@@ -4629,6 +4629,7 @@ class PortalRead(BaseModel):
     full_name: str
     phone: str
     email: str
+    contact_preference: str = ""
     upcoming: list[PortalBooking]
     past: list[PortalBooking]
     points: int
@@ -4643,7 +4644,7 @@ class PortalRead(BaseModel):
 
 class PortalUpdate(BaseModel):
     email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
-    contact_preference: Literal["", "whatsapp", "sms", "email", "call"] | None = None
+    contact_preference: Literal["", "whatsapp", "llamada", "email", "sms"] | None = None
 
 
 class AnswerCount(BaseModel):

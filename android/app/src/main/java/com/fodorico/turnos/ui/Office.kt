@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -343,7 +344,7 @@ fun BackOfficeDialog(deps: AppDeps, panel: Panel, business: Business, today: Loc
                 }
             }
             "days" -> WholeDayTools(panel, business, today, run)
-            "prices" -> PriceTools(panel, run)
+            "prices" -> PriceTools(deps, panel, run)
             "team" -> TeamTools(panel, business, version, run)
             "promos" -> PromoTools(deps, panel, business, today, version, run)
             "account" -> AccountTools(deps, panel, business, today, version, run)
@@ -412,7 +413,7 @@ private fun WholeDayTools(panel: Panel, business: Business, today: LocalDate, ru
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PriceTools(panel: Panel, run: (suspend () -> Unit) -> Unit) {
+private fun PriceTools(deps: AppDeps, panel: Panel, run: (suspend () -> Unit) -> Unit) {
     var percent by remember { mutableStateOf("10") }
     var category by remember { mutableStateOf("") }
     var roundTo by remember { mutableIntStateOf(100) }
@@ -425,6 +426,16 @@ private fun PriceTools(panel: Panel, run: (suspend () -> Unit) -> Unit) {
     val snackbar = LocalSnackbar.current
     val services = rememberLoad(version) { panel.services() }
     val value = percent.replace(',', '.').toDoubleOrNull()?.takeIf { it in -90.0..500.0 && it != 0.0 }
+    OutlinedButton(
+        onClick = {
+            run {
+                val business = panel.business()
+                val link = deps.serverUrl?.takeIf { !deps.demo }?.trimEnd('/')?.let { "$it/${business.slug}" }
+                deps.onShare(com.fodorico.turnos.domain.PriceList.text(business.name, panel.services(), business.currency, link))
+            }
+        },
+        modifier = Modifier.fillMaxWidth().testTag("share_price_list"),
+    ) { Text(stringResource(R.string.price_list_share)) }
     GroupLabel(stringResource(R.string.bulk_prices_title))
     OutlinedTextField(percent, { percent = it.take(6) }, label = { Text(stringResource(R.string.bulk_prices_percent)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().testTag("bulk_percent"))
     OutlinedTextField(category, { category = it.take(40) }, label = { Text(stringResource(R.string.bulk_prices_category)) }, singleLine = true, modifier = Modifier.fillMaxWidth())

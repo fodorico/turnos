@@ -117,3 +117,20 @@ object Combos {
     fun commonResources(parts: List<List<Int>>): List<Int> =
         parts.drop(1).fold(parts.firstOrNull().orEmpty()) { acc, ids -> acc.filter { it in ids } }
 }
+
+object PriceList {
+    /** The services and their prices as a message to share, grouped by category. */
+    fun text(businessName: String, services: List<Service>, currency: String, link: String?): String {
+        val shown = services.filter { it.active && it.online }
+        val lines = mutableListOf("Lista de precios de $businessName")
+        shown.groupBy { it.category }.forEach { (category, list) ->
+            if (category.isNotBlank()) lines += "\n$category"
+            list.forEach { s ->
+                val price = if (s.priceMinor <= 0) "Consultar" else Money.format(s.priceMinor, currency)
+                lines += "- ${s.name}: $price (${s.durationMinutes} min)"
+            }
+        }
+        if (link != null) lines += "\nReservá en $link"
+        return lines.joinToString("\n")
+    }
+}
