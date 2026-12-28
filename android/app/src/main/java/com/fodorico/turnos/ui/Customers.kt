@@ -343,6 +343,7 @@ fun WaitlistDialog(panel: Panel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.waitlist_title)) },
@@ -371,6 +372,12 @@ fun WaitlistDialog(panel: Panel, onDismiss: () -> Unit) {
                                     }
                                 }
                             }) { Text(stringResource(R.string.waitlist_remove)) }
+                        }
+                        val hello = stringResource(R.string.waitlist_whatsapp_text, entry.customerName.substringBefore(' '), entry.serviceName, entry.day.toString())
+                        com.fodorico.turnos.domain.Contact.whatsappUrl(entry.customerPhone, hello)?.let { url ->
+                            TextButton(onClick = { runCatching { uri.openUri(url) } }, modifier = Modifier.testTag("waitlist_whatsapp_${entry.id}")) {
+                                Text(stringResource(R.string.waitlist_whatsapp))
+                            }
                         }
                     }
                 }

@@ -1971,4 +1971,6 @@
     <string name="delay_business_note">Hoje estamos com uns %1$d minutos de atraso.</string>
     <string name="delay_chip">Atraso: %1$d min</string>
     <string name="delay_chip_none">No horário</string>
+    <string name="waitlist_whatsapp">Escrever no WhatsApp</string>
+    <string name="waitlist_whatsapp_text">Olá %1$s, escrevemos sobre seu lugar na lista de espera de %2$s para %3$s.</string>
 </resources>
