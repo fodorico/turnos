@@ -11531,8 +11531,9 @@ function openingHours(ranges, timeZone) {
   const until = current ? el("span", { class: "small muted closes-at" }, t(" · cierra a las {0}", hm(current.ends)))
     : later ? el("span", { class: "small muted opens-at" }, t(" · abre a las {0}", hm(later.starts))) : null;
   return el("details", { class: "hours" },
-    el("summary", {}, icon("clock"), t("Horario de atención"),
-      now.weekday >= 0 && el("span", { class: open ? "open-now" : "closed-now" }, open ? t("Abierto ahora") : t("Cerrado ahora")), now.weekday >= 0 && until),
+    el("summary", {}, icon("clock"), el("span", { class: "hours-title" }, t("Horario de atención")),
+      now.weekday >= 0 && el("span", { class: "hours-status" },
+        el("span", { class: open ? "open-now" : "closed-now" }, open ? t("Abierto ahora") : t("Cerrado ahora")), until)),
     el("ul", { class: "small" }, [0, 1, 2, 3, 4, 5, 6].map((day) => {
       const own = ranges.filter((r) => r.weekday === day);
       return el("li", { class: day === now.weekday ? "today" : null }, el("strong", {}, weekdayNames([day])),

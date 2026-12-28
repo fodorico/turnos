@@ -1153,3 +1153,13 @@ details.hours { border-top: 1px solid var(--line); margin-top: 18px; }
 .bookbar .btn { border-radius: 999px; }
 .section-title .num { background: var(--surface-2); color: var(--fg); }
 .empty .icon .ico { width: 28px; height: 28px; color: var(--faint); }
+/* Opening hours: the title, and under it whether it is open and until when, on one line. */
+details.hours summary { display: grid; grid-template-columns: auto 1fr auto; column-gap: 10px; row-gap: 2px; align-items: center; }
+details.hours summary > .ico { grid-row: 1 / span 2; }
+details.hours summary .hours-title { grid-column: 2; }
+details.hours summary .hours-status { grid-column: 2; grid-row: 2; font-size: .9rem; }
+details.hours summary::after { grid-column: 3; grid-row: 1 / span 2; }
+/* The week strip's count is plain text, not the header's round badge that shares its class. */
+.week-day .count { background: none; min-width: 0; height: auto; padding: 0; border-radius: 0; display: block; color: var(--muted); font-weight: 600; }
+.week-day.on .count { color: inherit; }
+.agenda-summary .stat { background: var(--surface); color: var(--fg); border: 1px solid var(--line); }
