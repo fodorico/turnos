@@ -313,6 +313,7 @@ private fun AgendaTab(deps: AppDeps, panel: Panel, business: Business) {
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(business.name, style = MaterialTheme.typography.headlineSmall)
+            if (date == LocalDate.now(deps.clock.withZone(zone))) DelayChip(panel)
             OutlinedTextField(
                 search,
                 { search = it.take(80) },
