@@ -2093,6 +2093,42 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".portal-me .stat strong") && w.document.querySelector(".portal-me .stat strong").textContent === "0", "points used");
   check(true, "the customer turns points into credit");
 }
+// Round 58: automations and consultation forms.
+{
+  w = await open("/panel/automatizaciones", cookie);
+  await waitFor(w, () => w.document.querySelector(".automation-template"), "the automations page");
+  w.document.querySelector(".automation-template").click();
+  w.document.querySelector(".automation-create").click();
+  await waitFor(w, () => w.document.querySelector(".automation-card"), "an automation made");
+  check(text(w).includes("Cuidados al otro día") && text(w).includes("24 h después"), "an automation is made from a template");
+
+  w = await open("/panel/formularios", cookie);
+  await waitFor(w, () => w.document.querySelector(".form-create"), "the forms page");
+  w.document.querySelector('.settings-block input[aria-label="Nombre de la ficha"]').value = "Ficha de salud";
+  w.document.querySelector(".form-fields .q-label").value = "¿Tenés alergias?";
+  const kind = w.document.querySelector(".form-fields .q-kind");
+  kind.value = "yes_no";
+  w.document.querySelector(".form-create").click();
+  await waitFor(w, () => w.document.querySelector(".form-card"), "a form made");
+  check(text(w).includes("0 completados de 0"), "a consultation form is made");
+
+  const day = new Date(Date.now() + 12 * 86400_000).toISOString().slice(0, 10);
+  const made = await api(`/api/public/businesses/${slug}/bookings`, { service_id: service.data.id, starts_at: `${day}T15:00:00Z`, customer: { full_name: "Fede Ficha", phone: "1155558181" }, answers: ["Alto"] });
+  check(made.status === 201, "a booking that gets the form");
+  w = await open(`/turno/${made.data.manage_token}`);
+  await waitFor(w, () => w.document.querySelector(".pending-forms a"), "the pending form on the booking");
+  w = await open(w.document.querySelector(".pending-forms a").getAttribute("href"));
+  await waitFor(w, () => w.document.querySelector(".form-send"), "the form page");
+  w.document.querySelector(".form-fill select").value = "No";
+  w.document.querySelector(".form-send").click();
+  await waitFor(w, () => w.document.querySelector(".form-done"), "the form filled");
+  check(true, "the customer fills the form from its link");
+  w = await open("/panel/formularios", cookie);
+  await waitFor(w, () => text(w).includes("1 completados de 1"), "the answers counted");
+  w.document.querySelector(".form-see").click();
+  await waitFor(w, () => w.document.querySelector(".form-answers dl"), "the answers");
+  check(text(w).includes("Fede Ficha") && text(w).includes("¿Tenés alergias?"), "the business reads the answers");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

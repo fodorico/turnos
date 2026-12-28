@@ -611,6 +611,14 @@ async def booking_changed(
         await emit(db, booking, event)
     if before == BookingStatus.PENDING_DEPOSIT and now_status == BookingStatus.CONFIRMED:
         await emit(db, booking, "deposit.paid")
+    from app.api.flows import forms_for_booking, run_automations
+
+    if before is None:
+        await run_automations(db, settings, business, booking, ["booking.created"], at)
+        if now_status != BookingStatus.CANCELLED:
+            await forms_for_booking(db, settings, business, booking, at)
+    elif event and before != now_status and moved_from is None:
+        await run_automations(db, settings, business, booking, [event], at)
 
 
 async def resend_booking(db: AsyncSession, booking: Booking, at: datetime) -> Notification:

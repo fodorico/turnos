@@ -1777,6 +1777,8 @@ class PublicBookingRead(BaseModel):
     location_name: str = ""
     location_address: str = ""
     location_note: str = ""
+    # Forms still to fill: [{name, url}], the url a path on the web.
+    pending_forms: list[dict[str, str]] = []
 
 
 class PublicBookingCreated(PublicBookingRead):
@@ -4622,3 +4624,109 @@ class AnswerCount(BaseModel):
     question: str
     answer: str
     count: int
+
+
+# Tanda 123
+
+AUTOMATION_TRIGGERS = (
+    "booking.created",
+    "booking.completed",
+    "booking.no_show",
+    "booking.cancelled",
+    "first_visit",
+)
+AutomationTrigger = Literal[
+    "booking.created", "booking.completed", "booking.no_show", "booking.cancelled", "first_visit"
+]
+
+
+class AutomationIn(BaseModel):
+    name: ShortName
+    trigger: AutomationTrigger
+    service_id: int | None = None
+    delay_hours: int = Field(default=0, ge=0, le=720)
+    message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    add_tag: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
+    give_points: int = Field(default=0, ge=0, le=10000)
+    is_active: bool = True
+
+
+class AutomationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    trigger: str
+    service_id: int | None
+    delay_hours: int
+    message: str
+    add_tag: str
+    give_points: int
+    is_active: bool
+    runs: int
+    last_run_at: datetime | None
+
+
+FormFields = Annotated[list[Question], Field(min_length=1, max_length=30)]
+
+
+class IntakeFormIn(BaseModel):
+    name: ShortName
+    intro: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+    fields: FormFields
+    service_ids: Annotated[list[int], Field(max_length=100)] = []
+    every_days: int = Field(default=0, ge=0, le=3650)
+    ask_name: bool = False
+    is_active: bool = True
+
+
+class IntakeFormRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    intro: str
+    fields: list[Question]
+    service_ids: list[int]
+    every_days: int
+    ask_name: bool
+    is_active: bool
+    sent: int = 0
+    filled: int = 0
+
+
+class FormSend(BaseModel):
+    customer_id: int
+    booking_id: int | None = None
+
+
+class FormRequestRead(BaseModel):
+    id: int
+    form_id: int
+    form_name: str
+    customer_id: int
+    customer_name: str
+    booking_id: int | None
+    url: str
+    answers: list[dict[str, str]]
+    signed_name: str
+    done_at: datetime | None
+    created_at: datetime
+
+
+class PublicFormRead(BaseModel):
+    business_name: str
+    business_slug: str
+    form_name: str
+    intro: str
+    fields: list[Question]
+    ask_name: bool
+    customer_name: str
+    done: bool
+
+
+class PublicFormFill(BaseModel):
+    answers: Annotated[
+        list[Annotated[str, StringConstraints(max_length=300)]], Field(max_length=30)
+    ]
+    signed_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
