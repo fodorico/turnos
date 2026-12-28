@@ -2440,28 +2440,10 @@ private fun DayTools(panel: Panel, date: LocalDate, today: LocalDate, onChanged:
             color = if (text.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.testTag("day_note_text"),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { editing = true }, modifier = Modifier.testTag("day_note_edit")) { Text(stringResource(R.string.day_note_edit)) }
             TextButton(onClick = { noticing = true }, modifier = Modifier.testTag("day_notice_open")) { Text(stringResource(R.string.day_notice_open)) }
-        }
-        if (!date.isAfter(today)) {
-            TextButton(onClick = {
-                scope.launch {
-                    try {
-                        val done = panel.completePast(date)
-                        snackbar.showSnackbar(
-                            if (done == 0) context.getString(R.string.complete_past_none)
-                            else context.resources.getQuantityString(R.plurals.complete_past_done, done, done),
-                        )
-                        onChanged()
-                    } catch (e: Exception) {
-                        snackbar.showSnackbar(errorMessage(context, e))
-                    }
-                }
-            }, modifier = Modifier.testTag("day_complete_past")) { Text(stringResource(R.string.complete_past)) }
-        }
-        // Ask the day's customers to confirm, and send tomorrow's agenda to each professional (simulated).
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Ask the day's customers to confirm, and send tomorrow's agenda to each professional (simulated).
             if (!date.isBefore(today)) {
                 TextButton(onClick = {
                     scope.launch {
@@ -2484,6 +2466,22 @@ private fun DayTools(panel: Panel, date: LocalDate, today: LocalDate, onChanged:
                     }
                 }
             }, modifier = Modifier.testTag("day_tomorrow_team")) { Text(stringResource(R.string.tomorrow_team)) }
+        }
+        if (!date.isAfter(today)) {
+            TextButton(onClick = {
+                scope.launch {
+                    try {
+                        val done = panel.completePast(date)
+                        snackbar.showSnackbar(
+                            if (done == 0) context.getString(R.string.complete_past_none)
+                            else context.resources.getQuantityString(R.plurals.complete_past_done, done, done),
+                        )
+                        onChanged()
+                    } catch (e: Exception) {
+                        snackbar.showSnackbar(errorMessage(context, e))
+                    }
+                }
+            }, modifier = Modifier.testTag("day_complete_past")) { Text(stringResource(R.string.complete_past)) }
         }
     }
     if (editing) {

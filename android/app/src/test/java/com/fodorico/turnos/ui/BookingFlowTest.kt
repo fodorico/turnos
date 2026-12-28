@@ -641,7 +641,7 @@ class BookingFlowTest {
 
         compose.onNodeWithTag("start_panel").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_view_week") > 0 }
-        compose.onNodeWithTag("agenda_view_week").performClick()
+        compose.onNodeWithTag("agenda_view_week").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_week_day_2027-03-07") > 0 }
         compose.onNodeWithTag("agenda_week_day_2027-03-01").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("agenda_summary") > 0 }
