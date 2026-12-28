@@ -52,17 +52,18 @@ const token = booked.manage_token;
 
 const browser = await chromium.launch();
 const sizes = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 860 } };
-async function shot(name, path, { size = "phone", theme = "light", before, session = false } = {}) {
+async function shot(name, path, { size = "phone", theme = "light", before, session = false, simple = false } = {}) {
   const context = await browser.newContext({ viewport: sizes[size], deviceScaleFactor: size === "phone" ? 2 : 1, locale: "es-AR", colorScheme: theme });
   if (session) {
     const [cookieName, ...rest] = cookie.split("=");
     await context.addCookies([{ name: cookieName, value: rest.join("="), url: BASE }]);
   }
-  await context.addInitScript(([t, tok]) => {
+  await context.addInitScript(([t, tok, simpleMode]) => {
     localStorage.setItem("turnos.lang", "es");
     localStorage.setItem("turnos.theme", t);
     localStorage.setItem("turnos.bookings", JSON.stringify([tok]));
-  }, [theme, token]);
+    localStorage.setItem("turnos-simple", simpleMode ? "1" : "0");
+  }, [theme, token, simple]);
   const page = await context.newPage();
   await page.goto(BASE + path, { waitUntil: "networkidle" });
   if (before) await before(page);
@@ -104,5 +105,9 @@ await shot("08-panel", `/panel?dia=${panelDay}`, { size: "desktop", session: tru
 await shot("08-panel", `/panel?dia=${panelDay}`, { theme: "dark", session: true });
 await shot("08b-panel-clientes", "/panel/clientes", { size: "desktop", session: true });
 await shot("08c-panel-reportes", "/panel/reportes", { size: "desktop", session: true });
+// Simple mode: what a new business sees with only the basics on screen.
+await shot("14-simple-agenda", `/panel?dia=${panelDay}`, { session: true, simple: true });
+await shot("14b-simple-negocio", "/panel/negocio", { session: true, simple: true });
+await shot("14c-simple-servicios", "/panel/servicios", { session: true, simple: true });
 await browser.close();
 console.log(`screenshots in ${OUT}`);
