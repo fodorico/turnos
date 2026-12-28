@@ -1,6 +1,8 @@
 package com.fodorico.turnos.data
 
 import com.fodorico.turnos.domain.Automation
+import com.fodorico.turnos.domain.PriceSchedule
+import com.fodorico.turnos.domain.Service
 import com.fodorico.turnos.domain.FinderStep
 import com.fodorico.turnos.domain.FormRequest
 import com.fodorico.turnos.domain.IntakeForm
@@ -30,4 +32,14 @@ interface FlowsPanel {
     suspend fun finder(): List<FinderStep>
 
     suspend fun saveFinder(steps: List<FinderStep>): List<FinderStep>
+
+    /** A raise for a day after today; 422 `past_date` otherwise. [roundTo] is in whole units. */
+    suspend fun schedulePrices(percent: Double, category: String, roundTo: Int, includeProfessionals: Boolean, applyOn: java.time.LocalDate): PriceSchedule
+
+    suspend fun priceSchedules(): List<PriceSchedule>
+
+    suspend fun deletePriceSchedule(id: Int)
+
+    /** A service made of 2 to 5 others, one after the other, with a discount. */
+    suspend fun makeCombo(name: String, serviceIds: List<Int>, discountPercent: Int): Service
 }

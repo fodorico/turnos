@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import AppSettings, CurrentUser, DbSession
+from app.auth import AppSettings, CurrentUser, DbSession, OwnerUser
 from app.bookings import now, pair_answers
 from app.config import Settings
 from app.models import (
@@ -25,12 +25,14 @@ from app.models import (
     IntakeForm,
     NotificationKind,
     PhotoKind,
+    PriceSchedule,
     Service,
 )
 from app.notify import called, page_url, queue
 from app.schemas import (
     AutomationIn,
     AutomationRead,
+    BulkPrice,
     FinderAnswer,
     FinderStep,
     FormRequestRead,
@@ -38,6 +40,8 @@ from app.schemas import (
     IntakeFormIn,
     IntakeFormRead,
     PhotoRead,
+    PriceScheduleIn,
+    PriceScheduleRead,
     PublicFormFill,
     PublicFormRead,
     TeamPhotoUpload,
@@ -402,7 +406,11 @@ async def pending_forms(db: AsyncSession, booking: Booking) -> list[dict[str, st
     rows = await db.execute(
         select(IntakeForm.name, FormRequest.token)
         .join(IntakeForm, IntakeForm.id == FormRequest.form_id)
-        .where(FormRequest.customer_id == booking.customer_id, FormRequest.done_at.is_(None))
+        .where(
+            FormRequest.customer_id == booking.customer_id,
+            FormRequest.done_at.is_(None),
+            IntakeForm.is_active.is_(True),
+        )
         .order_by(FormRequest.id)
     )
     return [{"name": name, "url": f"/formulario/{token}"} for name, token in rows.all()]
@@ -620,3 +628,96 @@ async def public_visit_photo(token: str, photo_id: int, db: DbSession) -> Respon
         media_type=photo.content_type,
         headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
     )
+
+
+# Tanda 125: price raises scheduled for a day
+
+MAX_SCHEDULES = 12
+
+
+async def apply_due_prices(db: AsyncSession, business: Business, at: datetime) -> int:
+    """Apply the raises whose day came; returns how many. The caller commits."""
+    from app.api.services import apply_price_change
+    from app.club import local_day
+
+    today = local_day(business, at)
+    due = list(
+        await db.scalars(
+            select(PriceSchedule)
+            .where(
+                PriceSchedule.business_id == business.id,
+                PriceSchedule.applied_at.is_(None),
+                PriceSchedule.apply_on <= today,
+            )
+            .order_by(PriceSchedule.apply_on, PriceSchedule.id)
+            .with_for_update()
+        )
+    )
+    for schedule in due:
+        await apply_price_change(
+            db,
+            business.id,
+            BulkPrice(
+                percent=schedule.percent,
+                category=schedule.category,
+                round_to=schedule.round_to,
+                include_professionals=schedule.include_professionals,
+            ),
+        )
+        schedule.applied_at = at
+    return len(due)
+
+
+@router.get("/api/price-schedules")
+async def list_price_schedules(user: CurrentUser, db: DbSession) -> list[PriceScheduleRead]:
+    rows = await db.scalars(
+        select(PriceSchedule)
+        .where(PriceSchedule.business_id == user.business_id)
+        .order_by(PriceSchedule.apply_on.desc(), PriceSchedule.id.desc())
+        .limit(50)
+    )
+    return [PriceScheduleRead.model_validate(r) for r in rows]
+
+
+@router.post("/api/price-schedules", status_code=status.HTTP_201_CREATED)
+async def create_price_schedule(
+    body: PriceScheduleIn, user: OwnerUser, db: DbSession
+) -> PriceScheduleRead:
+    """A raise for a day after today; 422 past_date otherwise."""
+    from app.club import local_day
+
+    business = await db.get_one(Business, user.business_id)
+    if body.apply_on <= local_day(business, now()):
+        raise _unprocessable("past_date")
+    pending = await db.scalar(
+        select(func.count())
+        .select_from(PriceSchedule)
+        .where(PriceSchedule.business_id == business.id, PriceSchedule.applied_at.is_(None))
+    )
+    if (pending or 0) >= MAX_SCHEDULES:
+        raise HTTPException(status.HTTP_409_CONFLICT, "too_many_schedules")
+    schedule = PriceSchedule(business_id=business.id, **body.model_dump())
+    db.add(schedule)
+    await db.commit()
+    await db.refresh(schedule)
+    return PriceScheduleRead.model_validate(schedule)
+
+
+@router.delete(
+    "/api/price-schedules/{schedule_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=NOT_FOUND,
+)
+async def delete_price_schedule(schedule_id: int, user: OwnerUser, db: DbSession) -> Response:
+    schedule = await db.scalar(
+        select(PriceSchedule).where(
+            PriceSchedule.id == schedule_id, PriceSchedule.business_id == user.business_id
+        )
+    )
+    if schedule is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "schedule_not_found")
+    if schedule.applied_at is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "already_applied")
+    await db.delete(schedule)
+    await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

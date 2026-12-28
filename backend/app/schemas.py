@@ -4757,3 +4757,32 @@ class PublicFormFill(BaseModel):
         list[Annotated[str, StringConstraints(max_length=300)]], Field(max_length=30)
     ]
     signed_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+
+
+# Tanda 125
+
+
+class ComboIn(BaseModel):
+    """A service made of 2 to 5 others, one after the other, with a discount."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""
+    service_ids: Annotated[list[int], Field(min_length=2, max_length=5)]
+    discount_percent: int = Field(default=0, ge=0, le=50)
+
+
+class PriceScheduleIn(BulkPrice):
+    """A raise of prices that applies by itself on a day."""
+
+    apply_on: date
+
+
+class PriceScheduleRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    percent: float
+    category: str
+    round_to: int
+    include_professionals: bool
+    apply_on: date
+    applied_at: datetime | None

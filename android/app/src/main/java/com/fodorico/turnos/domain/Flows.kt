@@ -96,3 +96,24 @@ object Finder {
         else -> null
     }
 }
+
+/** A raise (or cut) of prices set for a day; [appliedAt] once it applied. */
+data class PriceSchedule(
+    val id: Int,
+    val percent: Double,
+    val category: String,
+    val roundTo: Int,
+    val includeProfessionals: Boolean,
+    val applyOn: java.time.LocalDate,
+    val appliedAt: Instant?,
+)
+
+object Combos {
+    /** The combo's price: the parts added up less the discount, rounded to whole units. */
+    fun price(parts: List<Long>, discountPercent: Int): Long =
+        Math.floorDiv(parts.sum() * (100 - discountPercent) / 100 + 50, 100L) * 100
+
+    /** The professionals who give every part. */
+    fun commonResources(parts: List<List<Int>>): List<Int> =
+        parts.drop(1).fold(parts.firstOrNull().orEmpty()) { acc, ids -> acc.filter { it in ids } }
+}

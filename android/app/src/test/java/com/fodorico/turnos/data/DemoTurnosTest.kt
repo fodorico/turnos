@@ -2527,3 +2527,33 @@ class DemoFinderTest {
         assertTrue(trimmed.isEmpty())
     }
 }
+
+class DemoCombosTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun aComboAddsUpItsServices() = runTest {
+        val demo = DemoTurnos(clock)
+        val corte = demo.services().first { it.name == "Corte" }
+        val barba = demo.services().first { it.name == "Barba" }
+        assertEquals("same_service", (runCatching { demo.makeCombo("", listOf(corte.id, corte.id), 0) }.exceptionOrNull() as TurnosException).code)
+        val combo = demo.makeCombo("", listOf(corte.id, barba.id), 10)
+        assertEquals("Corte + Barba", combo.name)
+        assertEquals(corte.durationMinutes + barba.durationMinutes + corte.bufferMinutes, combo.durationMinutes)
+        assertEquals(com.fodorico.turnos.domain.Combos.price(listOf(corte.priceMinor, barba.priceMinor), 10), combo.priceMinor)
+        assertTrue(combo.resourceIds.isNotEmpty())
+        assertEquals(listOf(2), com.fodorico.turnos.domain.Combos.commonResources(listOf(listOf(1, 2), listOf(2, 3))))
+    }
+
+    @Test
+    fun raisesAreScheduledAndRoundToWholeUnits() = runTest {
+        val demo = DemoTurnos(clock)
+        assertEquals("past_date", (runCatching { demo.schedulePrices(10.0, "", 100, true, LocalDate.of(2027, 3, 1)) }.exceptionOrNull() as TurnosException).code)
+        val s = demo.schedulePrices(10.0, "", 100, true, LocalDate.of(2027, 3, 10))
+        assertEquals(1, demo.priceSchedules().size)
+        demo.deletePriceSchedule(s.id)
+        assertTrue(demo.priceSchedules().isEmpty())
+        demo.bulkPrices(7.0, "", 100, includeProfessionals = false)
+        assertTrue(demo.services().all { it.priceMinor % 10_000 == 0L })
+    }
+}

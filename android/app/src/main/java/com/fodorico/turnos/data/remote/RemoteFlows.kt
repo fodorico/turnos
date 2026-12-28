@@ -3,6 +3,8 @@ package com.fodorico.turnos.data.remote
 import com.fodorico.turnos.data.FlowsPanel
 import com.fodorico.turnos.domain.Answer
 import com.fodorico.turnos.domain.Automation
+import com.fodorico.turnos.domain.PriceSchedule
+import com.fodorico.turnos.domain.Service
 import com.fodorico.turnos.domain.FinderStep
 import com.fodorico.turnos.domain.FormRequest
 import com.fodorico.turnos.domain.IntakeForm
@@ -72,6 +74,31 @@ class RemoteFlows(private val api: ApiClient, private val token: String) : Flows
 
     override suspend fun saveFinder(steps: List<FinderStep>): List<FinderStep> =
         TurnosJson.finder((api.patch("/api/business", JSONObject().put("finder", TurnosJson.finderJson(steps)), token) as JSONObject).optJSONArray("finder"))
+
+    private fun schedule(json: JSONObject) = PriceSchedule(
+        json.getInt("id"), json.getDouble("percent"), json.optString("category"), json.optInt("round_to", 1),
+        json.optBoolean("include_professionals", true), java.time.LocalDate.parse(json.getString("apply_on")), json.time("applied_at"),
+    )
+
+    override suspend fun schedulePrices(percent: Double, category: String, roundTo: Int, includeProfessionals: Boolean, applyOn: java.time.LocalDate): PriceSchedule =
+        schedule(
+            api.post(
+                "/api/price-schedules",
+                JSONObject().put("percent", percent).put("category", category).put("round_to", roundTo)
+                    .put("include_professionals", includeProfessionals).put("apply_on", applyOn.toString()),
+                token,
+            ) as JSONObject,
+        )
+
+    override suspend fun priceSchedules(): List<PriceSchedule> = (api.get("/api/price-schedules", token) as JSONArray).objects().map(::schedule)
+
+    override suspend fun deletePriceSchedule(id: Int) {
+        api.delete("/api/price-schedules/$id", token)
+    }
+
+    override suspend fun makeCombo(name: String, serviceIds: List<Int>, discountPercent: Int): Service = TurnosJson.service(
+        api.post("/api/services/combo", JSONObject().put("name", name).put("service_ids", JSONArray(serviceIds)).put("discount_percent", discountPercent), token) as JSONObject,
+    )
 
     override suspend fun formRequests(customerId: Int?, formId: Int?): List<FormRequest> {
         val query = listOfNotNull(customerId?.let { "customer_id=$it" }, formId?.let { "form_id=$it" }).joinToString("&")

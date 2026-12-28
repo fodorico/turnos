@@ -2155,6 +2155,26 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".visit-photos img"), "the visit's pictures");
   check(text(w).includes("Fotos de tu visita") && text(w).includes("Después"), "the customer sees the after picture");
 }
+// Round 60: a combo of services and a raise scheduled for a day.
+{
+  await api("/api/services", { name: "Alquiler de paletas", duration_minutes: 30, price_minor: 300000, deposit_kind: "none", deposit_value: 0, resource_ids: [resource.data.id] }, cookie);
+  w = await open("/panel/servicios", cookie);
+  await waitFor(w, () => w.document.querySelector(".combo-create"), "the combo block");
+  const boxes = [...w.document.querySelectorAll(".combo-block .check-grid input")];
+  boxes.slice(0, 2).forEach((b) => { b.checked = true; b.dispatchEvent(new w.Event("change")); });
+  check(w.document.querySelector(".combo-preview").textContent.includes("en vez de"), "the combo shows its price");
+  w.document.querySelector(".combo-create").click();
+  await waitFor(w, () => text(w).includes("Combo creado") || (w.assigned === null && [...w.document.querySelectorAll(".service-row, .card")].some((c) => c.textContent.includes(" + "))), "a combo made");
+  const services = (await api("/api/services", undefined, cookie)).data;
+  check(services.some((s) => s.name.includes(" + ") && s.description.startsWith("Incluye:")), "a combo of two services is made");
+  w = await open("/panel/servicios", cookie);
+  await waitFor(w, () => w.document.querySelector(".bulk-when"), "the raise block");
+  const soon = new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10);
+  w.document.querySelector(".bulk-when").value = soon;
+  w.document.querySelector(".bulk-apply").click();
+  await waitFor(w, () => w.document.querySelector(".price-schedule"), "the raise scheduled");
+  check(text(w).includes("+10%"), "a raise is scheduled for a day");
+}
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.
 process.exit(0);

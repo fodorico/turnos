@@ -2332,3 +2332,21 @@ class FormRequest(Base):
     signed_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PriceSchedule(Base):
+    """A raise (or cut) of prices the business set for a day; it applies by itself then."""
+
+    __tablename__ = "price_schedules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    percent: Mapped[float] = mapped_column()
+    category: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    round_to: Mapped[int] = mapped_column(default=1, server_default="1")
+    include_professionals: Mapped[bool] = mapped_column(default=True, server_default="true")
+    apply_on: Mapped[date] = mapped_column()
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

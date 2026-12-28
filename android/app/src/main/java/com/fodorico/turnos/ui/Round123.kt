@@ -393,3 +393,47 @@ fun VisitPhotosNote(deps: AppDeps, token: String, booking: MyBooking) {
         }
     }
 }
+
+/** Services: a new one made of several, one after the other, with a discount. */
+@Composable
+fun ComboTools(panel: Panel, run: (suspend () -> Unit) -> Unit, onMade: () -> Unit) {
+    var chosen by remember { mutableStateOf(listOf<Int>()) }
+    var name by remember { mutableStateOf("") }
+    var discount by remember { mutableStateOf("10") }
+    var version by remember { mutableIntStateOf(0) }
+    Text(stringResource(R.string.combo_title), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.combo_note), style = MaterialTheme.typography.bodySmall)
+    Loading(rememberLoad(version) { panel.services().filter { it.active } }) { services ->
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            services.forEach { s ->
+                FilterChip(s.id in chosen, { chosen = if (s.id in chosen) chosen - s.id else chosen + s.id }, label = { Text(s.name) }, modifier = Modifier.testTag("combo_pick_${s.id}"))
+            }
+        }
+        val parts = chosen.mapNotNull { id -> services.firstOrNull { it.id == id } }
+        val off = discount.toIntOrNull()?.takeIf { it in 0..50 }
+        if (parts.size >= 2 && off != null) {
+            val price = com.fodorico.turnos.domain.Combos.price(parts.map { it.priceMinor }, off)
+            Text(
+                stringResource(R.string.combo_preview, parts.sumOf { it.durationMinutes }, com.fodorico.turnos.domain.Money.format(price, "ARS")),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("combo_preview"),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.combo_name)) }, singleLine = true, modifier = Modifier.weight(2f))
+            OutlinedTextField(
+                discount,
+                { discount = it.filter(Char::isDigit).take(2) },
+                label = { Text(stringResource(R.string.combo_discount)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Button(
+            onClick = { run { panel.makeCombo(name.trim(), chosen, off ?: 0); chosen = emptyList(); name = ""; version++; onMade() } },
+            enabled = parts.size in 2..5 && off != null,
+            modifier = Modifier.fillMaxWidth().testTag("combo_create"),
+        ) { Text(stringResource(R.string.combo_create)) }
+    }
+}
