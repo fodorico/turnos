@@ -1,8 +1,11 @@
 """Tanda 123: automations (when something happens to a booking, a message, a tag or points some
 hours later, all simulated) and consultation forms the customer fills from a link."""
 
+import base64
+import binascii
 import secrets
 from datetime import datetime, timedelta
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select
@@ -14,24 +17,30 @@ from app.config import Settings
 from app.models import (
     Automation,
     Booking,
+    BookingPhoto,
     BookingStatus,
     Business,
     Customer,
     FormRequest,
     IntakeForm,
     NotificationKind,
+    PhotoKind,
     Service,
 )
 from app.notify import called, page_url, queue
 from app.schemas import (
     AutomationIn,
     AutomationRead,
+    FinderAnswer,
+    FinderStep,
     FormRequestRead,
     FormSend,
     IntakeFormIn,
     IntakeFormRead,
+    PhotoRead,
     PublicFormFill,
     PublicFormRead,
+    TeamPhotoUpload,
 )
 
 router = APIRouter(tags=["flows"])
@@ -490,3 +499,124 @@ async def fill_public_form(
     sent.done_at = now()
     await db.commit()
     return await _public_form(db, sent, form)
+
+
+# Tanda 124: the "help me choose" guide and the visit's before and after pictures
+
+
+def finder_for(business: Business, shown: list[int]) -> list[FinderStep]:
+    """The guide with only the services on the page; answers left with none are dropped, and a
+    question left with fewer than two answers too."""
+    on_page = set(shown)
+    steps = []
+    for step in business.finder or []:
+        answers = []
+        for answer in step.get("answers", []):
+            ids = [i for i in answer.get("service_ids", []) if i in on_page]
+            if ids:
+                answers.append(FinderAnswer(label=answer["label"], service_ids=ids))
+        if len(answers) >= 2:
+            steps.append(FinderStep(question=step["question"], answers=answers))
+    return steps
+
+
+MAX_TEAM_PHOTOS = 6
+TEAM_KINDS = (PhotoKind.BEFORE, PhotoKind.AFTER)
+
+
+@router.post("/api/bookings/{booking_id}/photos", status_code=status.HTTP_201_CREATED)
+async def add_team_photo(
+    booking_id: int, body: TeamPhotoUpload, user: CurrentUser, db: DbSession
+) -> PhotoRead:
+    """A before or after picture of the visit, which the customer sees on their booking. 422
+    invalid_photo when it isn't a picture or is over 2 MB; 409 too_many_photos after 6."""
+    from app.api.storefront import MAX_PHOTO_BYTES, SIGNATURES
+
+    booking = await db.scalar(
+        select(Booking).where(Booking.id == booking_id, Booking.business_id == user.business_id)
+    )
+    if booking is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "booking_not_found")
+    try:
+        data = base64.b64decode(body.data, validate=True)
+    except (binascii.Error, ValueError) as error:
+        raise _unprocessable("invalid_photo") from error
+    if (
+        not data
+        or len(data) > MAX_PHOTO_BYTES
+        or not data.startswith(SIGNATURES[body.content_type])
+    ):
+        raise _unprocessable("invalid_photo")
+    count = await db.scalar(
+        select(func.count(BookingPhoto.id)).where(
+            BookingPhoto.booking_id == booking.id, BookingPhoto.kind.in_(TEAM_KINDS)
+        )
+    )
+    if (count or 0) >= MAX_TEAM_PHOTOS:
+        raise HTTPException(status.HTTP_409_CONFLICT, "too_many_photos")
+    photo = BookingPhoto(
+        business_id=booking.business_id,
+        booking_id=booking.id,
+        kind=PhotoKind(body.kind),
+        content_type=body.content_type,
+        data=data,
+    )
+    db.add(photo)
+    await db.commit()
+    await db.refresh(photo)
+    return PhotoRead(
+        id=photo.id,
+        kind=photo.kind.value,
+        content_type=photo.content_type,
+        created_at=photo.created_at,
+    )
+
+
+@router.delete(
+    "/api/photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND
+)
+async def delete_team_photo(photo_id: int, user: CurrentUser, db: DbSession) -> Response:
+    """Take off a before or after picture; the customer's own pictures stay."""
+    photo = await db.scalar(
+        select(BookingPhoto).where(
+            BookingPhoto.id == photo_id,
+            BookingPhoto.business_id == user.business_id,
+            BookingPhoto.kind.in_(TEAM_KINDS),
+        )
+    )
+    if photo is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "photo_not_found")
+    await db.delete(photo)
+    await db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+async def visit_photos(db: AsyncSession, booking: Booking) -> list[dict[str, Any]]:
+    rows = await db.execute(
+        select(BookingPhoto.id, BookingPhoto.kind)
+        .where(BookingPhoto.booking_id == booking.id, BookingPhoto.kind.in_(TEAM_KINDS))
+        .order_by(BookingPhoto.id)
+    )
+    return [{"id": pid, "kind": kind.value} for pid, kind in rows.all()]
+
+
+@router.get("/api/public/bookings/{token}/photos/{photo_id}", responses=NOT_FOUND)
+async def public_visit_photo(token: str, photo_id: int, db: DbSession) -> Response:
+    """A before or after picture of the customer's own visit."""
+    from app.api.public import _booking
+
+    booking = await _booking(db, token)
+    photo = await db.scalar(
+        select(BookingPhoto).where(
+            BookingPhoto.id == photo_id,
+            BookingPhoto.booking_id == booking.id,
+            BookingPhoto.kind.in_(TEAM_KINDS),
+        )
+    )
+    if photo is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "photo_not_found")
+    return Response(
+        photo.data,
+        media_type=photo.content_type,
+        headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
+    )

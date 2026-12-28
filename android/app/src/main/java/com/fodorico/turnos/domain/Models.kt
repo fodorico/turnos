@@ -729,6 +729,8 @@ data class PublicBusiness(
     /** It gives loyalty points, and customers have their own page. */
     val pointsPerThousand: Int = 0,
     val customerPortal: Boolean = false,
+    /** The "help me choose" guide. */
+    val finder: List<FinderStep> = emptyList(),
 )
 
 /** A coupon shown on the business's page: [percent] says whether [value] is a percent or money. */
@@ -904,6 +906,8 @@ data class MyBooking(
     val locationNote: String = "",
     /** Consultation forms still to fill. */
     val pendingForms: List<PendingForm> = emptyList(),
+    /** The visit's before and after pictures the team shared. */
+    val visitPhotos: List<VisitPhoto> = emptyList(),
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

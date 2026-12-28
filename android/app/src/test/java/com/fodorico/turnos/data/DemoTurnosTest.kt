@@ -2501,3 +2501,29 @@ class DemoFlowsTest {
         assertEquals(2, demo.formRequests(customerId = filled.customerId).size)
     }
 }
+
+class DemoFinderTest {
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun theGuideNarrowsAndShowsOnlyPageServices() = runTest {
+        val demo = DemoTurnos(clock)
+        val all = demo.services().filter { it.active && it.online }
+        val a = all[0].id
+        val b = all[1].id
+        val step = { q: String, x: List<Int>, y: List<Int> ->
+            com.fodorico.turnos.domain.FinderStep(q, listOf(com.fodorico.turnos.domain.FinderAnswer("Uno", x), com.fodorico.turnos.domain.FinderAnswer("Dos", y)))
+        }
+        assertEquals("invalid", (runCatching { demo.saveFinder(listOf(com.fodorico.turnos.domain.FinderStep("Sola", listOf(com.fodorico.turnos.domain.FinderAnswer("Uno", listOf(a)))))) }.exceptionOrNull() as TurnosException).code)
+        demo.saveFinder(listOf(step("¿Qué buscás?", listOf(a, b), listOf(b)), step("¿Apurado?", listOf(a), listOf(999))).take(1))
+        val page = demo.business(DemoTurnos.SLUG).finder
+        assertEquals(1, page.size)
+        val first = com.fodorico.turnos.domain.Finder.narrow(null, page[0].answers[0])
+        assertEquals(listOf(a, b), first)
+        assertEquals(listOf(b), com.fodorico.turnos.domain.Finder.narrow(first, page[0].answers[1]))
+        // An answer that matches nothing left keeps its own services.
+        assertEquals(listOf(a), com.fodorico.turnos.domain.Finder.narrow(listOf(b), com.fodorico.turnos.domain.FinderAnswer("x", listOf(a))))
+        val trimmed = com.fodorico.turnos.domain.Finder.forPage(listOf(step("Q", listOf(a), listOf(999))), setOf(a, b))
+        assertTrue(trimmed.isEmpty())
+    }
+}

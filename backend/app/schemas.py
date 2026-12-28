@@ -152,6 +152,18 @@ class FaqItem(BaseModel):
     answer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
 
+class FinderAnswer(BaseModel):
+    """One answer of the "help me choose" guide and the services it points to."""
+
+    label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    service_ids: Annotated[list[int], Field(min_length=1, max_length=50)]
+
+
+class FinderStep(BaseModel):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    answers: Annotated[list[FinderAnswer], Field(min_length=2, max_length=6)]
+
+
 # What a review can say the customer liked most.
 Praise = Literal["puntual", "atencion", "limpieza", "resultado", "precio", "ambiente"]
 
@@ -362,6 +374,7 @@ class BusinessRead(BaseModel):
     customer_portal: bool = False
     embed_label: str = ""
     embed_color: str = ""
+    finder: list[FinderStep] = []
 
 
 class BusinessUpdate(BaseModel):
@@ -630,6 +643,8 @@ class BusinessUpdate(BaseModel):
         None
     )
     embed_color: Annotated[str, StringConstraints(pattern=r"^(#[0-9A-Fa-f]{6})?$")] | None = None
+    # The "help me choose" guide: up to 5 questions; an empty list removes it.
+    finder: Annotated[list[FinderStep], Field(max_length=5)] | None = None
 
 
 # Resources
@@ -1455,6 +1470,8 @@ class PublicBusinessRead(BaseModel):
     points_per_thousand: int = 0
     point_value_minor: int = 0
     customer_portal: bool = False
+    # The "help me choose" guide, with only services on the page.
+    finder: list[FinderStep] = []
 
 
 class PublicClosureRead(BaseModel):
@@ -1779,6 +1796,8 @@ class PublicBookingRead(BaseModel):
     location_note: str = ""
     # Forms still to fill: [{name, url}], the url a path on the web.
     pending_forms: list[dict[str, str]] = []
+    # The visit's before and after pictures the team shared: [{id, kind}].
+    visit_photos: list[dict[str, Any]] = []
 
 
 class PublicBookingCreated(PublicBookingRead):
@@ -3457,6 +3476,14 @@ class TimeRequestCreate(BaseModel):
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
     customer: CustomerIn
     website: Annotated[str, StringConstraints(max_length=200)] = ""
+
+
+class TeamPhotoUpload(BaseModel):
+    """A before or after picture of a visit, from the team."""
+
+    kind: Literal["before", "after"]
+    content_type: Literal["image/jpeg", "image/png", "image/webp"]
+    data: Annotated[str, StringConstraints(max_length=2_800_000)]
 
 
 class PhotoUpload(BaseModel):

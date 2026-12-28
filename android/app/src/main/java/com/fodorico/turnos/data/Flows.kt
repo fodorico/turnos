@@ -1,6 +1,7 @@
 package com.fodorico.turnos.data
 
 import com.fodorico.turnos.domain.Automation
+import com.fodorico.turnos.domain.FinderStep
 import com.fodorico.turnos.domain.FormRequest
 import com.fodorico.turnos.domain.IntakeForm
 
@@ -24,4 +25,9 @@ interface FlowsPanel {
     suspend fun sendIntakeForm(formId: Int, customerId: Int): FormRequest
 
     suspend fun formRequests(customerId: Int? = null, formId: Int? = null): List<FormRequest>
+
+    /** The "help me choose" guide of the booking page. */
+    suspend fun finder(): List<FinderStep>
+
+    suspend fun saveFinder(steps: List<FinderStep>): List<FinderStep>
 }

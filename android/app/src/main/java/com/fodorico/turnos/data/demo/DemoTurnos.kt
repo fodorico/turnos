@@ -3,6 +3,8 @@ package com.fodorico.turnos.data.demo
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.domain.Finder
+import com.fodorico.turnos.domain.FinderStep
 import com.fodorico.turnos.domain.Automation
 import com.fodorico.turnos.domain.Flows
 import com.fodorico.turnos.domain.FormRequest
@@ -1975,6 +1977,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             locations = places.filter { it.active }.map { loc -> loc.copy(resources = resources.count { placeAt[it.id] == loc.id }) },
             pointsPerThousand = moreLong("points_per_thousand").toInt(),
             customerPortal = moreValues["customer_portal"] == true,
+            finder = Finder.forPage(finderSteps, services.filter { it.active && it.online }.map { it.id }.toSet()),
             sellPackages = salesPackages.any { it.active },
             packages = salesPackages.filter { it.active }.map { p ->
                 PublicPackage(p.name, p.sessions, p.priceMinor, services.filter { it.id in p.serviceIds }.map { it.name }, p.id, p.validDays)
@@ -4389,6 +4392,17 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
     override suspend fun formRequests(customerId: Int?, formId: Int?): List<FormRequest> = mutex.withLock {
         formSent.filter { (customerId == null || it.customerId == customerId) && (formId == null || it.formId == formId) }.sortedByDescending { it.id }
+    }
+
+    private var finderSteps = listOf<FinderStep>()
+
+    override suspend fun finder(): List<FinderStep> = mutex.withLock { finderSteps }
+
+    override suspend fun saveFinder(steps: List<FinderStep>): List<FinderStep> = mutex.withLock {
+        Finder.problem(steps)?.let { fail(422, it) }
+        steps.flatMap { it.answers }.flatMap { it.serviceIds }.distinct().forEach { service(it) }
+        finderSteps = steps.map { step -> step.copy(question = step.question.trim().take(120), answers = step.answers.map { it.copy(label = it.label.trim().take(60)) }) }
+        finderSteps
     }
 
 }

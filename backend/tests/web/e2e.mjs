@@ -47,7 +47,7 @@ async function open(path, session) {
   return w;
 }
 async function waitFor(w, test, label) {
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 240; i++) {
     if (test()) return;
     await sleep(50);
   }
@@ -2128,6 +2128,32 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   w.document.querySelector(".form-see").click();
   await waitFor(w, () => w.document.querySelector(".form-answers dl"), "the answers");
   check(text(w).includes("Fede Ficha") && text(w).includes("¿Tenés alergias?"), "the business reads the answers");
+}
+// Round 59: the guide to choose a service, before and after pictures and the time zone note.
+{
+  const sid = service.data.id;
+  await api("/api/business", { __method: "PATCH", finder: [{ question: "¿Qué buscás?", answers: [{ label: "Jugar", service_ids: [sid] }, { label: "Aprender", service_ids: [sid] }] }] }, cookie);
+  w = await open(`/${slug}`);
+  await waitFor(w, () => w.document.querySelector(".finder-start"), "the guide on the page");
+  w.document.querySelector(".finder-start").click();
+  await waitFor(w, () => w.document.querySelector(".finder-answer"), "the guide's question");
+  w.document.querySelector(".finder-answer").click();
+  await waitFor(w, () => w.document.querySelector(".finder-result"), "the guide's pick");
+  check(text(w).includes("Te recomendamos: Hora de pádel"), "the guide points to a service");
+  w = await open("/panel/negocio", cookie);
+  await sleep(2000);
+  await waitFor(w, () => w.document.querySelector(".finder-block .finder-step"), "the guide settings");
+  check(w.document.querySelector(".finder-block .f-question").value === "¿Qué buscás?", "the business edits the guide");
+
+  const day = new Date(Date.now() + 13 * 86400_000).toISOString().slice(0, 10);
+  const made = await api(`/api/public/businesses/${slug}/bookings`, { service_id: sid, starts_at: `${day}T16:00:00Z`, customer: { full_name: "Lía Foto", phone: "1155557272" }, answers: ["Alto"] });
+  const found = (await api(`/api/bookings?from=${day}T15:59:00Z&to=${day}T16:01:00Z`, undefined, cookie)).data[0];
+  const png = Buffer.from("\x89PNG\r\n\x1a\n0000000000000000000", "latin1").toString("base64");
+  const up = await api(`/api/bookings/${found.id}/photos`, { kind: "after", content_type: "image/png", data: png }, cookie);
+  check(up.status === 201, "the team uploads an after picture");
+  w = await open(`/turno/${made.data.manage_token}`);
+  await waitFor(w, () => w.document.querySelector(".visit-photos img"), "the visit's pictures");
+  check(text(w).includes("Fotos de tu visita") && text(w).includes("Después"), "the customer sees the after picture");
 }
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.

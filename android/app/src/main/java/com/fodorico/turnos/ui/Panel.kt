@@ -1912,6 +1912,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
             if (!simple) MenuRow(Icons.Filled.Build, stringResource(R.string.integrations_title), Modifier.testTag("business_integrations")) { clubOpen = "integrations" }
             if (!simple) MenuRow(Icons.Filled.Notifications, stringResource(R.string.automations_title), Modifier.testTag("business_automations")) { clubOpen = "automations" }
             if (!simple) MenuRow(Icons.Filled.Edit, stringResource(R.string.forms_title), Modifier.testTag("business_forms")) { clubOpen = "forms" }
+            if (!simple) MenuRow(Icons.Filled.Search, stringResource(R.string.finder_title), Modifier.testTag("business_finder")) { clubOpen = "finder" }
             MenuRow(Icons.Filled.Search, stringResource(R.string.search_title), Modifier.testTag("business_search")) { clubOpen = "search" }
         }
         MenuGroup(stringResource(R.string.group_customers)) {
@@ -2005,6 +2006,7 @@ private fun BusinessTab(deps: AppDeps, panel: Panel, business: Business, onChang
         "integrations" -> IntegrationsDialog(deps, panel, onDismiss = closeClub)
         "automations" -> AutomationsDialog(panel, onDismiss = closeClub)
         "forms" -> IntakeFormsDialog(panel, onDismiss = closeClub)
+        "finder" -> FinderDialog(panel, onDismiss = closeClub)
         "search" -> PanelSearchDialog(panel, business, onDismiss = closeClub)
         "reports" -> ClubReportsDialog(deps, panel, business, clubToday, onDismiss = closeClub)
         "line" -> LineDialog(panel, business, onDismiss = closeClub)

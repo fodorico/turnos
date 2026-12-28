@@ -402,6 +402,8 @@ class Business(Base):
     # The embeddable booking button: its words and color (#RRGGBB).
     embed_label: Mapped[str] = mapped_column(String(40), default="", server_default="")
     embed_color: Mapped[str] = mapped_column(String(7), default="", server_default="")
+    # The "help me choose" guide: [{question, answers: [{label, service_ids}]}].
+    finder: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -1675,6 +1677,9 @@ class PhotoKind(StrEnum):
     REFERENCE = "reference"
     # A picture of the deposit's bank transfer.
     TRANSFER = "transfer"
+    # The team's pictures of the visit, which the customer sees on their booking.
+    BEFORE = "before"
+    AFTER = "after"
 
 
 class BookingPhoto(Base):
