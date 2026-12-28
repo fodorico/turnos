@@ -1956,4 +1956,11 @@
     <string name="err_wrong_code">The code isn\'t right.</string>
     <string name="err_wrong_password">The password isn\'t right.</string>
     <string name="err_zone_required">Pick your area.</string>
+    <string name="delay_title">Today\'s delay</string>
+    <string name="delay_note">If you\'re running late, set it: today\'s customers see it on their booking and your page. It clears itself at midnight.</string>
+    <string name="delay_on_time">On time</string>
+    <string name="delay_minutes">%1$d min</string>
+    <string name="delay_tell">Tell those still to come (simulated)</string>
+    <string name="delay_told">Saved. We told %1$d customers.</string>
+    <string name="delay_today_note">The business is running about %1$d minutes late today.</string>
 </resources>

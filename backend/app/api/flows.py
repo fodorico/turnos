@@ -33,6 +33,8 @@ from app.schemas import (
     AutomationIn,
     AutomationRead,
     BulkPrice,
+    DelayIn,
+    DelayRead,
     FinderAnswer,
     FinderStep,
     FormRequestRead,
@@ -721,3 +723,74 @@ async def delete_price_schedule(schedule_id: int, user: OwnerUser, db: DbSession
     await db.delete(schedule)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# Tanda 128: the delay the team is running with today
+
+
+def delay_today(business: Business, at: datetime) -> int:
+    from app.club import local_day
+
+    return business.delay_minutes if business.delay_on == local_day(business, at) else 0
+
+
+def delay_for(business: Business, booking: Booking, at: datetime) -> int:
+    """Today's delay for a booking of today that hasn't ended and is still on."""
+    from app.club import local_day
+
+    minutes = delay_today(business, at)
+    if (
+        not minutes
+        or local_day(business, booking.starts_at) != local_day(business, at)
+        or booking.ends_at <= at
+        or booking.status
+        not in (
+            BookingStatus.CONFIRMED,
+            BookingStatus.PENDING_DEPOSIT,
+            BookingStatus.PENDING_APPROVAL,
+        )
+    ):
+        return 0
+    return minutes
+
+
+@router.get("/api/business/delay")
+async def read_delay(user: CurrentUser, db: DbSession) -> DelayRead:
+    business = await db.get_one(Business, user.business_id)
+    return DelayRead(minutes=delay_today(business, now()))
+
+
+@router.put("/api/business/delay")
+async def set_delay(body: DelayIn, user: CurrentUser, db: DbSession) -> DelayRead:
+    """Running late today: customers of today see it on their booking and the page; with
+    `tell`, each one still to come gets a message (simulated). It goes away at midnight."""
+    from app.club import local_day
+
+    business = await db.get_one(Business, user.business_id)
+    at = now()
+    today = local_day(business, at)
+    business.delay_minutes = body.minutes
+    business.delay_on = today if body.minutes else None
+    told = 0
+    if body.tell and body.minutes:
+        seen: set[int] = set()
+        rows = await db.scalars(
+            select(Booking).where(
+                Booking.business_id == business.id,
+                Booking.starts_at > at,
+                Booking.status == BookingStatus.CONFIRMED,
+            )
+        )
+        for booking in rows:
+            if local_day(business, booking.starts_at) != today or booking.customer_id in seen:
+                continue
+            seen.add(booking.customer_id)
+            customer = await db.get_one(Customer, booking.customer_id)
+            text = (
+                f"Hola {called(customer)}, en {business.name} hoy vamos con unos "
+                f"{body.minutes} minutos de demora. Si te sirve, vení un poco más tarde."
+            )
+            await queue(db, business, customer, NotificationKind.NOTICE, text, at, booking)
+        told = len(seen)
+    await db.commit()
+    return DelayRead(minutes=body.minutes, told=told)

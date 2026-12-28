@@ -404,6 +404,9 @@ class Business(Base):
     embed_color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     # The "help me choose" guide: [{question, answers: [{label, service_ids}]}].
     finder: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
+    # The delay the team is running with, only on `delay_on` (the business's day).
+    delay_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
+    delay_on: Mapped[date | None] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

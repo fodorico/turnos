@@ -750,6 +750,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             locationAddress = placeOf(b.resourceId)?.address.orEmpty(),
             locationNote = placeOf(b.resourceId)?.note.orEmpty(),
             pendingForms = pendingFor(b.customer.id),
+            delayMinutes = delayFor(b),
         )
     }
 
@@ -4446,6 +4447,34 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         ).also { services += it; if (price < total) wasPrices[it.id] = total }
     }
 
+
+    // Tanda 128: running late today.
+    private var delayMinutes = 0
+    private var delayOn: LocalDate? = null
+
+    private fun delayNow(): Int = if (delayOn == localDay(now())) delayMinutes else 0
+
+    private fun delayFor(b: Booking): Int {
+        val at = now()
+        val minutes = delayNow()
+        if (minutes == 0 || localDay(b.startsAt) != localDay(at) || !b.endsAt.isAfter(at) || !b.status.active) return 0
+        return minutes
+    }
+
+    override suspend fun delayToday(): Int = mutex.withLock { delayNow() }
+
+    override suspend fun setDelayToday(minutes: Int, tell: Boolean): Int = mutex.withLock {
+        if (minutes !in 0..240) fail(422, "invalid")
+        val at = now()
+        delayMinutes = minutes
+        delayOn = if (minutes > 0) localDay(at) else null
+        if (!tell || minutes == 0) return@withLock 0
+        val end = localDay(at).plusDays(1).atStartOfDay(zone).toInstant()
+        bookings.map { current(it.booking) }
+            .filter { it.status == BookingStatus.CONFIRMED && it.startsAt.isAfter(at) && it.startsAt.isBefore(end) }
+            .distinctBy { it.customer.id }
+            .size
+    }
 }
 
 /** A JSON string literal, escaped by hand. */

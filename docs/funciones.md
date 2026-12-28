@@ -143,6 +143,7 @@ los pagos online y los mensajes (WhatsApp, email) están simulados por ahora.
 - **Tanda 125, combos y aumentos:** armar un combo de 2 a 5 servicios uno detrás del otro, con los minutos y precios sumados, descuento, precio anterior tachado y solo con quien da todos; aumentos de precio programados para un día que se aplican solos, con su lista para quitarlos antes; arreglos en el redondeo de precios de la app y en las fichas apagadas (v0.125.0).
 - **Tanda 126, contacto y precios:** en Mi cuenta el cliente elige cómo prefiere que lo contacten (WhatsApp, llamada, email o SMS), arreglado el valor que se guardaba distinto al del resto, y la app comparte la lista de precios agrupada por categoría como mensaje (v0.126.0).
 - **Tanda 127, mensajes de error:** cada error que puede devolver el servidor tiene su mensaje claro en la web y en la app, en los tres idiomas (antes 62 en la web y 121 en la app decían "Algo salió mal"), con una prueba automática que lo cuida (v0.127.0).
+- **Tanda 128, demora del día:** desde la agenda web o el menú del negocio en la app se marca cuántos minutos de demora hay hoy; los clientes de hoy la ven en su turno (con la hora estimada en la web), en la página del negocio y en la pantalla de sala, y con un tilde se les avisa a los que faltan (simulado). Se borra sola al día siguiente (v0.128.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

@@ -1522,6 +1522,9 @@ fun MyBookingScreen(deps: AppDeps, token: String, go: (Route) -> Unit) {
             MyBookingGrowth(deps, token, booking, onDone = loaded.reload)
             PendingFormsNote(deps, booking)
             VisitPhotosNote(deps, token, booking)
+            if (booking.delayMinutes > 0) {
+                Text(stringResource(R.string.delay_today_note, booking.delayMinutes), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("my_delay"))
+            }
             if (booking.status == BookingStatus.COMPLETED) {
                 ReviewBlock(deps, token, booking.reviewRating, booking.askNps, onDone = loaded.reload)
                 val google = booking.googleReviewUrl

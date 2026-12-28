@@ -1472,6 +1472,8 @@ class PublicBusinessRead(BaseModel):
     customer_portal: bool = False
     # The "help me choose" guide, with only services on the page.
     finder: list[FinderStep] = []
+    # Minutes the team is running late today; 0 is on time.
+    delay_minutes: int = 0
 
 
 class PublicClosureRead(BaseModel):
@@ -1798,6 +1800,8 @@ class PublicBookingRead(BaseModel):
     pending_forms: list[dict[str, str]] = []
     # The visit's before and after pictures the team shared: [{id, kind}].
     visit_photos: list[dict[str, Any]] = []
+    # Minutes the business is running late today, for a booking of today still to come.
+    delay_minutes: int = 0
 
 
 class PublicBookingCreated(PublicBookingRead):
@@ -4787,3 +4791,16 @@ class PriceScheduleRead(BaseModel):
     include_professionals: bool
     apply_on: date
     applied_at: datetime | None
+
+
+class DelayIn(BaseModel):
+    """How late the team is running today; 0 is on time again. `tell` messages today's
+    customers still to come (simulated)."""
+
+    minutes: int = Field(ge=0, le=240)
+    tell: bool = False
+
+
+class DelayRead(BaseModel):
+    minutes: int
+    told: int = 0
