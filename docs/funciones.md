@@ -149,6 +149,7 @@ los pagos online y los mensajes (WhatsApp, email) están simulados por ahora.
 - **Tanda 131:** la agenda de hoy en la app muestra la demora del día (o "A horario") y al tocarla se abre Demora de hoy para cambiarla o avisar a los que faltan (v0.131.0).
 - **Tanda 132:** el kiosco del mostrador y la página para anotarse en la fila muestran la demora del día, como la página del negocio (v0.132.0).
 - **Tanda 133, estrellas del equipo al reservar:** en "¿Con quién?" cada profesional muestra su promedio de estrellas cuando tiene al menos 3 reseñas visibles, en la web y en la app, como hace Booksy (v0.133.0).
+- **Tanda 134:** la lista de espera de la app tiene "Escribirle por WhatsApp" en cada cliente, con un saludo que nombra el servicio y el día, como en Booksy (v0.134.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

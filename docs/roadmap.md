@@ -194,3 +194,4 @@ Cuarta ronda:
 - [x] Ronda 66 (v0.131.0): en la agenda de hoy de la app, un chip muestra la demora que ven los clientes y con un toque se cambia.
 - [x] Ronda 67 (v0.132.0): la demora del día también aparece en el kiosco del mostrador y en la página de la fila.
 - [x] Ronda 68 (v0.133.0): al elegir con quién reservar, cada profesional muestra sus estrellas (con 3 reseñas visibles o más), en la web y en la app; el e2e web espera más a una página que todavía no dibujó nada.
+- [x] Ronda 69 (v0.134.0): en la lista de espera de la app, un botón para escribirle por WhatsApp a cada cliente que espera, con un mensaje armado.
