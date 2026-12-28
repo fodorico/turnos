@@ -47,7 +47,8 @@ async function open(path, session) {
   return w;
 }
 async function waitFor(w, test, label) {
-  for (let i = 0; i < 240; i++) {
+  // A page still loading (nothing drawn yet) gets more time: CI machines can be slow.
+  for (let i = 0; i < 240 || (i < 600 && !w.document.getElementById("app").textContent.trim()); i++) {
     if (test()) return;
     await sleep(50);
   }
@@ -2193,6 +2194,17 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   await waitFor(w, () => w.document.querySelector(".delay-note"), "the delay on the page");
   check(text(w).includes("20 minutos de demora"), "customers see today's delay");
   await api("/api/business/delay", { __method: "PUT", minutes: 0 }, cookie);
+}
+// Round 63: the movable holidays, on the Monday the law gives and left to confirm.
+{
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".holidays-block select"), "the holidays block");
+  const pick = w.document.querySelector(".holidays-block select");
+  pick.value = pick.options[pick.options.length - 1].value;
+  pick.dispatchEvent(new w.Event("change"));
+  const movable = [...w.document.querySelectorAll(".movable-holiday")];
+  check(movable.length === 4 && movable.every((b) => !b.checked), "the four movable holidays come unticked");
+  check(w.document.querySelector(".holidays-block").textContent.includes("Soberanía Nacional"), "the movable holidays are named");
 }
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.

@@ -1987,4 +1987,9 @@
     <string name="delay_tell">Avisar a los que faltan (simulado)</string>
     <string name="delay_told">Guardado. Avisamos a %1$d clientes.</string>
     <string name="delay_today_note">Hoy el negocio va con unos %1$d minutos de demora.</string>
+    <string name="holidays_title">Feriados de Argentina</string>
+    <string name="holidays_note">Cerrá el negocio los feriados. Los fijos vienen tildados; los trasladables tienen la fecha que da la ley y conviene confirmarlos, porque el Gobierno puede moverlos.</string>
+    <string name="holiday_movable">trasladable</string>
+    <string name="holidays_save">Cerrar esos días</string>
+    <string name="holidays_done">Listo: %1$d días cerrados.</string>
 </resources>

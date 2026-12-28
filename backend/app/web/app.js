@@ -3123,6 +3123,13 @@ const TRANSLATIONS = {
     "Demora guardada. Avisamos a {0} clientes (simulado).": "Delay saved. We told {0} customers (simulated).",
     "Demora guardada: la ven en su turno y en tu página.": "Delay saved: they see it on their booking and your page.",
     "Listo: a horario.": "Done: on time.",
+    "Paso a la Inmortalidad de Güemes": "Güemes Day",
+    "Paso a la Inmortalidad de San Martín": "San Martín Day",
+    "Día del Respeto a la Diversidad Cultural": "Cultural Diversity Day",
+    "Día de la Soberanía Nacional": "National Sovereignty Day",
+    "del {0}": "from {0}",
+    "Trasladables, según la regla de la ley. Confirmalos antes de tildarlos: el Gobierno puede moverlos.": "Movable holidays, by the law's rule. Check them before ticking: the government can move them.",
+    "Los feriados fijos, con Carnaval y Viernes Santo según la Pascua, y los trasladables con la fecha que da la ley. Los días puente cambian cada año: cargalos a mano en Días cerrados.": "The fixed holidays, with Carnival and Good Friday worked out from Easter, and the movable ones on the date the law gives. Bridge days change every year: add them by hand in Closed days.",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -6208,6 +6215,13 @@ const TRANSLATIONS = {
     "Demora guardada. Avisamos a {0} clientes (simulado).": "Atraso salvo. Avisamos {0} clientes (simulado).",
     "Demora guardada: la ven en su turno y en tu página.": "Atraso salvo: aparece no horário deles e na sua página.",
     "Listo: a horario.": "Pronto: no horário.",
+    "Paso a la Inmortalidad de Güemes": "Dia de Güemes",
+    "Paso a la Inmortalidad de San Martín": "Dia de San Martín",
+    "Día del Respeto a la Diversidad Cultural": "Dia do Respeito à Diversidade Cultural",
+    "Día de la Soberanía Nacional": "Dia da Soberania Nacional",
+    "del {0}": "de {0}",
+    "Trasladables, según la regla de la ley. Confirmalos antes de tildarlos: el Gobierno puede moverlos.": "Móveis, pela regra da lei. Confirme antes de marcar: o governo pode mudá-los.",
+    "Los feriados fijos, con Carnaval y Viernes Santo según la Pascua, y los trasladables con la fecha que da la ley. Los días puente cambian cada año: cargalos a mano en Días cerrados.": "Os feriados fixos, com Carnaval e Sexta-feira Santa pela Páscoa, e os móveis na data que a lei dá. As pontes mudam todo ano: carregue à mão em Dias fechados.",
   },
 };
 
@@ -13399,6 +13413,22 @@ function argentinaFixedHolidays(year) {
   ].sort(([a], [b]) => a.localeCompare(b));
 }
 
+/** The movable ones, on the Monday the rule of Ley 27.399 (art. 6) gives: Tuesday and Wednesday
+ * go to the Monday before, Thursday and Friday to the Monday after. The government can set them
+ * otherwise by decree, so they start unticked. */
+function argentinaMovableHolidays(year) {
+  const move = (day) => {
+    const shift = { 2: -1, 3: -2, 4: 4, 5: 3 }[new Date(`${day}T12:00:00Z`).getUTCDay()] || 0;
+    return shiftDay(day, shift);
+  };
+  return [
+    [`${year}-06-17`, "Paso a la Inmortalidad de Güemes"],
+    [`${year}-08-17`, "Paso a la Inmortalidad de San Martín"],
+    [`${year}-10-12`, "Día del Respeto a la Diversidad Cultural"],
+    [`${year}-11-20`, "Día de la Soberanía Nacional"],
+  ].map(([day, name]) => [move(day), name, day]);
+}
+
 function holidaysBlock(business) {
   const today = localDay(new Date(), business.timezone);
   const year = Number(today.slice(0, 4));
@@ -13407,11 +13437,17 @@ function holidaysBlock(business) {
   const boxes = [];
   const draw = () => {
     boxes.length = 0;
-    list.replaceChildren(...argentinaFixedHolidays(Number(pick.value)).filter(([day]) => day >= today).map(([day, name]) => {
+    const fixed = argentinaFixedHolidays(Number(pick.value)).filter(([day]) => day >= today).map(([day, name]) => {
       const box = el("input", { type: "checkbox", checked: true, value: day, "data-name": name });
       boxes.push(box);
       return el("li", {}, el("label", { class: "check" }, box, ` ${capital(longDay(day))} · ${t(name)}`));
-    }));
+    });
+    const movable = argentinaMovableHolidays(Number(pick.value)).filter(([day]) => day >= today).map(([day, name, from]) => {
+      const box = el("input", { type: "checkbox", value: day, "data-name": name, class: "movable-holiday" });
+      boxes.push(box);
+      return el("li", {}, el("label", { class: "check" }, box, ` ${capital(longDay(day))} · ${t(name)}`, day !== from ? el("span", { class: "muted" }, ` (${t("del {0}", longDay(from))})`) : ""));
+    });
+    list.replaceChildren(...fixed, ...(movable.length ? [el("li", { class: "muted small holiday-movable-head" }, t("Trasladables, según la regla de la ley. Confirmalos antes de tildarlos: el Gobierno puede moverlos."))] : []), ...movable);
   };
   pick.addEventListener("change", draw);
   draw();
@@ -13423,7 +13459,7 @@ function holidaysBlock(business) {
   }, t("Feriados cargados como días cerrados")) }, t("Cerrar esos días"));
   return el("section", { class: "card settings-block holidays-block" },
     el("h2", {}, t("Feriados de Argentina")),
-    el("p", { class: "small muted" }, t("Los feriados fijos, con Carnaval y Viernes Santo según la Pascua. Los trasladables y los puentes cambian cada año por decreto: cargalos a mano en Días cerrados.")),
+    el("p", { class: "small muted" }, t("Los feriados fijos, con Carnaval y Viernes Santo según la Pascua, y los trasladables con la fecha que da la ley. Los días puente cambian cada año: cargalos a mano en Días cerrados.")),
     el("label", {}, t("Año"), pick), list, el("div", { class: "agenda-actions" }, add));
 }
 

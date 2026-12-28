@@ -1963,4 +1963,9 @@
     <string name="delay_tell">Avisar quem ainda vem (simulado)</string>
     <string name="delay_told">Salvo. Avisamos %1$d clientes.</string>
     <string name="delay_today_note">Hoje o negócio está com uns %1$d minutos de atraso.</string>
+    <string name="holidays_title">Feriados da Argentina</string>
+    <string name="holidays_note">Feche o negócio nos feriados. Os fixos vêm marcados; os móveis têm a data que a lei dá e convém confirmar, porque o governo pode mudá-los.</string>
+    <string name="holiday_movable">móvel</string>
+    <string name="holidays_save">Fechar esses dias</string>
+    <string name="holidays_done">Pronto: %1$d dias fechados.</string>
 </resources>

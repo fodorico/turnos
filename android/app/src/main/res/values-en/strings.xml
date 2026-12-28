@@ -1963,4 +1963,9 @@
     <string name="delay_tell">Tell those still to come (simulated)</string>
     <string name="delay_told">Saved. We told %1$d customers.</string>
     <string name="delay_today_note">The business is running about %1$d minutes late today.</string>
+    <string name="holidays_title">Argentine holidays</string>
+    <string name="holidays_note">Close the business on holidays. Fixed ones come ticked; movable ones have the date the law gives and are worth checking, as the government can move them.</string>
+    <string name="holiday_movable">movable</string>
+    <string name="holidays_save">Close those days</string>
+    <string name="holidays_done">Done: %1$d days closed.</string>
 </resources>
