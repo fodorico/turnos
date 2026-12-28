@@ -13010,7 +13010,7 @@ async function queueJoinPage(slug) {
     }
   });
   const kept = localStorage.getItem(`turnos.queue.${slug}`);
-  show(el("p", {}, el("a", { href: base(slug) }, `← ${business.name}`)), el("h1", {}, t("Fila de {0}", business.name)),
+  show(el("p", {}, el("a", { href: base(slug) }, `← ${business.name}`)), el("h1", {}, t("Fila de {0}", business.name)), delayNotice(business),
     kept && el("p", { class: "notice" }, el("a", { href: `/fila/${kept}` }, t("Ver mi lugar en la fila"))),
     el("div", { class: "card" }, el("p", { class: "small muted" }, t("Sin turno: anotate y te avisamos cuando te toque.")), name.node, phone.node,
       el("label", { class: "check small" }, preferential, t(" Atención preferente (mayores, embarazadas, personas con discapacidad)")), trap, join),
@@ -13099,7 +13099,7 @@ async function kioskPage(slug) {
   applyBrand(business.brand_color);
   document.body.classList.add("kiosk");
   sessionStorage.setItem("turnos.kiosk", slug);
-  show(el("h1", {}, business.name), el("p", { class: "muted big-text" }, t("Elegí qué te querés hacer y reservá acá mismo.")),
+  show(el("h1", {}, business.name), delayNotice(business), el("p", { class: "muted big-text" }, t("Elegí qué te querés hacer y reservá acá mismo.")),
     el("div", { class: "kiosk-grid" }, business.services.filter((s) => !s.unlisted).map((service) => el("a", { class: "card kiosk-service", href: `${base(slug)}/reservar/${service.id}?kiosco=1` },
       el("strong", {}, service.name), el("span", {}, priceLabel(service, business.currency)), !service.hide_duration && el("span", { class: "small muted" }, `${service.duration_minutes} min`)))),
     business.queue_enabled && el("p", {}, el("a", { class: "btn secondary", href: `/${slug}/fila` }, t("O anotate en la fila"))));

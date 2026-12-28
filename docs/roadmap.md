@@ -192,3 +192,4 @@ Cuarta ronda:
 - [x] Ronda 64 (v0.129.0): feriados trasladables de Argentina con la fecha que da la Ley 27.399 (para confirmar), feriados de Argentina también en la app, y una espera del e2e web más tolerante con la CI lenta.
 - [x] Ronda 65 (v0.130.0): la demora del día también aparece en la página del negocio dentro de la app.
 - [x] Ronda 66 (v0.131.0): en la agenda de hoy de la app, un chip muestra la demora que ven los clientes y con un toque se cambia.
+- [x] Ronda 67 (v0.132.0): la demora del día también aparece en el kiosco del mostrador y en la página de la fila.
