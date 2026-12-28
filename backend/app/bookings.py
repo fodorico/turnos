@@ -5,6 +5,7 @@ import logging
 import secrets
 from collections import defaultdict
 from datetime import UTC, date, datetime, time, timedelta
+from typing import Any
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
@@ -649,8 +650,13 @@ async def customer_for(db: AsyncSession, business: Business, data: CustomerIn) -
 def answers_for(service: Service, answers: list[str]) -> list[dict[str, str]]:
     """The service's questions paired with the customer's answers; 422 missing_answer when a
     required one is empty."""
+    return pair_answers(service.questions, answers)
+
+
+def pair_answers(questions: list[dict[str, Any]], answers: list[str]) -> list[dict[str, str]]:
+    """Questions (a service's or a form's) paired with the answers, each checked by its kind."""
     paired = []
-    for index, question in enumerate(service.questions):
+    for index, question in enumerate(questions):
         answer = answers[index].strip() if index < len(answers) else ""
         if question.get("required") and not answer and not question.get("new_only"):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "missing_answer")
@@ -1043,6 +1049,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
     earlier = await db.scalar(
         select(WaitlistEntry.id).where(WaitlistEntry.booking_id == booking.id).limit(1)
     )
+    from app.api.flows import pending_forms
     from app.api.toolbox import tier_of, year_spent
 
     tier, tier_percent = (
@@ -1062,6 +1069,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         location_name=place.name if place else "",
         location_address=place.address if place else "",
         location_note=place.note if place else "",
+        pending_forms=await pending_forms(db, booking),
         visit_number=(visits or 0) + 1,
         package_sessions_left=package_left,
         photos=len(photos),

@@ -1,0 +1,27 @@
+package com.fodorico.turnos.data
+
+import com.fodorico.turnos.domain.Automation
+import com.fodorico.turnos.domain.FormRequest
+import com.fodorico.turnos.domain.IntakeForm
+
+/** The panel's tools of tanda 123: automations and consultation forms. */
+interface FlowsPanel {
+    suspend fun automations(): List<Automation>
+
+    /** 422 `does_nothing` when it sends, tags and gives nothing. */
+    suspend fun saveAutomation(automation: Automation): Automation
+
+    suspend fun deleteAutomation(id: Int)
+
+    suspend fun intakeForms(): List<IntakeForm>
+
+    /** 422 `invalid_options` when a choice question has fewer than 2 options. */
+    suspend fun saveIntakeForm(form: IntakeForm): IntakeForm
+
+    suspend fun deleteIntakeForm(id: Int)
+
+    /** Sends the form's link to the customer now (simulated). */
+    suspend fun sendIntakeForm(formId: Int, customerId: Int): FormRequest
+
+    suspend fun formRequests(customerId: Int? = null, formId: Int? = null): List<FormRequest>
+}

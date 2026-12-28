@@ -2449,3 +2449,55 @@ class DemoGrowthTest {
         assertTrue(!com.fodorico.turnos.domain.Question("¿Primera vez?", required = true, newOnly = true).mustAnswer)
     }
 }
+
+class DemoFlowsTest {
+    private val zone = ZoneId.of("America/Argentina/Buenos_Aires")
+    private val clock = Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC)
+    private val tomorrow = LocalDate.of(2027, 3, 2)
+    private val ana = CustomerInput("Ana Gómez", "+54 9 11 5555-0000")
+
+    private fun at(hour: Int): Instant = tomorrow.atTime(hour, 0).atZone(zone).toInstant()
+
+    @Test
+    fun automationsMessageTagAndGivePoints() = runTest {
+        val demo = DemoTurnos(clock)
+        assertEquals("does_nothing", (runCatching { demo.saveAutomation(com.fodorico.turnos.domain.Automation(0, "Vacía", "booking.completed")) }.exceptionOrNull() as TurnosException).code)
+        demo.saveAutomation(com.fodorico.turnos.domain.Flows.TEMPLATES[0].copy(addTag = "Cuidados"))
+        demo.saveAutomation(com.fodorico.turnos.domain.Automation(0, "Bienvenida", "first_visit", givePoints = 20))
+        val barba = demo.services().first { it.name == "Barba" }
+        demo.book(DemoTurnos.SLUG, barba.id, null, at(15), ana, "")
+        val booking = demo.bookings(tomorrow).single()
+        demo.setStatus(booking.id, BookingStatus.COMPLETED)
+        val rules = demo.automations()
+        assertEquals(listOf(1, 1), rules.map { it.runs })
+        assertTrue("Cuidados" in demo.customer(booking.customer.id).tags)
+        assertEquals(20, demo.customerPoints(booking.customer.id).points)
+        demo.book(DemoTurnos.SLUG, barba.id, null, at(17), ana, "")
+        demo.setStatus(demo.bookings(tomorrow).first { it.id != booking.id }.id, BookingStatus.COMPLETED)
+        assertEquals(listOf(2, 1), demo.automations().map { it.runs })
+    }
+
+    @Test
+    fun formsGoWithTheBookingAndAreFilledOnce() = runTest {
+        val demo = DemoTurnos(clock)
+        val barba = demo.services().first { it.name == "Barba" }
+        val bad = com.fodorico.turnos.domain.IntakeForm(0, "Ficha", fields = listOf(com.fodorico.turnos.domain.Question("¿Tipo?", kind = "choice", options = listOf("A"))))
+        assertEquals("invalid_options", (runCatching { demo.saveIntakeForm(bad) }.exceptionOrNull() as TurnosException).code)
+        val form = demo.saveIntakeForm(
+            com.fodorico.turnos.domain.IntakeForm(0, "Ficha de salud", fields = listOf(com.fodorico.turnos.domain.Question("¿Alergias?", true, "yes_no")), serviceIds = listOf(barba.id), askName = true),
+        )
+        val made = demo.book(DemoTurnos.SLUG, barba.id, null, at(15), ana, "")
+        val pending = demo.myBooking(made.token).pendingForms.single()
+        assertEquals("Ficha de salud", pending.name)
+        assertEquals("missing_name", (runCatching { demo.fillDemoForm(pending.url, listOf("Sí"), "") }.exceptionOrNull() as TurnosException).code)
+        assertEquals("invalid_answer", (runCatching { demo.fillDemoForm(pending.url, listOf("Tal vez"), "Ana") }.exceptionOrNull() as TurnosException).code)
+        val filled = demo.fillDemoForm(pending.url, listOf("Sí"), "Ana Gómez")
+        assertEquals("Sí", filled.answers.single().answer)
+        assertTrue(demo.myBooking(made.token).pendingForms.isEmpty())
+        demo.book(DemoTurnos.SLUG, barba.id, null, at(17), ana, "")
+        assertEquals(1, demo.formRequests(formId = form.id).size)
+        assertEquals(1, demo.intakeForms().single().filled)
+        demo.sendIntakeForm(form.id, filled.customerId)
+        assertEquals(2, demo.formRequests(customerId = filled.customerId).size)
+    }
+}

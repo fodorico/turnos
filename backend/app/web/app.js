@@ -2932,6 +2932,82 @@ const TRANSLATIONS = {
     "Turno corregido": "Booking corrected",
     "Turno atendido": "Booking attended",
     "Turno movido": "Booking moved",
+    " Activa": " Active",
+    " Pedir que escriba su nombre para confirmar": " Ask them to type their name to confirm",
+    "Activa": "Active",
+    "Agregá al menos una pregunta.": "Add at least one question.",
+    "Al reservar uno de estos servicios, el cliente recibe un link para completarla (simulado). Las respuestas quedan en su ficha.": "When booking one of these services, the customer gets a link to fill it in (simulated). The answers stay on their card.",
+    "Antes de tu turno completá:": "Before your booking, please fill in:",
+    "Automatizaciones": "Automations",
+    "Automatización creada": "Automation created",
+    "Confirmado por {0}": "Confirmed by {0}",
+    "Crear automatización": "Create automation",
+    "Crear ficha": "Create form",
+    "Cuando pasa algo con un turno, mandamos un mensaje, ponemos una etiqueta o damos puntos. Los mensajes quedan en la bandeja (simulado).": "When something happens to a booking, we send a message, add a tag or give points. Messages wait in the outbox (simulated).",
+    "Esa ficha ya está completa.": "That form is already filled in.",
+    "Escribí tu nombre para confirmar.": "Type your name to confirm.",
+    "Etiqueta a poner (opcional)": "Tag to add (optional)",
+    "Falta responder: {0}": "Still to answer: {0}",
+    "Ficha": "Form",
+    "Ficha creada": "Form created",
+    "Fichas": "Forms",
+    "Hasta 30 preguntas.": "Up to 30 questions.",
+    "Horas después": "Hours later",
+    "Horas después ": "Hours later ",
+    "Introducción": "Introduction",
+    "La automatización tiene que mandar un mensaje, poner una etiqueta o dar puntos.": "The automation has to send a message, add a tag or give points.",
+    "Link para completar": "Link to fill in",
+    "Llegaste al máximo de 20 automatizaciones.": "You reached the limit of 20 automations.",
+    "Llegaste al máximo de 20 fichas.": "You reached the limit of 20 forms.",
+    "Mandada (simulado)": "Sent (simulated)",
+    "Mandar": "Send",
+    "Mandar ficha": "Send form",
+    "Mensaje. Podés usar {nombre}, {servicio}, {negocio} y {reservar}.": "Message. You can use {nombre}, {servicio}, {negocio} and {reservar}.",
+    "No completó ninguna ficha.": "No forms filled in.",
+    "No encontramos esa automatización.": "We couldn't find that automation.",
+    "No encontramos esa ficha.": "We couldn't find that form.",
+    "No encontramos esa ficha. Revisá el link.": "We couldn't find that form. Check the link.",
+    "Nombre de la ficha": "Form name",
+    "Nombre, por ejemplo Cuidados": "Name, for example Aftercare",
+    "Nombre, por ejemplo Ficha de salud": "Name, for example Health form",
+    "Nueva automatización": "New automation",
+    "Nueva ficha": "New form",
+    "Para qué servicios (ninguno marcado es todos):": "For which services (none ticked means all):",
+    "Pedirla de nuevo cada (días, 0 es una sola vez) ": "Ask again every (days, 0 is only once) ",
+    "Pedirla de nuevo cada días": "Ask again every days",
+    "Puntos a dar": "Points to give",
+    "Puntos a dar ": "Points to give ",
+    "Respuestas de {0}": "Answers to {0}",
+    "Se usó {0} veces": "Used {0} times",
+    "Sin completar": "Not filled in",
+    "Texto de arriba (opcional)": "Text at the top (optional)",
+    "Todavía nadie la recibió.": "Nobody has received it yet.",
+    "Todavía no tenés automatizaciones. Empezá con una plantilla.": "You have no automations yet. Start with a template.",
+    "Todavía no tenés fichas. Sirven para pedir datos de salud, alergias o consentimiento antes del turno.": "You have no forms yet. They ask for health details, allergies or consent before the booking.",
+    "Tu nombre completo, para confirmar que es cierto": "Your full name, to confirm it's true",
+    "Una pregunta de opciones necesita al menos 2.": "A choice question needs at least 2 options.",
+    "Ver respuestas": "See answers",
+    "Volver a {0}": "Back to {0}",
+    "da {0} puntos": "gives {0} points",
+    "en el momento": "right away",
+    "manda un mensaje": "sends a message",
+    "pone la etiqueta {0}": "adds the tag {0}",
+    "se pide cada {0} días": "asked every {0} days",
+    "se pide una vez": "asked once",
+    "{0} completados de {1}": "{0} filled of {1}",
+    "{0} h después": "{0} h later",
+    "¡Listo! Ya recibimos tus respuestas.": "Done! We got your answers.",
+    "¿Borrar la automatización {0}?": "Delete the automation {0}?",
+    "¿Borrar la ficha {0} y sus respuestas?": "Delete the form {0} and its answers?",
+    "Cuando reservan": "When they book",
+    "Cuando vino": "When they came",
+    "Cuando vino por primera vez": "When they came for the first time",
+    "Cuando no vino": "When they didn't come",
+    "Cuando cancelan": "When they cancel",
+    "Cuidados al otro día": "Aftercare the next day",
+    "Bienvenida a nuevos": "Welcome new customers",
+    "Recuperar a quien faltó": "Win back no-shows",
+    "Gracias por reservar": "Thanks for booking",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -5826,6 +5902,82 @@ const TRANSLATIONS = {
     "Turno corregido": "Horário corrigido",
     "Turno atendido": "Horário atendido",
     "Turno movido": "Horário mudado",
+    " Activa": " Ativa",
+    " Pedir que escriba su nombre para confirmar": " Pedir que escreva o nome para confirmar",
+    "Activa": "Ativa",
+    "Agregá al menos una pregunta.": "Adicione pelo menos uma pergunta.",
+    "Al reservar uno de estos servicios, el cliente recibe un link para completarla (simulado). Las respuestas quedan en su ficha.": "Ao agendar um destes serviços, o cliente recebe um link para preencher (simulado). As respostas ficam na ficha dele.",
+    "Antes de tu turno completá:": "Antes do seu horário, preencha:",
+    "Automatizaciones": "Automações",
+    "Automatización creada": "Automação criada",
+    "Confirmado por {0}": "Confirmado por {0}",
+    "Crear automatización": "Criar automação",
+    "Crear ficha": "Criar ficha",
+    "Cuando pasa algo con un turno, mandamos un mensaje, ponemos una etiqueta o damos puntos. Los mensajes quedan en la bandeja (simulado).": "Quando algo acontece com um agendamento, mandamos uma mensagem, colocamos uma etiqueta ou damos pontos. As mensagens ficam na caixa de saída (simulado).",
+    "Esa ficha ya está completa.": "Essa ficha já está preenchida.",
+    "Escribí tu nombre para confirmar.": "Escreva seu nome para confirmar.",
+    "Etiqueta a poner (opcional)": "Etiqueta a colocar (opcional)",
+    "Falta responder: {0}": "Falta responder: {0}",
+    "Ficha": "Ficha",
+    "Ficha creada": "Ficha criada",
+    "Fichas": "Fichas",
+    "Hasta 30 preguntas.": "Até 30 perguntas.",
+    "Horas después": "Horas depois",
+    "Horas después ": "Horas depois ",
+    "Introducción": "Introdução",
+    "La automatización tiene que mandar un mensaje, poner una etiqueta o dar puntos.": "A automação precisa mandar uma mensagem, colocar uma etiqueta ou dar pontos.",
+    "Link para completar": "Link para preencher",
+    "Llegaste al máximo de 20 automatizaciones.": "Você chegou ao máximo de 20 automações.",
+    "Llegaste al máximo de 20 fichas.": "Você chegou ao máximo de 20 fichas.",
+    "Mandada (simulado)": "Enviada (simulado)",
+    "Mandar": "Enviar",
+    "Mandar ficha": "Enviar ficha",
+    "Mensaje. Podés usar {nombre}, {servicio}, {negocio} y {reservar}.": "Mensagem. Você pode usar {nombre}, {servicio}, {negocio} e {reservar}.",
+    "No completó ninguna ficha.": "Não preencheu nenhuma ficha.",
+    "No encontramos esa automatización.": "Não encontramos essa automação.",
+    "No encontramos esa ficha.": "Não encontramos essa ficha.",
+    "No encontramos esa ficha. Revisá el link.": "Não encontramos essa ficha. Confira o link.",
+    "Nombre de la ficha": "Nome da ficha",
+    "Nombre, por ejemplo Cuidados": "Nome, por exemplo Cuidados",
+    "Nombre, por ejemplo Ficha de salud": "Nome, por exemplo Ficha de saúde",
+    "Nueva automatización": "Nova automação",
+    "Nueva ficha": "Nova ficha",
+    "Para qué servicios (ninguno marcado es todos):": "Para quais serviços (nenhum marcado é todos):",
+    "Pedirla de nuevo cada (días, 0 es una sola vez) ": "Pedir de novo a cada (dias, 0 é uma só vez) ",
+    "Pedirla de nuevo cada días": "Pedir de novo a cada dias",
+    "Puntos a dar": "Pontos a dar",
+    "Puntos a dar ": "Pontos a dar ",
+    "Respuestas de {0}": "Respostas de {0}",
+    "Se usó {0} veces": "Usada {0} vezes",
+    "Sin completar": "Sem preencher",
+    "Texto de arriba (opcional)": "Texto de cima (opcional)",
+    "Todavía nadie la recibió.": "Ninguém recebeu ainda.",
+    "Todavía no tenés automatizaciones. Empezá con una plantilla.": "Você ainda não tem automações. Comece com um modelo.",
+    "Todavía no tenés fichas. Sirven para pedir datos de salud, alergias o consentimiento antes del turno.": "Você ainda não tem fichas. Servem para pedir dados de saúde, alergias ou consentimento antes do horário.",
+    "Tu nombre completo, para confirmar que es cierto": "Seu nome completo, para confirmar que é verdade",
+    "Una pregunta de opciones necesita al menos 2.": "Uma pergunta de opções precisa de pelo menos 2.",
+    "Ver respuestas": "Ver respostas",
+    "Volver a {0}": "Voltar para {0}",
+    "da {0} puntos": "dá {0} pontos",
+    "en el momento": "na hora",
+    "manda un mensaje": "manda uma mensagem",
+    "pone la etiqueta {0}": "coloca a etiqueta {0}",
+    "se pide cada {0} días": "pedida a cada {0} dias",
+    "se pide una vez": "pedida uma vez",
+    "{0} completados de {1}": "{0} preenchidas de {1}",
+    "{0} h después": "{0} h depois",
+    "¡Listo! Ya recibimos tus respuestas.": "Pronto! Recebemos suas respostas.",
+    "¿Borrar la automatización {0}?": "Apagar a automação {0}?",
+    "¿Borrar la ficha {0} y sus respuestas?": "Apagar a ficha {0} e suas respostas?",
+    "Cuando reservan": "Quando agendam",
+    "Cuando vino": "Quando veio",
+    "Cuando vino por primera vez": "Quando veio pela primeira vez",
+    "Cuando no vino": "Quando não veio",
+    "Cuando cancelan": "Quando cancelam",
+    "Cuidados al otro día": "Cuidados no dia seguinte",
+    "Bienvenida a nuevos": "Boas-vindas a novos",
+    "Recuperar a quien faltó": "Recuperar quem faltou",
+    "Gracias por reservar": "Obrigado por agendar",
   },
 };
 
@@ -5846,6 +5998,14 @@ const ERRORS = {
   wrong_code: "El código no es correcto o venció. Pedí otro.",
   portal_expired: "Tu sesión venció. Volvé a entrar con un código.",
   portal_off: "Este negocio todavía no tiene cuentas para clientes.",
+  does_nothing: "La automatización tiene que mandar un mensaje, poner una etiqueta o dar puntos.",
+  too_many_automations: "Llegaste al máximo de 20 automatizaciones.",
+  automation_not_found: "No encontramos esa automatización.",
+  invalid_options: "Una pregunta de opciones necesita al menos 2.",
+  too_many_forms: "Llegaste al máximo de 20 fichas.",
+  form_not_found: "No encontramos esa ficha.",
+  form_done: "Esa ficha ya está completa.",
+  missing_name: "Escribí tu nombre para confirmar.",
   unpaid_charges: "Tenés cargos pendientes con el negocio: pagalos en el local para volver a reservar online.",
   too_soon_for_new: "Para la primera visita hay que reservar con más anticipación. Elegí otro día.",
   new_customers_full: "Ese día ya no hay lugar para clientes nuevos. Elegí otro día.",
@@ -7129,7 +7289,7 @@ function panelTabs(active, owner) {
   return el("nav", { class: "panel-tabs no-print", "aria-label": t("Secciones del panel") },
     tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), tab("caja", t("Caja")), tab("servicios", t("Servicios")), adv(tab("productos", t("Productos"))), adv(tab("espera", t("Espera"))),
     tab("equipo", t("Equipo")), adv(tab("fila", t("Fila"))), adv(tab("presupuestos", t("Presupuestos"))), adv(tab("fichaje", t("Fichaje"))), adv(tab("membresias", t("Membresías"))),
-    adv(tab("encuestas", t("Encuestas"))), adv(tab("stock", t("Stock"))), adv(tab("cobros", t("Cobros"))), adv(tab("checklist", t("Checklist"))), adv(tab("sedes", t("Sedes"))),
+    adv(tab("encuestas", t("Encuestas"))), adv(tab("stock", t("Stock"))), adv(tab("cobros", t("Cobros"))), adv(tab("checklist", t("Checklist"))), adv(tab("sedes", t("Sedes"))), adv(tab("automatizaciones", t("Automatizaciones"))), adv(tab("formularios", t("Fichas"))),
     adv(tab("mensajes", t("Mensajes"))), adv(reviewsTab(tab)),
     owner && adv(tab("promos", t("Promos"))), owner && adv(tab("actividad", t("Actividad"))),
     owner && tab("reportes", t("Reportes")), owner && tab("negocio", t("Negocio")), owner && adv(tab("integraciones", t("Integraciones"))), simpleToggle());
@@ -10036,6 +10196,7 @@ async function panelCustomerPage(id) {
     customerClubBlock(c, business.currency, business.timezone),
     customerToolboxBlock(c, business),
     customerPointsBlock(c, business),
+    customerFormsBlock(c, business),
     el("h2", {}, t("Próximos turnos")),
     upcoming.length ? el("ul", { class: "cash-list" }, upcoming.map(row)) : el("p", { class: "small muted" }, t("No tiene turnos por venir.")),
     el("h2", {}, t("Historial")),
@@ -11940,6 +12101,7 @@ async function bookingPage(token) {
     }
   }
   parts.push(...myBookingGrowth(token, booking, reload));
+  parts.push(pendingFormsNotice(booking));
   if (booking.tier) parts.push(el("p", { class: "notice ok small tier-note" }, booking.tier === "gold" ? t("Sos cliente oro") : t("Sos cliente plata"), booking.tier_percent ? t(": tenés {0}% de descuento en tus turnos.", booking.tier_percent) : "."));
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload, booking.google_review_url, booking.ask_nps));
   if (booking.status === "completed" && booking.online_tip_minor === 0) parts.push(tipBox(token, booking, business, reload));
@@ -13043,7 +13205,7 @@ function panelSearch() {
 
 const PANEL_SECTIONS = [["/panel", "Agenda"], ["/panel/clientes", "Clientes"], ["/panel/caja", "Caja"], ["/panel/servicios", "Servicios"], ["/panel/productos", "Productos"],
   ["/panel/espera", "Espera"], ["/panel/equipo", "Equipo"], ["/panel/fila", "Fila"], ["/panel/membresias", "Membresías"], ["/panel/presupuestos", "Presupuestos"], ["/panel/fichaje", "Fichaje"], ["/panel/mensajes", "Mensajes"],
-  ["/panel/encuestas", "Encuestas"], ["/panel/stock", "Stock"], ["/panel/cobros", "Cobros"], ["/panel/checklist", "Checklist"], ["/panel/sedes", "Sedes"], ["/panel/integraciones", "Integraciones"],
+  ["/panel/encuestas", "Encuestas"], ["/panel/stock", "Stock"], ["/panel/cobros", "Cobros"], ["/panel/checklist", "Checklist"], ["/panel/sedes", "Sedes"], ["/panel/automatizaciones", "Automatizaciones"], ["/panel/formularios", "Fichas"], ["/panel/integraciones", "Integraciones"],
   ["/panel/resenas", "Reseñas"], ["/panel/promos", "Promos"], ["/panel/reportes", "Reportes"], ["/panel/negocio", "Negocio"], ["/panel/mes", "Mes"], ["/panel/cuenta", "Mi cuenta"]];
 
 function openPanelSearch() {
@@ -14812,6 +14974,230 @@ function growthReportsBlock(first, last, zone) {
   return box;
 }
 
+const AUTOMATION_TRIGGERS = [["booking.created", "Cuando reservan"], ["booking.completed", "Cuando vino"], ["first_visit", "Cuando vino por primera vez"],
+  ["booking.no_show", "Cuando no vino"], ["booking.cancelled", "Cuando cancelan"]];
+
+const AUTOMATION_TEMPLATES = [
+  { name: "Cuidados al otro día", trigger: "booking.completed", delay_hours: 24, message: "Hola {nombre}, ¿cómo te sentiste después de tu {servicio}? Cualquier duda, escribinos. {negocio}" },
+  { name: "Bienvenida a nuevos", trigger: "first_visit", delay_hours: 2, message: "¡Gracias por venir por primera vez a {negocio}, {nombre}! Te esperamos de nuevo: {reservar}", add_tag: "Nuevo" },
+  { name: "Recuperar a quien faltó", trigger: "booking.no_show", delay_hours: 3, message: "Hola {nombre}, te extrañamos hoy en {negocio}. Si querés, elegí otro horario: {reservar}", add_tag: "Faltó" },
+  { name: "Gracias por reservar", trigger: "booking.created", delay_hours: 0, message: "¡Gracias por reservar en {negocio}, {nombre}! Cualquier cambio, avisanos." },
+];
+
+/** /panel/automatizaciones: when something happens to a booking, a message, a tag or points. */
+async function panelAutomationsPage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { owner } = session;
+  const [services] = await Promise.all([api("/api/services")]);
+  const list = el("div", { class: "automation-list" });
+  const triggerName = (value) => t((AUTOMATION_TRIGGERS.find(([v]) => v === value) || [value, value])[1]);
+  const serviceName = (id) => (id ? (services.find((s) => s.id === id) || {}).name || "" : t("Todos los servicios"));
+  const draw = async () => {
+    const rules = await api("/api/automations");
+    list.replaceChildren(...(rules.length ? rules.map((r) => {
+      const toggle = el("input", { type: "checkbox", class: "automation-on", "aria-label": t("Activa") });
+      toggle.checked = r.is_active;
+      toggle.addEventListener("change", () => api(`/api/automations/${r.id}`, { ...r, is_active: toggle.checked }, "PUT").then(() => toast(t("Guardado"))).catch((e) => toast(message(e))));
+      const does = [r.message && t("manda un mensaje"), r.add_tag && t("pone la etiqueta {0}", r.add_tag), r.give_points && t("da {0} puntos", r.give_points)].filter(Boolean).join(", ");
+      return el("article", { class: "card automation-card" },
+        el("div", { class: "row between" }, el("strong", {}, r.name), el("label", { class: "check small" }, toggle, t(" Activa"))),
+        el("p", { class: "small" }, `${triggerName(r.trigger)} · ${serviceName(r.service_id)} · ${r.delay_hours ? t("{0} h después", r.delay_hours) : t("en el momento")}: ${does}.`),
+        r.message && el("p", { class: "small muted" }, r.message),
+        el("p", { class: "small muted automation-runs" }, t("Se usó {0} veces", r.runs)),
+        owner && el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+          if (confirm(t("¿Borrar la automatización {0}?", r.name)) && await busyDo(event.currentTarget, () => api(`/api/automations/${r.id}`, undefined, "DELETE"), t("Borrada"))) draw();
+        } }, t("Borrar")));
+    }) : [el("p", { class: "small muted" }, t("Todavía no tenés automatizaciones. Empezá con una plantilla."))]));
+  };
+  const name = el("input", { maxlength: 80, placeholder: t("Nombre, por ejemplo Cuidados"), "aria-label": t("Nombre") });
+  const trigger = el("select", { "aria-label": t("Cuándo") }, ...AUTOMATION_TRIGGERS.map(([v, text]) => el("option", { value: v }, t(text))));
+  const service = el("select", { "aria-label": t("Servicio") }, el("option", { value: "" }, t("Todos los servicios")), ...services.filter((s) => s.is_active).map((s) => el("option", { value: String(s.id) }, s.name)));
+  const delay = el("input", { type: "number", min: 0, max: 720, step: "1", value: "0", "aria-label": t("Horas después") });
+  const text = el("textarea", { maxlength: 500, rows: 3, placeholder: t("Mensaje. Podés usar {nombre}, {servicio}, {negocio} y {reservar}."), "aria-label": t("Mensaje") });
+  const tag = el("input", { maxlength: 30, placeholder: t("Etiqueta a poner (opcional)"), "aria-label": t("Etiqueta") });
+  const points = el("input", { type: "number", min: 0, max: 10000, step: "1", value: "0", "aria-label": t("Puntos a dar") });
+  const fill = (tpl) => {
+    name.value = tpl.name; trigger.value = tpl.trigger; delay.value = String(tpl.delay_hours); text.value = tpl.message; tag.value = tpl.add_tag || ""; points.value = "0";
+  };
+  const create = el("button", { class: "btn small-btn automation-create", type: "button", onclick: () => {
+    if (!name.value.trim()) return toast(t("Poné un nombre."));
+    busyDo(create, async () => {
+      await api("/api/automations", {
+        name: name.value.trim(), trigger: trigger.value, service_id: service.value ? Number(service.value) : null,
+        delay_hours: Number(delay.value) || 0, message: text.value.trim(), add_tag: tag.value.trim(), give_points: Number(points.value) || 0,
+      });
+      name.value = ""; text.value = ""; tag.value = ""; points.value = "0"; delay.value = "0";
+      await draw();
+    }, t("Automatización creada"));
+  } }, t("Crear automatización"));
+  show(el("div", { class: "panel-head" }, el("h1", {}, t("Automatizaciones"))), panelTabs("automatizaciones", owner),
+    el("section", { class: "card settings-block" }, el("h2", {}, t("Nueva automatización")),
+      el("p", { class: "small muted" }, t("Cuando pasa algo con un turno, mandamos un mensaje, ponemos una etiqueta o damos puntos. Los mensajes quedan en la bandeja (simulado).")),
+      el("div", { class: "row wrap gap" }, ...AUTOMATION_TEMPLATES.map((tpl) => el("button", { class: "btn secondary small-btn automation-template", type: "button", onclick: () => fill(tpl) }, t(tpl.name)))),
+      el("div", { class: "grid-2" }, name, trigger), el("div", { class: "grid-2" }, service, el("label", { class: "small" }, t("Horas después "), delay)),
+      text, el("div", { class: "grid-2" }, tag, el("label", { class: "small" }, t("Puntos a dar "), points)),
+      el("div", { class: "agenda-actions" }, create)),
+    list);
+  await draw();
+}
+
+/** A field of a consultation form in the editor. */
+function formFieldRow(q = { label: "", kind: "text", required: false, options: [] }) {
+  const label = el("input", { maxlength: 120, value: q.label, placeholder: t("Pregunta"), "aria-label": t("Pregunta"), class: "q-label" });
+  const kind = el("select", { class: "q-kind", "aria-label": t("Tipo de respuesta") },
+    ...QUESTION_KINDS.map(([value, text]) => el("option", { value, selected: (q.kind || "text") === value || null }, t(text))));
+  const options = el("input", { class: "q-options", maxlength: 400, value: (q.options || []).join(", "), placeholder: t("Opciones separadas por coma"), "aria-label": t("Opciones") });
+  const required = el("input", { type: "checkbox", class: "q-required" });
+  required.checked = !!q.required;
+  const sync = () => { options.hidden = kind.value !== "choice"; };
+  kind.addEventListener("change", sync);
+  sync();
+  const row = el("div", { class: "question-row" }, label, kind, options, el("label", { class: "check small" }, required, t(" Obligatoria")),
+    el("button", { class: "btn secondary small-btn", type: "button", onclick: () => row.remove() }, t("Quitar")));
+  return row;
+}
+
+function readFieldRows(box) {
+  return [...box.querySelectorAll(".question-row")].map((row) => {
+    const kind = row.querySelector(".q-kind").value;
+    return {
+      label: row.querySelector(".q-label").value.trim(), kind, required: row.querySelector(".q-required").checked,
+      options: kind === "choice" ? row.querySelector(".q-options").value.split(",").map((o) => o.trim().slice(0, 60)).filter(Boolean).slice(0, 12) : [],
+    };
+  }).filter((f) => f.label);
+}
+
+function formAnswers(request, zone) {
+  return el("article", { class: "card form-answers" },
+    el("div", { class: "row between" }, el("strong", {}, `${request.form_name} · ${request.customer_name}`),
+      el("span", { class: "small muted" }, request.done_at ? capital(dayLabel(localDay(new Date(request.done_at), zone))) : t("Sin completar"))),
+    request.done_at ? el("dl", { class: "small" }, ...request.answers.flatMap((a) => [el("dt", {}, a.question), el("dd", {}, a.answer || "—")])) :
+      el("p", { class: "small" }, el("a", { href: request.url, target: "_blank", rel: "noopener" }, t("Link para completar"))),
+    request.signed_name && el("p", { class: "small muted" }, t("Confirmado por {0}", request.signed_name)));
+}
+
+/** /panel/formularios: consultation forms sent before some services, and their answers. */
+async function panelFormsPage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { owner, business } = session;
+  const services = await api("/api/services");
+  const list = el("div", { class: "forms-list" });
+  const answers = el("div", { class: "forms-answers" });
+  const draw = async () => {
+    const forms = await api("/api/forms");
+    list.replaceChildren(...(forms.length ? forms.map((f) => el("article", { class: "card form-card" },
+      el("div", { class: "row between" }, el("strong", {}, f.name), el("span", { class: "small muted form-counts" }, t("{0} completados de {1}", f.filled, f.sent))),
+      el("p", { class: "small" }, f.service_ids.length ? f.service_ids.map((id) => (services.find((s) => s.id === id) || {}).name).filter(Boolean).join(", ") : t("Todos los servicios"),
+        " · ", f.every_days ? t("se pide cada {0} días", f.every_days) : t("se pide una vez")),
+      el("div", { class: "row gap" },
+        el("button", { class: "btn secondary small-btn form-see", type: "button", onclick: async () => {
+          const rows = await api(`/api/form-requests?form_id=${f.id}`);
+          answers.replaceChildren(el("h2", {}, t("Respuestas de {0}", f.name)), ...(rows.length ? rows.map((r) => formAnswers(r, business.timezone)) : [el("p", { class: "small muted" }, t("Todavía nadie la recibió."))]));
+          answers.scrollIntoView?.({ behavior: "smooth" });
+        } }, t("Ver respuestas")),
+        owner && el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+          if (confirm(t("¿Borrar la ficha {0} y sus respuestas?", f.name)) && await busyDo(event.currentTarget, () => api(`/api/forms/${f.id}`, undefined, "DELETE"), t("Borrada"))) draw();
+        } }, t("Borrar"))))) : [el("p", { class: "small muted" }, t("Todavía no tenés fichas. Sirven para pedir datos de salud, alergias o consentimiento antes del turno."))]));
+  };
+  const name = el("input", { maxlength: 80, placeholder: t("Nombre, por ejemplo Ficha de salud"), "aria-label": t("Nombre de la ficha") });
+  const intro = el("textarea", { maxlength: 500, rows: 2, placeholder: t("Texto de arriba (opcional)"), "aria-label": t("Introducción") });
+  const fields = el("div", { class: "form-fields" }, formFieldRow());
+  const add = el("button", { class: "btn secondary small-btn", type: "button", onclick: () => {
+    if (fields.children.length >= 30) return toast(t("Hasta 30 preguntas."));
+    fields.append(formFieldRow());
+  } }, t("Agregar pregunta"));
+  const picks = services.filter((s) => s.is_active).map((s) => el("label", { class: "check small" }, el("input", { type: "checkbox", value: String(s.id) }), ` ${s.name}`));
+  const every = el("input", { type: "number", min: 0, max: 3650, step: "1", value: "0", "aria-label": t("Pedirla de nuevo cada días") });
+  const askName = el("input", { type: "checkbox", class: "form-ask-name" });
+  const create = el("button", { class: "btn small-btn form-create", type: "button", onclick: () => {
+    const list2 = readFieldRows(fields);
+    if (!name.value.trim()) return toast(t("Poné un nombre."));
+    if (!list2.length) return toast(t("Agregá al menos una pregunta."));
+    if (list2.some((f) => f.kind === "choice" && f.options.length < 2)) return toast(t("Una pregunta de opciones necesita al menos 2."));
+    busyDo(create, async () => {
+      await api("/api/forms", {
+        name: name.value.trim(), intro: intro.value.trim(), fields: list2, every_days: Number(every.value) || 0, ask_name: askName.checked,
+        service_ids: picks.map((p) => p.querySelector("input")).filter((b) => b.checked).map((b) => Number(b.value)),
+      });
+      name.value = ""; intro.value = ""; fields.replaceChildren(formFieldRow());
+      await draw();
+    }, t("Ficha creada"));
+  } }, t("Crear ficha"));
+  show(el("div", { class: "panel-head" }, el("h1", {}, t("Fichas"))), panelTabs("formularios", owner),
+    owner && el("section", { class: "card settings-block" }, el("h2", {}, t("Nueva ficha")),
+      el("p", { class: "small muted" }, t("Al reservar uno de estos servicios, el cliente recibe un link para completarla (simulado). Las respuestas quedan en su ficha.")),
+      name, intro, fields, add,
+      el("p", { class: "small" }, t("Para qué servicios (ninguno marcado es todos):")), el("div", { class: "check-grid" }, ...picks),
+      el("label", { class: "small" }, t("Pedirla de nuevo cada (días, 0 es una sola vez) "), every),
+      el("label", { class: "check small" }, askName, t(" Pedir que escriba su nombre para confirmar")),
+      el("div", { class: "agenda-actions" }, create)),
+    list, answers);
+  await draw();
+}
+
+/** /formulario/{token}: the customer fills the form the business sent. */
+async function intakeFormPage(token) {
+  let form;
+  try {
+    form = await api(`/api/public/forms/${encodeURIComponent(token)}`);
+  } catch {
+    return show(el("h1", {}, t("Ficha")), el("p", { class: "notice" }, t("No encontramos esa ficha. Revisá el link.")));
+  }
+  if (form.done) {
+    return show(el("h1", {}, form.form_name), el("p", { class: "meta" }, form.business_name),
+      el("p", { class: "notice ok form-done" }, t("¡Listo! Ya recibimos tus respuestas.")), el("p", {}, el("a", { href: `/${form.business_slug}` }, t("Volver a {0}", form.business_name))));
+  }
+  const items = form.fields.map((q) => questionField(q));
+  const signed = form.ask_name && field(t("Tu nombre completo, para confirmar que es cierto"), { maxlength: 120, autocomplete: "name" });
+  const send = el("button", { class: "btn form-send" }, t("Mandar"));
+  send.addEventListener("click", async () => {
+    const values = items.map((i) => i.input.value.trim());
+    const missing = form.fields.findIndex((q, i) => q.required && !values[i]);
+    if (missing >= 0) return toast(t("Falta responder: {0}", form.fields[missing].label));
+    if (signed && !signed.input.value.trim()) return toast(t("Escribí tu nombre para confirmar."));
+    send.classList.add("busy");
+    try {
+      await api(`/api/public/forms/${encodeURIComponent(token)}`, { answers: values, signed_name: signed ? signed.input.value.trim() : "" });
+      intakeFormPage(token);
+    } catch (error) {
+      toast(message(error));
+      send.classList.remove("busy");
+    }
+  });
+  show(el("h1", {}, form.form_name), el("p", { class: "meta" }, form.business_name),
+    el("p", {}, t("Hola {0}.", form.customer_name), form.intro ? ` ${form.intro}` : ""),
+    el("div", { class: "card form-fill" }, ...items.map((i) => i.node), signed && signed.node, send));
+}
+
+/** On the customer card: the forms they got and their answers, and sending one by hand. */
+function customerFormsBlock(c, business) {
+  const box = el("section", { class: "card customer-forms" }, el("h2", {}, t("Fichas")));
+  const draw = async () => {
+    const [rows, forms] = await Promise.all([api(`/api/form-requests?customer_id=${c.id}`), api("/api/forms")]);
+    if (!rows.length && !forms.length) return box.remove();
+    const pick = el("select", { "aria-label": t("Ficha") }, ...forms.filter((f) => f.is_active).map((f) => el("option", { value: String(f.id) }, f.name)));
+    const sendBtn = forms.length > 0 && el("button", { class: "btn secondary small-btn form-send-now", type: "button", onclick: (event) => busyDo(event.currentTarget, async () => {
+      await api(`/api/forms/${pick.value}/send`, { customer_id: c.id });
+      await draw();
+    }, t("Mandada (simulado)")) }, t("Mandar ficha"));
+    box.replaceChildren(el("h2", {}, t("Fichas")), ...rows.map((r) => formAnswers(r, business.timezone)),
+      !rows.length && el("p", { class: "small muted" }, t("No completó ninguna ficha.")),
+      sendBtn && el("div", { class: "row gap" }, pick, sendBtn));
+  };
+  draw().catch(() => box.remove());
+  return box;
+}
+
+/** On the customer's booking: the forms they still have to fill. */
+function pendingFormsNotice(booking) {
+  const forms = booking.pending_forms || [];
+  if (!forms.length || ["cancelled", "expired"].includes(booking.status)) return null;
+  return el("div", { class: "notice warn pending-forms" }, el("strong", {}, t("Antes de tu turno completá:")), " ",
+    ...forms.flatMap((f, i) => [i ? ", " : "", el("a", { href: f.url }, f.name)]));
+}
+
 /** /panel/sedes: the business's branches and who works at each. */
 async function panelLocationsPage() {
   const session = await panelSession();
@@ -15042,6 +15428,9 @@ async function routeTo() {
     if (path === "/panel/cobros") return await panelPayLinksPage();
     if (path === "/panel/checklist") return await panelChecklistPage();
     if (path === "/panel/sedes") return await panelLocationsPage();
+    if (path === "/panel/automatizaciones") return await panelAutomationsPage();
+    if (path === "/panel/formularios") return await panelFormsPage();
+    if ((match = path.match(/^\/formulario\/([A-Za-z0-9_-]+)$/))) return await intakeFormPage(match[1]);
     if (path === "/panel/integraciones") return await panelIntegrationsPage();
     if ((match = path.match(/^\/encuesta\/([A-Za-z0-9]+)$/))) return await pollPage(match[1]);
     if ((match = path.match(/^\/cobro\/([A-Za-z0-9]+)$/))) return await payLinkPage(match[1]);

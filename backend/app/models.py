@@ -6,6 +6,7 @@ bookings) carries its business_id, and no query from the panel crosses it."""
 import secrets
 from datetime import date, datetime, time
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -2252,4 +2253,77 @@ class PortalSession(Base):
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Automation(Base):
+    """A rule the business sets: when something happens to a booking, send a message (simulated),
+    add a tag or give points, some hours later."""
+
+    __tablename__ = "automations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    # booking.created, booking.completed, booking.no_show, booking.cancelled or first_visit.
+    trigger: Mapped[str] = mapped_column(String(30))
+    service_id: Mapped[int | None] = mapped_column(
+        ForeignKey("services.id", ondelete="CASCADE"), index=True
+    )
+    delay_hours: Mapped[int] = mapped_column(default=0, server_default="0")
+    message: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    add_tag: Mapped[str] = mapped_column(String(30), default="", server_default="")
+    give_points: Mapped[int] = mapped_column(default=0, server_default="0")
+    is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
+    runs: Mapped[int] = mapped_column(default=0, server_default="0")
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class IntakeForm(Base):
+    """A consultation form the customer fills before some services, once or every some days."""
+
+    __tablename__ = "intake_forms"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    intro: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    # [{label, kind, options, required}] like a service's questions.
+    fields: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
+    service_ids: Mapped[list[int]] = mapped_column(JSONB, default=list, server_default="[]")
+    # 0 asks only once; otherwise again after that many days.
+    every_days: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The customer types their name to say the answers are true.
+    ask_name: Mapped[bool] = mapped_column(default=False, server_default="false")
+    is_active: Mapped[bool] = mapped_column(default=True, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class FormRequest(Base):
+    """A form sent to a customer for a booking, with its link and, once filled, the answers."""
+
+    __tablename__ = "form_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    form_id: Mapped[int] = mapped_column(
+        ForeignKey("intake_forms.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.id", ondelete="CASCADE"), index=True
+    )
+    booking_id: Mapped[int | None] = mapped_column(
+        ForeignKey("bookings.id", ondelete="SET NULL"), index=True
+    )
+    token: Mapped[str] = mapped_column(String(40), unique=True)
+    answers: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
+    signed_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

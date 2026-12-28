@@ -273,6 +273,11 @@ async def pay_link_page(code: str) -> HTMLResponse:
     return _page()
 
 
+@router.get("/formulario/{token}")
+async def form_page(token: str) -> HTMLResponse:
+    return _page()
+
+
 @router.get("/presupuesto/{code}")
 async def quote_page(code: str) -> HTMLResponse:
     return _page()
@@ -386,6 +391,16 @@ async def panel_polls_page() -> HTMLResponse:
 
 @router.get("/panel/stock")
 async def panel_stock_page() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/automatizaciones")
+async def panel_automations_page() -> HTMLResponse:
+    return _page()
+
+
+@router.get("/panel/formularios")
+async def panel_forms_page() -> HTMLResponse:
     return _page()
 
 

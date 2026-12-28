@@ -1,0 +1,281 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
+package com.fodorico.turnos.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.fodorico.turnos.R
+import com.fodorico.turnos.data.Panel
+import com.fodorico.turnos.domain.Automation
+import com.fodorico.turnos.domain.Flows
+import com.fodorico.turnos.domain.FormRequest
+import com.fodorico.turnos.domain.IntakeForm
+import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.Question
+import kotlinx.coroutines.launch
+
+private fun triggerLabel(trigger: String): Int = when (trigger) {
+    "booking.created" -> R.string.trigger_created
+    "booking.completed" -> R.string.trigger_completed
+    "first_visit" -> R.string.trigger_first_visit
+    "booking.no_show" -> R.string.trigger_no_show
+    else -> R.string.trigger_cancelled
+}
+
+/** When something happens to a booking: a message (simulated), a tag or points. */
+@Composable
+fun AutomationsDialog(panel: Panel, onDismiss: () -> Unit) {
+    var version by remember { mutableIntStateOf(0) }
+    var name by remember { mutableStateOf("") }
+    var trigger by remember { mutableStateOf("booking.completed") }
+    var serviceId by remember { mutableStateOf<Int?>(null) }
+    var delay by remember { mutableStateOf("0") }
+    var message by remember { mutableStateOf("") }
+    var tag by remember { mutableStateOf("") }
+    var points by remember { mutableStateOf("0") }
+    val loaded = rememberLoad(version) { panel.automations() to panel.services().filter { it.active } }
+    ToolDialog(stringResource(R.string.automations_title), onDismiss, "automations") { run ->
+        Text(stringResource(R.string.automations_note), style = MaterialTheme.typography.bodySmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Flows.TEMPLATES.forEachIndexed { i, tpl ->
+                OutlinedButton(
+                    onClick = { name = tpl.name; trigger = tpl.trigger; delay = tpl.delayHours.toString(); message = tpl.message; tag = tpl.addTag; points = "0" },
+                    modifier = Modifier.testTag("automation_template_$i"),
+                ) { Text(tpl.name) }
+            }
+        }
+        OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.automation_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("automation_name"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Flows.TRIGGERS.forEach { t ->
+                FilterChip(trigger == t, { trigger = t }, label = { Text(stringResource(triggerLabel(t))) }, modifier = Modifier.testTag("automation_trigger_$t"))
+            }
+        }
+        Loading(loaded) { (_, services) ->
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(serviceId == null, { serviceId = null }, label = { Text(stringResource(R.string.all_services)) })
+                services.forEach { s -> FilterChip(serviceId == s.id, { serviceId = s.id }, label = { Text(s.name) }) }
+            }
+        }
+        OutlinedTextField(
+            delay,
+            { delay = it.filter(Char::isDigit).take(3) },
+            label = { Text(stringResource(R.string.automation_delay)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(message, { message = it.take(500) }, label = { Text(stringResource(R.string.automation_message)) }, modifier = Modifier.fillMaxWidth().testTag("automation_message"))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(tag, { tag = it.take(30) }, label = { Text(stringResource(R.string.automation_tag)) }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(
+                points,
+                { points = it.filter(Char::isDigit).take(5) },
+                label = { Text(stringResource(R.string.automation_points)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        val draft = Automation(0, name.trim(), trigger, serviceId, delay.toIntOrNull() ?: 0, message.trim(), tag.trim(), points.toIntOrNull() ?: 0)
+        Button(
+            onClick = { run { panel.saveAutomation(draft); name = ""; message = ""; tag = ""; points = "0"; delay = "0"; version++ } },
+            enabled = draft.name.isNotBlank() && draft.doesSomething && draft.delayHours <= 720,
+            modifier = Modifier.fillMaxWidth().testTag("automation_create"),
+        ) { Text(stringResource(R.string.automation_create)) }
+        HorizontalDivider()
+        Loading(loaded) { (rules, services) ->
+            if (rules.isEmpty()) Text(stringResource(R.string.automations_empty), style = MaterialTheme.typography.bodySmall)
+            rules.forEach { rule ->
+                BorderCard(modifier = Modifier.testTag("automation_${rule.id}")) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(rule.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Switch(rule.active, { on -> run { panel.saveAutomation(rule.copy(active = on)); version++ } })
+                    }
+                    val where = rule.serviceId?.let { id -> services.firstOrNull { it.id == id }?.name } ?: stringResource(R.string.all_services)
+                    Text(
+                        stringResource(R.string.automation_line, stringResource(triggerLabel(rule.trigger)), where, rule.delayHours),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (rule.message.isNotBlank()) Text(rule.message, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.automation_runs, rule.runs), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("automation_runs_${rule.id}"))
+                    TextButton(onClick = { run { panel.deleteAutomation(rule.id); version++ } }) { Text(stringResource(R.string.block_delete)) }
+                }
+            }
+        }
+    }
+}
+
+/** Consultation forms: make them, see who filled them and their answers. */
+@Composable
+fun IntakeFormsDialog(panel: Panel, onDismiss: () -> Unit) {
+    var version by remember { mutableIntStateOf(0) }
+    var name by remember { mutableStateOf("") }
+    var intro by remember { mutableStateOf("") }
+    val fields = remember { mutableStateListOf(Question("")) }
+    var chosen by remember { mutableStateOf(setOf<Int>()) }
+    var every by remember { mutableStateOf("0") }
+    var askName by remember { mutableStateOf(false) }
+    var showing by remember { mutableStateOf<Int?>(null) }
+    val loaded = rememberLoad(version) { panel.intakeForms() to panel.services().filter { it.active } }
+    ToolDialog(stringResource(R.string.forms_title), onDismiss, "intake_forms") { run ->
+        Text(stringResource(R.string.forms_note), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(name, { name = it.take(80) }, label = { Text(stringResource(R.string.form_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("form_name"))
+        OutlinedTextField(intro, { intro = it.take(500) }, label = { Text(stringResource(R.string.form_intro)) }, modifier = Modifier.fillMaxWidth())
+        fields.forEachIndexed { index, field ->
+            OutlinedTextField(field.label, { fields[index] = field.copy(label = it.take(120)) }, label = { Text(stringResource(R.string.service_question, index + 1)) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("form_field_$index"))
+            QuestionKindEditor(field, 100 + index) { fields[index] = it.copy(newOnly = false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(field.required, { fields[index] = field.copy(required = it) })
+                Text(stringResource(R.string.service_question_required))
+                if (fields.size > 1) TextButton(onClick = { fields.removeAt(index) }) { Text(stringResource(R.string.service_question_remove)) }
+            }
+        }
+        if (fields.size < 30) TextButton(onClick = { fields += Question("") }, modifier = Modifier.testTag("form_field_add")) { Text(stringResource(R.string.service_question_add)) }
+        Loading(loaded) { (_, services) ->
+            Text(stringResource(R.string.form_services), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                services.forEach { s -> FilterChip(s.id in chosen, { chosen = if (s.id in chosen) chosen - s.id else chosen + s.id }, label = { Text(s.name) }) }
+            }
+        }
+        OutlinedTextField(
+            every,
+            { every = it.filter(Char::isDigit).take(4) },
+            label = { Text(stringResource(R.string.form_every)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(askName, { askName = it })
+            Text(stringResource(R.string.form_ask_name))
+        }
+        val ready = fields.filter { it.label.isNotBlank() }
+        Button(
+            onClick = {
+                run {
+                    panel.saveIntakeForm(IntakeForm(0, name.trim(), intro.trim(), ready, chosen.sorted(), every.toIntOrNull() ?: 0, askName))
+                    name = ""; intro = ""; fields.clear(); fields += Question(""); chosen = emptySet(); every = "0"; askName = false; version++
+                }
+            },
+            enabled = name.isNotBlank() && ready.isNotEmpty() && ready.none { it.kind == "choice" && it.options.size < 2 },
+            modifier = Modifier.fillMaxWidth().testTag("form_create"),
+        ) { Text(stringResource(R.string.form_create)) }
+        HorizontalDivider()
+        Loading(loaded) { (forms, _) ->
+            if (forms.isEmpty()) Text(stringResource(R.string.forms_empty), style = MaterialTheme.typography.bodySmall)
+            forms.forEach { form ->
+                BorderCard(modifier = Modifier.testTag("form_${form.id}")) {
+                    Text(form.name, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.form_counts, form.filled, form.sent), style = MaterialTheme.typography.bodySmall)
+                    Row {
+                        TextButton(onClick = { showing = if (showing == form.id) null else form.id }, modifier = Modifier.testTag("form_answers_${form.id}")) {
+                            Text(stringResource(R.string.form_see_answers))
+                        }
+                        TextButton(onClick = { run { panel.deleteIntakeForm(form.id); version++ } }) { Text(stringResource(R.string.block_delete)) }
+                    }
+                    if (showing == form.id) {
+                        Loading(rememberLoad(form.id, version) { panel.formRequests(formId = form.id) }) { rows ->
+                            if (rows.isEmpty()) Text(stringResource(R.string.form_nobody), style = MaterialTheme.typography.bodySmall)
+                            rows.forEach { FormAnswers(it) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormAnswers(request: FormRequest) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.testTag("form_request_${request.id}")) {
+        Text(
+            request.customerName + " · " + stringResource(if (request.doneAt != null) R.string.form_done else R.string.form_pending),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        request.answers.forEach { Text("${it.question}: ${it.answer.ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall) }
+        if (request.signedName.isNotBlank()) Text(stringResource(R.string.form_signed, request.signedName), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** On the customer card: their forms with answers, and sending one now. */
+@Composable
+fun CustomerFormsCard(panel: Panel, customerId: Int) {
+    var version by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val loaded = rememberLoad(customerId, version) { panel.formRequests(customerId = customerId) to panel.intakeForms().filter { it.active } }
+    Loading(loaded) { (rows, forms) ->
+        if (rows.isEmpty() && forms.isEmpty()) return@Loading
+        Column(Modifier.testTag("customer_forms"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.forms_title), style = MaterialTheme.typography.titleSmall)
+            rows.forEach { FormAnswers(it) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                forms.forEach { form ->
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    panel.sendIntakeForm(form.id, customerId)
+                                    snackbar.showSnackbar(context.getString(R.string.form_sent))
+                                    version++
+                                } catch (e: Exception) {
+                                    snackbar.showSnackbar(errorMessage(context, e))
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("form_send_${form.id}"),
+                    ) { Text(stringResource(R.string.form_send, form.name)) }
+                }
+            }
+        }
+    }
+}
+
+/** On the customer's booking: the forms to fill before coming, opened on the web. */
+@Composable
+fun PendingFormsNote(deps: AppDeps, booking: MyBooking) {
+    if (booking.pendingForms.isEmpty() || !booking.status.active) return
+    Column(Modifier.testTag("my_pending_forms"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.my_forms_title), fontWeight = FontWeight.Bold)
+        val base = deps.serverUrl?.takeIf { !deps.demo }?.trimEnd('/')
+        booking.pendingForms.forEach { form ->
+            if (base != null) {
+                OutlinedButton(onClick = { deps.onOpenUrl(base + form.url) }) { Text(form.name) }
+            } else {
+                Text(form.name, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
