@@ -383,3 +383,13 @@ class HolidaysTest {
         org.junit.Assert.assertEquals(16, com.fodorico.turnos.domain.Holidays.argentina(2027).size)
     }
 }
+
+class ProStarsTest {
+    @org.junit.Test
+    fun starsShowOnceThereAreAFewReviews() {
+        val pro = PublicResource(1, "Ana", "Peluquera", ratingAverage = 4.83, ratingCount = 5)
+        assertEquals(" · ★ 4,8", pro.stars(java.util.Locale.forLanguageTag("es-AR")))
+        assertEquals("", pro.copy(ratingCount = 2).stars(java.util.Locale.forLanguageTag("es-AR")))
+        assertEquals("", pro.copy(ratingAverage = null).stars(java.util.Locale.forLanguageTag("es-AR")))
+    }
+}

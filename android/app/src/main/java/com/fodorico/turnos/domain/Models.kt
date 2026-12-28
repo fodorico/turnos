@@ -450,7 +450,14 @@ data class PublicResource(
     val portfolio: List<String> = emptyList(),
     /** The branch they work at; null when the business has one place. */
     val locationId: Int? = null,
-)
+    /** Stars of their visible reviews; null with none. */
+    val ratingAverage: Double? = null,
+    val ratingCount: Int = 0,
+) {
+    /** " · ★ 4,8" once they have a few reviews, so one review doesn't decide. */
+    fun stars(locale: java.util.Locale): String =
+        if (ratingAverage == null || ratingCount < 3) "" else " · ★ " + java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }.format(ratingAverage)
+}
 
 /** A version of a service the customer picks, adding minutes and price. */
 data class VariantItem(val name: String, val minutes: Int = 0, val priceMinor: Long = 0)
