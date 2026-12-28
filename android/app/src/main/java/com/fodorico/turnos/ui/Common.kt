@@ -415,23 +415,23 @@ fun DayChips(from: LocalDate, count: Int, selected: LocalDate, full: Set<LocalDa
             Surface(
                 onClick = { onSelect(date) },
                 shape = RoundedCornerShape(14.dp),
-                color = if (chosen) colors.primary else colors.surfaceContainerHighest,
-                contentColor = if (chosen) colors.onPrimary else colors.onSurface,
+                color = if (chosen) colors.secondary else colors.surfaceContainerHighest,
+                contentColor = if (chosen) colors.onSecondary else colors.onSurface,
                 border = if (chosen) null else BorderStroke(1.dp, colors.outlineVariant),
                 modifier = Modifier.widthIn(min = 58.dp).alpha(if (none) 0.45f else 1f).semantics { this.selected = chosen }.testTag("day_$date"),
             ) {
                 Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        top.uppercase(appLocale()),
-                        style = SectionLabel,
-                        color = if (chosen) colors.onPrimary.copy(alpha = 0.85f) else colors.onSurfaceVariant,
+                        top.replaceFirstChar { it.uppercase(appLocale()) },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (chosen) colors.onSecondary.copy(alpha = 0.85f) else colors.onSurfaceVariant,
                         maxLines = 1,
                     )
-                    Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge)
+                    Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.headlineSmall)
                     Text(
                         if (date in full) fullLabel else if (date in few) fewLabel else DateTimeFormatter.ofPattern("MMM", appLocale()).format(date).trimEnd('.'),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (chosen) colors.onPrimary.copy(alpha = 0.85f) else colors.onSurfaceVariant,
+                        color = if (chosen) colors.onSecondary.copy(alpha = 0.85f) else colors.onSurfaceVariant,
                     )
                 }
             }
@@ -467,8 +467,8 @@ fun SlotChips(slots: List<Slot>, zone: ZoneId, selected: Instant?, currency: Str
     val parts = listOf(R.string.part_morning, R.string.part_afternoon, R.string.part_night)
     val groups = slots.groupBy { slot -> slot.startsAt.atZone(zone).hour.let { if (it < 12) 0 else if (it < 19) 1 else 2 } }
     val chipColors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = MaterialTheme.colorScheme.primary,
-        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+        selectedContainerColor = MaterialTheme.colorScheme.secondary,
+        selectedLabelColor = MaterialTheme.colorScheme.onSecondary,
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         groups.keys.sorted().forEach { part ->
