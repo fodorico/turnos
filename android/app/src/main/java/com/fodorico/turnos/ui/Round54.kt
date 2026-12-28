@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.fodorico.turnos.R
 import com.fodorico.turnos.data.Panel
@@ -43,10 +45,10 @@ import com.fodorico.turnos.domain.PublicBusiness
 import com.fodorico.turnos.domain.PublicService
 import com.fodorico.turnos.domain.QueueEntryItem
 import com.fodorico.turnos.domain.QueuePlace
-import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.launch
 
 /** The line's number, the wait and the priority, under the place. */
 @Composable
@@ -281,8 +283,11 @@ fun PanelQueueCard(panel: Panel) {
 /** The priority box when joining the line. */
 @Composable
 fun PreferentialBox(checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("queue_preferential")) {
-        Checkbox(checked, onChange)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange).testTag("queue_preferential"),
+    ) {
+        Checkbox(checked, null)
         Text(stringResource(R.string.queue_preferential), style = MaterialTheme.typography.bodyMedium)
     }
 }

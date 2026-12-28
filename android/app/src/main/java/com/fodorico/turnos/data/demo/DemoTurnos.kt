@@ -95,8 +95,6 @@ import com.fodorico.turnos.domain.Tags
 import com.fodorico.turnos.domain.Transitions
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.json.JSONArray
-import org.json.JSONObject
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -2410,13 +2408,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     override suspend fun myData(token: String): String = mutex.withLock {
         val b = mine(token).booking
         val list = bookings.map { it.booking }.filter { it.customer.id == b.customer.id }.sortedBy { it.startsAt }
-        JSONObject()
-            .put("business_name", business.name)
-            .put("full_name", b.customer.fullName)
-            .put("phone", b.customer.phone)
-            .put("bookings", JSONArray(list.map { JSONObject().put("service", it.serviceName).put("starts_at", it.startsAt.toString()).put("status", it.status.name.lowercase()) }))
-            .put("membership", if (b.customer.id in members) demoPlan.name else "")
-            .toString(2)
+        // Plain JVM tests have no org.json, so the export is written by hand.
+        val rows = list.joinToString(",\n") {
+            "    {\"service\": ${jsonText(it.serviceName)}, \"starts_at\": ${jsonText(it.startsAt.toString())}, " +
+                "\"status\": ${jsonText(it.status.name.lowercase())}}"
+        }
+        "{\n  \"business_name\": ${jsonText(business.name)},\n  \"full_name\": ${jsonText(b.customer.fullName)},\n" +
+            "  \"phone\": ${jsonText(b.customer.phone)},\n  \"bookings\": [\n$rows\n  ],\n" +
+            "  \"membership\": ${jsonText(if (b.customer.id in members) demoPlan.name else "")}\n}"
     }
 
     override suspend fun queueToday(): List<QueueEntryItem> = mutex.withLock {
@@ -2436,4 +2435,21 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         line.firstOrNull { it.token == token }?.let { if (it.status == "waiting") it.status = "left" }
         placeOf(token)
     }
+}
+
+/** A JSON string literal, escaped by hand. */
+private fun jsonText(value: String): String = buildString {
+    append('"')
+    for (c in value) {
+        when {
+            c == '"' -> append("\\\"")
+            c == '\\' -> append("\\\\")
+            c == '\n' -> append("\\n")
+            c == '\r' -> append("\\r")
+            c == '\t' -> append("\\t")
+            c < ' ' -> append("\\u%04x".format(c.code))
+            else -> append(c)
+        }
+    }
+    append('"')
 }
