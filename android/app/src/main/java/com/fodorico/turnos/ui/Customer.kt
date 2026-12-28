@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -63,6 +64,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -884,7 +886,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             }
             if (current == BookStep.TIME) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                // The screen's title already asks for the day and time.
+                Spacer(Modifier.weight(1f))
                 // The first day with a free time, from the one shown.
                 val firstFree = freeDays.entries.filter { it.key >= date && it.value > 0 }.minByOrNull { it.key }?.key
                 if (firstFree != null && firstFree != date) {
@@ -1316,7 +1319,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (stepIndex > 0) {
-                OutlinedButton(onClick = { stepIndex -= 1 }, modifier = Modifier.testTag("book_back")) { Text(stringResource(R.string.book_step_back)) }
+                // A round arrow, so the main button keeps the room for its words.
+                val backLabel = stringResource(R.string.book_step_back)
+                OutlinedIconButton(onClick = { stepIndex -= 1 }, modifier = Modifier.size(48.dp).testTag("book_back").semantics { contentDescription = backLabel }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                }
             }
             if (current != BookStep.CONFIRM) {
                 Button(

@@ -12319,6 +12319,9 @@ async function bookPage(slug, serviceId) {
   const offline = el("p", { class: "notice warn offline-note", hidden: navigator.onLine !== false }, t("Sin conexión: revisá internet antes de reservar."));
   window.addEventListener("offline", () => { offline.hidden = false; });
   window.addEventListener("online", () => { offline.hidden = true; });
+  // A link that brings the day (the week view, "first free time", a shared link) opens on the day
+  // and time screen.
+  if (new URLSearchParams(location.search).has("dia")) at = order().indexOf("horario");
   flow = el("div", { class: "book-flow", "data-at": order()[at] },
     offline,
     el("div", { class: "book-top" },
@@ -12384,10 +12387,10 @@ async function bookPage(slug, serviceId) {
         service.has_price_rules && el("p", { class: "small muted" }, t("El precio cambia según el horario.")),
         service.weekdays && service.weekdays.length > 0 && el("p", { class: "small muted" }, t("Se reserva online: {0}.", weekdayNames(service.weekdays))),
         !isClass && addOns.length === 0 && total,
+        picker,
         !EMBED && el("div", { class: "book-helpers" },
           nextFreeBlock(slug, service, business.timezone, (iso) => go(`${base(slug)}/reservar/${service.id}?dia=${localDay(new Date(iso), business.timezone)}`)),
-          weekGridBlock(slug, service, business.timezone, localDay(new Date(), business.timezone), (iso) => go(`${base(slug)}/reservar/${service.id}?dia=${localDay(new Date(iso), business.timezone)}`))),
-        picker),
+          weekGridBlock(slug, service, business.timezone, localDay(new Date(), business.timezone), (iso) => go(`${base(slug)}/reservar/${service.id}?dia=${localDay(new Date(iso), business.timezone)}`)))),
       form),
   );
   show(flow);
