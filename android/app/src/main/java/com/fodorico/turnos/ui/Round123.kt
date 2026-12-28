@@ -474,3 +474,45 @@ fun DelayDialog(panel: Panel, onDismiss: () -> Unit) {
         }
     }
 }
+
+
+/** Argentine holidays as closed days: the fixed ones ticked, the movable ones to confirm. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun HolidaysDialog(panel: Panel, timezone: String, onDismiss: () -> Unit) {
+    val zone = remember(timezone) { runCatching { java.time.ZoneId.of(timezone) }.getOrDefault(java.time.ZoneId.systemDefault()) }
+    val today = remember { java.time.LocalDate.now(zone) }
+    var year by remember { mutableIntStateOf(today.year) }
+    val picked = remember { mutableStateListOf<java.time.LocalDate>() }
+    var done by remember { mutableIntStateOf(-1) }
+    val days = remember(year) { com.fodorico.turnos.domain.Holidays.argentina(year).filter { !it.day.isBefore(today) } }
+    androidx.compose.runtime.LaunchedEffect(year) { picked.clear(); picked.addAll(days.filter { !it.movable }.map { it.day }) }
+    ToolDialog(stringResource(R.string.holidays_title), onDismiss, "holidays") { run ->
+        Text(stringResource(R.string.holidays_note), style = MaterialTheme.typography.bodySmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(today.year, today.year + 1).forEach { y -> FilterChip(year == y, { year = y }, label = { Text(y.toString()) }, modifier = Modifier.testTag("holidays_$y")) }
+        }
+        val format = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", appLocale())
+        days.forEach { h ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(h.day in picked, { on -> if (on) picked.add(h.day) else picked.remove(h.day) }, modifier = Modifier.testTag("holiday_${h.day}"))
+                Text(
+                    format.format(h.day) + " · " + h.name + if (h.movable) " (" + stringResource(R.string.holiday_movable) + ")" else "",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+        Button(
+            onClick = {
+                run {
+                    val chosen = days.filter { it.day in picked }
+                    chosen.forEach { h -> panel.addClosure(h.day.atStartOfDay(zone).toInstant(), h.day.plusDays(1).atStartOfDay(zone).toInstant(), h.name) }
+                    done = chosen.size
+                }
+            },
+            enabled = picked.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().testTag("holidays_save"),
+        ) { Text(stringResource(R.string.holidays_save)) }
+        if (done >= 0) Text(stringResource(R.string.holidays_done, done), style = MaterialTheme.typography.bodySmall)
+    }
+}

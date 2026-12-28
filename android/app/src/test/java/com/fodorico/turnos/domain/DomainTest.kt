@@ -369,3 +369,17 @@ class Round17DomainTest {
         assertFalse(BookingHelp.lacksSurname(""))
     }
 }
+
+class HolidaysTest {
+    @org.junit.Test
+    fun theMovableOnesGoToTheMondayTheLawGives() {
+        val days = com.fodorico.turnos.domain.Holidays.argentina(2027).associate { it.name to it.day }
+        org.junit.Assert.assertEquals(java.time.LocalDate.of(2027, 3, 28), com.fodorico.turnos.domain.Holidays.easter(2027))
+        org.junit.Assert.assertEquals(java.time.LocalDate.of(2027, 3, 26), days["Viernes Santo"])
+        org.junit.Assert.assertEquals(java.time.LocalDate.of(2027, 6, 21), days["Paso a la Inmortalidad de Güemes"])
+        org.junit.Assert.assertEquals(java.time.LocalDate.of(2027, 8, 16), days["Paso a la Inmortalidad de San Martín"])
+        org.junit.Assert.assertEquals(java.time.LocalDate.of(2027, 10, 11), days["Día del Respeto a la Diversidad Cultural"])
+        org.junit.Assert.assertEquals(java.time.LocalDate.of(2027, 11, 20), days["Día de la Soberanía Nacional"])
+        org.junit.Assert.assertEquals(16, com.fodorico.turnos.domain.Holidays.argentina(2027).size)
+    }
+}
