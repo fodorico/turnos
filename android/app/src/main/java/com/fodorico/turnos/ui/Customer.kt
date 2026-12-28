@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -63,6 +64,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -720,9 +722,22 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             service.consentText.isNotBlank() && !consented -> R.string.missing_consent
             else -> null
         }
+        // The booking in screens of its own: the service, who (when there is more than one to
+        // pick), the day and time, and last the details and the confirmation.
+        var stepIndex by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+        val stepList = listOfNotNull(
+            BookStep.SERVICE,
+            BookStep.PRO.takeIf { service.resources.size > 1 && !business.hideResourceChoice },
+            BookStep.TIME,
+            BookStep.CONFIRM,
+        )
+        val current = stepList[stepIndex.coerceIn(0, stepList.lastIndex)]
+        val noSlots = (slots.state as? Load.Ready)?.value?.isEmpty() == true
         Column(Modifier.fillMaxSize()) {
         // A time picked and a name typed: leaving with Back asks first.
         androidx.activity.compose.BackHandler(enabled = slot != null && name.isNotBlank() && !sending) { leaving = true }
+        // Past the first screen, Back goes to the one before.
+        androidx.activity.compose.BackHandler(enabled = stepIndex > 0 && !sending) { stepIndex -= 1 }
         if (leaving) {
             AlertDialog(
                 onDismissRequest = { leaving = false },
@@ -732,11 +747,21 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 dismissButton = { TextButton(onClick = { leaving = false }) { Text(stringResource(R.string.leave_no)) } },
             )
         }
-        // A time picked first: the details come next, so they come into view.
-        LaunchedEffect(slot != null) {
-            if (slot != null && name.isBlank() && detailsY > 0) formScroll.animateScrollTo(detailsY)
-        }
+        // Each screen opens at its top.
+        LaunchedEffect(stepIndex) { formScroll.scrollTo(0) }
         Column(Modifier.weight(1f).verticalScroll(formScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Where the booking stands: one screen each, as the known booking apps do.
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().testTag("book_steps")) {
+                stepList.forEachIndexed { i, s ->
+                    val color = when { i < stepIndex -> MaterialTheme.colorScheme.primary; i == stepIndex -> MaterialTheme.colorScheme.secondary; else -> MaterialTheme.colorScheme.outlineVariant }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.fillMaxWidth().height(3.dp).background(color, RoundedCornerShape(2.dp)))
+                        Text(stringResource(s.label), style = MaterialTheme.typography.labelSmall, color = if (i <= stepIndex) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
+                }
+            }
+            Text(stringResource(current.title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.testTag("book_step_${current.name.lowercase()}"))
+            if (current == BookStep.SERVICE) {
             // What is being booked stays together on top: name, length, price and deposit, the
             // cancel rule; changing or sharing the service are small links inside it.
             BorderCard(modifier = Modifier.fillMaxWidth().testTag("book_summary"), spacing = 4.dp) {
@@ -770,13 +795,6 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                         }
                     }
                     TextButton(onClick = { deps.onShare(shareServiceText) }, modifier = Modifier.testTag("book_share_service")) { Text(stringResource(R.string.share_service)) }
-                }
-            }
-            // Where the booking stands: time, details, confirm.
-            val detailsOk = name.isNotBlank() && phone.count { it.isDigit() } >= 6
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("book_steps")) {
-                listOf(R.string.step_time to (slot != null), R.string.step_details to (slot != null && detailsOk), R.string.step_confirm to false).forEachIndexed { i, (label, done) ->
-                    Tag(stringResource(R.string.step_numbered, i + 1, stringResource(label)) + if (done) " ✓" else "", if (done) Tone.BRAND else Tone.PLAIN)
                 }
             }
             if (isClass) SeatsPicker(if (service.maxSeats > 0) minOf(service.capacity, service.maxSeats) else service.capacity, seats) { seats = it; slot = null }
@@ -825,16 +843,6 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     }
                 }
             }
-            quote?.takeIf { needsQuote && coupon.isBlank() && giftCard.isBlank() }?.let { q ->
-                val parts = buildList {
-                    add(stringResource(R.string.quote_total, Money.format(q.priceMinor, business.currency)) + if (q.ruleName.isNotBlank()) " " + stringResource(R.string.quote_rule, q.ruleName) else "")
-                    if (q.extraMinutes > 0) add(stringResource(R.string.minutes, service.durationMinutes + q.extraMinutes))
-                    if (q.depositMinor > 0) {
-                        add(stringResource(if (payAll) R.string.quote_pay_now else R.string.quote_deposit, Money.format(q.depositMinor, business.currency)))
-                    }
-                }
-                Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_total"))
-            }
             if (service.hasPriceRules) Text(stringResource(R.string.price_by_time), style = MaterialTheme.typography.bodySmall)
             ServiceClubNotes(service)
             if (service.customerNote.isNotBlank()) {
@@ -851,8 +859,9 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     modifier = Modifier.testTag("book_weekdays"),
                 )
             }
+            }
+            if (current == BookStep.PRO) {
             if (service.resources.size > 1 && !business.hideResourceChoice) {
-                Text(stringResource(R.string.who), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = resourceId == null, onClick = { resourceId = null; slot = null; deps.onResourceChosen(slug, null) }, label = { Text(stringResource(R.string.anyone)) })
                     service.resources.forEach { resource ->
@@ -874,8 +883,11 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     Text("@$it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag("book_resource_instagram"))
                 }
             }
+            }
+            if (current == BookStep.TIME) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.when_label), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                // The screen's title already asks for the day and time.
+                Spacer(Modifier.weight(1f))
                 // The first day with a free time, from the one shown.
                 val firstFree = freeDays.entries.filter { it.key >= date && it.value > 0 }.minByOrNull { it.key }?.key
                 if (firstFree != null && firstFree != date) {
@@ -935,7 +947,6 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 val shown = if (partFilter != null && partFilter in present) all.filter { partOf(it) == partFilter } else all
                 SlotChips(shown, zone, slot?.startsAt, business.currency.takeIf { service.hasPriceRules || ownPrices }, now = deps.clock.instant()) { picked -> slot = picked }
             }
-            val noSlots = (slots.state as? Load.Ready)?.value?.isEmpty() == true
             LaunchedEffect(slots.state, pickFirst) {
                 val ready = (slots.state as? Load.Ready)?.value ?: return@LaunchedEffect
                 if (pickFirst && ready.isNotEmpty()) {
@@ -957,6 +968,8 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 }
             }
             if (noSlots) Text(stringResource(R.string.waitlist_join_hint), style = MaterialTheme.typography.bodySmall)
+            }
+            if (current == BookStep.CONFIRM) {
             Text(
                 stringResource(R.string.your_details),
                 style = MaterialTheme.typography.titleMedium,
@@ -1276,6 +1289,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     modifier = Modifier.fillMaxWidth().testTag("waitlist_join"),
                 ) { Text(stringResource(R.string.waitlist_join)) }
             }
+            }
         }
         // The bar at the bottom, always in view: the time chosen, what's missing, and the button.
         // (Its own scroll lets a test scroll to the button as it does in the form.)
@@ -1292,6 +1306,38 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     Text(stringResource(missing), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.testTag("book_bar_missing"))
                 }
             }
+            // The running total, in view on every screen as in the known booking apps.
+            quote?.takeIf { needsQuote && coupon.isBlank() && giftCard.isBlank() }?.let { q ->
+                val parts = buildList {
+                    add(stringResource(R.string.quote_total, Money.format(q.priceMinor, business.currency)) + if (q.ruleName.isNotBlank()) " " + stringResource(R.string.quote_rule, q.ruleName) else "")
+                    if (q.extraMinutes > 0) add(stringResource(R.string.minutes, service.durationMinutes + q.extraMinutes))
+                    if (q.depositMinor > 0) {
+                        add(stringResource(if (payAll) R.string.quote_pay_now else R.string.quote_deposit, Money.format(q.depositMinor, business.currency)))
+                    }
+                }
+                Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_total"))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (stepIndex > 0) {
+                // A round arrow, so the main button keeps the room for its words.
+                val backLabel = stringResource(R.string.book_step_back)
+                OutlinedIconButton(onClick = { stepIndex -= 1 }, modifier = Modifier.size(48.dp).testTag("book_back").semantics { contentDescription = backLabel }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                }
+            }
+            if (current != BookStep.CONFIRM) {
+                Button(
+                    onClick = { stepIndex += 1 },
+                    // The day and time can go on without a time only when the day is full: the last
+                    // screen then offers the waiting list.
+                    enabled = when (current) {
+                        BookStep.SERVICE -> service.variants.isEmpty() || variant != null
+                        BookStep.TIME -> picked != null || noSlots
+                        else -> true
+                    },
+                    modifier = Modifier.weight(1f).testTag("book_next"),
+                ) { Text(stringResource(R.string.book_continue)) }
+            } else {
             Button(
                 onClick = {
                     if (picked == null) return@Button
@@ -1336,7 +1382,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     (!business.askDocument || document.isNotBlank()) &&
                     (service.variants.isEmpty() || variant != null) && (!service.atHome || business.zones.isEmpty() || zonePick != null) &&
                     (service.consentText.isBlank() || consented),
-                modifier = Modifier.fillMaxWidth().testTag("book_submit"),
+                modifier = Modifier.weight(1f).testTag("book_submit"),
             ) {
                 Text(
                     if (toPay > 0 && !business.requiresApproval) {
@@ -1346,10 +1392,20 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     },
                 )
             }
+            }
+            }
           }
         }
         }
     } }
+}
+
+/** The booking's screens, each with its short label above and its title. */
+private enum class BookStep(val label: Int, val title: Int) {
+    SERVICE(R.string.step_service, R.string.step_service_title),
+    PRO(R.string.step_pro, R.string.step_pro_title),
+    TIME(R.string.step_datetime, R.string.step_datetime_title),
+    CONFIRM(R.string.step_confirm, R.string.step_confirm_title),
 }
 
 /** When a first free time is, short: "Hoy 15:30", "Mañana 9:00", "jue 4 · 9:00". */

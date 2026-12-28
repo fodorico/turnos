@@ -3139,6 +3139,9 @@ const TRANSLATIONS = {
     "{0} lugares": "{0} spots",
     "1 servicio": "1 service",
     "{0} servicios": "{0} services",
+    "Día y hora": "Date and time",
+    "Atrás": "Back",
+    "Continuar": "Continue",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -6240,6 +6243,9 @@ const TRANSLATIONS = {
     "{0} lugares": "{0} vagas",
     "1 servicio": "1 serviço",
     "{0} servicios": "{0} serviços",
+    "Día y hora": "Data e hora",
+    "Atrás": "Voltar",
+    "Continuar": "Continuar",
   },
 };
 
@@ -11792,6 +11798,8 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
   }
   render();
   const node = el("div", {}, resources, box);
+  // The professionals' chips, for a page that shows them on a screen of their own.
+  node.pros = resources;
   node.refresh = () => { forgetSlots(); onPick(null); render(); };
   node.day = () => state.day;
   return node;
@@ -12038,7 +12046,7 @@ async function bookPage(slug, serviceId) {
     coupon.node, gift.node,
     el("label", { class: "check" }, usePackage, t(" Usar una sesión de mi bono")),
     apply, summary);
-  const submit = el("button", { class: "btn", type: "submit", disabled: true }, t("Reservar"));
+  const submit = el("button", { class: "btn book-submit", type: "submit", disabled: true }, t("Reservar"));
   const waitlist = el("button", { class: "btn secondary", type: "button", hidden: true }, t("Avisame si se libera un horario"));
   const waitWhen = el("select", { class: "wait-when", hidden: true, "aria-label": t("¿Cuándo preferís?") }, [["", t("A cualquier hora")], ["morning", t("A la mañana")], ["afternoon", t("A la tarde")]].map(([value, label]) => el("option", { value }, label)));
   const waitPro = el("select", { class: "wait-pro", hidden: true, "aria-label": t("¿Con quién?") }, el("option", { value: "" }, t("Con cualquiera")),
@@ -12066,8 +12074,23 @@ async function bookPage(slug, serviceId) {
     : service.duration_minutes + addOns.filter((a) => a.box.checked).reduce((n, a) => n + (a.extra.minutes || 0), 0)
       + (variantAt !== null ? variants[variantAt].minutes || 0 : 0));
   const endsAt = () => new Date(new Date(picked.starts_at).getTime() + minutes() * 60_000).toISOString();
-  const steps = el("ol", { class: "steps", "aria-label": t("Pasos") },
-    [t("Horario"), t("Tus datos"), t("Confirmar")].map((label) => el("li", {}, label)));
+  // The booking in screens of its own, as the known booking apps do: the service, who (when there is
+  // more than one), the day and time, and last the details and the confirmation. The bar at the
+  // bottom carries "Continuar" until the last one, where it books.
+  const steps = el("ol", { class: "steps", "aria-label": t("Pasos") });
+  const stepNames = { servicio: t("Servicio"), profesional: t("Profesional"), horario: t("Día y hora"), confirmar: t("Confirmar") };
+  // The picker is made after this; while it is being made, there is no professional screen yet.
+  const hasPros = () => { try { return Boolean(picker.pros); } catch { return false; } };
+  const order = () => ["servicio", ...(hasPros() ? ["profesional"] : []), "horario", "confirmar"];
+  let at = 0;
+  let flow = null;
+  const goStep = (index) => {
+    at = Math.max(0, Math.min(order().length - 1, index));
+    update();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const stepBack = el("button", { type: "button", class: "linkbtn book-back", hidden: true, onclick: () => goStep(at - 1) }, `← ${t("Atrás")}`);
+  const next = el("button", { type: "button", class: "btn step-next", onclick: () => goStep(at + 1) }, t("Continuar"));
   const update = () => {
     const missing = !picked ? t("Elegí un horario")
       : !customer().full_name ? t("Falta tu nombre")
@@ -12122,21 +12145,19 @@ async function bookPage(slug, serviceId) {
     barLine.textContent = missing && picked ? missing
       : business.requires_approval || service.requires_approval ? `${price} · ${t("lo confirma el negocio")}`
         : pay > 0 ? `${price} · ${t("pagás ahora {0}", money(pay, business.currency))}` : `${price} · ${t("sin seña")}`;
-    const done = [!!picked, !!picked && ready() && answered(), false];
-    steps.querySelectorAll("li").forEach((li, i) => {
-      li.className = done[i] ? "done" : (i === 0 || done[i - 1]) && !done[i] ? "current" : "";
-    });
+    const list = order();
+    steps.replaceChildren(...list.map((name, i) => el("li", { class: i < at ? "done" : i === at ? "current" : "" }, stepNames[name])));
+    next.hidden = list[at] === "confirmar";
+    // A day with nothing free can still go on: the last screen offers the waiting list.
+    next.disabled = list[at] === "horario" && !picked && !emptyDay;
+    stepBack.hidden = at === 0;
+    if (flow) flow.dataset.at = list[at];
   };
   const picker = slotPicker(business, service, (slot, info = {}) => {
     const first = slot && !picked;
     picked = slot;
     emptyDay = info.empty ? info.day : null;
     update();
-    // A time picked on a phone: the details come next, so they come into view.
-    if (first && window.innerWidth < 900 && !ready()) {
-      const next = form.querySelector(".section");
-      if (next && next.scrollIntoView) setTimeout(() => next.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
-    }
     if ((service.has_price_rules || ownPrices(service) || business.last_minute_hours > 0 || business.early_percent > 0 || variantAt !== null) && slot) refreshQuote();
   }, { seats, extraIds, variant: () => variantAt });
   addOns.forEach(({ box }) => box.addEventListener("change", () => {
@@ -12237,8 +12258,8 @@ async function bookPage(slug, serviceId) {
     oninput: update,
     onchange: update,
   },
-    el("section", { class: "section" },
-      el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "2"), t("Tus datos")),
+    el("section", { class: "section book-step", "data-step": "confirmar" },
+      el("h2", { class: "section-title" }, t("Tus datos")),
       el("div", { class: "grid-2" }, name.node, phone.node),
       forOther,
       accessCode && accessCode.node,
@@ -12256,8 +12277,8 @@ async function bookPage(slug, serviceId) {
       birthday && el("label", { class: "birthday-field" }, t("Tu cumpleaños (opcional)"), birthday, el("small", { class: "field-hint block" }, t("Solo el día y el mes, para saludarte."))),
       heard && el("label", {}, t("¿Cómo nos conociste? (opcional)"), heard),
       el("label", { class: "check small" }, promos, t(" Quiero recibir novedades y promociones de {0}", business.name))),
-    el("section", { class: "section" },
-      el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "3"), t("Confirmar")),
+    el("section", { class: "section book-step", "data-step": "confirmar" },
+      el("h2", { class: "section-title" }, t("Confirmar")),
       recap,
       sameDay,
       repeatBox && el("label", {}, t("Repetir cada semana"), repeatBox, el("small", { class: "field-hint block" }, t("Mismo día y hora. Si alguna semana no hay lugar, te avisamos cuál."))),
@@ -12285,7 +12306,7 @@ async function bookPage(slug, serviceId) {
       !kiosk && el("label", { class: "check small" }, remember, el("span", {}, t(" Recordar mis datos en este navegador"),
         el("small", { class: "field-hint block" }, t("Así la próxima vez no los escribís de nuevo.")))),
       accessNeed.node),
-    el("div", { class: "bookbar" }, el("div", { class: "bookbar-inner" }, el("div", { class: "info", "aria-live": "polite" }, barTitle, barLine), submit)));
+    el("div", { class: "bookbar" }, el("div", { class: "bookbar-inner" }, el("div", { class: "info", "aria-live": "polite" }, barTitle, barLine), next, submit)));
   update();
   // Typed details and a time picked: leaving the page asks first.
   const leaving = (event) => {
@@ -12298,70 +12319,82 @@ async function bookPage(slug, serviceId) {
   const offline = el("p", { class: "notice warn offline-note", hidden: navigator.onLine !== false }, t("Sin conexión: revisá internet antes de reservar."));
   window.addEventListener("offline", () => { offline.hidden = false; });
   window.addEventListener("online", () => { offline.hidden = true; });
-  show(
+  // A link that brings the day (the week view, "first free time", a shared link) opens on the day
+  // and time screen.
+  if (new URLSearchParams(location.search).has("dia")) at = order().indexOf("horario");
+  flow = el("div", { class: "book-flow", "data-at": order()[at] },
     offline,
-    el("a", { class: "back", href: base(slug) }, `← ${business.name}`),
-    // What is being booked stays together on top, as the details column of the known booking pages;
-    // changing, sharing or asking about the service waits folded under "Más opciones".
-    el("section", { class: "card book-summary" },
-      el("h1", {}, service.name),
-      el("p", { class: "meta" }, `${service.hide_duration ? "" : `${service.duration_minutes} min · `}${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`
-        + (service.deposit_minor > 0 ? ` · ${t("seña {0}", money(service.deposit_minor, business.currency))}` : "")),
-      service.description && el("p", { class: "small muted" }, service.description),
-      (service.includes || []).length > 0 && el("ul", { class: "includes-list small" }, service.includes.map((item) => el("li", {}, icon("check"), " ", item))),
-      safeVideo(service.video_url) && el("a", { class: "linkbtn video-link", href: service.video_url, target: "_blank", rel: "noopener noreferrer" }, icon("play"), " ", t("Ver el video")),
-      !EMBED && el("details", { class: "book-more no-print" },
-        el("summary", {}, t("Más opciones")),
-        el("div", { class: "book-more-list" },
-          (() => {
-            const others = business.services.filter((x) => !x.unlisted && x.id !== service.id);
-            if (!others.length) return null;
-            const pickOther = el("select", { class: "switch-service", "aria-label": t("Cambiar de servicio") },
-              el("option", { value: "" }, t("Cambiar de servicio…")), others.map((x) => el("option", { value: String(x.id) }, x.name)));
-            pickOther.addEventListener("change", () => { if (pickOther.value) go(`/${slug}/reservar/${pickOther.value}?dia=${picker.day()}`); });
-            return pickOther;
-          })(),
-          el("button", { class: "btn secondary small-btn share-service", type: "button", onclick: () => share(`${service.name} · ${business.name}`, `${location.origin}/${slug}/reservar/${service.id}`) }, t("Compartir este servicio")),
-          business.whatsapp && el("a", { class: "btn secondary small-btn ask-whatsapp", target: "_blank", rel: "noopener",
-            href: `https://wa.me/${business.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(t("Hola, quería consultar por {0}.", service.name))}` }, t("Consultar por WhatsApp"))))),
-    service.deposit_non_refundable && service.deposit_minor > 0 && el("p", { class: "small notice warn kept-deposit" }, t("La seña de este servicio no se devuelve si cancelás.")),
-    service.cancel_until_hours !== null && service.cancel_until_hours !== undefined &&
-      el("p", { class: "small muted cancel-rule" }, t("Este servicio se cancela o cambia hasta {0} h antes.", service.cancel_until_hours)),
+    el("div", { class: "book-top" },
+      el("a", { class: "back book-exit", href: base(slug) }, `← ${business.name}`),
+      stepBack),
     steps,
-    zoneNote(business.timezone),
-    service.prepare_text && el("p", { class: "notice small prepare-note" }, t("Para tu turno: {0}", service.prepare_text)),
-    service.members_only && el("p", { class: "notice warn small plan-only-note" }, t("Solo para clientes con membresía.")),
-    feePolicyNote(business),
-    linkCode && el("p", { class: "notice ok small one-link-note" }, t("Reservás con tu link personal: sirve para un solo turno.")),
-    !EMBED && el("div", { class: "book-helpers" },
-      nextFreeBlock(slug, service, business.timezone, (iso) => go(`${base(slug)}/reservar/${service.id}?dia=${localDay(new Date(iso), business.timezone)}`)),
-      weekGridBlock(slug, service, business.timezone, localDay(new Date(), business.timezone), (iso) => go(`${base(slug)}/reservar/${service.id}?dia=${localDay(new Date(iso), business.timezone)}`))),
-    service.customer_note && el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", service.customer_note)),
-    service.online_meeting && el("p", { class: "notice small meeting-note" }, t("Es por videollamada: el link te llega con la reserva.")),
-    service.at_home && el("p", { class: "notice small home-note" }, t("Vamos a tu domicilio: escribí la dirección en tus datos.")),
-    service.returning_only && el("p", { class: "small muted returning-note" }, t("Solo para clientes que ya vinieron.")),
-    variants.length > 0 && el("section", { class: "section" }, el("h2", {}, t("Elegí la opción")), variantRow),
-    options.length > 0 && el("section", { class: "section" }, el("h2", {}, t("¿Cuánto querés pagar?")),
-      el("p", { class: "small muted" }, t("Elegí el precio que te quede bien. Todos reservan lo mismo.")), optionRow),
-    (isClass || addOns.length > 0) && el("section", { class: "section" },
-      isClass && el("h2", {}, t("¿Cuántas personas?")),
-      isClass && seatsBox,
-      isClass && service.group_discount_percent > 0 && el("p", { class: "small notice ok group-discount" }, t("De a 2 o más, {0}% menos por persona.", service.group_discount_percent)),
-      addOns.length > 0 && el("h2", {}, t("¿Querés agregar algo?")),
-      addOns.length > 0 && el("div", { class: "stack" }, addOns.map(({ extra, box }) =>
-        el("label", { class: "option" }, box,
-          ` ${extra.name} · +${money(extra.price_minor, business.currency)}${extra.minutes ? ` · +${extra.minutes} min` : ""}`))),
-      total),
+    // Step "servicio": what is being booked and the choices that go with it.
+    el("div", { class: "book-step", "data-step": "servicio" },
+      // What is being booked stays together on top, as the details column of the known booking pages;
+      // changing, sharing or asking about the service waits folded under "Más opciones".
+      el("section", { class: "card book-summary" },
+        el("h1", {}, service.name),
+        el("p", { class: "meta" }, `${service.hide_duration ? "" : `${service.duration_minutes} min · `}${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`
+          + (service.deposit_minor > 0 ? ` · ${t("seña {0}", money(service.deposit_minor, business.currency))}` : "")),
+        service.description && el("p", { class: "small muted" }, service.description),
+        (service.includes || []).length > 0 && el("ul", { class: "includes-list small" }, service.includes.map((item) => el("li", {}, icon("check"), " ", item))),
+        safeVideo(service.video_url) && el("a", { class: "linkbtn video-link", href: service.video_url, target: "_blank", rel: "noopener noreferrer" }, icon("play"), " ", t("Ver el video")),
+        !EMBED && el("details", { class: "book-more no-print" },
+          el("summary", {}, t("Más opciones")),
+          el("div", { class: "book-more-list" },
+            (() => {
+              const others = business.services.filter((x) => !x.unlisted && x.id !== service.id);
+              if (!others.length) return null;
+              const pickOther = el("select", { class: "switch-service", "aria-label": t("Cambiar de servicio") },
+                el("option", { value: "" }, t("Cambiar de servicio…")), others.map((x) => el("option", { value: String(x.id) }, x.name)));
+              pickOther.addEventListener("change", () => { if (pickOther.value) go(`/${slug}/reservar/${pickOther.value}?dia=${picker.day()}`); });
+              return pickOther;
+            })(),
+            el("button", { class: "btn secondary small-btn share-service", type: "button", onclick: () => share(`${service.name} · ${business.name}`, `${location.origin}/${slug}/reservar/${service.id}`) }, t("Compartir este servicio")),
+            business.whatsapp && el("a", { class: "btn secondary small-btn ask-whatsapp", target: "_blank", rel: "noopener",
+              href: `https://wa.me/${business.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(t("Hola, quería consultar por {0}.", service.name))}` }, t("Consultar por WhatsApp"))))),
+      service.deposit_non_refundable && service.deposit_minor > 0 && el("p", { class: "small notice warn kept-deposit" }, t("La seña de este servicio no se devuelve si cancelás.")),
+      service.cancel_until_hours !== null && service.cancel_until_hours !== undefined &&
+        el("p", { class: "small muted cancel-rule" }, t("Este servicio se cancela o cambia hasta {0} h antes.", service.cancel_until_hours)),
+      zoneNote(business.timezone),
+      service.prepare_text && el("p", { class: "notice small prepare-note" }, t("Para tu turno: {0}", service.prepare_text)),
+      service.members_only && el("p", { class: "notice warn small plan-only-note" }, t("Solo para clientes con membresía.")),
+      feePolicyNote(business),
+      linkCode && el("p", { class: "notice ok small one-link-note" }, t("Reservás con tu link personal: sirve para un solo turno.")),
+      service.customer_note && el("p", { class: "notice small customer-note" }, t("Antes de venir: {0}", service.customer_note)),
+      service.online_meeting && el("p", { class: "notice small meeting-note" }, t("Es por videollamada: el link te llega con la reserva.")),
+      service.at_home && el("p", { class: "notice small home-note" }, t("Vamos a tu domicilio: escribí la dirección en tus datos.")),
+      service.returning_only && el("p", { class: "small muted returning-note" }, t("Solo para clientes que ya vinieron.")),
+      variants.length > 0 && el("section", { class: "section" }, el("h2", {}, t("Elegí la opción")), variantRow),
+      options.length > 0 && el("section", { class: "section" }, el("h2", {}, t("¿Cuánto querés pagar?")),
+        el("p", { class: "small muted" }, t("Elegí el precio que te quede bien. Todos reservan lo mismo.")), optionRow),
+      (isClass || addOns.length > 0) && el("section", { class: "section" },
+        isClass && el("h2", {}, t("¿Cuántas personas?")),
+        isClass && seatsBox,
+        isClass && service.group_discount_percent > 0 && el("p", { class: "small notice ok group-discount" }, t("De a 2 o más, {0}% menos por persona.", service.group_discount_percent)),
+        addOns.length > 0 && el("h2", {}, t("¿Querés agregar algo?")),
+        addOns.length > 0 && el("div", { class: "stack" }, addOns.map(({ extra, box }) =>
+          el("label", { class: "option" }, box,
+            ` ${extra.name} · +${money(extra.price_minor, business.currency)}${extra.minutes ? ` · +${extra.minutes} min` : ""}`))),
+        total)),
+    // Step "profesional": who, when there is more than one to pick.
+    picker.pros && el("section", { class: "section book-step pro-step", "data-step": "profesional" },
+      el("h2", { class: "section-title" }, t("¿Con quién?")), picker.pros),
     // On a computer, when and who go side by side.
     el("div", { class: "book-cols" },
-      el("section", { class: "section when" },
-        el("h2", { class: "section-title" }, el("span", { class: "num", "aria-hidden": "true" }, "1"), t("¿Cuándo?")),
+      el("section", { class: "section when book-step", "data-step": "horario" },
+        el("h2", { class: "section-title" }, t("Día y hora")),
         service.has_price_rules && el("p", { class: "small muted" }, t("El precio cambia según el horario.")),
         service.weekdays && service.weekdays.length > 0 && el("p", { class: "small muted" }, t("Se reserva online: {0}.", weekdayNames(service.weekdays))),
         !isClass && addOns.length === 0 && total,
-        picker),
+        picker,
+        !EMBED && el("div", { class: "book-helpers" },
+          nextFreeBlock(slug, service, business.timezone, (iso) => go(`${base(slug)}/reservar/${service.id}?dia=${localDay(new Date(iso), business.timezone)}`)),
+          weekGridBlock(slug, service, business.timezone, localDay(new Date(), business.timezone), (iso) => go(`${base(slug)}/reservar/${service.id}?dia=${localDay(new Date(iso), business.timezone)}`)))),
       form),
   );
+  show(flow);
+  update();
   document.body.classList.add("has-bar", "wide");
   if (coupon.input.value) refreshQuote();
 }

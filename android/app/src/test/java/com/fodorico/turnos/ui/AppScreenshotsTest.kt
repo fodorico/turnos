@@ -81,9 +81,13 @@ class AppScreenshotsTest {
         compose.waitUntil(5_000) { count(text = "Corte") > 0 }
         shot("02-negocio-$theme")
         compose.onNodeWithText("Corte").performScrollTo().performClick()
+        compose.waitUntil(5_000) { count(tag = "book_summary") > 0 }
+        shot("03a-servicio-$theme")
+        compose.toBookStep("time")
         compose.waitUntil(5_000) { count(text = "09:00") > 0 }
         shot("03-reservar-$theme")
         compose.onNodeWithText("09:00", substring = true).performScrollTo().performClick()
+        compose.toBookStep("confirm")
         compose.onNodeWithTag("book_name").performScrollTo().performTextInput("Ana Gómez")
         compose.onNodeWithTag("book_phone").performScrollTo().performTextInput("1155550000")
         shot("03b-reservar-datos-$theme")

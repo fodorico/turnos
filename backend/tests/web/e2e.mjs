@@ -475,7 +475,7 @@ await waitFor(w, () => text(w).includes("Receipt"), "receipt in English");
 check(text(w).includes("To pay at the business") && text(w).includes("This is not an invoice"), "the receipt reads in English");
 storage = { ...storage, "turnos.lang": "pt" };
 w = await open(`/${slug}/reservar/${tennis.id}`);
-await waitFor(w, () => text(w).includes("Quando?"), "booking page in Portuguese");
+await waitFor(w, () => text(w).includes("Data e hora"), "booking page in Portuguese");
 check(text(w).includes("Quer adicionar algo?") && text(w).includes("Seus dados"), "the booking form reads in Portuguese");
 storage = { ...storage, "turnos.lang": "es", "turnos.theme": "dark" };
 w = await open(`/${slug}`);

@@ -71,8 +71,17 @@ async function shot(name, path, { size = "phone", theme = "light", before, sessi
   await page.screenshot({ path: `${OUT}/${name}-${size}-${theme}.png`, fullPage: true });
   await context.close();
 }
+// The booking goes in screens: "Continuar" until the one asked for.
+const toStep = async (page, step) => {
+  for (let i = 0; i < 4; i++) {
+    if (await page.locator(`.book-flow[data-at="${step}"]`).count()) break;
+    await page.locator(".step-next").click();
+    await page.waitForTimeout(250);
+  }
+};
 const pickDay = async (page) => {
-  const dayChips = page.locator(".chip").filter({ hasText: /\d/ });
+  await toStep(page, "horario");
+  const dayChips = page.locator(".days .chip");
   await dayChips.nth(2).click();
   await page.waitForTimeout(600);
 };
@@ -80,11 +89,14 @@ const pickDay = async (page) => {
 for (const theme of ["light", "dark"]) {
   await shot("01-inicio", "/", { theme });
   await shot("02-negocio", `/${slug}`, { theme });
+  await shot("03a-reservar-servicio", `/${slug}/reservar/${corte.id}`, { theme });
+  await shot("03p-reservar-profesional", `/${slug}/reservar/${corte.id}`, { theme, before: (page) => toStep(page, "profesional") });
   await shot("03-reservar", `/${slug}/reservar/${corte.id}`, { theme, before: pickDay });
   await shot("03b-reservar-elegido", `/${slug}/reservar/${corte.id}`, { theme, before: async (page) => {
     await pickDay(page);
     await page.locator(".slots .chip").nth(3).click();
-    await page.locator("form input").nth(0).fill("Ana Gómez");
+    await toStep(page, "confirmar");
+    await page.locator("form input:visible").nth(0).fill("Ana Gómez");
     await page.waitForTimeout(300);
   } });
   await shot("04-turno", `/turno/${token}`, { theme });
