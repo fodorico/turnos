@@ -1025,3 +1025,10 @@ details.book-more[open] > summary::after { content: "▴"; }
 .status[data-status="cancelled"]::before, .status[data-status="expired"]::before { content: "✕"; }
 .status[data-status="no_show"]::before { content: "!"; }
 .status[data-status="cancelled"], .status[data-status="expired"] { background: var(--idle-soft); color: var(--idle); }
+/* The first free time on its own line under length and deposit, so the line never breaks in the middle. */
+.svc-meta { display: block; }
+.svc-meta > span { white-space: nowrap; }
+.svc-meta > .soon:not([hidden]) { display: block; margin-top: 2px; }
+.svc-meta > span + .soon::before { content: none !important; }
+.svc-side .go { width: 26px; height: 26px; font-size: 1.1rem; }
+.daybar .linkbtn, .daybar .other-day { padding: 5px 10px; font-size: .82rem; }
