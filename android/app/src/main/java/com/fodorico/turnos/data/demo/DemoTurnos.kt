@@ -3,6 +3,9 @@ package com.fodorico.turnos.data.demo
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
+import com.fodorico.turnos.domain.ExploreBusiness
+import com.fodorico.turnos.domain.QueuePlace
+import com.fodorico.turnos.domain.PostItem
 import com.fodorico.turnos.domain.FaqItem
 import com.fodorico.turnos.domain.ServiceColors
 import com.fodorico.turnos.domain.ActivityEntry
@@ -144,6 +147,12 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val specialHours = mutableMapOf<Pair<Int, LocalDate>, List<SpecialRange>>()
     private val messages = mutableListOf<DemoMessage>()
     private val waiting = mutableListOf<DemoWaiting>()
+    // Round 53 in the demo: earlier-time waiters, online tips, data erase asks and the walk-in line.
+    private val earlier = mutableSetOf<String>()
+    private val tips = mutableMapOf<String, Long>()
+    private val forgotten = mutableSetOf<String>()
+    private data class DemoQueued(val token: String, val name: String, val phone: String, var status: String, val at: Instant)
+    private val line = mutableListOf<DemoQueued>()
     private val reviews = mutableListOf<Review>()
     private val staff = mutableListOf(StaffMember(0, "rosa@demo.invalid", "Rosa (dueña)", owner = true, active = true))
     private val coupons = mutableListOf<Coupon>()
@@ -559,6 +568,14 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             } else {
                 null
             },
+            visitNumber = 1 + bookings.count {
+                it.booking.customer.id == b.customer.id && it.booking.id != b.id && it.booking.startsAt < b.startsAt &&
+                    (it.booking.status == BookingStatus.COMPLETED || it.booking.status.active)
+            },
+            onlineTipMinor = tips[item.token] ?: 0,
+            zone = b.zone,
+            waitingEarlier = item.token in earlier,
+            deletionRequested = item.token in forgotten,
         )
     }
 
@@ -1750,6 +1767,9 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             onlinePausedUntil = business.onlinePausedUntil,
             brandColor = business.brandColor,
             faq = business.faq,
+            amenities = listOf("wifi", "card", "coffee"),
+            posts = listOf(PostItem(LocalDate.now(clock.withZone(zone)), "Abrimos los sábados", "Datos de ejemplo de la demo.")),
+            queueEnabled = true,
             closures = now().let { at ->
                 closures.filter { it.endsAt.isAfter(at) && it.startsAt.isBefore(at.plus(Duration.ofDays(60))) }.sortedBy { it.startsAt }.take(5)
             },
@@ -2235,5 +2255,99 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
 
         /** Where the demo's links point; the app opens them itself, like the simulated checkout. */
         private const val WEB = "demo:/"
+    }
+
+    // Round 53: the panel's visit times and messages.
+
+    override suspend fun startVisit(bookingId: Int): Booking = mutex.withLock {
+        val b = bookings.firstOrNull { it.booking.id == bookingId }?.booking ?: fail(404, "booking_not_found")
+        if (b.status != BookingStatus.CONFIRMED) fail(409, "not_active")
+        replace(b.copy(startedAt = b.startedAt ?: now(), arrivedAt = b.arrivedAt ?: now()))
+    }
+
+    override suspend fun finishVisit(bookingId: Int): Booking = mutex.withLock {
+        val b = bookings.firstOrNull { it.booking.id == bookingId }?.booking ?: fail(404, "booking_not_found")
+        if (b.status != BookingStatus.CONFIRMED) fail(409, "not_active")
+        val at = now()
+        replace(b.copy(startedAt = b.startedAt ?: at, finishedAt = at, status = BookingStatus.COMPLETED))
+    }
+
+    override suspend fun callIn(bookingId: Int) = mutex.withLock {
+        val b = bookings.firstOrNull { it.booking.id == bookingId }?.booking ?: fail(404, "booking_not_found")
+        queue("called", b.customer, "Hola ${b.customer.fullName.substringBefore(' ')}, ya te atendemos en ${business.name}.", now(), b.id)
+    }
+
+    override suspend fun askConfirm(day: LocalDate): Int = mutex.withLock {
+        val asked = bookings.map { it.booking }.filter {
+            it.status == BookingStatus.CONFIRMED && it.attendanceConfirmedAt == null && it.startsAt.atZone(zone).toLocalDate() == day
+        }
+        asked.forEach { queue("confirm_ask", it.customer, "Hola ${it.customer.fullName.substringBefore(' ')}, ¿confirmás tu turno de ${it.serviceName} del ${whenText(it.startsAt)}?", now(), it.id) }
+        asked.size
+    }
+
+    override suspend fun tomorrowToTeam(): Int = mutex.withLock {
+        val tomorrow = now().atZone(zone).toLocalDate().plusDays(1)
+        bookings.map { it.booking }.filter { it.status.active && it.startsAt.atZone(zone).toLocalDate() == tomorrow }.map { it.resourceId }.distinct().size
+    }
+
+    // Round 53: the customer's side.
+
+    override suspend fun requestTime(slug: String, serviceId: Int, day: LocalDate, part: String, note: String, customer: CustomerInput) = mutex.withLock {
+        if (slug != business.slug) fail(404, "business_not_found")
+        service(serviceId).takeIf { it.active && it.online } ?: fail(404, "service_not_found")
+        val who = customerFor(customer)
+        waiting += DemoWaiting(id(), serviceId, who.id, day)
+    }
+
+    override suspend fun explore(query: String, kind: String, city: String): List<ExploreBusiness> = mutex.withLock {
+        val text = "${business.name} ${business.profile.description} ${services.joinToString(" ") { it.name }}".lowercase()
+        if (query.isBlank() || query.trim().lowercase().split(Regex("\\s+")).all { it in text }) {
+            listOf(ExploreBusiness(business.slug, business.name, "Peluquería", "Buenos Aires", business.profile.description))
+        } else {
+            emptyList()
+        }
+    }
+
+    override suspend fun toggleEarlier(token: String): MyBooking = mutex.withLock {
+        val item = mine(token)
+        if (!item.booking.status.active) fail(409, "not_active")
+        if (!earlier.add(token)) earlier.remove(token)
+        view(mine(token))
+    }
+
+    override suspend fun tip(token: String, amountMinor: Long): MyBooking = mutex.withLock {
+        val item = mine(token)
+        if (item.booking.status != BookingStatus.COMPLETED) fail(409, "not_completed")
+        if (amountMinor < 100) fail(422, "invalid_amount")
+        tips[token] = (tips[token] ?: 0) + amountMinor
+        view(mine(token))
+    }
+
+    override suspend fun forget(token: String): MyBooking = mutex.withLock {
+        mine(token)
+        forgotten += token
+        view(mine(token))
+    }
+
+    override suspend fun joinQueue(slug: String, name: String, phone: String): String = mutex.withLock {
+        if (slug != business.slug) fail(404, "business_not_found")
+        if (name.isBlank()) fail(422, "name_required")
+        val token = java.util.UUID.randomUUID().toString().replace("-", "")
+        line += DemoQueued(token, name.trim().take(120), phone.trim().take(40), "waiting", now())
+        token
+    }
+
+    private fun placeOf(token: String): QueuePlace {
+        val me = line.firstOrNull { it.token == token } ?: fail(404, "not_found")
+        // The line keeps the order people joined in.
+        val ahead = line.take(line.indexOf(me)).count { it.status == "waiting" }
+        return QueuePlace(business.name, me.name, me.status, if (me.status == "waiting") ahead else 0)
+    }
+
+    override suspend fun queuePlace(token: String): QueuePlace = mutex.withLock { placeOf(token) }
+
+    override suspend fun leaveQueue(token: String): QueuePlace = mutex.withLock {
+        line.firstOrNull { it.token == token }?.let { if (it.status == "waiting") it.status = "left" }
+        placeOf(token)
     }
 }

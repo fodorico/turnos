@@ -15,27 +15,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql import ColumnElement
 
-from app.availability import Window, day_bounds, free_starts
+from app.availability import Window, day_bounds, free_starts, look_busy, touches
 from app.config import Settings
 from app.loyalty import card, completed_visits
 from app.models import (
     ACTIVE_STATUSES,
     Booking,
+    BookingPhoto,
     BookingSource,
     BookingStatus,
     Business,
     CancelledBy,
     Closure,
     Customer,
+    CustomerPackage,
     NoShowRule,
     Payment,
     PaymentKind,
     PaymentStatus,
+    PhotoKind,
     Resource,
     Review,
     Service,
     SpecialHours,
     TimeOff,
+    WaitlistEntry,
     WorkingHours,
 )
 from app.notify import booking_changed, manage_url
@@ -137,11 +141,17 @@ async def busy_times(
     its time off, and the business's closures. `skip_class_of` leaves out the bookings of that
     group class service, which `class_groups` counts instead."""
     busy: dict[int, list[Interval]] = defaultdict(list)
-    bookings = select(Booking.resource_id, Booking.starts_at, Booking.blocked_until).where(
-        Booking.resource_id.in_(resource_ids),
-        Booking.starts_at < end,
-        Booking.blocked_until > start,
-        holds_time(at),
+    # A service's time before each booking (getting the room ready) is taken too.
+    before = func.make_interval(0, 0, 0, 0, 0, func.coalesce(Service.buffer_before_minutes, 0))
+    bookings = (
+        select(Booking.resource_id, Booking.starts_at - before, Booking.blocked_until)
+        .outerjoin(Service, Service.id == Booking.service_id)
+        .where(
+            Booking.resource_id.in_(resource_ids),
+            Booking.starts_at - before < end,
+            Booking.blocked_until > start,
+            holds_time(at),
+        )
     )
     if except_booking is not None:
         bookings = bookings.where(Booking.id != except_booking)
@@ -150,7 +160,10 @@ async def busy_times(
             or_(Booking.class_key.is_(None), ~Booking.class_key.startswith(f"c:{skip_class_of}:"))
         )
     time_off = select(TimeOff.resource_id, TimeOff.starts_at, TimeOff.ends_at).where(
-        TimeOff.resource_id.in_(resource_ids), TimeOff.starts_at < end, TimeOff.ends_at > start
+        TimeOff.resource_id.in_(resource_ids),
+        TimeOff.starts_at < end,
+        TimeOff.ends_at > start,
+        TimeOff.pending.is_(False),
     )
     for query in (bookings, time_off):
         for resource_id, busy_start, busy_end in await db.execute(query):
@@ -358,18 +371,36 @@ async def class_slots(
     )
     duration = timedelta(minutes=service.duration_minutes + extra_minutes)
     length = duration + timedelta(minutes=service.buffer_minutes)
+    fixed = fixed_times(service)
+    minutes_taken = await minutes_booked(db, business, resource_ids, day, except_booking)
     slots: dict[datetime, list[tuple[int, int]]] = defaultdict(list)
     for resource_id in resource_ids:
+        resource_hours = hours.get(resource_id, [])
+        resource_busy = busy.get(resource_id, [])
+        limit = minutes_taken.get(resource_id)
+        if limit is not None and limit[0] + duration.total_seconds() / 60 > limit[1]:
+            # Their minutes for the day are taken.
+            continue
+        edges = [edge for interval in resource_busy for edge in interval] + [
+            datetime.combine(day, clock, tzinfo=tz).astimezone(UTC)
+            for range_ in resource_hours
+            for clock in range_
+        ]
         for slot in free_starts(
             day,
             tz,
-            hours.get(resource_id, []),
-            busy.get(resource_id, []),
+            resource_hours,
+            resource_busy,
             duration,
             timedelta(minutes=service.slot_step_minutes or business.slot_step_minutes),
             window(business, at, service),
             timedelta(minutes=service.buffer_minutes),
+            timedelta(minutes=service.buffer_before_minutes),
+            fixed,
         ):
+            before_ = timedelta(minutes=service.buffer_before_minutes)
+            if business.compact_slots and not touches(slot - before_, length + before_, edges):
+                continue
             # Online, a group class may keep some of its places for the business to give.
             left = (
                 min(service.capacity, service.online_capacity)
@@ -389,7 +420,62 @@ async def class_slots(
                 slots[slot].append((resource_id, left))
     if business.max_parallel > 0 and slots:
         slots = await _within_parallel(db, business, slots, length, except_booking)
-    return dict(sorted(slots.items()))
+    if business.look_busy_percent > 0 and except_booking is None:
+        slots = {
+            slot: free
+            for slot, free in slots.items()
+            if not look_busy(f"{business.id}:{slot.isoformat()}", business.look_busy_percent)
+        }
+    ordered = dict(sorted(slots.items()))
+    if service.first_slot_only and ordered:
+        first = next(iter(ordered))
+        return {first: ordered[first]}
+    return ordered
+
+
+def fixed_times(service: Service) -> list[time]:
+    """The service's fixed start times, as clock times; empty when it has none."""
+    found: list[time] = []
+    for text_ in service.fixed_times:
+        try:
+            found.append(time.fromisoformat(text_))
+        except ValueError:
+            continue
+    return sorted(found)
+
+
+async def minutes_booked(
+    db: AsyncSession,
+    business: Business,
+    resource_ids: list[int],
+    day: date,
+    except_booking: int | None = None,
+) -> dict[int, tuple[float, int]]:
+    """For the resources with a limit of minutes a day: the minutes booked that day (not
+    cancelled or expired) and the limit."""
+    limits = {
+        rid: limit
+        for rid, limit in await db.execute(
+            select(Resource.id, Resource.daily_minutes).where(
+                Resource.id.in_(resource_ids), Resource.daily_minutes > 0
+            )
+        )
+    }
+    if not limits:
+        return {}
+    start, end = day_bounds(day, ZoneInfo(business.timezone))
+    query = select(Booking.resource_id, Booking.starts_at, Booking.ends_at).where(
+        Booking.resource_id.in_(list(limits)),
+        Booking.starts_at >= start,
+        Booking.starts_at < end,
+        Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+    )
+    if except_booking is not None:
+        query = query.where(Booking.id != except_booking)
+    taken: dict[int, float] = defaultdict(float)
+    for rid, starts, ends in await db.execute(query):
+        taken[rid] += (ends - starts).total_seconds() / 60
+    return {rid: (taken.get(rid, 0.0), limit) for rid, limit in limits.items()}
 
 
 async def _within_parallel(
@@ -504,7 +590,31 @@ async def pick_resource(
     free = slots.get(starts_at)
     if not free:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "slot_unavailable")
+    if resource_id is None and business.balance_team and len(free) > 1:
+        return await least_busy(db, business, free, day)
     return free[0]
+
+
+async def least_busy(
+    db: AsyncSession, business: Business, resource_ids: list[int], day: date
+) -> int:
+    """Of these resources, the one with the fewest bookings that day (not cancelled or
+    expired); the first of them on a tie."""
+    start, end = day_bounds(day, ZoneInfo(business.timezone))
+    counts: dict[int, int] = {
+        rid: count
+        for rid, count in await db.execute(
+            select(Booking.resource_id, func.count(Booking.id))
+            .where(
+                Booking.resource_id.in_(resource_ids),
+                Booking.starts_at >= start,
+                Booking.starts_at < end,
+                Booking.status.not_in((BookingStatus.CANCELLED, BookingStatus.EXPIRED)),
+            )
+            .group_by(Booking.resource_id)
+        )
+    }
+    return min(resource_ids, key=lambda rid: (counts.get(rid, 0), resource_ids.index(rid)))
 
 
 async def customer_for(db: AsyncSession, business: Business, data: CustomerIn) -> Customer:
@@ -882,7 +992,41 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         if payable
         else None
     )
+    visits = await db.scalar(
+        select(func.count(Booking.id)).where(
+            Booking.customer_id == customer.id,
+            Booking.status == BookingStatus.COMPLETED,
+            Booking.starts_at < booking.starts_at,
+        )
+    )
+    package_left = (
+        await db.scalar(
+            select(CustomerPackage.sessions_left).where(
+                CustomerPackage.id == booking.customer_package_id
+            )
+        )
+        if booking.customer_package_id
+        else None
+    )
+    photos = list(
+        await db.scalars(select(BookingPhoto.kind).where(BookingPhoto.booking_id == booking.id))
+    )
+    earlier = await db.scalar(
+        select(WaitlistEntry.id).where(WaitlistEntry.booking_id == booking.id).limit(1)
+    )
     return PublicBookingRead(
+        visit_number=(visits or 0) + 1,
+        package_sessions_left=package_left,
+        photos=len(photos),
+        transfer_sent=PhotoKind.TRANSFER in photos,
+        online_tip_minor=booking.online_tip_minor,
+        open_spots=booking.open_spots,
+        open_note=booking.open_note,
+        products=booking.products,
+        zone=booking.zone,
+        waiting_earlier=earlier is not None,
+        deletion_requested=customer.deletion_requested_at is not None,
+        website=business.website,
         rest_due_minor=due,
         can_pay_rest=payable,
         rest_checkout_url=rest_url,

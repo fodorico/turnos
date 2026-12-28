@@ -3,6 +3,7 @@
 Pure functions on plain values, so the rules are tested without a database; the API feeds them
 the resource's hours, its time off and its active bookings."""
 
+import hashlib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
@@ -38,12 +39,15 @@ def free_starts(
     step: timedelta,
     window: Window,
     extra: timedelta = timedelta(),
+    before: timedelta = timedelta(),
+    fixed: Sequence[time] = (),
 ) -> list[datetime]:
     """Start times (in UTC, sorted) on `day` for a booking of `duration`.
 
     A start falls every `step` from the start of each working range, the whole booking fits in
-    that range, it and its `extra` time after don't overlap anything `busy` (bookings, time off,
-    closures) and it's inside `window`. The extra time may run past the range's end.
+    that range, it with its `extra` time after and its `before` time ahead doesn't overlap
+    anything `busy` (bookings, time off, closures) and it's inside `window`. The extra time may
+    run past the range's end. With `fixed` times, only those start, where they fit.
     """
     if day > window.last_day:
         return []
@@ -52,10 +56,48 @@ def free_starts(
         # Ranges are wall-clock times; stepping in UTC keeps lengths exact across a DST change.
         start = datetime.combine(day, range_start, tzinfo=tz).astimezone(UTC)
         end = datetime.combine(day, range_end, tzinfo=tz).astimezone(UTC)
-        current = start
-        while current + duration <= end:
+        candidates: Iterable[datetime]
+        if fixed:
+            candidates = [
+                datetime.combine(day, clock, tzinfo=tz).astimezone(UTC)
+                for clock in fixed
+                if range_start <= clock
+            ]
+        else:
+            candidates = _steps(start, end, step)
+        for current in candidates:
+            if current + duration > end:
+                continue
             blocked = current + duration + extra
-            if current >= window.earliest and not _overlaps(current, blocked, busy):
+            if current >= window.earliest and not _overlaps(current - before, blocked, busy):
                 starts.add(current)
-            current += step
     return sorted(starts)
+
+
+def _steps(start: datetime, end: datetime, step: timedelta) -> list[datetime]:
+    found: list[datetime] = []
+    current = start
+    while current < end:
+        found.append(current)
+        current += step
+    return found
+
+
+def touches(
+    slot: datetime,
+    length: timedelta,
+    edges: Iterable[datetime],
+) -> bool:
+    """Whether a booking at `slot` taking `length` starts or ends right at one of the `edges`
+    (another booking's end or start, or a stretch of hours' start or end)."""
+    end = slot + length
+    return any(slot == edge or end == edge for edge in edges)
+
+
+def look_busy(seed: str, percent: int) -> bool:
+    """Whether a free time hides to look busier: the same times every time, about `percent` of
+    them."""
+    if percent <= 0:
+        return False
+    digest = hashlib.sha256(seed.encode()).digest()
+    return int.from_bytes(digest[:2]) % 100 < percent

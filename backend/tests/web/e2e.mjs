@@ -134,6 +134,9 @@ check(true, "my bookings lists it");
 w = await open(`/turno/${token}`);
 await waitFor(w, () => button(w, "Cancelar turno"), "cancel button");
 button(w, "Cancelar turno").click();
+await waitFor(w, () => text(w).includes("¿Preferís cambiarlo de día u hora en vez de cancelarlo?") && button(w, "Cancelar igual"), "offer to move first");
+check(true, "cancelling first offers to move it");
+button(w, "Cancelar igual").click();
 await waitFor(w, () => text(w).includes("Cancelado"), "cancelled");
 check(true, "the customer cancels");
 check(text(w).includes("Motivo: Me surgió un viaje"), "the cancel keeps the customer's reason");
@@ -1837,6 +1840,78 @@ await waitFor(w, () => w.document.querySelector(".import-block"), "the customers
   other.click();
   check(w.document.querySelector("form input").value === "", "for someone else the details start empty");
   delete storage["turnos.me"];
+}
+// Round 53: amenities, shortcuts and news on the page, gift cards and the line online, the kiosk,
+// explore, quotes, service options and consent, and the panel's new pages and tools.
+{
+  await api("/api/business", { __method: "PATCH", amenities: ["wifi", "parking"], shortcuts: [{ label: "Quiero jugar", service_ids: [service.data.id] }],
+    posts: [{ date: "2027-01-10", title: "Abrimos los domingos", body: "Desde enero." }], queue_enabled: true, gift_card_amounts: [1000000, 2000000],
+    listed: true, kind: "Cancha", city: "Palermo", early_percent: 10, early_days: 7 }, cookie);
+  w = await open(`/${slug}`);
+  await waitFor(w, () => text(w).includes("Abrimos los domingos"), "the news on the page");
+  check(text(w).includes("Wi-Fi") && text(w).includes("Estacionamiento"), "the page shows the amenities");
+  check(button(w, "Quiero jugar"), "the page shows the shortcuts");
+  check(text(w).includes("Regalar una gift card") || w.document.querySelector(`a[href$="/regalar"]`), "the page offers gift cards");
+
+  w = await open(`/${slug}/regalar`);
+  await waitFor(w, () => button(w, "Pagar y recibir el código"), "gift card page");
+  const inputs = [...w.document.querySelectorAll(".card input")];
+  inputs[0].value = "Ana Regalo";
+  inputs[1].value = "1155559060";
+  button(w, "Pagar y recibir el código").click();
+  await waitFor(w, () => w.document.querySelector(".gift-bought .code-big"), "gift card bought");
+  check(w.document.querySelector(".gift-bought .code-big").textContent.length >= 6, "buying a gift card online gives its code");
+
+  w = await open(`/${slug}/fila`);
+  await waitFor(w, () => button(w, "Anotarme"), "line page");
+  w.document.querySelector(".card input").value = "Luis Fila";
+  button(w, "Anotarme").click();
+  await waitFor(w, () => text(w).includes("¡Sos el próximo!"), "place in line");
+  check(true, "joining the line shows the place");
+  const panelLine = await open("/panel/fila", cookie);
+  await waitFor(panelLine, () => text(panelLine).includes("Luis Fila") && button(panelLine, "Llamar"), "the panel line");
+  button(panelLine, "Llamar").click();
+  await waitFor(panelLine, () => !button(panelLine, "Llamar"), "called");
+  check(true, "the panel calls the next in line");
+
+  w = await open(`/${slug}/kiosco`);
+  await waitFor(w, () => w.document.querySelector(".kiosk-service"), "kiosk");
+  check(w.document.body.classList.contains("kiosk") && text(w).includes("O anotate en la fila"), "the kiosk lists the services and the line");
+
+  w = await open("/explorar");
+  await waitFor(w, () => w.document.querySelector(`.business-row[href="/${slug}"]`), "explore");
+  check(text(w).includes("Palermo"), "explore lists the business with its city");
+
+  const quote = await api("/api/quotes", { customer_name: "Sol Presu", phone: "1155559070", items: [{ service_id: service.data.id, name: "Hora de pádel", price_minor: 1800000 }], note: "Con paletas" }, cookie);
+  w = await open(`/presupuesto/${quote.data.code}`);
+  await waitFor(w, () => text(w).includes("Sol Presu") || text(w).includes("Con paletas"), "quote page");
+  check(button(w, "Imprimir o guardar en PDF") && w.document.querySelector(`a[href="/${slug}/reservar/${service.data.id}"]`), "the quote has its total and a way to book");
+
+  const options = await api("/api/services", { name: "Clase con opciones", duration_minutes: 60, price_minor: 1000000, deposit_kind: "none", resource_ids: [resource.data.id],
+    variants: [{ name: "Principiante", minutes: 0, price_minor: 0 }, { name: "Avanzado", minutes: 30, price_minor: 500000 }], consent_text: "Sé que es una actividad física." }, cookie);
+  check(options.status === 201, "a service with options and a consent is created");
+  w = await open(`/${slug}/reservar/${options.data.id}`);
+  await waitFor(w, () => [...w.document.querySelectorAll(".chip")].some((c) => c.textContent.startsWith("Avanzado")), "service options");
+  check(true, "booking shows the service's options");
+  const publicBusiness = (await api(`/api/public/businesses/${slug}`)).data;
+  check(publicBusiness.services.some((x) => x.consent_text === "Sé que es una actividad física."), "the consent text reaches the booking page");
+
+  w = await open("/panel/negocio", cookie);
+  await waitFor(w, () => w.document.querySelector(".holidays-block") && w.document.querySelector(".agenda-rules-block"), "business settings");
+  check(text(w).includes("Viernes Santo") || text(w).includes("Navidad"), "the holidays block lists Argentina's holidays");
+  w = await open("/panel", cookie);
+  await waitFor(w, () => button(w, "Elegir varios") && button(w, "Pedir que confirmen"), "agenda tools");
+  w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
+  check(w.document.querySelector(".panel-search input"), "Ctrl+K opens the panel search");
+  w = await open("/panel/presupuestos", cookie);
+  await waitFor(w, () => text(w).includes("Sol Presu"), "the quotes page");
+  check(true, "the panel lists the quotes");
+  w = await open("/panel/fichaje", cookie);
+  await waitFor(w, () => button(w, "Empezar mi turno"), "time clock");
+  button(w, "Empezar mi turno").click();
+  await waitFor(w, () => button(w, "Terminar mi turno"), "clocked in");
+  check(true, "the time clock starts a shift");
+  await api("/api/business", { __method: "PATCH", queue_enabled: false, listed: false, early_percent: 0 }, cookie);
 }
 console.log("ALL OK");
 // The panel keeps a timer to read the day again; the check ends here.

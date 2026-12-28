@@ -45,6 +45,8 @@ import com.fodorico.turnos.domain.WaitlistEntry
 import com.fodorico.turnos.domain.WeeklySeries
 import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
+import com.fodorico.turnos.domain.ExploreBusiness
+import com.fodorico.turnos.domain.QueuePlace
 import com.fodorico.turnos.domain.Results
 import com.fodorico.turnos.domain.Expense
 import com.fodorico.turnos.domain.ProductSale
@@ -65,6 +67,42 @@ private fun encode(value: String): String = URLEncoder.encode(value, Charsets.UT
 
 /** The customer's side, against a Turnos server; needs no account. */
 class RemoteBooker(private val api: ApiClient) : Booker {
+    override suspend fun availabilityFor(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int, extraIds: List<Int>, variant: Int?): List<Slot> {
+        if (variant == null) return availability(slug, serviceId, day, resourceId, seats, extraIds)
+        val resource = resourceId?.let { "&resource_id=$it" }.orEmpty()
+        val people = if (seats > 1) "&seats=$seats" else ""
+        val extras = extraIds.joinToString("") { "&extra_ids=$it" }
+        val path = "/api/public/businesses/${encode(slug)}/availability?service_id=$serviceId&day=$day$resource$people$extras&variant=$variant"
+        return TurnosJson.slots(api.get(path) as JSONObject)
+    }
+
+    override suspend fun requestTime(slug: String, serviceId: Int, day: LocalDate, part: String, note: String, customer: CustomerInput) {
+        val body = JSONObject().put("service_id", serviceId).put("day", day.toString()).put("part_of_day", part).put("note", note)
+            .put("customer", TurnosJson.customerJson(customer))
+        api.post("/api/public/businesses/${encode(slug)}/requests", body)
+    }
+
+    override suspend fun explore(query: String, kind: String, city: String): List<ExploreBusiness> =
+        TurnosJson.explore(api.get("/api/public/explore?q=${encode(query)}&kind=${encode(kind)}&city=${encode(city)}") as JSONArray)
+
+    override suspend fun toggleEarlier(token: String): MyBooking =
+        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/earlier") as JSONObject)
+
+    override suspend fun tip(token: String, amountMinor: Long): MyBooking =
+        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/tip", JSONObject().put("amount_minor", amountMinor)) as JSONObject)
+
+    override suspend fun forget(token: String): MyBooking =
+        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/forget") as JSONObject)
+
+    override suspend fun joinQueue(slug: String, name: String, phone: String): String =
+        (api.post("/api/public/businesses/${encode(slug)}/queue", JSONObject().put("name", name).put("phone", phone)) as JSONObject).getString("token")
+
+    override suspend fun queuePlace(token: String): QueuePlace =
+        TurnosJson.queuePlace(api.get("/api/public/queue/${encode(token)}") as JSONObject)
+
+    override suspend fun leaveQueue(token: String): QueuePlace =
+        TurnosJson.queuePlace(api.post("/api/public/queue/${encode(token)}/leave") as JSONObject)
+
     override suspend fun business(slug: String): PublicBusiness =
         TurnosJson.publicBusiness(api.get("/api/public/businesses/${encode(slug)}") as JSONObject)
 
@@ -192,6 +230,21 @@ class RemoteBooker(private val api: ApiClient) : Booker {
 
 /** The business's side, with the owner's session [token]. */
 class RemotePanel(private val api: ApiClient, private val token: String) : Panel {
+    override suspend fun startVisit(bookingId: Int): Booking =
+        TurnosJson.booking(api.post("/api/bookings/$bookingId/start", null, token) as JSONObject)
+
+    override suspend fun finishVisit(bookingId: Int): Booking =
+        TurnosJson.booking(api.post("/api/bookings/$bookingId/finish", null, token) as JSONObject)
+
+    override suspend fun callIn(bookingId: Int) {
+        api.post("/api/bookings/$bookingId/call", null, token)
+    }
+
+    override suspend fun askConfirm(day: LocalDate): Int =
+        (api.post("/api/bookings/ask-confirm", JSONObject().put("day", day.toString()), token) as JSONObject).getInt("sent")
+
+    override suspend fun tomorrowToTeam(): Int = (api.post("/api/team/tomorrow", null, token) as JSONObject).getInt("sent")
+
     private var cached: Business? = null
 
     override suspend fun business(): Business =

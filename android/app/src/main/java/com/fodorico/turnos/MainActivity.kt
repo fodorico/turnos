@@ -113,7 +113,8 @@ class MainActivity : ComponentActivity() {
             onSaveCustomer = { settings.customer = it },
             onTodaySeen = { name, zone, summary -> TodayWidget.save(this, name, zone, summary) },
             onBookingSeen = { token, booking ->
-                val at = ReminderTime.of(booking.startsAt, java.time.Instant.now())
+                NextBookingWidget.seen(this, token, booking)
+                val at = ReminderTime.of(booking.startsAt, java.time.Instant.now(), settings.reminderHours)
                 if (booking.status.active && at != null) {
                     val zone = booking.timezone ?: ZoneId.systemDefault()
                     val time = DateTimeFormatter.ofPattern("HH:mm").format(booking.startsAt.atZone(zone))
@@ -132,6 +133,11 @@ class MainActivity : ComponentActivity() {
                     Reminders.cancel(this, token)
                 }
             },
+            savedBusinesses = { settings.savedBusinesses },
+            onToggleSavedBusiness = { slug, name -> settings.toggleSavedBusiness(slug, name) },
+            onPinBusiness = { slug, name -> pinBusiness(slug, name) },
+            reminderHours = { settings.reminderHours },
+            onReminderHoursChange = { settings.reminderHours = it },
             theme = { theme.value },
             onThemeChange = { value ->
                 settings.theme = value
@@ -165,6 +171,9 @@ class MainActivity : ComponentActivity() {
                         reminded != null -> listOf(Route.Start, Route.MyBooking(reminded))
                         intent.getStringExtra("open") == "panel" -> listOf(Route.Start, Route.Panel)
                         intent.getStringExtra("open") == "my_bookings" -> listOf(Route.Start, Route.MyBookings)
+                        // A business pinned to the home screen opens its page.
+                        intent.getStringExtra("open") == "business" && intent.getStringExtra("slug")?.matches(Regex("[a-z0-9-]{3,40}")) == true ->
+                            listOf(Route.Start, Route.BusinessPage(requireNotNull(intent.getStringExtra("slug"))))
                         else -> listOf(Route.Start)
                     }
                     TurnosApp(deps, start = start)
@@ -179,6 +188,20 @@ class MainActivity : ComponentActivity() {
             setIntent(intent)
             recreate()
         }
+    }
+
+    /** Asks the launcher to pin a shortcut that opens the business's page; false when it can't. */
+    private fun pinBusiness(slug: String, name: String): Boolean {
+        val manager = getSystemService(android.content.pm.ShortcutManager::class.java) ?: return false
+        if (!manager.isRequestPinShortcutSupported) return false
+        val label = name.ifBlank { slug }
+        val shortcut = android.content.pm.ShortcutInfo.Builder(this, "business_$slug")
+            .setShortLabel(label.take(24))
+            .setLongLabel(label.take(60))
+            .setIcon(android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher))
+            .setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra("open", "business").putExtra("slug", slug))
+            .build()
+        return runCatching { manager.requestPinShortcut(shortcut, null) }.getOrDefault(false)
     }
 
     private fun open(intent: Intent) {

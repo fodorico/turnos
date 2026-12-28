@@ -103,6 +103,16 @@ data class BookingCodes(
     val invoiceTaxId: String = "",
     /** Who to call in an emergency, when the business asks. */
     val emergencyContact: String = "",
+    /** The version of the service they picked, by its place in the list. */
+    val variant: Int? = null,
+    /** Their zone, for a service at their place. */
+    val zone: String = "",
+    /** They agreed to the service's consent. */
+    val acceptConsent: Boolean = false,
+    /** Book the same time on this many weeks after, too (no deposit only). */
+    val repeatWeeks: Int = 0,
+    /** The phone of the person it's for, who gets the reminder too. */
+    val attendeePhone: String = "",
 )
 
 /** What a booking would cost with the codes given, before booking. */

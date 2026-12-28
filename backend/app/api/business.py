@@ -56,6 +56,14 @@ async def update_business(body: BusinessUpdate, user: OwnerUser, db: DbSession) 
         changes["accepted_methods"] = list(dict.fromkeys(changes["accepted_methods"]))
     if "gallery" in changes:
         changes["gallery"] = list(dict.fromkeys(url for url in changes["gallery"] if url))
+    if body.posts is not None:
+        # Newest first, with dates as text for the JSON column.
+        changes["posts"] = [
+            post.model_dump(mode="json")
+            for post in sorted(body.posts, key=lambda post: post.date, reverse=True)
+        ]
+    if "amenities" in changes:
+        changes["amenities"] = list(dict.fromkeys(changes["amenities"]))
     if "tiktok" in changes:
         changes["tiktok"] = changes["tiktok"].lstrip("@")
     for field, value in changes.items():
@@ -96,7 +104,7 @@ async def list_closures(user: CurrentUser, db: DbSession) -> list[ClosureRead]:
 async def add_closure(body: ClosureCreate, user: CurrentUser, db: DbSession) -> ClosureRead:
     """Close the whole business for a stretch (a holiday, vacations). Bookings already in it
     stay; cancel them from the agenda if needed."""
-    item = Closure(business_id=user.business_id, **body.model_dump())
+    item = Closure(business_id=user.business_id, **body.model_dump(exclude={"request"}))
     db.add(item)
     await db.commit()
     return ClosureRead.model_validate(item)

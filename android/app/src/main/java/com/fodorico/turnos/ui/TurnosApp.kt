@@ -73,6 +73,10 @@ sealed interface Route {
     data object MyBookings : Route
 
     data object Panel : Route
+
+    data object Explore : Route
+
+    data class Queue(val slug: String) : Route
 }
 
 /** What the screens need from the phone and the server. */
@@ -116,6 +120,15 @@ class AppDeps(
     val onBookingSeen: (token: String, booking: com.fodorico.turnos.domain.MyBooking) -> Unit = { _, _ -> },
     /** The agenda just read today: the home screen widget shows it. */
     val onTodaySeen: (business: String, zone: java.time.ZoneId, summary: com.fodorico.turnos.domain.TodaySummary) -> Unit = { _, _, _ -> },
+    /** Businesses the customer saved, as slug and name, newest first. */
+    val savedBusinesses: () -> List<Pair<String, String>> = { emptyList() },
+    /** Saves or forgets a business; answers whether it's saved now. */
+    val onToggleSavedBusiness: (slug: String, name: String) -> Boolean = { _, _ -> false },
+    /** Asks the launcher to pin a shortcut to the business's page; false when it can't. */
+    val onPinBusiness: (slug: String, name: String) -> Boolean = { _, _ -> false },
+    /** How many hours before a booking the reminder comes. */
+    val reminderHours: () -> Int = { 2 },
+    val onReminderHoursChange: (Int) -> Unit = {},
 )
 
 @Composable
@@ -158,6 +171,8 @@ fun TurnosApp(deps: AppDeps, start: List<Route> = listOf(Route.Start)) {
                     is Route.Pay -> PayScreen(deps, route.reference, back)
                     Route.MyBookings -> MyBookingsScreen(deps, go)
                     Route.Panel -> PanelScreen(deps, back)
+                    Route.Explore -> ExploreScreen(deps, go)
+                    is Route.Queue -> QueueScreen(deps, route.slug)
                 }
             }
         }
@@ -171,6 +186,8 @@ private fun titleOf(route: Route): Int = when (route) {
     is Route.Pay -> R.string.pay_title
     Route.MyBookings -> R.string.my_bookings_title
     Route.Panel -> R.string.tab_agenda
+    Route.Explore -> R.string.explore_title
+    is Route.Queue -> R.string.queue_title
 }
 
 /** The customer's next booking, saved on this phone, right on the first screen. */
@@ -232,6 +249,19 @@ private fun StartScreen(deps: AppDeps, go: (Route) -> Unit) {
                     { if (language != code) deps.onLanguageChange(code) },
                     label = { Text(name ?: stringResource(R.string.language_phone)) },
                     modifier = Modifier.testTag("language_${code.ifEmpty { "phone" }}"),
+                )
+            }
+        }
+        // How long before each booking the phone reminds the customer.
+        Text(stringResource(R.string.reminder_hours_title), style = MaterialTheme.typography.labelLarge)
+        var hours by remember { mutableStateOf(deps.reminderHours()) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.fodorico.turnos.domain.ReminderTime.CHOICES.forEach { value ->
+                FilterChip(
+                    hours == value,
+                    { hours = value; deps.onReminderHoursChange(value) },
+                    label = { Text(if (value == 24) stringResource(R.string.reminder_day_before) else stringResource(R.string.reminder_hours_before, value)) },
+                    modifier = Modifier.testTag("reminder_hours_$value"),
                 )
             }
         }

@@ -163,6 +163,8 @@ def _read(row: Any, business: Business) -> CustomerRead:
         spent_minor=int(spent),
         last_visit=last_visit,
         birthday=birthday_text(customer),
+        fields=dict(customer.fields),
+        deletion_requested_at=customer.deletion_requested_at,
     )
 
 
@@ -487,9 +489,18 @@ async def _detail(db: DbSession, business_id: int, customer_id: int) -> Customer
             read.due_back_on = last.starts_at.astimezone(
                 ZoneInfo(business.timezone)
             ).date() + timedelta(days=last.service.rebook_days)
+    tz = ZoneInfo(business.timezone)
+    slots = Counter(
+        (b.starts_at.astimezone(tz).weekday(), b.starts_at.astimezone(tz).hour)
+        for b in bookings
+        if b.status == BookingStatus.COMPLETED
+    )
+    usual = slots.most_common(1)[0] if slots else None
     return CustomerDetail(
         **read.model_dump(),
         history=[BookingRead.model_validate(b) for b in bookings],
+        usual_weekday=usual[0][0] if usual and usual[1] >= 3 else None,
+        usual_hour=usual[0][1] if usual and usual[1] >= 3 else None,
     )
 
 
@@ -685,6 +696,8 @@ async def update_customer(
             raise HTTPException(status.HTTP_404_NOT_FOUND, "resource_not_found")
         customer.preferred_resource_id = preferred or None
     birthday = changes.pop("birthday", None)
+    if "fields" in changes:
+        changes["fields"] = {key: value for key, value in changes["fields"].items() if value}
     if birthday is not None:
         month, day = (int(part) for part in birthday.split("-")) if birthday else (None, None)
         customer.birth_month, customer.birth_day = month, day

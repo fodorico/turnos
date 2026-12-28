@@ -895,6 +895,48 @@ class BookingFlowTest {
         compose.waitUntil(5_000) { runBlocking { demo.cashCount(java.time.LocalDate.of(2027, 3, 1)) }.countedMinor == 100_000L }
         compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("cash_count_result") > 0 }
     }
+
+    @Test
+    fun theBusinessPageShowsItsAmenitiesNewsAndCanBeSaved() {
+        val demo = DemoTurnos(clock)
+        val saved = mutableListOf<Pair<String, String>>()
+        val base = deps(demo, mutableListOf())
+        val withSaved = AppDeps(
+            booker = base.booker, panel = base.panel, demo = true, serverUrl = null, myBookings = base.myBookings, rememberBooking = base.rememberBooking,
+            onServerChange = {}, onDial = {}, onOpenUrl = {}, onShare = {}, onSignIn = { _, _ -> }, onSignUp = { _, _, _, _ -> }, onSignOut = {},
+            account = null, clock = clock,
+            savedBusinesses = { saved.toList() },
+            onToggleSavedBusiness = { slug, name -> if (saved.none { it.first == slug }) { saved += slug to name; true } else { saved.removeAll { it.first == slug }; false } },
+        )
+        compose.setContent { TurnosTheme { TurnosApp(withSaved) } }
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("business_extras") > 0 }
+        compose.onNodeWithTag("business_amenities").performScrollTo().assertExists()
+        compose.onNodeWithTag("business_post").performScrollTo().assertExists()
+        compose.onNodeWithTag("business_save").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(DemoTurnos.SLUG, saved.single().first)
+    }
+
+    @Test
+    fun theLineShowsThePlaceAfterJoining() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf()), start = listOf(Route.Start, Route.Queue(DemoTurnos.SLUG))) } }
+        compose.onNodeWithTag("queue_name").performTextInput("Luis Fila")
+        compose.onNodeWithTag("queue_join").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("queue_place") > 0 }
+        compose.onNodeWithTag("queue_place").assertTextContains("próximo", substring = true)
+    }
+
+    @Test
+    fun exploreFindsTheDemoBusiness() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf()), start = listOf(Route.Start, Route.Explore)) } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("explore_${DemoTurnos.SLUG}") > 0 }
+        compose.onNodeWithTag("explore_${DemoTurnos.SLUG}").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("business_extras") > 0 }
+    }
 }
 
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagCount(tag: String): Int =

@@ -17,6 +17,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     SmallInteger,
     String,
     Table,
@@ -266,6 +267,47 @@ class Business(Base):
     # Messages the team sends often, ready to pick when writing to a customer on WhatsApp;
     # {nombre}, {dia} and {hora} are filled in with the booking's.
     quick_replies: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    # Online, only times right before or after another booking, or at the start or end of a
+    # stretch of hours, so the day has no small gaps nobody can book.
+    compact_slots: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # This percent of the free times online stays hidden, the same ones each time; 0 shows all.
+    look_busy_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Booked with anyone, the booking goes to whoever has the fewest bookings that day.
+    balance_team: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # What the place offers, from a fixed list ("wifi", "parking"), shown on the page.
+    amenities: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    # News on the page: [{"title": ..., "body": ..., "date": "2027-01-10"}], newest first.
+    posts: Mapped[list[dict[str, str]]] = mapped_column(JSONB, default=list, server_default="[]")
+    # Shortcuts at the top of the page: [{"label": "Me quiero cortar", "service_ids": [1, 2]}].
+    shortcuts: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB, default=list, server_default="[]"
+    )
+    # Where a service at the customer's place goes, with its surcharge:
+    # [{"name": "Palermo", "surcharge_minor": 0}]; empty asks only for the address.
+    zones: Mapped[list[dict[str, object]]] = mapped_column(JSONB, default=list, server_default="[]")
+    # Gift card amounts people can buy on the page (simulated payment); empty sells none.
+    gift_card_amounts: Mapped[list[int]] = mapped_column(JSONB, default=list, server_default="[]")
+    # Session packages can be bought on the page (simulated payment).
+    sell_packages: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Listed in /explorar, with its kind of business and its city.
+    listed: Mapped[bool] = mapped_column(default=False, server_default="false")
+    kind: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    city: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    # A message to the business's WhatsApp (simulated) when someone books online for today.
+    same_day_alert: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The web panel signs out after this many minutes without use; 0 never.
+    idle_logout_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The business's own fields on each customer's card ("Talle", "Tipo de piel").
+    customer_fields: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    # Walk-ins can join a line from /{slug}/fila.
+    queue_enabled: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Online bookings made at least `early_days` ahead get this percent off; 0 is off.
+    early_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    early_days: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A deposit that goes back on cancelling turns into the customer's credit instead.
+    refund_as_credit: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Customers can say their booking looks for people to join (a match), listed on the page.
+    open_matches: Mapped[bool] = mapped_column(default=False, server_default="false")
     # More places customers find the business, for its page; empty shows none.
     website: Mapped[str] = mapped_column(String(200), default="", server_default="")
     facebook: Mapped[str] = mapped_column(String(100), default="", server_default="")
@@ -413,6 +455,16 @@ class Resource(Base):
     monthly_goal_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # Their Instagram user, shown on the page's team; empty is none.
     instagram: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    # The most minutes of bookings it takes online in a day; 0 is no limit.
+    daily_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The languages they speak, shown on the page ("Inglés").
+    languages: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    # Photos of their work (https links), shown on the page.
+    portfolio: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    # A message to their phone (simulated) for each new booking they get.
+    notify_new: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The secret of their own calendar feed; null has none.
+    calendar_token: Mapped[str | None] = mapped_column(String(64), unique=True)
     # The days it takes bookings, for someone who starts or leaves; null is open.
     available_from: Mapped[date | None] = mapped_column(Date)
     available_until: Mapped[date | None] = mapped_column(Date)
@@ -481,6 +533,8 @@ class TimeOff(Base):
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     reason: Mapped[str] = mapped_column(String(120), default="")
+    # Asked by the professional and not approved yet: it blocks nothing until the owner does.
+    pending: Mapped[bool] = mapped_column(default=False, server_default="false")
 
 
 class DepositKind(StrEnum):
@@ -603,6 +657,31 @@ class Service(Base):
     # The price before, shown crossed out on the booking page as an offer; 0, or no higher than
     # the price, shows none.
     was_price_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # Time before each booking that stays blocked: getting the room ready.
+    buffer_before_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Online, only the first free time of each day.
+    first_slot_only: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Online, only these start times ("09:00"); empty uses every step.
+    fixed_times: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    # Online, the customer can book the same time every week, up to this many weeks; 0 is off.
+    weekly_repeat_max: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The page says "Consultar" in place of the price.
+    price_hidden: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # What the customer agrees to before booking it (a consent); empty asks nothing.
+    consent_text: Mapped[str] = mapped_column(String(1000), default="", server_default="")
+    # Prices the customer can choose from, all at least the price ("pagá lo que puedas").
+    price_options: Mapped[list[int]] = mapped_column(JSONB, default=list, server_default="[]")
+    # The customer can attach a photo when booking (a reference).
+    ask_photo: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Versions to choose one of, each adding minutes and price:
+    # [{"name": "Pelo largo", "minutes": 15, "price_minor": 200000}].
+    variants: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB, default=list, server_default="[]"
+    )
+    # Online, the customer asks for a day and part of the day and the business gives the time.
+    request_only: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Percent off for a booking of 2 people or more in a group class; 0 is none.
+    group_discount_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     # A group to show it under on the booking page ("Cortes", "Color"); empty shows it first.
     category: Mapped[str] = mapped_column(String(60), default="", server_default="")
@@ -697,6 +776,10 @@ class Customer(Base):
     public_note: Mapped[str] = mapped_column(String(300), default="", server_default="")
     # Who to call in an emergency, with their phone, as they wrote it.
     emergency_contact: Mapped[str] = mapped_column(String(160), default="", server_default="")
+    # The business's own fields: {"Talle": "M"}.
+    fields: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict, server_default="{}")
+    # When they asked, from their booking's link, that their data be deleted.
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Their code to bring friends: a friend's first booking with it gets the business's percent.
     referral_code: Mapped[str] = mapped_column(
         String(8), default=lambda: booking_code(), server_default=""
@@ -828,6 +911,25 @@ class Booking(Base):
     # The customer said they're running this many minutes late, and when they said it.
     late_minutes: Mapped[int | None] = mapped_column()
     late_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the customer agreed to the service's consent.
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The zone of a booking at the customer's place.
+    zone: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    # Products to pick up at the visit, paid there: [{"id": 1, "name": ..., "quantity": 1,
+    # "price_minor": ...}].
+    products: Mapped[list[dict[str, object]]] = mapped_column(
+        JSONB, default=list, server_default="[]"
+    )
+    # Places the customer looks for other people to join (a match), and a note; 0 is none.
+    open_spots: Mapped[int] = mapped_column(default=0, server_default="0")
+    open_note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    # A tip the customer left online after the visit (simulated payment).
+    online_tip_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # The phone of who the booking is for, when it isn't the one who booked; gets the reminder.
+    attendee_phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # When the team marked the visit started and finished, to compare with what it should take.
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Who it's for, when it isn't the customer who booked (a child, a pet).
     attendee_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
     # When it was cancelled, by anyone.
@@ -945,6 +1047,14 @@ class NotificationKind(StrEnum):
     NOTICE = "notice"
     # The service's message some days after the visit.
     FOLLOWUP = "followup"
+    # Asking tomorrow's customers to confirm they come.
+    CONFIRM_ASK = "confirm_ask"
+    # A year since their first visit.
+    ANNIVERSARY = "anniversary"
+    # Their session package ends soon.
+    PACKAGE_ENDING = "package_ending"
+    # Someone waiting in the line or the room is called in.
+    CALLED = "called"
 
 
 class Notification(Base):
@@ -989,6 +1099,11 @@ class WaitlistEntry(Base):
     day: Mapped[date] = mapped_column(Date)
     # When in the day they'd rather come: "" any time, "morning" or "afternoon".
     part_of_day: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    # A request for a time on that day (the service takes requests), not a wait for a gap.
+    request: Mapped[bool] = mapped_column(default=False, server_default="false")
+    note: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    # Waits for an earlier time than this booking of theirs, to move it there.
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id", ondelete="CASCADE"))
     notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -1013,6 +1128,8 @@ class Review(Base):
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"))
     rating: Mapped[int] = mapped_column(SmallInteger)
     comment: Mapped[str] = mapped_column(String(500), default="")
+    # What they liked most, from a fixed list ("puntual", "atencion", "limpieza").
+    praise: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     hidden: Mapped[bool] = mapped_column(default=False)
     # The business's public answer; empty when it hasn't answered.
     reply: Mapped[str] = mapped_column(String(500), default="", server_default="")
@@ -1114,6 +1231,8 @@ class CustomerPackage(Base):
     package_id: Mapped[int] = mapped_column(ForeignKey("packages.id", ondelete="CASCADE"))
     sessions_left: Mapped[int] = mapped_column()
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Bought by the customer on the booking page (simulated payment).
+    online: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     package: Mapped[Package] = relationship(lazy="raise")
@@ -1146,6 +1265,8 @@ class GiftCard(Base):
     )
     expires_at: Mapped[date | None] = mapped_column(Date)
     is_active: Mapped[bool] = mapped_column(default=True)
+    # Bought on the booking page (simulated payment).
+    online: Mapped[bool] = mapped_column(default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -1299,6 +1420,8 @@ class Product(Base):
     category: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # Who the business buys it from; empty is none.
     supplier: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    # Customers can ask for it when booking, to pick it up and pay at the visit.
+    online: Mapped[bool] = mapped_column(default=False, server_default="false")
     is_active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -1404,3 +1527,115 @@ class ActivityEntry(Base):
     # The new start for a move.
     moved_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class PhotoKind(StrEnum):
+    # A reference the customer attached when booking.
+    REFERENCE = "reference"
+    # A picture of the deposit's bank transfer.
+    TRANSFER = "transfer"
+
+
+class BookingPhoto(Base):
+    """A picture the customer attached to a booking, kept in the database (at most 2 MB)."""
+
+    __tablename__ = "booking_photos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    booking_id: Mapped[int] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[PhotoKind] = mapped_column(_enum(PhotoKind, 10))
+    content_type: Mapped[str] = mapped_column(String(40))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TimeClock(Base):
+    """When someone of the team started and ended a shift; `out_at` null is still working."""
+
+    __tablename__ = "time_clock"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    in_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    out_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PriceQuote(Base):
+    """A quote the business sends a customer: services with their prices, and a link that shows
+    it and books them."""
+
+    __tablename__ = "price_quotes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    code: Mapped[str] = mapped_column(String(20), unique=True)
+    customer_name: Mapped[str] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # [{"service_id": 1 or null, "name": ..., "price_minor": ...}]
+    items: Mapped[list[dict[str, object]]] = mapped_column(JSONB, default=list)
+    note: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    valid_until: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PageView(Base):
+    """How many times the booking page opened on a local day."""
+
+    __tablename__ = "page_views"
+
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    views: Mapped[int] = mapped_column(default=0)
+
+
+class QueueStatus(StrEnum):
+    WAITING = "waiting"
+    CALLED = "called"
+    DONE = "done"
+    LEFT = "left"
+
+
+class QueueEntry(Base):
+    """Someone who came without a booking and waits their turn in the business's line."""
+
+    __tablename__ = "queue_entries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    status: Mapped[QueueStatus] = mapped_column(_enum(QueueStatus, 10), default=QueueStatus.WAITING)
+    called_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StaffMessage(Base):
+    """A message to someone of the team or to the business itself, in the outbox. Like the
+    customers' ones it counts as sent (simulated): no provider is connected yet."""
+
+    __tablename__ = "staff_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    # "new_booking", "same_day", "tomorrow", "new_device".
+    kind: Mapped[str] = mapped_column(String(20))
+    to: Mapped[str] = mapped_column(String(254))
+    body: Mapped[str] = mapped_column(String(2000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

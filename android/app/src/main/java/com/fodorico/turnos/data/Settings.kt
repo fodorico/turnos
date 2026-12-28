@@ -69,6 +69,24 @@ class Settings(context: Context) {
             prefs.edit().putString(CUSTOMER_NAME, value?.fullName).putString(CUSTOMER_PHONE, value?.phone).putString(CUSTOMER_EMAIL, value?.email).apply()
         }
 
+    /** Businesses the customer saved to find them again, newest first: slug and name. */
+    var savedBusinesses: List<Pair<String, String>>
+        get() = prefs.getString("saved_businesses", "").orEmpty().split('\n').filter { it.contains('\t') }
+            .map { it.substringBefore('\t') to it.substringAfter('\t') }
+        set(value) = prefs.edit().putString("saved_businesses", value.distinctBy { it.first }.joinToString("\n") { "${it.first}\t${it.second.replace('\n', ' ').replace('\t', ' ')}" }).apply()
+
+    fun toggleSavedBusiness(slug: String, name: String): Boolean {
+        val now = savedBusinesses
+        val saved = now.none { it.first == slug }
+        savedBusinesses = if (saved) listOf(slug to name) + now else now.filter { it.first != slug }
+        return saved
+    }
+
+    /** How many hours before a booking the phone reminds the customer. */
+    var reminderHours: Int
+        get() = prefs.getInt("reminder_hours", 2)
+        set(value) = prefs.edit().putInt("reminder_hours", value).apply()
+
     /** The business the customer side opened last. */
     var lastSlug: String?
         get() = prefs.getString(LAST_SLUG, null)
