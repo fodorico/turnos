@@ -6,6 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,18 +42,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fodorico.turnos.domain.BookingStatus
 
-/** How a small tag reads: plain, the brand's or a warning. */
-enum class Tone { PLAIN, BRAND, WARN, DANGER, OK }
+/** How a small tag reads: plain, the brand's, or a state's color (ok, warning, problem, news, ended). */
+enum class Tone { PLAIN, BRAND, WARN, DANGER, OK, INFO, IDLE }
 
 @Composable
 private fun toneColors(tone: Tone): Pair<Color, Color> {
     val c = MaterialTheme.colorScheme
+    val s = LocalStatusColors.current
     return when (tone) {
         Tone.PLAIN -> c.surfaceVariant to c.onSurfaceVariant
         Tone.BRAND -> c.secondaryContainer to c.onSecondaryContainer
-        Tone.WARN -> c.tertiaryContainer to c.onTertiaryContainer
-        Tone.DANGER -> c.errorContainer to c.onErrorContainer
-        Tone.OK -> c.primaryContainer to c.onPrimaryContainer
+        Tone.WARN -> s.warnSoft to s.warn
+        Tone.DANGER -> s.dangerSoft to s.danger
+        Tone.OK -> s.okSoft to s.ok
+        Tone.INFO -> s.infoSoft to s.info
+        Tone.IDLE -> s.idleSoft to s.idle
     }
 }
 
@@ -61,19 +69,20 @@ fun Tag(text: String, tone: Tone = Tone.PLAIN, modifier: Modifier = Modifier) {
     }
 }
 
-/** A booking's state as a colored badge. */
+/** A booking's state as a badge with a color, a symbol and the word, so it never rests on color alone. */
 @Composable
 fun StatusBadge(status: BookingStatus, modifier: Modifier = Modifier) {
-    val tone = when (status) {
-        BookingStatus.CONFIRMED -> Tone.OK
-        BookingStatus.PENDING_DEPOSIT, BookingStatus.PENDING_APPROVAL -> Tone.WARN
-        BookingStatus.COMPLETED -> Tone.BRAND
-        else -> Tone.DANGER
+    val (tone, symbol) = when (status) {
+        BookingStatus.CONFIRMED -> Tone.OK to Icons.Filled.Check
+        BookingStatus.PENDING_DEPOSIT, BookingStatus.PENDING_APPROVAL -> Tone.WARN to Icons.Filled.Info
+        BookingStatus.COMPLETED -> Tone.INFO to Icons.Filled.CheckCircle
+        BookingStatus.NO_SHOW -> Tone.DANGER to Icons.Filled.Warning
+        BookingStatus.CANCELLED, BookingStatus.EXPIRED -> Tone.IDLE to Icons.Filled.Close
     }
     val (bg, fg) = toneColors(tone)
     Surface(color = bg, contentColor = fg, shape = RoundedCornerShape(50), modifier = modifier) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(fg))
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Icon(symbol, contentDescription = null, modifier = Modifier.size(14.dp))
             Text(statusLabel(status), style = MaterialTheme.typography.labelLarge)
         }
     }

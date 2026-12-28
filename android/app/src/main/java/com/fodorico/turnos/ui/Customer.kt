@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Place
@@ -222,7 +224,6 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 }
             }
             HeroBlock(deps, business)
-            BusinessExtras(deps, business, go)
             if (business.firstVisitPercent > 0) {
                 Text(
                     stringResource(R.string.welcome_promo, business.firstVisitPercent),
@@ -297,6 +298,11 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                 Text(stringResource(R.string.delay_business_note, business.delayMinutes), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("business_delay_note"))
             }
             Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
+            // The cancel rule beside the services, as booking pages show their policies before booking.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("business_policy")) {
+                Icon(Icons.Filled.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             ShortcutChips(business.shortcuts, shortcut) { shortcut = it }
             FinderCard(business.finder, business.services.associate { it.id to it.name }) { ids ->
                 shortcut = ids?.let { com.fodorico.turnos.domain.ShortcutItem("", it) }
@@ -339,7 +345,9 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                     }
                 }
             }
-            Text(stringResource(R.string.cancel_policy, business.cancelUntilHours), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Saving the business, the queue, news and memberships come after the services:
+            // booking is what most people come for.
+            BusinessExtras(deps, business, go)
             if (business.faq.isNotEmpty()) {
                 Text(stringResource(R.string.faq_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 business.faq.forEachIndexed { index, item -> FaqCard(item, index) }
@@ -502,8 +510,27 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                     if (service.description.isNotBlank()) {
                         Text(service.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                        if (!service.hideDuration) Tag(stringResource(R.string.minutes, service.durationMinutes))
+                    // Duration, deposit and the first free time as one quiet line, so name and price lead.
+                    val meta = listOfNotNull(
+                        stringResource(R.string.minutes, service.durationMinutes).takeIf { !service.hideDuration },
+                        stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)).takeIf { service.depositMinor > 0 },
+                    ).joinToString(" · ")
+                    if (meta.isNotEmpty() || soon != null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (soon != null) {
+                                if (meta.isNotEmpty()) Text("·", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    soon,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.testTag("service_soon_${service.id}"),
+                                )
+                            }
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (service.videoUrl.isNotEmpty()) {
                             val links = LocalUriHandler.current
                             Tag(
@@ -536,12 +563,9 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                             until != null -> Tag(stringResource(R.string.service_starts_until, until.toString().take(5)), modifier = Modifier.testTag("service_window_${service.id}"))
                         }
                         if (service.depositFirstVisitOnly && service.depositMinor > 0) Tag(stringResource(R.string.service_deposit_first_only), Tone.OK, modifier = Modifier.testTag("service_first_deposit_${service.id}"))
-                        if (service.depositMinor > 0) Tag(stringResource(R.string.tag_deposit, Money.format(service.depositMinor, currency)), Tone.WARN)
-                        else Tag(stringResource(R.string.no_deposit))
-                        if (soon != null) Tag(soon, Tone.OK, modifier = Modifier.testTag("service_soon_${service.id}"))
                     }
                 }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val price = Money.format(service.priceMinor, currency)
                     if (service.wasPriceMinor > service.priceMinor) {
                         Text(
@@ -562,7 +586,10 @@ private fun ServiceCard(service: PublicService, currency: String, soon: String? 
                         fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.testTag("service_price_${service.id}"),
                     )
-                    Text("${stringResource(R.string.book_short)} →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    // The whole card books; a small round arrow says so without a button on every row.
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shape = CircleShape) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.book_short), modifier = Modifier.padding(4.dp).size(20.dp))
+                    }
                 }
             }
         }
@@ -710,7 +737,41 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
             if (slot != null && name.isBlank() && detailsY > 0) formScroll.animateScrollTo(detailsY)
         }
         Column(Modifier.weight(1f).verticalScroll(formScroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("${business.name} · ${service.name}", style = MaterialTheme.typography.titleLarge)
+            // What is being booked stays together on top: name, length, price and deposit, the
+            // cancel rule; changing or sharing the service are small links inside it.
+            BorderCard(modifier = Modifier.fillMaxWidth().testTag("book_summary"), spacing = 4.dp) {
+                Text(service.name, style = MaterialTheme.typography.titleLarge)
+                Text(business.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.minutes, service.durationMinutes) + " · " +
+                        if (isClass) stringResource(R.string.per_person, Money.format(service.priceMinor, business.currency))
+                        else priceText(service.priceMinor, service.depositMinor, business.currency, service.priceFrom),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                service.cancelUntilHours?.let {
+                    Text(stringResource(R.string.service_cancel_rule, it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("service_cancel_rule"))
+                }
+                val serviceLink = deps.serverUrl?.takeIf { !deps.demo }?.trimEnd('/')?.let { "$it/$slug/reservar/$serviceId" }
+                val shareServiceText = "${service.name} · ${business.name}" + (serviceLink?.let { "\n$it" } ?: "")
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val otherServices = business.services.filter { !it.unlisted && it.id != service.id }
+                    if (otherServices.isNotEmpty()) {
+                        Box {
+                            TextButton(onClick = { switching = true }, modifier = Modifier.testTag("book_switch_service")) { Text(stringResource(R.string.switch_service)) }
+                            androidx.compose.material3.DropdownMenu(expanded = switching, onDismissRequest = { switching = false }) {
+                                otherServices.forEach { other ->
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text(other.name) },
+                                        onClick = { switching = false; replace(Route.Book(slug, other.id)) },
+                                        modifier = Modifier.testTag("book_switch_${other.id}"),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    TextButton(onClick = { deps.onShare(shareServiceText) }, modifier = Modifier.testTag("book_share_service")) { Text(stringResource(R.string.share_service)) }
+                }
+            }
             // Where the booking stands: time, details, confirm.
             val detailsOk = name.isNotBlank() && phone.count { it.isDigit() } >= 6
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("book_steps")) {
@@ -718,32 +779,6 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                     Tag(stringResource(R.string.step_numbered, i + 1, stringResource(label)) + if (done) " ✓" else "", if (done) Tone.BRAND else Tone.PLAIN)
                 }
             }
-            val otherServices = business.services.filter { !it.unlisted && it.id != service.id }
-            if (otherServices.isNotEmpty()) {
-                Box {
-                    TextButton(onClick = { switching = true }, modifier = Modifier.testTag("book_switch_service")) { Text(stringResource(R.string.switch_service)) }
-                    androidx.compose.material3.DropdownMenu(expanded = switching, onDismissRequest = { switching = false }) {
-                        otherServices.forEach { other ->
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(other.name) },
-                                onClick = { switching = false; replace(Route.Book(slug, other.id)) },
-                                modifier = Modifier.testTag("book_switch_${other.id}"),
-                            )
-                        }
-                    }
-                }
-            }
-            Text(
-                stringResource(R.string.minutes, service.durationMinutes) + " · " +
-                    if (isClass) stringResource(R.string.per_person, Money.format(service.priceMinor, business.currency))
-                    else priceText(service.priceMinor, service.depositMinor, business.currency, service.priceFrom),
-            )
-            service.cancelUntilHours?.let {
-                Text(stringResource(R.string.service_cancel_rule, it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("service_cancel_rule"))
-            }
-            val serviceLink = deps.serverUrl?.takeIf { !deps.demo }?.trimEnd('/')?.let { "$it/$slug/reservar/$serviceId" }
-            val shareServiceText = "${service.name} · ${business.name}" + (serviceLink?.let { "\n$it" } ?: "")
-            TextButton(onClick = { deps.onShare(shareServiceText) }, modifier = Modifier.testTag("book_share_service")) { Text(stringResource(R.string.share_service)) }
             if (isClass) SeatsPicker(if (service.maxSeats > 0) minOf(service.capacity, service.maxSeats) else service.capacity, seats) { seats = it; slot = null }
             if (isClass && service.groupDiscountPercent > 0) {
                 Text(stringResource(R.string.group_discount_note, service.groupDiscountPercent), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_group_discount"))

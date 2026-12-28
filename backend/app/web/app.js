@@ -6975,8 +6975,12 @@ function serviceCard(slug, business, service, suffix = "") {
     el("span", { class: "svc-main" },
       el("span", { class: "svc-name" }, service.name),
       service.description && el("span", { class: "svc-desc" }, service.description),
+      // Duration, deposit and the first free time as one quiet line, so the name and price lead.
+      el("span", { class: "svc-meta" },
+        !service.hide_duration && el("span", {}, `${service.duration_minutes} min`),
+        service.deposit_minor > 0 && el("span", { class: "svc-deposit" }, t("seña {0}", money(service.deposit_minor, business.currency))),
+        el("span", { class: "soon", hidden: true })),
       el("span", { class: "tags" },
-        !service.hide_duration && el("span", { class: "tag" }, `${service.duration_minutes} min`),
         service.once_per_customer && el("span", { class: "tag accent once-tag" }, t("Una sola vez por cliente")),
         service.capacity > 1 && el("span", { class: "tag accent" }, t("Clase grupal, hasta {0} personas", service.capacity)),
         service.capacity > 1 && service.max_seats > 0 && el("span", { class: "tag" }, t("Hasta {0} por reserva", service.max_seats)),
@@ -6999,13 +7003,12 @@ function serviceCard(slug, business, service, suffix = "") {
         service.available_from && service.available_from > localDay(new Date(), business.timezone) && el("span", { class: "tag accent" }, t("Desde el {0}", longDay(service.available_from))),
         service.available_until && el("span", { class: "tag warn" }, t("Hasta el {0}", longDay(service.available_until))),
         service.deposit_first_visit_only && service.deposit_minor > 0 && el("span", { class: "tag ok" }, t("Sin seña si ya viniste")),
-        service.deposit_minor > 0 && el("span", { class: "tag warn" }, t("seña {0}", money(service.deposit_minor, business.currency))),
-        el("span", { class: "tag accent soon", hidden: true }))),
+        )),
     el("span", { class: "svc-side" },
       el("span", { class: "price" },
         service.was_price_minor > 0 && el("s", { class: "was-price" }, money(service.was_price_minor, business.currency)),
         priceLabel(service, business.currency), service.price_note ? el("small", { class: "per" }, service.price_note) : service.capacity > 1 ? el("small", { class: "per" }, t("por persona")) : null),
-      el("span", { class: "go", "aria-hidden": "true" }, `${t("Reservar")} →`)));
+      el("span", { class: "go", "aria-hidden": "true" }, "›")));
 }
 
 function dayChipLabel(isoDay, index, today) {
@@ -11396,6 +11399,8 @@ async function businessPage(slug) {
         ? el("p", { class: "package-buy" }, business.packages.map((p) => el("a", { class: "btn secondary small-btn", href: `/${slug}/bono/${p.id}` }, t("Comprar {0}", p.name))))
         : el("p", { class: "small muted" }, t("Se compran en el local. Escribinos para pedir el tuyo."))),
     el("h2", {}, t("Servicios")),
+    // The rules people check before booking, next to the services and not at the end of the page.
+    el("p", { class: "small policy-strip" }, icon("clock"), el("span", {}, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours))),
     pro && el("p", { class: "notice small pro-link" }, t("Turnos con {0}.", pro.name), " ", el("a", { href: base(slug) }, t("Ver todos los profesionales"))),
     zoneNotice(business), delayNotice(business), finder, shortcuts, search, filters,
     business.services.length === 0
@@ -11406,7 +11411,6 @@ async function businessPage(slug) {
     postsBlock(business),
     plansBlock(business, slug),
     !EMBED && popularTimesBlock(slug),
-    el("p", { class: "small muted" }, t("Podés cancelar o cambiar tu turno hasta {0} h antes.", business.cancel_until_hours)),
     business.attended_count > 0 && el("p", { class: "small muted attended-count" }, business.attended_count === 1 ? t("Ya atendimos 1 turno.") : t("Ya atendimos {0} turnos.", business.attended_count.toLocaleString(LOCALE))),
     business.tax_percent > 0 && el("p", { class: "small muted tax-note" }, t("Precios con IVA incluido.")),
     business.first_visit_percent > 0 && el("p", { class: "small notice ok welcome-promo" }, t("Si es tu primer turno con nosotros tenés {0}% de descuento.", business.first_visit_percent)),
@@ -12289,22 +12293,29 @@ async function bookPage(slug, serviceId) {
   show(
     offline,
     el("a", { class: "back", href: base(slug) }, `← ${business.name}`),
-    el("h1", {}, service.name),
-    (() => {
-      const others = business.services.filter((x) => !x.unlisted && x.id !== service.id);
-      if (!others.length || EMBED) return null;
-      const pickOther = el("select", { class: "switch-service", "aria-label": t("Cambiar de servicio") },
-        el("option", { value: "" }, t("Cambiar de servicio…")), others.map((x) => el("option", { value: String(x.id) }, x.name)));
-      pickOther.addEventListener("change", () => { if (pickOther.value) go(`/${slug}/reservar/${pickOther.value}?dia=${picker.day()}`); });
-      return pickOther;
-    })(),
-    el("p", { class: "meta" }, `${service.hide_duration ? "" : `${service.duration_minutes} min · `}${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`),
-    safeVideo(service.video_url) && el("a", { class: "linkbtn video-link", href: service.video_url, target: "_blank", rel: "noopener noreferrer" }, icon("play"), " ", t("Ver el video")),
-    !EMBED && el("button", { class: "btn secondary small-btn share-service no-print", type: "button", onclick: () => share(`${service.name} · ${business.name}`, `${location.origin}/${slug}/reservar/${service.id}`) }, t("Compartir este servicio")),
-    !EMBED && business.whatsapp && el("a", { class: "btn secondary small-btn ask-whatsapp no-print", target: "_blank", rel: "noopener",
-      href: `https://wa.me/${business.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(t("Hola, quería consultar por {0}.", service.name))}` }, t("Consultar por WhatsApp")),
-    service.description && el("p", { class: "small muted" }, service.description),
-    (service.includes || []).length > 0 && el("ul", { class: "includes-list small" }, service.includes.map((item) => el("li", {}, icon("check"), " ", item))),
+    // What is being booked stays together on top, as the details column of the known booking pages;
+    // changing, sharing or asking about the service waits folded under "Más opciones".
+    el("section", { class: "card book-summary" },
+      el("h1", {}, service.name),
+      el("p", { class: "meta" }, `${service.hide_duration ? "" : `${service.duration_minutes} min · `}${priceLabel(service, business.currency)}${isClass ? t(" por persona") : ""}`
+        + (service.deposit_minor > 0 ? ` · ${t("seña {0}", money(service.deposit_minor, business.currency))}` : "")),
+      service.description && el("p", { class: "small muted" }, service.description),
+      (service.includes || []).length > 0 && el("ul", { class: "includes-list small" }, service.includes.map((item) => el("li", {}, icon("check"), " ", item))),
+      safeVideo(service.video_url) && el("a", { class: "linkbtn video-link", href: service.video_url, target: "_blank", rel: "noopener noreferrer" }, icon("play"), " ", t("Ver el video")),
+      !EMBED && el("details", { class: "book-more no-print" },
+        el("summary", {}, t("Más opciones")),
+        el("div", { class: "book-more-list" },
+          (() => {
+            const others = business.services.filter((x) => !x.unlisted && x.id !== service.id);
+            if (!others.length) return null;
+            const pickOther = el("select", { class: "switch-service", "aria-label": t("Cambiar de servicio") },
+              el("option", { value: "" }, t("Cambiar de servicio…")), others.map((x) => el("option", { value: String(x.id) }, x.name)));
+            pickOther.addEventListener("change", () => { if (pickOther.value) go(`/${slug}/reservar/${pickOther.value}?dia=${picker.day()}`); });
+            return pickOther;
+          })(),
+          el("button", { class: "btn secondary small-btn share-service", type: "button", onclick: () => share(`${service.name} · ${business.name}`, `${location.origin}/${slug}/reservar/${service.id}`) }, t("Compartir este servicio")),
+          business.whatsapp && el("a", { class: "btn secondary small-btn ask-whatsapp", target: "_blank", rel: "noopener",
+            href: `https://wa.me/${business.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(t("Hola, quería consultar por {0}.", service.name))}` }, t("Consultar por WhatsApp"))))),
     service.deposit_non_refundable && service.deposit_minor > 0 && el("p", { class: "small notice warn kept-deposit" }, t("La seña de este servicio no se devuelve si cancelás.")),
     service.cancel_until_hours !== null && service.cancel_until_hours !== undefined &&
       el("p", { class: "small muted cancel-rule" }, t("Este servicio se cancela o cambia hasta {0} h antes.", service.cancel_until_hours)),
