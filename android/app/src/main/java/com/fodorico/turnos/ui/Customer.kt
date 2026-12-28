@@ -619,6 +619,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
         var insurance by remember { mutableStateOf("") }
         var document by remember { mutableStateOf("") }
         var emergency by remember { mutableStateOf("") }
+        var accessNeed by remember { mutableStateOf("") }
         var wantsInvoice by remember { mutableStateOf(false) }
         var taxId by remember { mutableStateOf("") }
         var payAll by remember { mutableStateOf(false) }
@@ -794,6 +795,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("book_total"))
             }
             if (service.hasPriceRules) Text(stringResource(R.string.price_by_time), style = MaterialTheme.typography.bodySmall)
+            ServiceClubNotes(service)
             if (service.customerNote.isNotBlank()) {
                 Text(
                     stringResource(R.string.before_you_come, service.customerNote),
@@ -1065,6 +1067,13 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                 },
                 modifier = Modifier.fillMaxWidth().testTag("book_note"),
             )
+            OutlinedTextField(
+                accessNeed,
+                { accessNeed = it.take(200) },
+                label = { Text(stringResource(R.string.access_need_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("book_access_need"),
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val rememberLabel = stringResource(R.string.remember_me)
                 Switch(rememberMe, { rememberMe = it }, modifier = Modifier.testTag("book_remember").semantics { contentDescription = rememberLabel })
@@ -1258,7 +1267,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 answers.map { it.trim() },
                                 BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee, accessCode = accessCode, insurance = insurance, document = document,
                                     invoiceTaxId = if (wantsInvoice && taxId.count { it.isDigit() } >= 8) taxId else "", emergencyContact = emergency,
-                                    variant = variant, zone = zonePick?.name.orEmpty(), acceptConsent = consented, repeatWeeks = repeatWeeks),
+                                    variant = variant, zone = zonePick?.name.orEmpty(), acceptConsent = consented, repeatWeeks = repeatWeeks, accessNeed = accessNeed),
                                 seats,
                                 extraIds,
                                 payAll && !usePackage,

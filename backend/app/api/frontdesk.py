@@ -21,6 +21,7 @@ from sqlalchemy.orm import selectinload
 from app.auth import CurrentUser, DbSession, OwnerUser
 from app.availability import day_bounds
 from app.bookings import now
+from app.club import owner_summaries
 from app.models import (
     ACTIVE_STATUSES,
     Booking,
@@ -60,6 +61,7 @@ from app.schemas import (
     ServicesImported,
     StaffMessageRead,
 )
+from app.walkins import arrange, move, notify_next
 
 router = APIRouter(tags=["front desk"])
 
@@ -85,22 +87,11 @@ async def _booking(db: AsyncSession, user: User, booking_id: int) -> Booking:
 
 @router.get("/api/queue")
 async def list_queue(user: CurrentUser, db: DbSession) -> list[QueueEntryRead]:
-    """Today's line: who waits and who was called, in the order they came."""
+    """Today's line: who waits and who was called, in its order (preferential first)."""
     business = await _business(db, user)
-    start, end = day_bounds(
-        now().astimezone(ZoneInfo(business.timezone)).date(), ZoneInfo(business.timezone)
-    )
-    rows = await db.scalars(
-        select(QueueEntry)
-        .where(
-            QueueEntry.business_id == business.id,
-            QueueEntry.created_at >= start,
-            QueueEntry.created_at < end,
-            QueueEntry.status.in_((QueueStatus.WAITING, QueueStatus.CALLED)),
-        )
-        .order_by(QueueEntry.id)
-    )
-    return [QueueEntryRead.model_validate(entry) for entry in rows]
+    entries = await arrange(db, business)
+    await db.commit()
+    return [QueueEntryRead.model_validate(entry) for entry in entries]
 
 
 async def _entry(db: AsyncSession, user: User, entry_id: int) -> QueueEntry:
@@ -119,7 +110,8 @@ async def move_in_queue(
     entry_id: int, action: str, user: CurrentUser, db: DbSession
 ) -> QueueEntryRead:
     """`call` tells them it's their turn (a simulated message to their phone), `done` takes
-    them off after they were attended and `left` when they went away."""
+    them off after they were attended and `left` when they went away; `up` and `down` move
+    someone waiting one place."""
     entry = await _entry(db, user, entry_id)
     business = await _business(db, user)
     if action == "call":
@@ -136,8 +128,12 @@ async def move_in_queue(
         entry.status = QueueStatus.DONE
     elif action == "left":
         entry.status = QueueStatus.LEFT
+    elif action in ("up", "down"):
+        await move(db, business, entry, -1 if action == "up" else 1)
     else:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    await db.flush()
+    await notify_next(db, business)
     await db.commit()
     return QueueEntryRead.model_validate(entry)
 
@@ -197,7 +193,10 @@ async def delete_quote(quote_id: int, user: CurrentUser, db: DbSession) -> None:
 
 @router.get("/api/staff-messages")
 async def list_staff_messages(user: CurrentUser, db: DbSession) -> list[StaffMessageRead]:
-    """The latest messages to the team and the business (simulated), newest first."""
+    """The latest messages to the team and the business (simulated), newest first. Reading
+    them writes the owner's daily and weekly summaries that are due."""
+    await owner_summaries(db, await _business(db, user), now())
+    await db.commit()
     rows = await db.scalars(
         select(StaffMessage)
         .where(StaffMessage.business_id == user.business_id)

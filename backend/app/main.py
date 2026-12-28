@@ -15,6 +15,7 @@ from app.api import (
     business,
     campaigns,
     cash,
+    club,
     customers,
     days,
     expenses,
@@ -32,6 +33,7 @@ from app.api import (
     storefront,
     team,
     todos,
+    visitor,
     web,
 )
 from app.config import Settings, get_settings
@@ -112,6 +114,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         campaigns,
         team,
         frontdesk,
+        club,
+        visitor,
         storefront,
         public,
         payments,

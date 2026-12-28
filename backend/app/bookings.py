@@ -16,6 +16,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.sql import ColumnElement
 
 from app.availability import Window, day_bounds, free_starts, look_busy, touches
+from app.club import active_membership, cancel_fee, debt_of, included_left, local_day
 from app.config import Settings
 from app.loyalty import card, completed_visits
 from app.models import (
@@ -977,6 +978,7 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         suggested = None
     due = await rest_due(db, booking)
     payable = can_pay_rest(business, booking, due, at)
+    member = await active_membership(db, customer.id, local_day(business, at))
     rest_url = (
         await db.scalar(
             select(Payment.checkout_url)
@@ -1027,6 +1029,20 @@ async def public_view(db: AsyncSession, booking: Booking, at: datetime) -> Publi
         waiting_earlier=earlier is not None,
         deletion_requested=customer.deletion_requested_at is not None,
         website=business.website,
+        prepare_text=service.prepare_text,
+        access_need=booking.access_need,
+        on_the_way_at=booking.on_the_way_at,
+        debt_minor=await debt_of(db, customer.id),
+        cancel_fee_minor=cancel_fee(business, booking, at)
+        if booking.status in ACTIVE_STATUSES
+        else 0,
+        membership_name=member[1].name if member else "",
+        included_left=await included_left(
+            db, business, member[0], member[1], local_day(business, booking.starts_at)
+        )
+        if member
+        else 0,
+        contact_preference=customer.contact_preference,
         rest_due_minor=due,
         can_pay_rest=payable,
         rest_checkout_url=rest_url,
@@ -1368,6 +1384,8 @@ async def day_is_full(
     the panel too)."""
     if service.weekdays and day.weekday() not in service.weekdays:
         return True
+    if day.weekday() in business.walk_in_weekdays:
+        return True
     if not offered_on(service, day):
         return True
     if service.daily_limit <= 0:
@@ -1397,5 +1415,7 @@ async def check_daily_limit(
     day = starts_at.astimezone(ZoneInfo(business.timezone)).date()
     if (service.weekdays and day.weekday() not in service.weekdays) or not offered_on(service, day):
         raise HTTPException(status.HTTP_409_CONFLICT, "day_not_offered")
+    if day.weekday() in business.walk_in_weekdays:
+        raise HTTPException(status.HTTP_409_CONFLICT, "walk_ins_only")
     if await day_is_full(db, business, service, day, except_booking):
         raise HTTPException(status.HTTP_409_CONFLICT, "day_full")

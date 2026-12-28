@@ -930,6 +930,31 @@ class BookingFlowTest {
     }
 
     @Test
+    fun theLineTakesPriorityAndShowsTheNumber() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf()), start = listOf(Route.Start, Route.Queue(DemoTurnos.SLUG))) } }
+        compose.onNodeWithTag("queue_name").performTextInput("Elsa Prefe")
+        compose.onNodeWithTag("queue_preferential").performClick()
+        compose.onNodeWithTag("queue_join").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("queue_number") > 0 }
+        compose.onNodeWithTag("queue_preferential_tag").assertExists()
+    }
+
+    @Test
+    fun theBusinessPageSellsItsPlan() {
+        val demo = DemoTurnos(clock)
+        compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf())) } }
+        compose.onNodeWithTag("start_book").performClick()
+        compose.onNodeWithTag("find_demo").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("plan_card") > 0 }
+        compose.onNodeWithTag("plan_open").performScrollTo().performClick()
+        compose.onNodeWithTag("plan_name").performScrollTo().performTextInput("Mara Plan")
+        compose.onNodeWithTag("plan_phone").performScrollTo().performTextInput("+54 9 11 5555-0101")
+        compose.onNodeWithTag("plan_join").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTagCount("plan_joined") > 0 }
+    }
+
+    @Test
     fun exploreFindsTheDemoBusiness() {
         val demo = DemoTurnos(clock)
         compose.setContent { TurnosTheme { TurnosApp(deps(demo, mutableListOf()), start = listOf(Route.Start, Route.Explore)) } }

@@ -36,6 +36,10 @@ import com.fodorico.turnos.domain.MockPayment
 import com.fodorico.turnos.domain.MyBooking
 import com.fodorico.turnos.domain.ExploreBusiness
 import com.fodorico.turnos.domain.QueuePlace
+import com.fodorico.turnos.domain.QueueEntryItem
+import com.fodorico.turnos.domain.ClubFlags
+import com.fodorico.turnos.domain.MembershipPlanItem
+import com.fodorico.turnos.domain.PopularHour
 import com.fodorico.turnos.domain.Results
 import com.fodorico.turnos.domain.Expense
 import com.fodorico.turnos.domain.ProductSale
@@ -71,6 +75,15 @@ interface Panel {
 
     /** Sends each professional their agenda of tomorrow; answers to how many. */
     suspend fun tomorrowToTeam(): Int
+
+    /** Today's walk-in line in its order, those waiting and called. */
+    suspend fun queueToday(): List<QueueEntryItem>
+
+    /** Calls whoever is first in the line (simulated message). */
+    suspend fun queueCallNext()
+
+    /** Who has a membership and what each customer owes in fees, for the agenda's marks. */
+    suspend fun clubFlags(): ClubFlags
 
     suspend fun business(): Business
 
@@ -456,12 +469,28 @@ interface Booker {
     /** The customer asks the business to erase their data. */
     suspend fun forget(token: String): MyBooking
 
-    /** Joins the business's walk-in line; answers the private key to the place in it. */
-    suspend fun joinQueue(slug: String, name: String, phone: String): String
+    /** Joins the business's walk-in line; answers the private key to the place in it.
+     *  [preferential] goes first: older people, pregnant women, people with a disability. */
+    suspend fun joinQueue(slug: String, name: String, phone: String, preferential: Boolean = false): String
 
     suspend fun queuePlace(token: String): QueuePlace
 
     suspend fun leaveQueue(token: String): QueuePlace
+
+    /** The monthly plans the business sells on its page. */
+    suspend fun plans(slug: String): List<MembershipPlanItem>
+
+    /** Joins a plan (simulated payment: nothing is charged); answers the plan's name. */
+    suspend fun joinPlan(slug: String, planId: Int, customer: CustomerInput): String
+
+    /** For each weekday, the hours most booked lately. */
+    suspend fun popularTimes(slug: String): List<PopularHour>
+
+    /** The customer says they're on their way. */
+    suspend fun onTheWay(token: String): MyBooking
+
+    /** Everything the business keeps of the customer, as JSON text to share or save. */
+    suspend fun myData(token: String): String
 }
 
 /** The server said no; [code] is its reason (e.g. `slot_taken`). */

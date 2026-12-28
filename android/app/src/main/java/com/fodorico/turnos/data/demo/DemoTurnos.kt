@@ -5,6 +5,10 @@ import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.data.TurnosException
 import com.fodorico.turnos.domain.ExploreBusiness
 import com.fodorico.turnos.domain.QueuePlace
+import com.fodorico.turnos.domain.QueueEntryItem
+import com.fodorico.turnos.domain.ClubFlags
+import com.fodorico.turnos.domain.MembershipPlanItem
+import com.fodorico.turnos.domain.PopularHour
 import com.fodorico.turnos.domain.PostItem
 import com.fodorico.turnos.domain.FaqItem
 import com.fodorico.turnos.domain.ServiceColors
@@ -151,7 +155,20 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
     private val earlier = mutableSetOf<String>()
     private val tips = mutableMapOf<String, Long>()
     private val forgotten = mutableSetOf<String>()
-    private data class DemoQueued(val token: String, val name: String, val phone: String, var status: String, val at: Instant)
+    private data class DemoQueued(
+        val token: String,
+        val name: String,
+        val phone: String,
+        var status: String,
+        val at: Instant,
+        val preferential: Boolean = false,
+        val number: Int = 0,
+        val id: Int = 0,
+    )
+    private val onTheWay = mutableMapOf<String, Instant>()
+    // The demo's one plan, and the customers (by id) who joined it.
+    private val demoPlan = MembershipPlanItem(1, "Plan mensual", "Datos de ejemplo de la demo.", 2_000_000, 15, 2)
+    private val members = mutableSetOf<Int>()
     private val line = mutableListOf<DemoQueued>()
     private val reviews = mutableListOf<Review>()
     private val staff = mutableListOf(StaffMember(0, "rosa@demo.invalid", "Rosa (dueña)", owner = true, active = true))
@@ -576,6 +593,17 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             zone = b.zone,
             waitingEarlier = item.token in earlier,
             deletionRequested = item.token in forgotten,
+            onTheWayAt = onTheWay[item.token],
+            membershipName = if (b.customer.id in members) demoPlan.name else "",
+            includedLeft = if (b.customer.id in members) {
+                val month = b.startsAt.atZone(zone).toLocalDate().withDayOfMonth(1)
+                maxOf(0, demoPlan.includedPerMonth - bookings.count {
+                    it.booking.customer.id == b.customer.id && it.booking.status.active &&
+                        it.booking.startsAt.atZone(zone).toLocalDate().withDayOfMonth(1) == month
+                })
+            } else {
+                0
+            },
         )
     }
 
@@ -1770,6 +1798,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             amenities = listOf("wifi", "card", "coffee"),
             posts = listOf(PostItem(LocalDate.now(clock.withZone(zone)), "Abrimos los sábados", "Datos de ejemplo de la demo.")),
             queueEnabled = true,
+            hasPlans = true,
             closures = now().let { at ->
                 closures.filter { it.endsAt.isAfter(at) && it.startsAt.isBefore(at.plus(Duration.ofDays(60))) }.sortedBy { it.startsAt }.take(5)
             },
@@ -2329,20 +2358,76 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         view(mine(token))
     }
 
-    override suspend fun joinQueue(slug: String, name: String, phone: String): String = mutex.withLock {
+    override suspend fun joinQueue(slug: String, name: String, phone: String, preferential: Boolean): String = mutex.withLock {
         if (slug != business.slug) fail(404, "business_not_found")
         if (name.isBlank()) fail(422, "name_required")
         val token = java.util.UUID.randomUUID().toString().replace("-", "")
-        line += DemoQueued(token, name.trim().take(120), phone.trim().take(40), "waiting", now())
+        val entry = DemoQueued(token, name.trim().take(120), phone.trim().take(40), "waiting", now(), preferential, line.size + 1, id())
+        // Preferential ones go after the other preferential ones waiting, before everyone else.
+        val place = if (preferential) line.indexOfFirst { it.status == "waiting" && !it.preferential }.takeIf { it >= 0 } ?: line.size else line.size
+        line.add(place, entry)
         token
     }
 
     private fun placeOf(token: String): QueuePlace {
         val me = line.firstOrNull { it.token == token } ?: fail(404, "not_found")
-        // The line keeps the order people joined in.
+        // The line keeps its order: preferential first, then who came first.
         val ahead = line.take(line.indexOf(me)).count { it.status == "waiting" }
-        return QueuePlace(business.name, me.name, me.status, if (me.status == "waiting") ahead else 0)
+        val waiting = me.status == "waiting"
+        return QueuePlace(business.name, me.name, me.status, if (waiting) ahead else 0, me.number, me.preferential, if (waiting) ahead * 20 else 0)
     }
+
+    override suspend fun plans(slug: String): List<MembershipPlanItem> = mutex.withLock {
+        if (slug != business.slug) fail(404, "business_not_found")
+        listOf(demoPlan.copy(currency = business.currency))
+    }
+
+    override suspend fun joinPlan(slug: String, planId: Int, customer: CustomerInput): String = mutex.withLock {
+        if (slug != business.slug) fail(404, "business_not_found")
+        if (planId != demoPlan.id) fail(404, "plan_not_found")
+        val who = customerFor(customer)
+        if (!members.add(who.id)) fail(409, "already_member")
+        demoPlan.name
+    }
+
+    override suspend fun popularTimes(slug: String): List<PopularHour> = mutex.withLock {
+        if (slug != business.slug) fail(404, "business_not_found")
+        bookings.map { it.booking }.filter { it.status != BookingStatus.CANCELLED }
+            .groupBy { it.startsAt.atZone(zone).dayOfWeek.value - 1 }
+            .map { (day, items) -> PopularHour(day, items.groupingBy { it.startsAt.atZone(zone).hour }.eachCount().entries.sortedByDescending { it.value }.take(3).map { it.key }) }
+            .sortedBy { it.weekday }
+    }
+
+    override suspend fun onTheWay(token: String): MyBooking = mutex.withLock {
+        val item = mine(token)
+        if (!item.booking.status.active) fail(409, "not_active")
+        onTheWay[token] = now()
+        view(mine(token))
+    }
+
+    override suspend fun myData(token: String): String = mutex.withLock {
+        val b = mine(token).booking
+        val list = bookings.map { it.booking }.filter { it.customer.id == b.customer.id }.sortedBy { it.startsAt }
+        // Plain JVM tests have no org.json, so the export is written by hand.
+        val rows = list.joinToString(",\n") {
+            "    {\"service\": ${jsonText(it.serviceName)}, \"starts_at\": ${jsonText(it.startsAt.toString())}, " +
+                "\"status\": ${jsonText(it.status.name.lowercase())}}"
+        }
+        "{\n  \"business_name\": ${jsonText(business.name)},\n  \"full_name\": ${jsonText(b.customer.fullName)},\n" +
+            "  \"phone\": ${jsonText(b.customer.phone)},\n  \"bookings\": [\n$rows\n  ],\n" +
+            "  \"membership\": ${jsonText(if (b.customer.id in members) demoPlan.name else "")}\n}"
+    }
+
+    override suspend fun queueToday(): List<QueueEntryItem> = mutex.withLock {
+        line.filter { it.status == "waiting" || it.status == "called" }.map { QueueEntryItem(it.id, it.name, it.status, it.number, it.preferential) }
+    }
+
+    override suspend fun queueCallNext() = mutex.withLock {
+        val first = line.firstOrNull { it.status == "waiting" } ?: fail(404, "queue_empty")
+        first.status = "called"
+    }
+
+    override suspend fun clubFlags(): ClubFlags = mutex.withLock { ClubFlags(members.toSet()) }
 
     override suspend fun queuePlace(token: String): QueuePlace = mutex.withLock { placeOf(token) }
 
@@ -2350,4 +2435,21 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
         line.firstOrNull { it.token == token }?.let { if (it.status == "waiting") it.status = "left" }
         placeOf(token)
     }
+}
+
+/** A JSON string literal, escaped by hand. */
+private fun jsonText(value: String): String = buildString {
+    append('"')
+    for (c in value) {
+        when {
+            c == '"' -> append("\\\"")
+            c == '\\' -> append("\\\\")
+            c == '\n' -> append("\\n")
+            c == '\r' -> append("\\r")
+            c == '\t' -> append("\\t")
+            c < ' ' -> append("\\u%04x".format(c.code))
+            else -> append(c)
+        }
+    }
+    append('"')
 }

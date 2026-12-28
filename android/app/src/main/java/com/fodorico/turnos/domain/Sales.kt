@@ -113,6 +113,8 @@ data class BookingCodes(
     val repeatWeeks: Int = 0,
     /** The phone of the person it's for, who gets the reminder too. */
     val attendeePhone: String = "",
+    /** Something they need to come (a ramp, a quiet room). */
+    val accessNeed: String = "",
 )
 
 /** What a booking would cost with the codes given, before booking. */

@@ -48,6 +48,7 @@ from app.bookings import (
     take_seats,
     window,
 )
+from app.club import active_membership, local_day, member_percent_for
 from app.config import Settings
 from app.limits import RateLimiter
 from app.models import (
@@ -60,8 +61,10 @@ from app.models import (
     Coupon,
     Customer,
     GiftCard,
+    MembershipPlan,
     NoShowRule,
     Notification,
+    OneTimeLink,
     Package,
     PriceRule,
     Product,
@@ -336,6 +339,20 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         early_percent=business.early_percent,
         early_days=business.early_days,
         open_matches=business.open_matches,
+        walk_in_weekdays=business.walk_in_weekdays,
+        late_cancel_hours=business.late_cancel_hours,
+        late_cancel_fee_minor=business.late_cancel_fee_minor,
+        no_show_fee_minor=business.no_show_fee_minor,
+        has_plans=await db.scalar(
+            select(MembershipPlan.id)
+            .where(
+                MembershipPlan.business_id == business.id,
+                MembershipPlan.online.is_(True),
+                MembershipPlan.is_active.is_(True),
+            )
+            .limit(1)
+        )
+        is not None,
         facebook=business.facebook,
         tiktok=business.tiktok,
         accepted_methods=list(business.accepted_methods),
@@ -479,6 +496,8 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
                 variants=[VariantItem.model_validate(item) for item in service.variants],
                 request_only=service.request_only,
                 group_discount_percent=service.group_discount_percent,
+                members_only=service.members_only,
+                prepare_text=service.prepare_text,
                 deposit_non_refundable=service.deposit_non_refundable,
                 includes=service.includes,
                 keywords=service.keywords,
@@ -770,6 +789,11 @@ async def create_booking(
     customer = await customer_for(db, business, body.customer)
     if service.only_tag and service.only_tag not in customer.tags:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "members_only")
+    if service.members_only and (
+        await active_membership(db, customer.id, local_day(business, body.starts_at)) is None
+    ):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "plan_only")
+    link = await _one_time_link(db, business, body.link_code, service)
     await check_service_caps(db, service, customer, at)
     if service.requires_service_id and not await db.scalar(
         select(Booking.id)
@@ -861,8 +885,13 @@ async def create_booking(
             business.referral_percent if referrer else 0,
             await birthday_percent_for(db, business, customer, body.starts_at),
             await first_visit_percent_for(db, business, customer),
+            await member_percent_for(db, business, customer, body.starts_at),
         ),
     )
+    if link is not None:
+        link.used_at = at
+        link.booking_id = booking.id
+    booking.access_need = body.access_need
     if referrer:
         customer.referred_by_id = referrer.id
     if business.booking_policy:
@@ -1214,6 +1243,27 @@ CHANGE_ERRORS: dict[int | str, dict[str, object]] = {
     },
     422: {"model": ErrorRead, "description": "slot_unavailable"},
 }
+
+
+async def _one_time_link(
+    db: AsyncSession, business: Business, code: str, service: Service
+) -> OneTimeLink | None:
+    """The business's link that works once, by its code: 404 link_not_found, 409 link_used,
+    422 link_other_service when it's for another service."""
+    if not code:
+        return None
+    link = await db.scalar(
+        select(OneTimeLink)
+        .where(OneTimeLink.business_id == business.id, OneTimeLink.code == code.upper())
+        .with_for_update()
+    )
+    if link is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "link_not_found")
+    if link.used_at is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "link_used")
+    if link.service_id is not None and link.service_id != service.id:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "link_other_service")
+    return link
 
 
 @router.post("/bookings/{token}/cancel", responses=CHANGE_ERRORS)

@@ -80,6 +80,16 @@ async def take_counter_payment(
     booking = await _booking(db, user.business_id, booking_id)
     if booking.status in {BookingStatus.CANCELLED, BookingStatus.EXPIRED}:
         raise HTTPException(status.HTTP_409_CONFLICT, "cancelled")
+    if body.tip_split_resource_id is not None and (
+        body.tip_split_resource_id == booking.resource_id
+        or not await db.scalar(
+            select(Resource.id).where(
+                Resource.id == body.tip_split_resource_id,
+                Resource.business_id == user.business_id,
+            )
+        )
+    ):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_tip_split")
     payment = CounterPayment(
         business_id=user.business_id,
         booking_id=booking.id,
@@ -179,7 +189,12 @@ async def cash_day(user: CurrentUser, db: DbSession, day: date | None = None) ->
         totals[1] += item.tip_minor
         totals[2] += 1
         by_resource[item.resource_id][0] += item.amount_minor
-        by_resource[item.resource_id][1] += item.tip_minor
+        if item.tip_split_resource_id:
+            half = item.tip_minor // 2
+            by_resource[item.tip_split_resource_id][1] += half
+            by_resource[item.resource_id][1] += item.tip_minor - half
+        else:
+            by_resource[item.resource_id][1] += item.tip_minor
     for sale in sales:
         totals = methods[sale.method.value]
         totals[0] += sale.quantity * sale.unit_price_minor

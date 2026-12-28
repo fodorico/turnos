@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from app.auth import CurrentUser, DbSession
 from app.bookings import now
+from app.club import renew_memberships
 from app.models import Booking, Business, Customer, Notification, Service, WaitlistEntry
 from app.notify import notification_status, refresh_birthdays
 from app.schemas import ErrorRead, NotificationRead, WaitlistRead
@@ -25,7 +26,9 @@ async def list_notifications(
     one customer's. Reading the
     outbox queues the next birthday greetings that are due (there's no scheduler yet)."""
     at = now()
-    await refresh_birthdays(db, await db.get_one(Business, user.business_id), at)
+    business = await db.get_one(Business, user.business_id)
+    await refresh_birthdays(db, business, at)
+    await renew_memberships(db, business, at)
     await db.commit()
     query = (
         select(Notification, Customer.full_name, Booking)

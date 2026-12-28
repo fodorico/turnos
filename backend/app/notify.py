@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.club import add_charge, cancel_fee, use_supplies, waive_booking_charge
 from app.config import Settings
 from app.loyalty import card, completed_visits
 from app.models import (
@@ -18,7 +19,9 @@ from app.models import (
     Booking,
     BookingStatus,
     Business,
+    ChargeKind,
     Customer,
+    Membership,
     Notification,
     NotificationKind,
     Resource,
@@ -320,17 +323,28 @@ async def offer_freed_time(
     service = await db.get_one(Service, service_id)
     hour = starts_at.astimezone(ZoneInfo(business.timezone)).hour
     part = "morning" if hour < 13 else "afternoon"
-    for entry in waiting:
-        # Someone who'd rather come at another part of the day keeps waiting.
-        if entry.part_of_day and entry.part_of_day != part:
-            continue
+    entries = [e for e in waiting if not (e.part_of_day and e.part_of_day != part)]
+    # Members hear first; everyone else 15 minutes later, when a member was told.
+    members = set(
+        await db.scalars(
+            select(Membership.customer_id).where(
+                Membership.customer_id.in_([e.customer_id for e in entries]),
+                Membership.ended_at.is_(None),
+                Membership.paused_at.is_(None),
+            )
+        )
+    )
+    later = at + timedelta(minutes=15) if members else at
+    for entry in entries:
+        # Someone who'd rather come at another part of the day keeps waiting (left out above).
         customer = await db.get_one(Customer, entry.customer_id)
         body = (
             f"Hola {called(customer)}, se liberó un horario de {service.name} en "
             f"{business.name} para el {when(business, starts_at)}. Reservalo en "
             f"{page_url(settings, business)} antes de que lo tome otro."
         )
-        await queue(db, business, customer, NotificationKind.WAITLIST, body, at)
+        send_at = at if entry.customer_id in members else later
+        await queue(db, business, customer, NotificationKind.WAITLIST, body, send_at)
         entry.notified_at = at
     if starts_at <= at:
         return
@@ -383,10 +397,23 @@ async def booking_changed(
         own += f" Te pedimos llegar {service.arrive_early_minutes} minutos antes."
     if service.meeting_url:
         own += f" Link de la videollamada: {service.meeting_url}"
+    if service.prepare_text:
+        own += f" Para tu turno: {service.prepare_text}"
     now_status = booking.status
     body: tuple[NotificationKind, str] | None = None
     if now_status == BookingStatus.CANCELLED and before != now_status:
         booking.cancelled_at = at
+        fee = cancel_fee(business, booking, at) if by_customer else 0
+        if fee:
+            await add_charge(db, business, booking, customer, ChargeKind.LATE_CANCEL, fee, at)
+    if now_status == BookingStatus.NO_SHOW and before != now_status:
+        await add_charge(
+            db, business, booking, customer, ChargeKind.NO_SHOW, business.no_show_fee_minor, at
+        )
+    if before == BookingStatus.NO_SHOW and now_status != BookingStatus.NO_SHOW:
+        await waive_booking_charge(db, booking, at)
+    if now_status == BookingStatus.COMPLETED and before != now_status:
+        await use_supplies(db, business, booking)
     if (
         now_status == BookingStatus.COMPLETED
         and before != now_status

@@ -577,6 +577,12 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
     var charging by remember { mutableStateOf(false) }
     var staffNote by remember(booking.id) { mutableStateOf(booking.staffNote) }
     var askReason by remember { mutableStateOf(false) }
+    var flags by remember { mutableStateOf(com.fodorico.turnos.domain.ClubFlags()) }
+    var rebookDays by remember { mutableStateOf(0) }
+    LaunchedEffect(booking.id) {
+        flags = runCatching { panel.clubFlags() }.getOrDefault(com.fodorico.turnos.domain.ClubFlags())
+        rebookDays = runCatching { panel.services().firstOrNull { it.id == booking.serviceId }?.rebookDays ?: 0 }.getOrDefault(0)
+    }
     val appScope = LocalAppScope.current
     val undo = stringResource(R.string.action_undo)
     val who = booking.customer.fullName
@@ -661,6 +667,8 @@ private fun BookingActions(deps: AppDeps, panel: Panel, booking: Booking, busine
                     booking.answers.forEach { Text("${it.question} ${it.answer.ifBlank { "–" }}", style = MaterialTheme.typography.bodySmall) }
                 }
                 if (booking.zone.isNotBlank()) Text(stringResource(R.string.booking_zone, booking.zone), style = MaterialTheme.typography.bodySmall)
+                ClubTags(booking, flags, business.lateToleranceMinutes, deps.clock.instant())
+                NextVisitNote(booking, rebookDays, business.timezone)
                 // When the visit really started and finished, and calling the customer in.
                 if (booking.status == BookingStatus.CONFIRMED) {
                     val visit: (suspend () -> Unit) -> Unit = { work ->
@@ -2433,6 +2441,7 @@ private fun DayTools(panel: Panel, date: LocalDate, today: LocalDate, onChanged:
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     val text = (note.state as? Load.Ready)?.value.orEmpty()
+    if (date == today) PanelQueueCard(panel)
     BorderCard(modifier = Modifier.fillMaxWidth().testTag("day_tools")) {
         Text(
             if (text.isBlank()) stringResource(R.string.day_note_empty) else text,

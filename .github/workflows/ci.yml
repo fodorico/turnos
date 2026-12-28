@@ -51,6 +51,8 @@ jobs:
       PUBLIC_WEB_URL: http://127.0.0.1:8000
       PUBLIC_API_URL: http://127.0.0.1:8000
       COOKIE_SECURE: "false"
+      # The end-to-end run books and joins far more than one visitor would.
+      PUBLIC_BOOKINGS_PER_WINDOW: "500"
     defaults:
       run:
         working-directory: backend

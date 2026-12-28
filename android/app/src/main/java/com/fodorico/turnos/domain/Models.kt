@@ -101,6 +101,8 @@ data class Business(
     val faq: List<FaqItem> = emptyList(),
     /** Messages the team sends often on WhatsApp; {nombre}, {dia} and {hora} are filled in. */
     val quickReplies: List<String> = emptyList(),
+    /** Minutes a customer can arrive late and still be seen; 0 says nothing. */
+    val lateToleranceMinutes: Int = 0,
 )
 
 /** A question customers ask, with the business's answer. */
@@ -376,6 +378,10 @@ data class Booking(
     val finishedAt: Instant? = null,
     /** At the customer's place: the zone they chose. */
     val zone: String = "",
+    /** Something the customer needs to come (a ramp, a quiet room). */
+    val accessNeed: String = "",
+    /** When the customer said they're on their way. */
+    val onTheWayAt: Instant? = null,
 )
 
 /** A weekly series booked from the panel: what got booked, and the times already taken. */
@@ -426,9 +432,39 @@ data class ZoneItem(val name: String, val surchargeMinor: Long = 0)
 data class ExploreBusiness(val slug: String, val name: String, val kind: String = "", val city: String = "", val description: String = "")
 
 /** Where someone is in a business's walk-in line. */
-data class QueuePlace(val businessName: String, val name: String, val status: String, val ahead: Int) {
+data class QueuePlace(
+    val businessName: String,
+    val name: String,
+    val status: String,
+    val ahead: Int,
+    /** Their number for the day, shown on the screen. */
+    val number: Int = 0,
+    val preferential: Boolean = false,
+    /** About how long until their turn. */
+    val waitMinutes: Int = 0,
+) {
     val waiting: Boolean get() = status == "waiting"
 }
+
+/** A monthly plan on the business's page: a percent off every booking and bookings included. */
+data class MembershipPlanItem(
+    val id: Int,
+    val name: String,
+    val description: String,
+    val priceMinor: Long,
+    val discountPercent: Int,
+    val includedPerMonth: Int,
+    val currency: String = "ARS",
+)
+
+/** The hours most booked on one weekday (Monday is 0), busiest first. */
+data class PopularHour(val weekday: Int, val hours: List<Int>)
+
+/** Someone in today's walk-in line, as the panel sees them. */
+data class QueueEntryItem(val id: Int, val name: String, val status: String, val number: Int, val preferential: Boolean)
+
+/** For the agenda: customers with a membership and what each owes in fees. */
+data class ClubFlags(val members: Set<Int> = emptySet(), val debts: Map<Int, Long> = emptyMap())
 
 /** What a service costs with one professional. */
 data class ResourcePrice(val resourceId: Int, val priceMinor: Long)
@@ -533,6 +569,10 @@ data class PublicService(
     val requestOnly: Boolean = false,
     /** A group class: per person off when 2 or more book together. */
     val groupDiscountPercent: Int = 0,
+    /** Only customers with a membership book it online. */
+    val membersOnly: Boolean = false,
+    /** What to bring or how to get ready. */
+    val prepareText: String = "",
 )
 
 /** Finding a service by what the customer types: any word of its name, description or
@@ -637,6 +677,14 @@ data class PublicBusiness(
     /** Booking [earlyDays] days or more ahead takes [earlyPercent] off; 0 is none. */
     val earlyPercent: Int = 0,
     val earlyDays: Int = 0,
+    /** Weekdays (Monday 0) it only takes walk-ins, with no online bookings. */
+    val walkInWeekdays: List<Int> = emptyList(),
+    /** Fees kept as the customer's debt: cancelling within [lateCancelHours], and not coming. */
+    val lateCancelHours: Int = 0,
+    val lateCancelFeeMinor: Long = 0,
+    val noShowFeeMinor: Long = 0,
+    /** It sells membership plans on its page. */
+    val hasPlans: Boolean = false,
 )
 
 /** A coupon shown on the business's page: [percent] says whether [value] is a percent or money. */
@@ -769,6 +817,16 @@ data class MyBooking(
     val deletionRequested: Boolean = false,
     /** The business's own website, to go back to; empty is none. */
     val website: String = "",
+    /** What to bring or how to get ready. */
+    val prepareText: String = "",
+    val accessNeed: String = "",
+    val onTheWayAt: Instant? = null,
+    /** What they owe the business in fees, and the fee if they cancelled now. */
+    val debtMinor: Long = 0,
+    val cancelFeeMinor: Long = 0,
+    /** Their membership's plan, and the bookings it still includes this month. */
+    val membershipName: String = "",
+    val includedLeft: Int = 0,
 )
 
 /** A new booking: [token] is the customer's private key to it, shown only once. */

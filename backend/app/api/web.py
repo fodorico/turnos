@@ -374,6 +374,11 @@ async def panel_fichaje() -> HTMLResponse:
     return _page()
 
 
+@router.get("/panel/membresias")
+async def panel_membresias() -> HTMLResponse:
+    return _page()
+
+
 @router.get("/panel/clientes/{customer_id}")
 async def panel_customer(customer_id: int) -> HTMLResponse:
     return _page()

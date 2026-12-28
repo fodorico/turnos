@@ -3,6 +3,10 @@ package com.fodorico.turnos.data.remote
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.FaqItem
+import com.fodorico.turnos.domain.MembershipPlanItem
+import com.fodorico.turnos.domain.PopularHour
+import com.fodorico.turnos.domain.QueueEntryItem
+import com.fodorico.turnos.domain.ClubFlags
 import com.fodorico.turnos.domain.ActivityEntry
 import com.fodorico.turnos.domain.CounterPayment
 import com.fodorico.turnos.domain.ResourcePrice
@@ -94,8 +98,23 @@ class RemoteBooker(private val api: ApiClient) : Booker {
     override suspend fun forget(token: String): MyBooking =
         TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/forget") as JSONObject)
 
-    override suspend fun joinQueue(slug: String, name: String, phone: String): String =
-        (api.post("/api/public/businesses/${encode(slug)}/queue", JSONObject().put("name", name).put("phone", phone)) as JSONObject).getString("token")
+    override suspend fun joinQueue(slug: String, name: String, phone: String, preferential: Boolean): String =
+        (api.post("/api/public/businesses/${encode(slug)}/queue", JSONObject().put("name", name).put("phone", phone).put("preferential", preferential)) as JSONObject).getString("token")
+
+    override suspend fun plans(slug: String): List<MembershipPlanItem> =
+        TurnosJson.plans(api.get("/api/public/businesses/${encode(slug)}/plans") as JSONArray)
+
+    override suspend fun joinPlan(slug: String, planId: Int, customer: CustomerInput): String =
+        (api.post("/api/public/businesses/${encode(slug)}/plans/$planId/join", JSONObject().put("customer", TurnosJson.customerJson(customer))) as JSONObject).getString("plan_name")
+
+    override suspend fun popularTimes(slug: String): List<PopularHour> =
+        TurnosJson.popularTimes(api.get("/api/public/businesses/${encode(slug)}/popular-times") as JSONArray)
+
+    override suspend fun onTheWay(token: String): MyBooking =
+        TurnosJson.myBooking(api.post("/api/public/bookings/${encode(token)}/on-the-way") as JSONObject)
+
+    override suspend fun myData(token: String): String =
+        (api.get("/api/public/bookings/${encode(token)}/my-data") as JSONObject).toString(2)
 
     override suspend fun queuePlace(token: String): QueuePlace =
         TurnosJson.queuePlace(api.get("/api/public/queue/${encode(token)}") as JSONObject)
@@ -244,6 +263,14 @@ class RemotePanel(private val api: ApiClient, private val token: String) : Panel
         (api.post("/api/bookings/ask-confirm", JSONObject().put("day", day.toString()), token) as JSONObject).getInt("sent")
 
     override suspend fun tomorrowToTeam(): Int = (api.post("/api/team/tomorrow", null, token) as JSONObject).getInt("sent")
+
+    override suspend fun queueToday(): List<QueueEntryItem> = TurnosJson.queueEntries(api.get("/api/queue", token) as JSONArray)
+
+    override suspend fun queueCallNext() {
+        api.post("/api/queue-tools/next", null, token)
+    }
+
+    override suspend fun clubFlags(): ClubFlags = TurnosJson.clubFlags(api.get("/api/club/flags", token) as JSONObject)
 
     private var cached: Business? = null
 

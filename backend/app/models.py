@@ -308,6 +308,29 @@ class Business(Base):
     refund_as_credit: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Customers can say their booking looks for people to join (a match), listed on the page.
     open_matches: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # The walk-in line: the most people at once (0 no limit), the last local time to join
+    # ("HH:MM", empty any time), the day it was closed early, the minutes someone called has to
+    # show up before they're taken off, and the minutes each one takes, for the wait.
+    queue_max: Mapped[int] = mapped_column(default=0, server_default="0")
+    queue_until: Mapped[str] = mapped_column(String(5), default="", server_default="")
+    queue_closed_on: Mapped[date | None] = mapped_column(Date)
+    queue_tolerance_minutes: Mapped[int] = mapped_column(default=0, server_default="0")
+    queue_minutes_each: Mapped[int] = mapped_column(default=20, server_default="20")
+    # Weekdays (Monday 0) it only takes walk-ins: no online bookings those days.
+    walk_in_weekdays: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), default=list, server_default="{}"
+    )
+    # Charges (simulated, kept as the customer's debt): cancelling online within
+    # `late_cancel_hours` of the start, and not coming; the professional gets their percent.
+    late_cancel_hours: Mapped[int] = mapped_column(default=0, server_default="0")
+    late_cancel_fee_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    no_show_fee_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    fee_staff_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # A summary of the day and of the week to the owner's phone (simulated).
+    daily_summary: Mapped[bool] = mapped_column(default=False, server_default="false")
+    weekly_summary: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Fixed expenses of last month are copied into this one by themselves.
+    auto_fixed_expenses: Mapped[bool] = mapped_column(default=False, server_default="false")
     # More places customers find the business, for its page; empty shows none.
     website: Mapped[str] = mapped_column(String(200), default="", server_default="")
     facebook: Mapped[str] = mapped_column(String(100), default="", server_default="")
@@ -343,6 +366,8 @@ class Todo(Base):
     # Who it's for on the team; null is anyone.
     resource_id: Mapped[int | None] = mapped_column(ForeignKey("resources.id", ondelete="SET NULL"))
     due_on: Mapped[date | None] = mapped_column(Date)
+    # A follow-up with a customer (call them that day); null is about no one.
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"))
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -465,6 +490,10 @@ class Resource(Base):
     notify_new: Mapped[bool] = mapped_column(default=False, server_default="false")
     # The secret of their own calendar feed; null has none.
     calendar_token: Mapped[str | None] = mapped_column(String(64), unique=True)
+    # Pay by the hour worked (from the time clock) and the monthly rent of their chair, for
+    # the settlement; 0 is none.
+    hourly_rate_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    chair_rent_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     # The days it takes bookings, for someone who starts or leaves; null is open.
     available_from: Mapped[date | None] = mapped_column(Date)
     available_until: Mapped[date | None] = mapped_column(Date)
@@ -682,6 +711,12 @@ class Service(Base):
     request_only: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Percent off for a booking of 2 people or more in a group class; 0 is none.
     group_discount_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Only customers with an active membership book it online.
+    members_only: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # What the team writes down after each visit of this service, to start from.
+    team_note_template: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    # What to bring or how to get ready, on the page, the booking and its confirmation.
+    prepare_text: Mapped[str] = mapped_column(String(300), default="", server_default="")
     color: Mapped[str] = mapped_column(String(7), default="", server_default="")
     # A group to show it under on the booking page ("Cortes", "Color"); empty shows it first.
     category: Mapped[str] = mapped_column(String(60), default="", server_default="")
@@ -930,6 +965,10 @@ class Booking(Base):
     # When the team marked the visit started and finished, to compare with what it should take.
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Something the customer needs to come (a ramp, a quiet room), told when booking.
+    access_need: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    # When the customer said, from their link, that they're on their way.
+    on_the_way_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Who it's for, when it isn't the customer who booked (a child, a pet).
     attendee_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
     # When it was cancelled, by anyone.
@@ -1055,6 +1094,10 @@ class NotificationKind(StrEnum):
     PACKAGE_ENDING = "package_ending"
     # Someone waiting in the line or the room is called in.
     CALLED = "called"
+    # Their membership renews soon.
+    MEMBERSHIP = "membership"
+    # A fee for cancelling late or not coming was added to what they owe.
+    CHARGE = "charge"
 
 
 class Notification(Base):
@@ -1386,6 +1429,10 @@ class CounterPayment(Base):
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     tip_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     note: Mapped[str] = mapped_column(String(200), default="")
+    # The tip goes half to this other professional too; null is all to the one who served.
+    tip_split_resource_id: Mapped[int | None] = mapped_column(
+        ForeignKey("resources.id", ondelete="SET NULL")
+    )
     taken_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
@@ -1420,6 +1467,8 @@ class Product(Base):
     category: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # Who the business buys it from; empty is none.
     supplier: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    # The supplier's phone, to order by WhatsApp; empty is none.
+    supplier_phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
     # Customers can ask for it when booking, to pick it up and pay at the visit.
     online: Mapped[bool] = mapped_column(default=False, server_default="false")
     is_active: Mapped[bool] = mapped_column(default=True)
@@ -1621,6 +1670,15 @@ class QueueEntry(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     status: Mapped[QueueStatus] = mapped_column(_enum(QueueStatus, 10), default=QueueStatus.WAITING)
     called_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Attended first: older people, pregnant women, people with a disability.
+    preferential: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Their number for the day (A-12), shown on their phone and the screen.
+    number: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The team moved them up or down: lower goes first; 0 keeps the order they came.
+    sort_key: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Whether the "one person ahead" message went (simulated).
+    next_notice_sent: Mapped[bool] = mapped_column(default=False, server_default="false")
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -1638,4 +1696,174 @@ class StaffMessage(Base):
     kind: Mapped[str] = mapped_column(String(20))
     to: Mapped[str] = mapped_column(String(254))
     body: Mapped[str] = mapped_column(String(2000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ChargeKind(StrEnum):
+    LATE_CANCEL = "late_cancel"
+    NO_SHOW = "no_show"
+
+
+class CustomerCharge(Base):
+    """A fee for cancelling late or not coming, kept as the customer's debt until it's paid at
+    the counter or the team waives it (simulated: no card is charged)."""
+
+    __tablename__ = "customer_charges"
+    __table_args__ = (CheckConstraint("amount_minor > 0", name="charge_amount_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.id", ondelete="CASCADE"), index=True
+    )
+    booking_id: Mapped[int | None] = mapped_column(
+        ForeignKey("bookings.id", ondelete="SET NULL"), unique=True
+    )
+    resource_id: Mapped[int | None] = mapped_column(ForeignKey("resources.id", ondelete="SET NULL"))
+    kind: Mapped[ChargeKind] = mapped_column(_enum(ChargeKind, 12))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    # The professional's part of it.
+    staff_minor: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    waived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class MembershipPlan(Base):
+    """A monthly plan customers join: a percent off every booking and bookings included."""
+
+    __tablename__ = "membership_plans"
+    __table_args__ = (
+        CheckConstraint("price_minor >= 0", name="plan_price_not_negative"),
+        CheckConstraint(
+            "discount_percent BETWEEN 0 AND 100", name="plan_discount_between_0_and_100"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    price_minor: Mapped[int] = mapped_column(BigInteger)
+    discount_percent: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Bookings a month that cost nothing; 0 is none.
+    included_per_month: Mapped[int] = mapped_column(default=0, server_default="0")
+    # Customers can join it from the booking page (simulated payment).
+    online: Mapped[bool] = mapped_column(default=False, server_default="false")
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Membership(Base):
+    """A customer's plan: active from `started_on` and renewed every month on `renews_on`."""
+
+    __tablename__ = "memberships"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.id", ondelete="CASCADE"), index=True
+    )
+    plan_id: Mapped[int] = mapped_column(ForeignKey("membership_plans.id", ondelete="CASCADE"))
+    started_on: Mapped[date] = mapped_column(Date)
+    renews_on: Mapped[date] = mapped_column(Date)
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Whether the "renews in 3 days" message went for the current `renews_on` (simulated).
+    notice_for: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class OtherIncome(Base):
+    """Money taken at the counter that isn't for a booking: a debt paid, a membership."""
+
+    __tablename__ = "other_income"
+    __table_args__ = (CheckConstraint("amount_minor > 0", name="other_income_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id", ondelete="SET NULL"))
+    # "charge" or "membership".
+    kind: Mapped[str] = mapped_column(String(12))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    method: Mapped[CounterMethod] = mapped_column(_enum(CounterMethod, 10))
+    note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+
+
+class ServiceSupply(Base):
+    """A product a service uses up each time (a dye, a mask), taken from the stock when the
+    visit is done and counted in the service's cost."""
+
+    __tablename__ = "service_supplies"
+    __table_args__ = (CheckConstraint("quantity > 0", name="supply_quantity_positive"),)
+
+    service_id: Mapped[int] = mapped_column(
+        ForeignKey("services.id", ondelete="CASCADE"), primary_key=True
+    )
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), primary_key=True
+    )
+    quantity: Mapped[int] = mapped_column(default=1)
+
+
+class CustomerFormula(Base):
+    """A formula or recipe used on a customer (a color, a mix), dated, for the next visit."""
+
+    __tablename__ = "customer_formulas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.id", ondelete="CASCADE"), index=True
+    )
+    text: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CustomerFile(Base):
+    """A picture or a document on a customer's card (a before and after, a form), kept in the
+    database (at most 2 MB)."""
+
+    __tablename__ = "customer_files"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    content_type: Mapped[str] = mapped_column(String(80))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class OneTimeLink(Base):
+    """A booking link that works once: the business sends it to one person."""
+
+    __tablename__ = "one_time_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(
+        ForeignKey("businesses.id", ondelete="CASCADE"), index=True
+    )
+    code: Mapped[str] = mapped_column(String(16), unique=True)
+    label: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    service_id: Mapped[int | None] = mapped_column(ForeignKey("services.id", ondelete="CASCADE"))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
