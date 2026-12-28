@@ -479,8 +479,7 @@ fun DelayDialog(panel: Panel, onDismiss: () -> Unit) {
 /** Argentine holidays as closed days: the fixed ones ticked, the movable ones to confirm. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun HolidaysDialog(panel: Panel, timezone: String, onDismiss: () -> Unit) {
-    val zone = remember(timezone) { runCatching { java.time.ZoneId.of(timezone) }.getOrDefault(java.time.ZoneId.systemDefault()) }
+fun HolidaysDialog(panel: Panel, zone: java.time.ZoneId, onDismiss: () -> Unit) {
     val today = remember { java.time.LocalDate.now(zone) }
     var year by remember { mutableIntStateOf(today.year) }
     val picked = remember { mutableStateListOf<java.time.LocalDate>() }
