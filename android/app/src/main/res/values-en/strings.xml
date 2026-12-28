@@ -1834,4 +1834,5 @@
     <string name="combo_name">Name (empty uses the services)</string>
     <string name="combo_discount">Discount %</string>
     <string name="combo_create">Create combo</string>
+    <string name="price_list_share">Share price list</string>
 </resources>

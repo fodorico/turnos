@@ -1022,6 +1022,7 @@ async def portal(
         full_name=customer.full_name,
         phone=customer.phone,
         email=customer.email or "",
+        contact_preference=customer.contact_preference or "",
         upcoming=sorted(upcoming, key=lambda b: b.starts_at),
         past=past[:20],
         points=customer.points,

@@ -6,7 +6,8 @@ from httpx import AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.test_tanda122_api import free
+from tests.helpers import a_week_ahead, at
+from tests.test_tanda122_api import body, free
 
 
 async def test_a_combo_adds_up_its_services(client: AsyncClient) -> None:
@@ -88,3 +89,27 @@ async def test_a_scheduled_raise_applies_on_its_day(
     assert schedules[0]["applied_at"] is not None
     late = await client.delete(f"/api/price-schedules/{schedules[0]['id']}")
     assert late.json()["detail"] == "already_applied"
+
+
+async def test_the_portal_keeps_the_contact_preference(
+    client: AsyncClient, other_client: AsyncClient
+) -> None:
+    setup = await free(client)
+    await client.patch("/api/business", json={"customer_portal": True})
+    url = f"/api/public/businesses/{setup['slug']}/portal"
+    phone = "+54 9 11 5555-0000"
+    await other_client.post(
+        f"/api/public/businesses/{setup['slug']}/bookings", json=body(setup, at(a_week_ahead(), 9))
+    )
+    asked = (await other_client.post(f"{url}/code", json={"phone": phone})).json()
+    entered = await other_client.post(
+        f"{url}/enter", json={"phone": phone, "code": asked["demo_code"]}
+    )
+    assert entered.status_code == 200, entered.text
+    token = entered.json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    wrong = await other_client.patch(url, json={"contact_preference": "call"}, headers=headers)
+    assert wrong.status_code == 422
+    saved = await other_client.patch(url, json={"contact_preference": "llamada"}, headers=headers)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["contact_preference"] == "llamada"

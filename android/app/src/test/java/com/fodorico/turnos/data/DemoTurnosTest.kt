@@ -2557,3 +2557,16 @@ class DemoCombosTest {
         assertTrue(demo.services().all { it.priceMinor % 10_000 == 0L })
     }
 }
+
+class PriceListTest {
+    @Test
+    fun theListGroupsByCategoryAndAsksWhenThereIsNoPrice() = runTest {
+        val demo = DemoTurnos(Clock.fixed(Instant.parse("2027-03-01T11:00:00Z"), ZoneOffset.UTC))
+        val text = com.fodorico.turnos.domain.PriceList.text("Peluquería", demo.services(), "ARS", "https://ejemplo.com/peluqueria")
+        assertTrue(text.startsWith("Lista de precios de Peluquería"))
+        assertTrue(text.contains("- Corte: "))
+        assertTrue(text.endsWith("Reservá en https://ejemplo.com/peluqueria"))
+        val free = com.fodorico.turnos.domain.PriceList.text("X", listOf(demo.services().first().copy(priceMinor = 0)), "ARS", null)
+        assertTrue(free.contains("Consultar"))
+    }
+}

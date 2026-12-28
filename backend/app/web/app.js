@@ -3048,6 +3048,12 @@ const TRANSLATIONS = {
     "Ya tenés 12 aumentos programados.": "You already have 12 scheduled raises.",
     "{0} minutos, {1} en vez de {2}.": "{0} minutes, {1} instead of {2}.",
     "{0}% el {1}": "{0}% on {1}",
+    "Desde ": "From ",
+    "Lista de precios de {0}": "Price list of {0}",
+    "Los precios pueden cambiar. El precio final es el del turno que reservás.": "Prices may change. The final price is the one of the booking you make.",
+    "No encontramos ese negocio.": "We couldn't find that business.",
+    "Prefiero que me contacten por": "I'd rather be contacted by",
+    "Ver la lista de precios": "See the price list",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -6058,6 +6064,12 @@ const TRANSLATIONS = {
     "Ya tenés 12 aumentos programados.": "Você já tem 12 aumentos agendados.",
     "{0} minutos, {1} en vez de {2}.": "{0} minutos, {1} em vez de {2}.",
     "{0}% el {1}": "{0}% em {1}",
+    "Desde ": "A partir de ",
+    "Lista de precios de {0}": "Tabela de preços de {0}",
+    "Los precios pueden cambiar. El precio final es el del turno que reservás.": "Os preços podem mudar. O preço final é o do horário que você reservar.",
+    "No encontramos ese negocio.": "Não encontramos esse negócio.",
+    "Prefiero que me contacten por": "Prefiro ser contatado por",
+    "Ver la lista de precios": "Ver a tabela de preços",
   },
 };
 
@@ -15607,6 +15619,7 @@ async function portalPage(slug) {
     let me;
     try { me = await call(""); } catch { sessionStorage.removeItem(key); return enterForm(); }
     const email = el("input", { type: "email", value: me.email, maxlength: 120, "aria-label": t("Email") });
+    const reach = el("select", { class: "portal-reach", "aria-label": t("Prefiero que me contacten por") }, ...[["", t("Como le quede cómodo al negocio")], ["whatsapp", "WhatsApp"], ["llamada", t("Llamada")], ["email", "Email"], ["sms", "SMS"]].map(([v, l]) => el("option", { value: v, selected: (me.contact_preference || "") === v || null }, l)));
     const redeem = me.can_redeem && el("button", { class: "btn secondary small-btn portal-redeem", type: "button", onclick: () => busyDo(redeem, async () => { await call("/redeem", {}); await draw(); }, t("Tus puntos ya son saldo a favor")) }, t("Usar mis puntos"));
     show(head,
       el("section", { class: "card portal-me" }, el("h2", {}, t("Hola, {0}", me.full_name.split(" ")[0])),
@@ -15619,8 +15632,8 @@ async function portalPage(slug) {
         el("a", { class: "btn small-btn", href: `/${slug}` }, t("Reservar otro"))),
       me.past.length > 0 && el("details", { class: "card" }, el("summary", {}, t("Turnos anteriores")), el("ul", { class: "plain-list small" }, me.past.map(item))),
       (me.gift_cards.length || me.packages.length) ? el("section", { class: "card" }, el("h2", {}, t("Gift cards y bonos")), el("ul", { class: "plain-list small" }, [...me.gift_cards, ...me.packages].map((x) => el("li", {}, x)))) : null,
-      el("section", { class: "card" }, el("h2", {}, t("Mis datos")), el("label", {}, t("Email"), email),
-        el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, () => call("", { email: email.value.trim() }, "PATCH"), t("Guardado")) }, t("Guardar")),
+      el("section", { class: "card" }, el("h2", {}, t("Mis datos")), el("label", {}, t("Email"), email), el("label", {}, t("Prefiero que me contacten por"), reach),
+        el("button", { class: "btn secondary small-btn portal-save", type: "button", onclick: (event) => busyDo(event.currentTarget, () => call("", { email: email.value.trim(), contact_preference: reach.value }, "PATCH"), t("Guardado")) }, t("Guardar")),
         el("button", { class: "btn secondary small-btn portal-out", type: "button", onclick: async () => { await call("/out", {}).catch(() => null); sessionStorage.removeItem(key); enterForm(); } }, t("Salir"))));
   };
   if (sessionStorage.getItem(key)) await draw();
