@@ -824,7 +824,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                         FilterChip(
                             selected = resourceId == resource.id,
                             onClick = { resourceId = resource.id; slot = null; deps.onResourceChosen(slug, resource.id) },
-                            label = { Text(resource.priceMinor?.let { "${resource.name} · ${Money.format(it, business.currency)}" } ?: resource.name) },
+                            label = { Text((resource.priceMinor?.let { "${resource.name} · ${Money.format(it, business.currency)}" } ?: resource.name) + resource.stars(appLocale())) },
                             modifier = Modifier.testTag("book_resource_${resource.id}"),
                         )
                     }

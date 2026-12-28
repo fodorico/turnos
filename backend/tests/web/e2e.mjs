@@ -48,7 +48,7 @@ async function open(path, session) {
 }
 async function waitFor(w, test, label) {
   // A page still loading (nothing drawn yet) gets more time: CI machines can be slow.
-  for (let i = 0; i < 240 || (i < 600 && !w.document.getElementById("app").textContent.trim()); i++) {
+  for (let i = 0; i < 240 || (i < 1200 && !w.document.getElementById("app").textContent.trim()); i++) {
     if (test()) return;
     await sleep(50);
   }

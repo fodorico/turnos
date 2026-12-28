@@ -11616,7 +11616,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       // The professional chosen, with their few words when they have them.
       const chosen = service.resources.find((r) => r.id === state.resource);
       resources.replaceChildren(...[el("label", {}, t("¿Con quién?")),
-        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, (r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name) + placeOf(business, r)])], state.resource, (value) => {
+        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, (r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name) + proStars(r) + placeOf(business, r)])], state.resource, (value) => {
           state.resource = value;
           if (value === null) localStorage.removeItem(`turnos.pro.${business.slug}`);
           else localStorage.setItem(`turnos.pro.${business.slug}`, String(value));
@@ -15238,6 +15238,12 @@ function questionField(q) {
     input = el("input", { maxlength: 500, class: "q-answer", required: q.required && !q.new_only || null });
   }
   return { node: el("label", {}, title, input, hint && el("small", { class: "field-hint block" }, hint)), input };
+}
+
+/** " · ★ 4,8" after a professional's name, once they have a few visible reviews. */
+function proStars(resource) {
+  if (resource.rating_average === null || resource.rating_average === undefined || (resource.rating_count || 0) < 3) return "";
+  return ` · ★ ${resource.rating_average.toLocaleString(LOCALE, { maximumFractionDigits: 1 })}`;
 }
 
 /** " · Sede Palermo" after a professional's name, when the business has branches. */

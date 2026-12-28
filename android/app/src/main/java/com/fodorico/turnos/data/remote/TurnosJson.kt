@@ -634,6 +634,8 @@ object TurnosJson {
                         it.optJSONArray("languages")?.strings().orEmpty(),
                         it.optJSONArray("portfolio")?.strings().orEmpty().filter { url -> url.startsWith("https://") },
                         if (it.isNull("location_id") || !it.has("location_id")) null else it.getInt("location_id"),
+                        it.doubleOrNull("rating_average"),
+                        it.optInt("rating_count"),
                     )
                 },
                 questions = questions(service.optJSONArray("questions")),
