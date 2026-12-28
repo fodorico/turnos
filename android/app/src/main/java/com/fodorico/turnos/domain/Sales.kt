@@ -115,6 +115,8 @@ data class BookingCodes(
     val attendeePhone: String = "",
     /** Something they need to come (a ramp, a quiet room). */
     val accessNeed: String = "",
+    /** A link that works once, from the business. */
+    val linkCode: String = "",
 )
 
 /** What a booking would cost with the codes given, before booking. */

@@ -232,6 +232,8 @@ fun CustomerDialog(deps: AppDeps, panel: Panel, business: Business, customerId: 
                         }
                     }
                     CustomerPackages(panel, business, card.id)
+                    CustomerClubCard(panel, business, card.id)
+                    CustomerOfficeActions(panel, business, card.id, onChanged)
                     Text(stringResource(R.string.customer_history), style = MaterialTheme.typography.titleSmall)
                     if (card.history.isEmpty()) Text(stringResource(R.string.customer_history_empty))
                     card.history.forEach { booking ->
@@ -287,7 +289,11 @@ private fun messageStatus(status: MessageStatus): String = stringResource(
 /** The outbox: what the customers got, or will get, and when. */
 @Composable
 fun MessagesDialog(panel: Panel, business: Business, onDismiss: () -> Unit) {
-    val loaded = rememberLoad(Unit) { panel.messages() }
+    var messagesVersion by remember { mutableIntStateOf(0) }
+    val loaded = rememberLoad(messagesVersion) { panel.messages() }
+    val messagesScope = rememberCoroutineScope()
+    val messagesSnackbar = LocalSnackbar.current
+    val messagesContext = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.messages_title)) },
@@ -304,6 +310,18 @@ fun MessagesDialog(panel: Panel, business: Business, onDismiss: () -> Unit) {
                                     style = MaterialTheme.typography.labelMedium,
                                 )
                                 Text(message.body, style = MaterialTheme.typography.bodySmall)
+                                if (message.status == MessageStatus.SCHEDULED) {
+                                    TextButton(onClick = {
+                                        messagesScope.launch {
+                                            try {
+                                                panel.cancelMessage(message.id)
+                                                messagesVersion++
+                                            } catch (e: Exception) {
+                                                messagesSnackbar.showSnackbar(errorMessage(messagesContext, e))
+                                            }
+                                        }
+                                    }, modifier = Modifier.testTag("message_cancel_${message.id}")) { Text(stringResource(R.string.message_cancel)) }
+                                }
                             }
                         }
                     }

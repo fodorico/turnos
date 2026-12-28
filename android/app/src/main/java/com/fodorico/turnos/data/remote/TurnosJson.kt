@@ -184,7 +184,7 @@ object TurnosJson {
         .put("birthday_message", settings.birthdayMessage)
         .put("brand_color", settings.brandColor)
 
-    fun block(json: JSONObject) = Block(json.getInt("id"), json.instant("starts_at"), json.instant("ends_at"), json.optString("reason"))
+    fun block(json: JSONObject) = Block(json.getInt("id"), json.instant("starts_at"), json.instant("ends_at"), json.optString("reason"), json.optBoolean("pending"))
 
     fun blockJson(startsAt: Instant, endsAt: Instant, reason: String): JSONObject =
         JSONObject().put("starts_at", startsAt.toString()).put("ends_at", endsAt.toString()).put("reason", reason)
@@ -376,6 +376,9 @@ object TurnosJson {
             zone = json.optString("zone"),
             accessNeed = json.optString("access_need"),
             onTheWayAt = json.instantOrNull("on_the_way_at"),
+            flagged = json.optBoolean("flagged"),
+            labels = json.optJSONArray("labels")?.let { list -> (0 until list.length()).map { list.getString(it) } }.orEmpty(),
+            proposedStartsAt = json.instantOrNull("proposed_starts_at"),
         )
     }
 
@@ -697,6 +700,8 @@ object TurnosJson {
                 it.optInt("sessions"),
                 it.optLong("price_minor"),
                 it.optJSONArray("service_names")?.let { names -> (0 until names.length()).map(names::getString) }.orEmpty(),
+                id = it.optInt("id"),
+                validDays = if (it.isNull("valid_days")) null else it.optInt("valid_days"),
             )
         }.orEmpty(),
         promos = json.optJSONArray("promos")?.map {
@@ -796,6 +801,13 @@ object TurnosJson {
         cancelFeeMinor = json.optLong("cancel_fee_minor"),
         membershipName = json.optString("membership_name"),
         includedLeft = json.optInt("included_left"),
+        note = json.optString("note"),
+        lateMinutes = if (json.has("late_minutes") && !json.isNull("late_minutes")) json.getInt("late_minutes") else null,
+        messagesOff = json.optBoolean("messages_off"),
+        openSpots = json.optInt("open_spots"),
+        openNote = json.optString("open_note"),
+        contactPreference = json.optString("contact_preference"),
+        photos = json.optInt("photos"),
     )
 
     fun receipt(json: JSONObject) = Receipt(
@@ -931,6 +943,7 @@ object TurnosJson {
         if (codes.repeatWeeks > 0) body.put("repeat_weeks", codes.repeatWeeks)
         if (codes.attendeePhone.isNotBlank()) body.put("attendee_phone", codes.attendeePhone.trim())
         if (codes.accessNeed.isNotBlank()) body.put("access_need", codes.accessNeed.trim().take(200))
+        if (codes.linkCode.isNotBlank()) body.put("link_code", codes.linkCode.trim().take(16))
         return body
     }
 

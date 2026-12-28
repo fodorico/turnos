@@ -375,7 +375,9 @@ async def get_public_business(slug: str, db: DbSession) -> PublicBusinessRead:
         success_message=business.success_message,
         show_team=business.show_team,
         tax_percent=business.tax_percent,
-        packages=await _public_packages(db, business) if business.show_packages else [],
+        packages=await _public_packages(db, business)
+        if business.show_packages or business.sell_packages
+        else [],
         attended_count=await db.scalar(
             select(func.count(Booking.id)).where(
                 Booking.business_id == business.id, Booking.status == BookingStatus.COMPLETED
@@ -1048,6 +1050,7 @@ async def _public_packages(db: DbSession, business: Business) -> list[PublicPack
     }
     return [
         PublicPackage(
+            id=package.id,
             name=package.name,
             sessions=package.sessions,
             price_minor=package.price_minor,

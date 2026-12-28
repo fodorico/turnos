@@ -246,6 +246,9 @@ async def test_shop_line_and_quotes(client: AsyncClient, other_client: AsyncClie
         },
     )
     assert package.status_code == 201, package.text
+    # The page lists the package with its id, which is how the web and the app buy it.
+    page = (await other_client.get(f"/api/public/businesses/{slug}")).json()
+    assert [p["id"] for p in page["packages"]] == [package.json()["id"]]
     bought = await other_client.post(
         f"/api/public/businesses/{slug}/packages/{package.json()['id']}/buy",
         json={"buyer": customer()},

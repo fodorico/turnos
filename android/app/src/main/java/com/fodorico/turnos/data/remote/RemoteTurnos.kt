@@ -1,5 +1,9 @@
 package com.fodorico.turnos.data.remote
 
+import com.fodorico.turnos.data.MorePanel
+import com.fodorico.turnos.data.VisitBooker
+import com.fodorico.turnos.data.OfficePanel
+import com.fodorico.turnos.data.ClubPanel
 import com.fodorico.turnos.data.Booker
 import com.fodorico.turnos.data.Panel
 import com.fodorico.turnos.domain.FaqItem
@@ -70,7 +74,7 @@ import java.time.LocalDate
 private fun encode(value: String): String = URLEncoder.encode(value, Charsets.UTF_8)
 
 /** The customer's side, against a Turnos server; needs no account. */
-class RemoteBooker(private val api: ApiClient) : Booker {
+class RemoteBooker(private val api: ApiClient) : Booker, VisitBooker by RemoteVisit(api) {
     override suspend fun availabilityFor(slug: String, serviceId: Int, day: LocalDate, resourceId: Int?, seats: Int, extraIds: List<Int>, variant: Int?): List<Slot> {
         if (variant == null) return availability(slug, serviceId, day, resourceId, seats, extraIds)
         val resource = resourceId?.let { "&resource_id=$it" }.orEmpty()
@@ -248,7 +252,7 @@ class RemoteBooker(private val api: ApiClient) : Booker {
 }
 
 /** The business's side, with the owner's session [token]. */
-class RemotePanel(private val api: ApiClient, private val token: String) : Panel {
+class RemotePanel(private val api: ApiClient, private val token: String) : Panel, ClubPanel by RemoteClub(api, token), OfficePanel by RemoteOffice(api, token), MorePanel by RemoteMore(api, token) {
     override suspend fun startVisit(bookingId: Int): Booking =
         TurnosJson.booking(api.post("/api/bookings/$bookingId/start", null, token) as JSONObject)
 

@@ -1267,7 +1267,7 @@ fun BookScreen(deps: AppDeps, slug: String, serviceId: Int, replace: (Route) -> 
                                 answers.map { it.trim() },
                                 BookingCodes(coupon, giftCard, usePackage, acceptPolicy = policyAccepted, address = address, attendeeName = attendee, accessCode = accessCode, insurance = insurance, document = document,
                                     invoiceTaxId = if (wantsInvoice && taxId.count { it.isDigit() } >= 8) taxId else "", emergencyContact = emergency,
-                                    variant = variant, zone = zonePick?.name.orEmpty(), acceptConsent = consented, repeatWeeks = repeatWeeks, accessNeed = accessNeed),
+                                    variant = variant, zone = zonePick?.name.orEmpty(), acceptConsent = consented, repeatWeeks = repeatWeeks, accessNeed = accessNeed, linkCode = PendingLinks.codeFor(slug, serviceId)),
                                 seats,
                                 extraIds,
                                 payAll && !usePackage,

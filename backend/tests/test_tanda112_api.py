@@ -106,7 +106,8 @@ async def test_fees_for_late_cancel_and_no_show(
             "cancel_until_hours": 1,
         },
     )
-    day = a_week_ahead()
+    # Six days ahead is always inside the 168 hours, whatever time the test runs.
+    day = a_week_ahead() - timedelta(days=1)
     made = await book(other_client, setup, at(day, 9))
     token = made["manage_token"]
     view = (await other_client.get(f"/api/public/bookings/{token}")).json()
