@@ -145,6 +145,7 @@ los pagos online y los mensajes (WhatsApp, email) están simulados por ahora.
 - **Tanda 127, mensajes de error:** cada error que puede devolver el servidor tiene su mensaje claro en la web y en la app, en los tres idiomas (antes 62 en la web y 121 en la app decían "Algo salió mal"), con una prueba automática que lo cuida (v0.127.0).
 - **Tanda 128, demora del día:** desde la agenda web o el menú del negocio en la app se marca cuántos minutos de demora hay hoy; los clientes de hoy la ven en su turno (con la hora estimada en la web), en la página del negocio y en la pantalla de sala, y con un tilde se les avisa a los que faltan (simulado). Se borra sola al día siguiente (v0.128.0).
 - **Tanda 129, feriados:** en Feriados de Argentina se suman los cuatro trasladables (Güemes, San Martín, Diversidad Cultural, Soberanía) movidos al lunes que indica la Ley 27.399; vienen sin tildar para confirmarlos, porque el Gobierno puede cambiarlos. La app tiene Feriados de Argentina en el menú del negocio, para cerrar esos días (v0.129.0).
+- **Tanda 130:** quien reserva desde la app ve en la página del negocio la demora del día, igual que en la web (v0.130.0).
 - **Resumen del día:** arriba de la agenda, con lo previsto a cobrar.
 - **Repetir un turno:** desde el turno, en 1 a 4 semanas a la misma hora.
 - **Aviso de seña por vencer:** mensaje simulado al cliente antes de que se libere el horario.

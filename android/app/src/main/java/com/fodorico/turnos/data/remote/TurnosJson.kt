@@ -737,6 +737,7 @@ object TurnosJson {
         pointsPerThousand = json.optInt("points_per_thousand"),
         customerPortal = json.optBoolean("customer_portal"),
         finder = finder(json.optJSONArray("finder")),
+        delayMinutes = json.optInt("delay_minutes"),
         packages = json.optJSONArray("packages")?.map {
             PublicPackage(
                 it.getString("name"),

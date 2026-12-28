@@ -293,6 +293,9 @@ fun BusinessPageScreen(deps: AppDeps, slug: String, go: (Route) -> Unit) {
                     }
                 }
             }
+            if (business.delayMinutes > 0) {
+                Text(stringResource(R.string.delay_business_note, business.delayMinutes), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("business_delay_note"))
+            }
             Text(stringResource(R.string.services_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
             ShortcutChips(business.shortcuts, shortcut) { shortcut = it }
             FinderCard(business.finder, business.services.associate { it.id to it.name }) { ids ->

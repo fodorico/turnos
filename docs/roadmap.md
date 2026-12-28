@@ -190,3 +190,4 @@ Cuarta ronda:
 - [x] Ronda 62 (v0.127.0): mensajes claros para todos los errores del servidor: 62 se mostraban como "Algo salió mal" en la web y 121 en la app (ahora en español, inglés y portugués), con una prueba que avisa si aparece un error nuevo sin mensaje.
 - [x] Ronda 63 (v0.128.0): demora del día: el equipo marca desde la agenda o la app que va atrasado, los clientes de hoy la ven en su turno, en la página del negocio y en la pantalla de sala, y se puede avisar a los que faltan (simulado). Se borra sola a la medianoche.
 - [x] Ronda 64 (v0.129.0): feriados trasladables de Argentina con la fecha que da la Ley 27.399 (para confirmar), feriados de Argentina también en la app, y una espera del e2e web más tolerante con la CI lenta.
+- [x] Ronda 65 (v0.130.0): la demora del día también aparece en la página del negocio dentro de la app.

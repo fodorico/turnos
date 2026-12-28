@@ -1981,6 +1981,7 @@ class DemoTurnos(private val clock: Clock = Clock.systemUTC()) : Panel, Booker {
             pointsPerThousand = moreLong("points_per_thousand").toInt(),
             customerPortal = moreValues["customer_portal"] == true,
             finder = Finder.forPage(finderSteps, services.filter { it.active && it.online }.map { it.id }.toSet()),
+            delayMinutes = delayNow(),
             sellPackages = salesPackages.any { it.active },
             packages = salesPackages.filter { it.active }.map { p ->
                 PublicPackage(p.name, p.sessions, p.priceMinor, services.filter { it.id in p.serviceIds }.map { it.name }, p.id, p.validDays)
