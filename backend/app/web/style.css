@@ -857,3 +857,15 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .preview-item .bubble { background: var(--accent-soft); border-radius: 12px; padding: 8px 12px; }
 .booking-history { margin: 6px 0 0; padding-left: 18px; }
 .closes-at, .opens-at { margin-left: 4px; }
+
+/* Tanda 122 */
+.place-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.points-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; margin: 8px 0; }
+.embed-code, .key-shown { white-space: pre-wrap; word-break: break-all; background: var(--surface-2, #f4f4f5); padding: 8px; border-radius: 8px; }
+.question-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.question-row .q-label { flex: 1 1 220px; }
+.question-row .q-options, .question-row .q-help { flex: 1 1 180px; }
+.locations-block { margin-top: 12px; }
+.location-item { margin-bottom: 6px; }
+.resource-location { max-width: 200px; }

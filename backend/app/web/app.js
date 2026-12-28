@@ -2789,6 +2789,149 @@ const TRANSLATIONS = {
     "Es la misma persona de la membresía.": "It's the membership's own person.",
     "El horario de espera tiene que empezar antes de terminar.": "The waiting hours have to start before they end.",
     "Ese horario no está en la encuesta.": "That time isn't in the poll.",
+    " (valen {0})": " (worth {0})",
+    " Los clientes entran con un código a su teléfono y ven sus turnos, puntos y saldo": " Customers sign in with a code to their phone and see their bookings, points and credit",
+    " Solo la primera vez": " First time only",
+    " · valen {0}": " · worth {0}",
+    "Agregar sede": "Add branch",
+    "Agregar webhook": "Add webhook",
+    "Alguna respuesta no es válida: revisá las preguntas.": "An answer isn't valid: check the questions.",
+    "Atiende en {0}": "Works at {0}",
+    "Ayuda": "Help",
+    "Ayuda (opcional)": "Help (optional)",
+    "Botón flotante": "Floating button",
+    "Botón para tu web": "Button for your website",
+    "Cada sede tiene su dirección. Los mensajes y la página dicen en qué sede es el turno.": "Each branch has its address. Messages and the page say which branch the booking is at.",
+    "Cambiar el texto y el color del botón": "Change the button's words and color",
+    "Clave creada: copiala ahora, no se vuelve a mostrar": "Key created: copy it now, it won't be shown again",
+    "Clave para verificar la firma: ": "Key to check the signature: ",
+    "Claves de API": "API keys",
+    "Color del botón": "Button color",
+    "Copiado": "Copied",
+    "Crear clave": "Create key",
+    "Cuando el amigo viene por primera vez, quien lo recomendó recibe ese saldo a favor.": "When the friend comes for the first time, whoever recommended them gets that credit.",
+    "Cuenta del cliente": "Customer account",
+    "Cuánto vale un punto": "What a point is worth",
+    "Código que te llegó": "Code you got",
+    "Dirección del webhook": "Webhook address",
+    "Dónde estamos": "Where we are",
+    "Ej: 50 o -20": "E.g. 50 or -20",
+    "El código no es correcto o venció. Pedí otro.": "The code is wrong or expired. Ask for another.",
+    "Elegí al menos un evento.": "Pick at least one event.",
+    "Este negocio no tiene puntos para canjear.": "This business has no points to use.",
+    "Este negocio todavía no tiene cuentas para clientes.": "This business doesn't have customer accounts yet.",
+    "Extra en el mes del cumpleaños": "Extra in the birthday month",
+    "Extra por reservar online": "Extra for booking online",
+    "Extra por traer a alguien": "Extra for bringing someone",
+    "Gift cards y bonos": "Gift cards and packages",
+    "Integraciones": "Integrations",
+    "La dirección tiene que empezar con https://": "The address must start with https://",
+    "La página dentro de tu web": "The page inside your website",
+    "Listo: tus puntos ya son saldo a favor": "Done: your points are now credit",
+    "Llegaste al máximo de 10 claves activas.": "You reached the maximum of 10 active keys.",
+    "Llegaste al máximo de 20 sedes.": "You reached the maximum of 20 branches.",
+    "Llegaste al máximo de 5 webhooks.": "You reached the maximum of 5 webhooks.",
+    "Mandarme un código": "Send me a code",
+    "Mi cuenta: mis turnos, puntos y saldo": "My account: bookings, points and credit",
+    "Mis datos": "My details",
+    "Modo demo: tu código es {0}.": "Demo mode: your code is {0}.",
+    "Mínimo del primer turno del amigo": "Minimum for the friend's first booking",
+    "Mínimo para canjear": "Minimum to use",
+    "No encontramos esa sede.": "We couldn't find that branch.",
+    "No se pudo copiar": "Couldn't copy",
+    "Nombre de la clave": "Key name",
+    "Nombre de la sede": "Branch name",
+    "Nombre, por ejemplo Palermo": "Name, for example Downtown",
+    "Nota, por ejemplo: timbre 2B": "Note, for example: bell 2B",
+    "Nuestras sedes": "Our branches",
+    "Nueva sede": "New branch",
+    "Opciones": "Choices",
+    "Opciones separadas por coma": "Choices separated by commas",
+    "Para que otro programa lea tus turnos, servicios y clientes. Solo lectura.": "So another program can read your bookings, services and customers. Read only.",
+    "Para qué es, por ejemplo Mi web": "What it's for, for example My website",
+    "Pasados a saldo a favor": "Turned into credit",
+    "Pasar a saldo a favor": "Turn into credit",
+    "Pausado": "Paused",
+    "Poné cuántos puntos.": "Say how many points.",
+    "Poné el nombre de la sede.": "Give the branch a name.",
+    "Por sede": "By branch",
+    "Probar": "Test",
+    "Prueba enviada (simulada)": "Test sent (simulated)",
+    "Puntos": "Points",
+    "Puntos a sumar o restar": "Points to add or take away",
+    "Puntos de fidelidad": "Loyalty points",
+    "Puntos por cada $1.000": "Points per $1,000",
+    "Puntos, recomendaciones y cuenta del cliente": "Points, referrals and customer account",
+    "Quiénes recomiendan más": "Who recommends most",
+    "Recomendaciones": "Referrals",
+    "Reservar otro": "Book another",
+    "Respuestas a las preguntas": "Answers to the questions",
+    "Revocada": "Revoked",
+    "Revocar": "Revoke",
+    "Saldo a favor: {0}. ": "Credit: {0}. ",
+    "Saldo para quien recomienda": "Credit for whoever recommends",
+    "Se ganan cuando marcás el turno como atendido. 0 apaga los puntos.": "They're earned when you mark the booking as attended. 0 turns points off.",
+    "Sede creada": "Branch created",
+    "Sede de {0}": "{0}'s branch",
+    "Sede {0}": "Branch {0}",
+    "Sedes": "Branches",
+    "Si el teléfono es de un cliente, te llega un código.": "If the phone is a customer's, a code is on its way.",
+    "Simulado: cada evento queda registrado con su firma, pero todavía no se envía.": "Simulated: each event is logged with its signature, but nothing is sent yet.",
+    "Sin claves todavía.": "No keys yet.",
+    "Sin sede": "No branch",
+    "Sin webhooks todavía.": "No webhooks yet.",
+    "Solo el dueño ve las integraciones.": "Only the owner sees integrations.",
+    "Solo si es tu primera vez.": "Only if it's your first time.",
+    "Te mandamos un código a tu teléfono para ver tus turnos, puntos y saldo.": "We'll send a code to your phone to see your bookings, points and credit.",
+    "Tenés {0} puntos": "You have {0} points",
+    "Texto del botón": "Button text",
+    "Tipo de respuesta": "Answer type",
+    "Todavía no cargaste sedes. Si tenés un solo local, no hace falta.": "No branches yet. With a single place, you don't need them.",
+    "Todavía no llegás al mínimo de puntos para canjear.": "You don't have the minimum points to use yet.",
+    "Todavía no tiene movimientos.": "No movements yet.",
+    "Tu sesión venció. Volvé a entrar con un código.": "Your session expired. Sign in again with a code.",
+    "Tu turnero en otra web": "Your booking page on another website",
+    "Turnos anteriores": "Past bookings",
+    "Tus puntos ya son saldo a favor": "Your points are now credit",
+    "Una pregunta con opciones necesita al menos dos.": "A question with choices needs at least two.",
+    "Usar mis puntos": "Use my points",
+    "Uso: GET /api/v1/bookings?from=…&to=… con el encabezado Authorization: Bearer tu_clave": "Use: GET /api/v1/bookings?from=…&to=… with the header Authorization: Bearer your_key",
+    "Vencen tras días sin venir": "Expire after days without a visit",
+    "Ver el código para pegar en tu web": "See the code to paste on your website",
+    "Ver envíos": "See deliveries",
+    "Ver mapa": "See map",
+    "Webhook creado": "Webhook created",
+    "Webhooks": "Webhooks",
+    "lo que valen": "what they're worth",
+    "nunca": "never",
+    "puntos": "points",
+    "puntos canjeados": "points used",
+    "puntos sin usar": "unused points",
+    "saldo a favor": "credit",
+    "tu código para invitar ({0} amigos)": "your invite code ({0} friends)",
+    "{0} amigos": "{0} friends",
+    "{0} del equipo": "{0} on the team",
+    "{0} envíos": "{0} deliveries",
+    "{0} puntos": "{0} points",
+    "{0} vinieron": "{0} came",
+    "¿Borrar este webhook?": "Delete this webhook?",
+    "¿Borrar la sede {0}? Su equipo queda sin sede.": "Delete branch {0}? Its team will have no branch.",
+    "¿Dónde atiende cada uno?": "Where does each one work?",
+    "¿Revocar la clave {0}?": "Revoke key {0}?",
+    "último uso: {0}": "last used: {0}",
+    "Texto libre": "Free text",
+    "Sí o no": "Yes or no",
+    "Número": "Number",
+    "Sí": "Yes",
+    "Visita": "Visit",
+    "Reservó online": "Booked online",
+    "Trajo a alguien": "Brought someone",
+    "Canje": "Used",
+    "A mano": "By hand",
+    "Vencieron": "Expired",
+    "Turno corregido": "Booking corrected",
+    "Turno atendido": "Booking attended",
+    "Turno movido": "Booking moved",
   },
   pt: {
     "El negocio no toma reservas online por las faltas anteriores. Escribile directamente.": "O negócio não aceita agendamentos online por causa de faltas anteriores. Fale direto com ele.",
@@ -5529,6 +5672,160 @@ const TRANSLATIONS = {
     "Es la misma persona de la membresía.": "É a mesma pessoa da assinatura.",
     "El horario de espera tiene que empezar antes de terminar.": "O horário de espera tem que começar antes de terminar.",
     "Ese horario no está en la encuesta.": "Esse horário não está na enquete.",
+    " (valen {0})": " (valem {0})",
+    " Los clientes entran con un código a su teléfono y ven sus turnos, puntos y saldo": " Os clientes entram com um código no telefone e veem horários, pontos e saldo",
+    " Solo la primera vez": " Só na primeira vez",
+    " · valen {0}": " · valem {0}",
+    "Agregar sede": "Adicionar unidade",
+    "Agregar webhook": "Adicionar webhook",
+    "Alguna respuesta no es válida: revisá las preguntas.": "Alguma resposta não é válida: confira as perguntas.",
+    "Aplicar": "Aplicar",
+    "Atiende en {0}": "Atende em {0}",
+    "Automático": "Automático",
+    "Ayuda": "Ajuda",
+    "Ayuda (opcional)": "Ajuda (opcional)",
+    "Botón flotante": "Botão flutuante",
+    "Botón para tu web": "Botão para seu site",
+    "Cada sede tiene su dirección. Los mensajes y la página dicen en qué sede es el turno.": "Cada unidade tem seu endereço. As mensagens e a página dizem em qual unidade é o horário.",
+    "Cambiar el texto y el color del botón": "Mudar o texto e a cor do botão",
+    "Claro": "Claro",
+    "Clave creada: copiala ahora, no se vuelve a mostrar": "Chave criada: copie agora, não será mostrada de novo",
+    "Clave para verificar la firma: ": "Chave para verificar a assinatura: ",
+    "Claves de API": "Chaves de API",
+    "Color del botón": "Cor do botão",
+    "Copiado": "Copiado",
+    "Crear clave": "Criar chave",
+    "Cuando el amigo viene por primera vez, quien lo recomendó recibe ese saldo a favor.": "Quando o amigo vem pela primeira vez, quem indicou recebe esse saldo.",
+    "Cuenta del cliente": "Conta do cliente",
+    "Cuánto vale un punto": "Quanto vale um ponto",
+    "Código QR de {0}": "Código QR de {0}",
+    "Código que te llegó": "Código que você recebeu",
+    "Dirección del webhook": "Endereço do webhook",
+    "Dónde estamos": "Onde estamos",
+    "Ej: 50 o -20": "Ex: 50 ou -20",
+    "El código no es correcto o venció. Pedí otro.": "O código está errado ou venceu. Peça outro.",
+    "Elegí al menos un evento.": "Escolha pelo menos um evento.",
+    "Este negocio no tiene puntos para canjear.": "Este negócio não tem pontos para trocar.",
+    "Este negocio todavía no tiene cuentas para clientes.": "Este negócio ainda não tem contas para clientes.",
+    "Extra en el mes del cumpleaños": "Extra no mês do aniversário",
+    "Extra por reservar online": "Extra por agendar online",
+    "Extra por traer a alguien": "Extra por trazer alguém",
+    "Falta pagar {0}.": "Falta pagar {0}.",
+    "Gift cards y bonos": "Vales-presente e pacotes",
+    "Idioma": "Idioma",
+    "Imprimir": "Imprimir",
+    "Integraciones": "Integrações",
+    "La dirección tiene que empezar con https://": "O endereço tem que começar com https://",
+    "La página dentro de tu web": "A página dentro do seu site",
+    "Listo: tus puntos ya son saldo a favor": "Pronto: seus pontos viraram saldo",
+    "Llegaste al máximo de 10 claves activas.": "Você chegou ao máximo de 10 chaves ativas.",
+    "Llegaste al máximo de 20 sedes.": "Você chegou ao máximo de 20 unidades.",
+    "Llegaste al máximo de 5 webhooks.": "Você chegou ao máximo de 5 webhooks.",
+    "Mandarme un código": "Me mandar um código",
+    "Mi cuenta: mis turnos, puntos y saldo": "Minha conta: horários, pontos e saldo",
+    "Mis datos": "Meus dados",
+    "Modo demo: tu código es {0}.": "Modo demo: seu código é {0}.",
+    "Mínimo del primer turno del amigo": "Mínimo do primeiro horário do amigo",
+    "Mínimo para canjear": "Mínimo para trocar",
+    "No encontramos esa sede.": "Não encontramos essa unidade.",
+    "No se pudo copiar": "Não foi possível copiar",
+    "Nombre de la clave": "Nome da chave",
+    "Nombre de la sede": "Nome da unidade",
+    "Nombre, por ejemplo Palermo": "Nome, por exemplo Centro",
+    "Nota, por ejemplo: timbre 2B": "Nota, por exemplo: campainha 2B",
+    "Nuestras sedes": "Nossas unidades",
+    "Nueva sede": "Nova unidade",
+    "Opciones": "Opções",
+    "Opciones separadas por coma": "Opções separadas por vírgula",
+    "Para que otro programa lea tus turnos, servicios y clientes. Solo lectura.": "Para outro programa ler seus horários, serviços e clientes. Só leitura.",
+    "Para qué es, por ejemplo Mi web": "Para que é, por exemplo Meu site",
+    "Pasados a saldo a favor": "Convertidos em saldo",
+    "Pasar a saldo a favor": "Converter em saldo",
+    "Pausado": "Pausado",
+    "Poné cuántos puntos.": "Diga quantos pontos.",
+    "Poné el nombre de la sede.": "Dê um nome à unidade.",
+    "Por sede": "Por unidade",
+    "Probar": "Testar",
+    "Prueba enviada (simulada)": "Teste enviado (simulado)",
+    "Puntos": "Pontos",
+    "Puntos a sumar o restar": "Pontos para somar ou tirar",
+    "Puntos de fidelidad": "Pontos de fidelidade",
+    "Puntos por cada $1.000": "Pontos a cada $1.000",
+    "Puntos, recomendaciones y cuenta del cliente": "Pontos, indicações e conta do cliente",
+    "Quiénes recomiendan más": "Quem mais indica",
+    "Recomendaciones": "Indicações",
+    "Reservar": "Agendar",
+    "Reservar otro": "Agendar outro",
+    "Respuestas a las preguntas": "Respostas às perguntas",
+    "Revocada": "Revogada",
+    "Revocar": "Revogar",
+    "Saldo a favor: {0}. ": "Saldo: {0}. ",
+    "Saldo para quien recomienda": "Saldo para quem indica",
+    "Se ganan cuando marcás el turno como atendido. 0 apaga los puntos.": "São ganhos quando você marca o horário como atendido. 0 desliga os pontos.",
+    "Sede creada": "Unidade criada",
+    "Sede de {0}": "Unidade de {0}",
+    "Sede {0}": "Unidade {0}",
+    "Sedes": "Unidades",
+    "Si el teléfono es de un cliente, te llega un código.": "Se o telefone for de um cliente, chega um código.",
+    "Simulado: cada evento queda registrado con su firma, pero todavía no se envía.": "Simulado: cada evento fica registrado com a assinatura, mas ainda não é enviado.",
+    "Sin claves todavía.": "Sem chaves ainda.",
+    "Sin sede": "Sem unidade",
+    "Sin webhooks todavía.": "Sem webhooks ainda.",
+    "Solo el dueño ve las integraciones.": "Só o dono vê as integrações.",
+    "Solo si es tu primera vez.": "Só se for sua primeira vez.",
+    "Te mandamos un código a tu teléfono para ver tus turnos, puntos y saldo.": "Mandamos um código para seu telefone para ver seus horários, pontos e saldo.",
+    "Tema": "Tema",
+    "Tenés {0} puntos": "Você tem {0} pontos",
+    "Texto del botón": "Texto do botão",
+    "Tipo de respuesta": "Tipo de resposta",
+    "Todavía no cargaste sedes. Si tenés un solo local, no hace falta.": "Ainda não há unidades. Com um só local, não precisa.",
+    "Todavía no llegás al mínimo de puntos para canjear.": "Você ainda não tem o mínimo de pontos para trocar.",
+    "Todavía no tiene movimientos.": "Ainda sem movimentos.",
+    "Tu sesión venció. Volvé a entrar con un código.": "Sua sessão venceu. Entre de novo com um código.",
+    "Tu turnero en otra web": "Sua agenda em outro site",
+    "Turnos anteriores": "Horários anteriores",
+    "Tus puntos ya son saldo a favor": "Seus pontos viraram saldo",
+    "Una pregunta con opciones necesita al menos dos.": "Uma pergunta com opções precisa de pelo menos duas.",
+    "Usar mis puntos": "Usar meus pontos",
+    "Uso: GET /api/v1/bookings?from=…&to=… con el encabezado Authorization: Bearer tu_clave": "Uso: GET /api/v1/bookings?from=…&to=… com o cabeçalho Authorization: Bearer sua_chave",
+    "Vencen tras días sin venir": "Vencem após dias sem vir",
+    "Ver el código para pegar en tu web": "Ver o código para colar no seu site",
+    "Ver envíos": "Ver envios",
+    "Ver mapa": "Ver mapa",
+    "Ver {0}": "Ver {0}",
+    "Webhook creado": "Webhook criado",
+    "Webhooks": "Webhooks",
+    "lo que valen": "o que valem",
+    "nunca": "nunca",
+    "puntos": "pontos",
+    "puntos canjeados": "pontos trocados",
+    "puntos sin usar": "pontos não usados",
+    "saldo a favor": "saldo",
+    "tu código para invitar ({0} amigos)": "seu código para convidar ({0} amigos)",
+    "{0} amigos": "{0} amigos",
+    "{0} de 5": "{0} de 5",
+    "{0} del equipo": "{0} da equipe",
+    "{0} envíos": "{0} envios",
+    "{0} puntos": "{0} pontos",
+    "{0} vinieron": "{0} vieram",
+    "¿Borrar este webhook?": "Apagar este webhook?",
+    "¿Borrar la sede {0}? Su equipo queda sin sede.": "Apagar a unidade {0}? A equipe fica sem unidade.",
+    "¿Dónde atiende cada uno?": "Onde cada um atende?",
+    "¿Revocar la clave {0}?": "Revogar a chave {0}?",
+    "último uso: {0}": "último uso: {0}",
+    "Texto libre": "Texto livre",
+    "Sí o no": "Sim ou não",
+    "Número": "Número",
+    "Sí": "Sim",
+    "Visita": "Visita",
+    "Reservó online": "Agendou online",
+    "Trajo a alguien": "Trouxe alguém",
+    "Canje": "Troca",
+    "A mano": "Manual",
+    "Vencieron": "Venceram",
+    "Turno corregido": "Horário corrigido",
+    "Turno atendido": "Horário atendido",
+    "Turno movido": "Horário mudado",
   },
 };
 
@@ -5539,6 +5836,16 @@ function t(text, ...args) {
 }
 
 const ERRORS = {
+  invalid_answer: "Alguna respuesta no es válida: revisá las preguntas.",
+  points_off: "Este negocio no tiene puntos para canjear.",
+  not_enough_points: "Todavía no llegás al mínimo de puntos para canjear.",
+  too_many_locations: "Llegaste al máximo de 20 sedes.",
+  location_not_found: "No encontramos esa sede.",
+  too_many_keys: "Llegaste al máximo de 10 claves activas.",
+  too_many_webhooks: "Llegaste al máximo de 5 webhooks.",
+  wrong_code: "El código no es correcto o venció. Pedí otro.",
+  portal_expired: "Tu sesión venció. Volvé a entrar con un código.",
+  portal_off: "Este negocio todavía no tiene cuentas para clientes.",
   unpaid_charges: "Tenés cargos pendientes con el negocio: pagalos en el local para volver a reservar online.",
   too_soon_for_new: "Para la primera visita hay que reservar con más anticipación. Elegí otro día.",
   new_customers_full: "Ese día ya no hay lugar para clientes nuevos. Elegí otro día.",
@@ -6822,10 +7129,10 @@ function panelTabs(active, owner) {
   return el("nav", { class: "panel-tabs no-print", "aria-label": t("Secciones del panel") },
     tab("agenda", t("Agenda")), tab("clientes", t("Clientes")), tab("caja", t("Caja")), tab("servicios", t("Servicios")), adv(tab("productos", t("Productos"))), adv(tab("espera", t("Espera"))),
     tab("equipo", t("Equipo")), adv(tab("fila", t("Fila"))), adv(tab("presupuestos", t("Presupuestos"))), adv(tab("fichaje", t("Fichaje"))), adv(tab("membresias", t("Membresías"))),
-    adv(tab("encuestas", t("Encuestas"))), adv(tab("stock", t("Stock"))), adv(tab("cobros", t("Cobros"))), adv(tab("checklist", t("Checklist"))),
+    adv(tab("encuestas", t("Encuestas"))), adv(tab("stock", t("Stock"))), adv(tab("cobros", t("Cobros"))), adv(tab("checklist", t("Checklist"))), adv(tab("sedes", t("Sedes"))),
     adv(tab("mensajes", t("Mensajes"))), adv(reviewsTab(tab)),
     owner && adv(tab("promos", t("Promos"))), owner && adv(tab("actividad", t("Actividad"))),
-    owner && tab("reportes", t("Reportes")), owner && tab("negocio", t("Negocio")), simpleToggle());
+    owner && tab("reportes", t("Reportes")), owner && tab("negocio", t("Negocio")), owner && adv(tab("integraciones", t("Integraciones"))), simpleToggle());
 }
 
 async function panelCustomersPage() {
@@ -7082,6 +7389,7 @@ async function panelReportsPage() {
     reportExtrasBlock(report, month),
     clubReportsBlock(report.currency, month),
     moreReportsBlock(first, last),
+    growthReportsBlock(first, last, PANEL_ZONE),
     report.top_customers.length > 0 && el("h2", {}, t("Mejores clientes")),
     report.top_customers.length > 0 && el("div", { class: "card table-card" }, el("table", {},
       el("tbody", {}, report.top_customers.map((c) => el("tr", {}, el("td", {}, c.name), el("td", {}, t("{0} visitas", c.visits)), el("td", {}, money(c.spent_minor, report.currency))))))),
@@ -7250,6 +7558,7 @@ async function panelBusinessPage() {
     holidaysBlock(business),
     queueSettingsBlock(business, (saved) => { business = saved; }),
     rulesSettingsBlock(business, (saved) => { business = saved; }),
+    loyaltySettingsBlock(business, (saved) => { business = saved; }),
     el("section", { class: "card settings-block export-block" },
       el("h2", {}, t("Tus datos")),
       el("p", { class: "small muted" }, t("Un archivo con todo lo que guarda Turnos de tu negocio: servicios, equipo, clientes, turnos, gastos y productos.")),
@@ -8773,10 +9082,20 @@ function serviceForm(service, resources, cur, done, services = []) {
   });
   const questions = el("div", { class: "question-edit" });
   const questionRow = (q = { label: "", required: false }) => {
-    const label = el("input", { maxlength: 120, value: q.label, placeholder: t("¿Tenés alguna alergia?"), "aria-label": t("Pregunta") });
-    const required = el("input", { type: "checkbox" });
+    const label = el("input", { maxlength: 120, value: q.label, placeholder: t("¿Tenés alguna alergia?"), "aria-label": t("Pregunta"), class: "q-label" });
+    const required = el("input", { type: "checkbox", class: "q-required" });
     required.checked = q.required;
-    const row = el("div", { class: "question-row" }, label, el("label", { class: "check small" }, required, t(" Obligatoria")),
+    const kind = el("select", { class: "q-kind", "aria-label": t("Tipo de respuesta") },
+      ...QUESTION_KINDS.map(([value, text]) => el("option", { value, selected: (q.kind || "text") === value || null }, t(text))));
+    const options = el("input", { class: "q-options", maxlength: 400, value: (q.options || []).join(", "), placeholder: t("Opciones separadas por coma"), "aria-label": t("Opciones") });
+    const help = el("input", { class: "q-help", maxlength: 120, value: q.help || "", placeholder: t("Ayuda (opcional)"), "aria-label": t("Ayuda") });
+    const newOnly = el("input", { type: "checkbox", class: "q-new" });
+    newOnly.checked = !!q.new_only;
+    const syncKind = () => { options.hidden = kind.value !== "choice"; };
+    kind.addEventListener("change", syncKind);
+    syncKind();
+    const row = el("div", { class: "question-row" }, label, kind, options, help, el("label", { class: "check small" }, required, t(" Obligatoria")),
+      el("label", { class: "check small" }, newOnly, t(" Solo la primera vez")),
       el("button", { class: "btn secondary small-btn", type: "button", onclick: () => row.remove() }, t("Quitar")));
     return row;
   };
@@ -8814,7 +9133,15 @@ function serviceForm(service, resources, cur, done, services = []) {
     const versions = variantsBox.value.split("\n").map((line) => line.split(";").map((x) => x.trim())).filter((parts) => parts[0])
       .map(([vname, vmin, vprice]) => ({ name: vname.slice(0, 80), minutes: Math.max(0, Math.round(Number(vmin) || 0)), price_minor: Math.max(0, Math.round((Number(vprice) || 0) * 100)) }));
     if (versions.length > 6) return toast(t("Hasta 6 opciones."));
-    const asked = [...questions.querySelectorAll(".question-row")].map((row) => ({ label: row.querySelector("input").value.trim(), required: row.querySelector("input[type=checkbox]").checked })).filter((q) => q.label);
+    const asked = [...questions.querySelectorAll(".question-row")].map((row) => {
+      const kind = row.querySelector(".q-kind").value;
+      return {
+        label: row.querySelector(".q-label").value.trim(), required: row.querySelector(".q-required").checked, kind,
+        options: kind === "choice" ? row.querySelector(".q-options").value.split(",").map((o) => o.trim().slice(0, 60)).filter(Boolean).slice(0, 12) : [],
+        help: row.querySelector(".q-help").value.trim(), new_only: row.querySelector(".q-new").checked,
+      };
+    }).filter((q) => q.label);
+    if (asked.some((q) => q.kind === "choice" && q.options.length < 2)) return toast(t("Una pregunta con opciones necesita al menos dos."));
     const body = {
       name: name.value.trim(), description: description.value.trim(), duration_minutes: minutes,
       buffer_minutes: Math.max(0, Math.round(Number(buffer.value) || 0)), category: category.value.trim(),
@@ -9708,6 +10035,7 @@ async function panelCustomerPage(id) {
     customerFieldsBlock(c, business),
     customerClubBlock(c, business.currency, business.timezone),
     customerToolboxBlock(c, business),
+    customerPointsBlock(c, business),
     el("h2", {}, t("Próximos turnos")),
     upcoming.length ? el("ul", { class: "cash-list" }, upcoming.map(row)) : el("p", { class: "small muted" }, t("No tiene turnos por venir.")),
     el("h2", {}, t("Historial")),
@@ -10414,6 +10742,8 @@ async function businessPage(slug) {
     actions,
     business.opening_hours && business.opening_hours.length > 0 && openingHours(business.opening_hours, business.timezone),
     business.away_message && business.opening_hours && !isOpenNow(business.opening_hours, business.timezone) && el("p", { class: "notice small away-note" }, business.away_message),
+    locationsBlock(business),
+    business.customer_portal && el("p", { class: "small portal-link" }, el("a", { href: `/${business.slug}/mi-cuenta` }, t("Mi cuenta: mis turnos, puntos y saldo"))),
     (business.accepted_methods || []).length > 0 && el("p", { class: "small muted pay-methods" }, t("Aceptamos: {0}", business.accepted_methods.map((m) => t(METHODS[m] || m)).join(", "))));
 
   // With many services, a search box; with several categories, a filter for each.
@@ -10760,7 +11090,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
       // The professional chosen, with their few words when they have them.
       const chosen = service.resources.find((r) => r.id === state.resource);
       resources.replaceChildren(...[el("label", {}, t("¿Con quién?")),
-        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name])], state.resource, (value) => {
+        chips([[null, t("Cualquiera")], ...service.resources.map((r) => [r.id, (r.price_minor !== null && r.price_minor !== undefined ? `${r.name} · ${money(r.price_minor, business.currency)}` : r.name) + placeOf(business, r)])], state.resource, (value) => {
           state.resource = value;
           if (value === null) localStorage.removeItem(`turnos.pro.${business.slug}`);
           else localStorage.setItem(`turnos.pro.${business.slug}`, String(value));
@@ -10769,6 +11099,7 @@ function slotPicker(business, service, onPick, { initialDay, seats = 1, extraIds
         }),
         chosen && safePhoto(chosen.photo_url) ? el("img", { class: "pro-photo", src: chosen.photo_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", onerror: (event) => event.currentTarget.remove() }) : null,
         chosen && chosen.bio ? el("p", { class: "small muted bio" }, chosen.bio) : null,
+        chosen && placeLine(business, chosen),
         chosen && (chosen.specialties || []).length ? el("p", { class: "tags specialties" }, chosen.specialties.map((s) => el("span", { class: "tag" }, s))) : null,
         chosen && chosen.away_until ? el("p", { class: "small notice away" }, t("{0} está de vacaciones hasta el {1}.", chosen.name, longDay(chosen.away_until))) : null].filter(Boolean));
     }
@@ -10981,8 +11312,7 @@ async function bookPage(slug, serviceId) {
     if (meant) emailFix.textContent = t("¿Quisiste decir {0}?", meant);
     emailFix.onclick = () => { email.input.value = meant; emailFix.hidden = true; update(); };
   });
-  const questions = service.questions.map((question) =>
-    field(question.required ? `${question.label} *` : question.label, { maxlength: 500, required: question.required }));
+  const questions = service.questions.map((question) => questionField(question));
   // The customer's own bookings here from this browser, to say when they already have one that day.
   let mine = [];
   Promise.all(savedTokens().slice(0, 10).map((token) => keptApi(`/api/public/bookings/${encodeURIComponent(token)}`).catch(() => null)))
@@ -11149,7 +11479,7 @@ async function bookPage(slug, serviceId) {
     ...(birthday && birthday.value ? { birth_month: Number(birthday.value.slice(5, 7)), birth_day: Number(birthday.value.slice(8, 10)) } : {}),
   });
   const ready = () => customer().full_name && customer().phone.replace(/\D/g, "").length >= 6;
-  const answered = () => service.questions.every((q, i) => !q.required || questions[i].input.value.trim());
+  const answered = () => service.questions.every((q, i) => !q.required || q.new_only || questions[i].input.value.trim());
   // The bar at the bottom: the time chosen and what's still missing, or what it costs.
   const barTitle = el("strong", {}, t("Elegí un horario"));
   const barLine = el("span", {}, `${service.name} · ${priceLabel(service, business.currency)}`);
@@ -11609,6 +11939,7 @@ async function bookingPage(token) {
         : el("button", { class: "btn", onclick: act("attend", {}) }, t("Confirmar que voy")));
     }
   }
+  parts.push(...myBookingGrowth(token, booking, reload));
   if (booking.tier) parts.push(el("p", { class: "notice ok small tier-note" }, booking.tier === "gold" ? t("Sos cliente oro") : t("Sos cliente plata"), booking.tier_percent ? t(": tenés {0}% de descuento en tus turnos.", booking.tier_percent) : "."));
   if (booking.status === "completed") parts.push(reviewBox(token, booking.review_rating, reload, booking.google_review_url, booking.ask_nps));
   if (booking.status === "completed" && booking.online_tip_minor === 0) parts.push(tipBox(token, booking, business, reload));
@@ -12712,7 +13043,7 @@ function panelSearch() {
 
 const PANEL_SECTIONS = [["/panel", "Agenda"], ["/panel/clientes", "Clientes"], ["/panel/caja", "Caja"], ["/panel/servicios", "Servicios"], ["/panel/productos", "Productos"],
   ["/panel/espera", "Espera"], ["/panel/equipo", "Equipo"], ["/panel/fila", "Fila"], ["/panel/membresias", "Membresías"], ["/panel/presupuestos", "Presupuestos"], ["/panel/fichaje", "Fichaje"], ["/panel/mensajes", "Mensajes"],
-  ["/panel/encuestas", "Encuestas"], ["/panel/stock", "Stock"], ["/panel/cobros", "Cobros"], ["/panel/checklist", "Checklist"],
+  ["/panel/encuestas", "Encuestas"], ["/panel/stock", "Stock"], ["/panel/cobros", "Cobros"], ["/panel/checklist", "Checklist"], ["/panel/sedes", "Sedes"], ["/panel/integraciones", "Integraciones"],
   ["/panel/resenas", "Reseñas"], ["/panel/promos", "Promos"], ["/panel/reportes", "Reportes"], ["/panel/negocio", "Negocio"], ["/panel/mes", "Mes"], ["/panel/cuenta", "Mi cuenta"]];
 
 function openPanelSearch() {
@@ -14318,6 +14649,355 @@ async function panelChecklistPage() {
   await draw();
 }
 
+// Tanda 122: points, referrals, branches, integrations, questions with choices and the
+// customer's own page.
+
+const QUESTION_KINDS = [["text", "Texto libre"], ["yes_no", "Sí o no"], ["choice", "Opciones"], ["number", "Número"]];
+const POINT_REASONS = { visit: "Visita", online: "Reservó online", birthday: "Cumpleaños", referral: "Trajo a alguien", redeem: "Canje", adjust: "A mano", expire: "Vencieron", undo: "Turno corregido" };
+const WEBHOOK_EVENTS = [["booking.created", "Turno nuevo"], ["booking.cancelled", "Turno cancelado"], ["booking.completed", "Turno atendido"], ["booking.no_show", "No vino"], ["booking.moved", "Turno movido"], ["deposit.paid", "Seña pagada"]];
+
+/** One of the service's questions as the booking form asks it. */
+function questionField(q) {
+  const title = q.required && !q.new_only ? `${q.label} *` : q.label;
+  const hint = [q.help, q.new_only ? t("Solo si es tu primera vez.") : ""].filter(Boolean).join(" ");
+  let input;
+  if (q.kind === "yes_no" || (q.kind === "choice" && (q.options || []).length)) {
+    const options = q.kind === "yes_no" ? ["Sí", "No"] : q.options;
+    input = el("select", { required: q.required && !q.new_only || null, class: "q-answer" },
+      el("option", { value: "" }, t("Elegí una opción")), ...options.map((o) => el("option", { value: o }, q.kind === "yes_no" ? t(o) : o)));
+  } else if (q.kind === "number") {
+    input = el("input", { type: "number", inputmode: "decimal", step: "any", class: "q-answer", required: q.required && !q.new_only || null });
+  } else {
+    input = el("input", { maxlength: 500, class: "q-answer", required: q.required && !q.new_only || null });
+  }
+  return { node: el("label", {}, title, input, hint && el("small", { class: "field-hint block" }, hint)), input };
+}
+
+/** " · Sede Palermo" after a professional's name, when the business has branches. */
+function placeOf(business, resource) {
+  const loc = (business.locations || []).find((l) => l.id === resource.location_id);
+  return loc && (business.locations || []).length > 1 ? ` · ${loc.name}` : "";
+}
+
+function placeLine(business, resource) {
+  const loc = (business.locations || []).find((l) => l.id === resource.location_id);
+  if (!loc) return null;
+  return el("p", { class: "small muted place-line" }, icon("pin"), t("Atiende en {0}", loc.name), loc.address ? ` · ${loc.address}` : "");
+}
+
+/** On the business page: its branches with their address and a map link. */
+function locationsBlock(business) {
+  const locations = business.locations || [];
+  if (!locations.length) return null;
+  return el("section", { class: "locations-block" },
+    el("h2", { class: "small" }, locations.length > 1 ? t("Nuestras sedes") : t("Dónde estamos")),
+    el("ul", { class: "plain-list" }, locations.map((l) => el("li", { class: "location-item" },
+      el("strong", {}, l.name), l.address ? ` · ${l.address} ` : " ",
+      l.address && el("a", { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.address)}`, target: "_blank", rel: "noopener" }, t("Ver mapa")),
+      l.note && el("small", { class: "block muted" }, l.note)))));
+}
+
+/** On the customer's booking: where it is, and their points to turn into credit. */
+function myBookingGrowth(token, booking, reload) {
+  const parts = [];
+  if (booking.location_name) {
+    parts.push(el("p", { class: "small place-line my-location" }, icon("pin"), t("Sede {0}", booking.location_name),
+      booking.location_address ? ` · ${booking.location_address}` : "", booking.location_note ? el("small", { class: "block muted" }, booking.location_note) : ""));
+  }
+  if (booking.points > 0 || booking.can_redeem_points) {
+    const worth = booking.point_value_minor ? money(booking.points * booking.point_value_minor, booking.currency) : "";
+    const redeem = booking.can_redeem_points && el("button", { class: "btn secondary small-btn points-redeem", type: "button", onclick: (event) => busyDo(event.currentTarget, async () => {
+      await api(`/api/public/bookings/${encodeURIComponent(token)}/points`, {});
+      reload();
+    }, t("Listo: tus puntos ya son saldo a favor")) }, t("Usar mis puntos"));
+    parts.push(el("div", { class: "notice small points-box" },
+      el("strong", {}, t("Tenés {0} puntos", booking.points)), worth ? t(" (valen {0})", worth) : "", ". ",
+      booking.credit_minor_left > 0 ? t("Saldo a favor: {0}. ", money(booking.credit_minor_left, booking.currency)) : "", redeem || ""));
+  }
+  return parts;
+}
+
+/** In the business settings: points, the referral reward, the customer's page and the button. */
+function loyaltySettingsBlock(business, saved) {
+  const num = (value, max, label) => el("input", { type: "number", min: 0, max, step: "1", value: String(value || 0), "aria-label": label });
+  const moneyIn = (minor, label) => el("input", { type: "number", min: 0, step: "0.01", value: String((minor || 0) / 100), "aria-label": label });
+  const perThousand = num(business.points_per_thousand, 1000, t("Puntos por cada $1.000"));
+  const online = num(business.points_online_bonus, 10000, t("Extra por reservar online"));
+  const birthday = num(business.points_birthday_bonus, 10000, t("Extra en el mes del cumpleaños"));
+  const referral = num(business.points_referral_bonus, 10000, t("Extra por traer a alguien"));
+  const value = moneyIn(business.point_value_minor, t("Cuánto vale un punto"));
+  const minimum = num(business.points_min_redeem, 1000000, t("Mínimo para canjear"));
+  const expire = num(business.points_expire_days, 3650, t("Vencen tras días sin venir"));
+  const reward = moneyIn(business.referral_reward_minor, t("Saldo para quien recomienda"));
+  const refMin = moneyIn(business.referral_min_minor, t("Mínimo del primer turno del amigo"));
+  const portal = el("input", { type: "checkbox", checked: business.customer_portal || null, class: "portal-on" });
+  const label = el("input", { maxlength: 40, value: business.embed_label || "", placeholder: t("Reservar turno"), "aria-label": t("Texto del botón") });
+  const color = el("input", { type: "color", value: business.embed_color || "#4f46e5", "aria-label": t("Color del botón") });
+  const int = (input, max) => Math.max(0, Math.min(max, Math.round(Number(input.value) || 0)));
+  const minor = (input) => Math.max(0, Math.round((Number(input.value) || 0) * 100));
+  const save = el("button", { class: "btn small-btn loyalty-save", type: "button", onclick: () => busyDo(save, async () => {
+    saved(await api("/api/business", {
+      points_per_thousand: int(perThousand, 1000), points_online_bonus: int(online, 10000), points_birthday_bonus: int(birthday, 10000),
+      points_referral_bonus: int(referral, 10000), point_value_minor: minor(value), points_min_redeem: int(minimum, 1000000),
+      points_expire_days: int(expire, 3650), referral_reward_minor: minor(reward), referral_min_minor: minor(refMin),
+      customer_portal: portal.checked, embed_label: label.value.trim(), embed_color: color.value,
+    }, "PATCH"));
+  }, t("Guardado")) }, t("Guardar"));
+  const pair = (a, la, b, lb) => el("div", { class: "grid-2" }, el("label", {}, la, a), el("label", {}, lb, b));
+  return el("section", { class: "card settings-block loyalty-block" },
+    el("h2", {}, t("Puntos, recomendaciones y cuenta del cliente")),
+    el("h3", { class: "small" }, t("Puntos de fidelidad")),
+    pair(perThousand, t("Puntos por cada $1.000"), value, t("Cuánto vale un punto")),
+    el("small", { class: "field-hint block" }, t("Se ganan cuando marcás el turno como atendido. 0 apaga los puntos.")),
+    pair(online, t("Extra por reservar online"), birthday, t("Extra en el mes del cumpleaños")),
+    pair(referral, t("Extra por traer a alguien"), minimum, t("Mínimo para canjear")),
+    el("label", {}, t("Vencen tras días sin venir"), expire),
+    el("h3", { class: "small" }, t("Recomendaciones")),
+    pair(reward, t("Saldo para quien recomienda"), refMin, t("Mínimo del primer turno del amigo")),
+    el("small", { class: "field-hint block" }, t("Cuando el amigo viene por primera vez, quien lo recomendó recibe ese saldo a favor.")),
+    el("h3", { class: "small" }, t("Cuenta del cliente")),
+    el("label", { class: "check small" }, portal, t(" Los clientes entran con un código a su teléfono y ven sus turnos, puntos y saldo")),
+    el("h3", { class: "small" }, t("Botón para tu web")),
+    pair(label, t("Texto del botón"), color, t("Color del botón")),
+    el("p", { class: "small" }, el("a", { href: "/panel/integraciones" }, t("Ver el código para pegar en tu web"))),
+    el("div", { class: "agenda-actions" }, save));
+}
+
+/** On the customer's card: their points, with what earned them, and a hand adjustment. */
+function customerPointsBlock(c, business) {
+  const box = el("section", { class: "card customer-points" }, el("h2", {}, t("Puntos")));
+  if (!business.points_per_thousand) return null;
+  const zone = business.timezone;
+  const draw = async () => {
+    const p = await api(`/api/customers/${c.id}/points`);
+    const change = el("input", { type: "number", step: "1", placeholder: t("Ej: 50 o -20"), "aria-label": t("Puntos a sumar o restar") });
+    const note = el("input", { maxlength: 200, placeholder: t("Motivo"), "aria-label": t("Motivo") });
+    const add = el("button", { class: "btn secondary small-btn points-adjust", type: "button", onclick: () => {
+      const n = Math.round(Number(change.value) || 0);
+      if (!n) return toast(t("Poné cuántos puntos."));
+      busyDo(add, async () => { await api(`/api/customers/${c.id}/points`, { change: n, note: note.value.trim() }); await draw(); }, t("Guardado"));
+    } }, t("Ajustar"));
+    const redeem = p.can_redeem && el("button", { class: "btn secondary small-btn", type: "button", onclick: () => busyDo(redeem, async () => {
+      await api(`/api/customers/${c.id}/points/redeem`, {});
+      await draw();
+    }, t("Pasados a saldo a favor")) }, t("Pasar a saldo a favor"));
+    box.replaceChildren(el("h2", {}, t("Puntos")),
+      el("p", { class: "points-total" }, el("strong", {}, t("{0} puntos", p.points)), p.value_minor ? t(" · valen {0}", money(p.value_minor, business.currency)) : ""),
+      el("div", { class: "grid-2" }, change, note), el("div", { class: "agenda-actions" }, add, redeem || ""),
+      p.entries.length ? el("ul", { class: "plain-list small points-history" }, p.entries.slice(0, 12).map((e) =>
+        el("li", {}, `${capital(dayLabel(localDay(new Date(e.created_at), zone)))} · ${e.change > 0 ? "+" : ""}${e.change} · ${t(POINT_REASONS[e.reason] || e.reason)}${e.note ? ` · ${e.note}` : ""}`))) : el("p", { class: "small muted" }, t("Todavía no tiene movimientos.")));
+  };
+  draw().catch(() => box.remove());
+  return box;
+}
+
+/** In the reports: points still to use, who recommends most, answers and branches. */
+function growthReportsBlock(first, last, zone) {
+  const box = el("div", { class: "growth-reports" });
+  Promise.all([
+    api("/api/reports/points").catch(() => null),
+    api("/api/reports/referrers").catch(() => []),
+    api("/api/reports/answers").catch(() => []),
+    api(`/api/reports/locations?from=${encodeURIComponent(zonedInstant(first, "00:00", zone))}&to=${encodeURIComponent(zonedInstant(shiftDay(last, 1), "00:00", zone))}`).catch(() => []),
+  ]).then(([points, referrers, answers, places]) => {
+    box.replaceChildren(
+      points && points.earned > 0 && el("div", { class: "agenda-summary report points-report" },
+        el("div", { class: "stat" }, el("strong", {}, String(points.outstanding)), el("span", {}, t("puntos sin usar"))),
+        el("div", { class: "stat" }, el("strong", {}, money(points.outstanding_minor, points.currency)), el("span", {}, t("lo que valen"))),
+        el("div", { class: "stat" }, el("strong", {}, String(points.redeemed)), el("span", {}, t("puntos canjeados")))),
+      ...(reportTable(t("Quiénes recomiendan más"), referrers.map((r) => [r.name, t("{0} amigos", r.friends), t("{0} vinieron", r.first_visits)])) || []),
+      ...(reportTable(t("Respuestas a las preguntas"), answers.slice(0, 20).map((a) => [a.service_name, a.question, a.answer, String(a.count)])) || []),
+      ...(reportTable(t("Por sede"), places.map((p) => [p.location, t("{0} turnos", p.bookings), money(p.revenue_minor, points ? points.currency : "ARS")])) || []));
+  });
+  return box;
+}
+
+/** /panel/sedes: the business's branches and who works at each. */
+async function panelLocationsPage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { owner } = session;
+  const list = el("div", { class: "location-list" });
+  const draw = async () => {
+    const [locations, resources] = await Promise.all([api("/api/locations"), api("/api/resources")]);
+    const pick = (r) => {
+      const select = el("select", { class: "resource-location", "aria-label": t("Sede de {0}", r.name), onchange: () => {
+        api(`/api/resources/${r.id}/location`, { location_id: select.value ? Number(select.value) : null }, "PUT").then(() => { toast(t("Guardado")); draw(); }).catch((e) => toast(message(e)));
+      } }, el("option", { value: "" }, t("Sin sede")), ...locations.map((l) => el("option", { value: String(l.id), selected: r.location_id === l.id || null }, l.name)));
+      return el("label", { class: "row between" }, r.name, select);
+    };
+    list.replaceChildren(
+      ...(locations.length ? locations.map((l) => el("article", { class: "card location-card" },
+        el("div", { class: "row between" }, el("strong", {}, l.name), el("span", { class: "small muted" }, t("{0} del equipo", l.resources))),
+        l.address && el("p", { class: "small" }, l.address), l.note && el("p", { class: "small muted" }, l.note),
+        owner && el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+          if (confirm(t("¿Borrar la sede {0}? Su equipo queda sin sede.", l.name)) && await busyDo(event.currentTarget, () => api(`/api/locations/${l.id}`, undefined, "DELETE"), t("Borrada"))) draw();
+        } }, t("Borrar")))) : [el("p", { class: "small muted" }, t("Todavía no cargaste sedes. Si tenés un solo local, no hace falta."))]),
+      locations.length > 0 && el("section", { class: "card" }, el("h2", {}, t("¿Dónde atiende cada uno?")), ...resources.filter((r) => r.is_active).map(pick)));
+  };
+  const name = el("input", { maxlength: 80, placeholder: t("Nombre, por ejemplo Palermo"), "aria-label": t("Nombre de la sede") });
+  const address = el("input", { maxlength: 200, placeholder: t("Dirección"), "aria-label": t("Dirección") });
+  const phone = el("input", { maxlength: 40, placeholder: t("Teléfono (opcional)"), "aria-label": t("Teléfono") });
+  const note = el("input", { maxlength: 200, placeholder: t("Nota, por ejemplo: timbre 2B"), "aria-label": t("Nota") });
+  const create = el("button", { class: "btn small-btn location-create", type: "button", onclick: () => {
+    if (!name.value.trim()) return toast(t("Poné el nombre de la sede."));
+    busyDo(create, async () => {
+      await api("/api/locations", { name: name.value.trim(), address: address.value.trim(), phone: phone.value.trim(), note: note.value.trim() });
+      name.value = ""; address.value = ""; phone.value = ""; note.value = "";
+      await draw();
+    }, t("Sede creada"));
+  } }, t("Agregar sede"));
+  show(el("div", { class: "panel-head" }, el("h1", {}, t("Sedes"))), panelTabs("sedes", owner),
+    owner && el("section", { class: "card settings-block" }, el("h2", {}, t("Nueva sede")),
+      el("p", { class: "small muted" }, t("Cada sede tiene su dirección. Los mensajes y la página dicen en qué sede es el turno.")),
+      el("div", { class: "grid-2" }, name, address), el("div", { class: "grid-2" }, phone, note), el("div", { class: "agenda-actions" }, create)),
+    list);
+  await draw();
+}
+
+/** /panel/integraciones: API keys, webhooks and the code for another website. */
+async function panelIntegrationsPage() {
+  const session = await panelSession();
+  if (!session) return;
+  const { owner, business } = session;
+  const zone = business.timezone;
+  if (!owner) return show(el("h1", {}, t("Integraciones")), panelTabs("integraciones", owner), el("p", { class: "notice" }, t("Solo el dueño ve las integraciones.")));
+  const keys = el("div", { class: "api-keys" });
+  const hooks = el("div", { class: "webhooks" });
+  const when = (iso) => (iso ? capital(dayLabel(localDay(new Date(iso), zone))) : t("nunca"));
+  const drawKeys = async () => {
+    const rows = await api("/api/api-keys");
+    keys.replaceChildren(...(rows.length ? rows.map((k) => el("div", { class: "row between api-key" },
+      el("span", {}, el("strong", {}, k.name), ` · ${k.prefix}… · ${t("último uso: {0}", when(k.last_used_at))}`),
+      k.revoked_at ? el("span", { class: "tag warn" }, t("Revocada")) : el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+        if (confirm(t("¿Revocar la clave {0}?", k.name)) && await busyDo(event.currentTarget, () => api(`/api/api-keys/${k.id}/revoke`, {}), t("Revocada"))) drawKeys();
+      } }, t("Revocar")))) : [el("p", { class: "small muted" }, t("Sin claves todavía."))]));
+  };
+  const keyName = el("input", { maxlength: 80, placeholder: t("Para qué es, por ejemplo Mi web"), "aria-label": t("Nombre de la clave") });
+  const shown = el("pre", { class: "small key-shown", hidden: true });
+  const makeKey = el("button", { class: "btn small-btn key-create", type: "button", onclick: () => {
+    if (!keyName.value.trim()) return toast(t("Poné un nombre."));
+    busyDo(makeKey, async () => {
+      const made = await api("/api/api-keys", { name: keyName.value.trim() });
+      shown.hidden = false;
+      shown.textContent = made.key;
+      keyName.value = "";
+      await drawKeys();
+    }, t("Clave creada: copiala ahora, no se vuelve a mostrar"));
+  } }, t("Crear clave"));
+  const drawHooks = async () => {
+    const rows = await api("/api/webhooks");
+    hooks.replaceChildren(...(rows.length ? rows.map((h) => {
+      const log = el("ul", { class: "plain-list small hook-log", hidden: true });
+      return el("article", { class: "card webhook-item" },
+        el("div", { class: "row between" }, el("strong", {}, h.url), el("span", { class: `tag ${h.is_active ? "ok" : ""}` }, h.is_active ? t("Activo") : t("Pausado"))),
+        el("p", { class: "small muted" }, h.events.map((e) => t((WEBHOOK_EVENTS.find(([k]) => k === e) || [e, e])[1])).join(", "), " · ", t("{0} envíos", h.deliveries)),
+        el("p", { class: "small" }, t("Clave para verificar la firma: "), el("code", {}, h.secret)),
+        el("div", { class: "agenda-actions" },
+          el("button", { class: "btn secondary small-btn hook-test", type: "button", onclick: (event) => busyDo(event.currentTarget, async () => { await api(`/api/webhooks/${h.id}/test`, {}); await drawHooks(); }, t("Prueba enviada (simulada)")) }, t("Probar")),
+          el("button", { class: "btn secondary small-btn", type: "button", onclick: async () => {
+            const rows2 = await api(`/api/webhooks/${h.id}/deliveries`);
+            log.hidden = false;
+            log.replaceChildren(...rows2.map((d) => el("li", {}, `${capital(dayLabel(localDay(new Date(d.created_at), zone)))} · ${d.event} · ${d.signature.slice(0, 20)}…`)));
+          } }, t("Ver envíos")),
+          el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, async () => {
+            await api(`/api/webhooks/${h.id}`, { url: h.url, events: h.events, is_active: !h.is_active }, "PUT");
+            await drawHooks();
+          }) }, h.is_active ? t("Pausar") : t("Activar")),
+          el("button", { class: "btn secondary small-btn", type: "button", onclick: async (event) => {
+            if (confirm(t("¿Borrar este webhook?")) && await busyDo(event.currentTarget, () => api(`/api/webhooks/${h.id}`, undefined, "DELETE"), t("Borrado"))) drawHooks();
+          } }, t("Borrar"))),
+        log);
+    }) : [el("p", { class: "small muted" }, t("Sin webhooks todavía."))]));
+  };
+  const hookUrl = el("input", { type: "url", maxlength: 300, placeholder: "https://", "aria-label": t("Dirección del webhook") });
+  const boxes = WEBHOOK_EVENTS.map(([value, text]) => {
+    const box = el("input", { type: "checkbox", value, checked: value === "booking.created" || null });
+    return { box, node: el("label", { class: "check small" }, box, ` ${t(text)}`) };
+  });
+  const makeHook = el("button", { class: "btn small-btn hook-create", type: "button", onclick: () => {
+    const events = boxes.filter((b) => b.box.checked).map((b) => b.box.value);
+    if (!/^https:\/\/\S+$/.test(hookUrl.value.trim())) return toast(t("La dirección tiene que empezar con https://"));
+    if (!events.length) return toast(t("Elegí al menos un evento."));
+    busyDo(makeHook, async () => { await api("/api/webhooks", { url: hookUrl.value.trim(), events }); hookUrl.value = ""; await drawHooks(); }, t("Webhook creado"));
+  } }, t("Agregar webhook"));
+  const embed = await api("/api/embed");
+  const codeBox = (title, code) => el("div", {}, el("h3", { class: "small" }, title), el("pre", { class: "small embed-code" }, code),
+    el("button", { class: "btn secondary small-btn", type: "button", onclick: () => navigator.clipboard.writeText(code).then(() => toast(t("Copiado"))).catch(() => toast(t("No se pudo copiar"))) }, t("Copiar")));
+  show(el("div", { class: "panel-head" }, el("h1", {}, t("Integraciones"))), panelTabs("integraciones", owner),
+    el("section", { class: "card settings-block embed-block" }, el("h2", {}, t("Tu turnero en otra web")),
+      codeBox(t("La página dentro de tu web"), embed.iframe), codeBox(t("Botón flotante"), embed.button),
+      el("p", { class: "small" }, el("a", { href: "/panel/negocio" }, t("Cambiar el texto y el color del botón")))),
+    el("section", { class: "card settings-block" }, el("h2", {}, t("Claves de API")),
+      el("p", { class: "small muted" }, t("Para que otro programa lea tus turnos, servicios y clientes. Solo lectura.")),
+      el("div", { class: "grid-2" }, keyName, makeKey), shown, keys,
+      el("p", { class: "small muted" }, t("Uso: GET /api/v1/bookings?from=…&to=… con el encabezado Authorization: Bearer tu_clave"))),
+    el("section", { class: "card settings-block" }, el("h2", {}, t("Webhooks")),
+      el("p", { class: "notice small" }, t("Simulado: cada evento queda registrado con su firma, pero todavía no se envía.")),
+      hookUrl, el("div", { class: "check-grid" }, boxes.map((b) => b.node)), el("div", { class: "agenda-actions" }, makeHook), hooks));
+  await Promise.all([drawKeys(), drawHooks()]);
+}
+
+/** /{slug}/mi-cuenta: the customer enters with a code to their phone and sees their things. */
+async function portalPage(slug) {
+  const business = await api(`/api/public/businesses/${encodeURIComponent(slug)}`);
+  const key = `turnos.portal.${slug}`;
+  const zone = business.timezone;
+  const head = el("div", { class: "panel-head" }, el("h1", {}, t("Mi cuenta")), el("p", { class: "small muted" }, business.name));
+  if (!business.customer_portal) return show(head, el("p", { class: "notice" }, t("Este negocio todavía no tiene cuentas para clientes.")));
+  const auth = () => ({ Authorization: `Bearer ${sessionStorage.getItem(key) || ""}` });
+  const call = async (path, body, method) => {
+    const res = await fetch(`/api/public/businesses/${encodeURIComponent(slug)}/portal${path}`, {
+      method: method || (body ? "POST" : "GET"), headers: { "Content-Type": "application/json", ...auth() }, body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(res.status, data.detail);
+    return data;
+  };
+  const enterForm = () => {
+    const me = savedMe() || {};
+    const phone = field(t("Tu teléfono"), { type: "tel", autocomplete: "tel", value: me.phone || "", maxlength: 32 });
+    const code = field(t("Código que te llegó"), { inputmode: "numeric", maxlength: 8, autocomplete: "one-time-code" });
+    code.node.hidden = true;
+    const hint = el("p", { class: "small muted portal-hint" });
+    const ask = el("button", { class: "btn portal-ask", type: "button", onclick: () => busyDo(ask, async () => {
+      const sent = await call("/code", { phone: phone.input.value.trim() });
+      code.node.hidden = false;
+      enter.hidden = false;
+      hint.textContent = sent.demo_code ? t("Modo demo: tu código es {0}.", sent.demo_code) : t("Si el teléfono es de un cliente, te llega un código.");
+    }) }, t("Mandarme un código"));
+    const enter = el("button", { class: "btn portal-enter", type: "button", hidden: true, onclick: () => busyDo(enter, async () => {
+      const made = await call("/enter", { phone: phone.input.value.trim(), code: code.input.value.trim() });
+      sessionStorage.setItem(key, made.token);
+      await draw();
+    }) }, t("Entrar"));
+    show(head, el("section", { class: "card" }, el("p", {}, t("Te mandamos un código a tu teléfono para ver tus turnos, puntos y saldo.")), phone.node, ask, code.node, hint, enter));
+  };
+  const item = (b) => el("li", {}, `${capital(dayLabel(localDay(new Date(b.starts_at), zone)))} ${clock(new Date(b.starts_at), zone)} · ${b.service_name} · ${b.resource_name}${b.location_name ? ` · ${b.location_name}` : ""}`);
+  const draw = async () => {
+    let me;
+    try { me = await call(""); } catch { sessionStorage.removeItem(key); return enterForm(); }
+    const email = el("input", { type: "email", value: me.email, maxlength: 120, "aria-label": t("Email") });
+    const redeem = me.can_redeem && el("button", { class: "btn secondary small-btn portal-redeem", type: "button", onclick: () => busyDo(redeem, async () => { await call("/redeem", {}); await draw(); }, t("Tus puntos ya son saldo a favor")) }, t("Usar mis puntos"));
+    show(head,
+      el("section", { class: "card portal-me" }, el("h2", {}, t("Hola, {0}", me.full_name.split(" ")[0])),
+        el("div", { class: "agenda-summary report" },
+          el("div", { class: "stat" }, el("strong", {}, String(me.points)), el("span", {}, t("puntos"))),
+          el("div", { class: "stat" }, el("strong", {}, money(me.credit_minor, me.currency)), el("span", {}, t("saldo a favor"))),
+          me.referral_code && el("div", { class: "stat" }, el("strong", {}, me.referral_code), el("span", {}, t("tu código para invitar ({0} amigos)", me.friends)))),
+        redeem || ""),
+      el("section", { class: "card" }, el("h2", {}, t("Próximos turnos")), me.upcoming.length ? el("ul", { class: "plain-list portal-upcoming" }, me.upcoming.map(item)) : el("p", { class: "small muted" }, t("No tenés turnos próximos.")),
+        el("a", { class: "btn small-btn", href: `/${slug}` }, t("Reservar otro"))),
+      me.past.length > 0 && el("details", { class: "card" }, el("summary", {}, t("Turnos anteriores")), el("ul", { class: "plain-list small" }, me.past.map(item))),
+      (me.gift_cards.length || me.packages.length) ? el("section", { class: "card" }, el("h2", {}, t("Gift cards y bonos")), el("ul", { class: "plain-list small" }, [...me.gift_cards, ...me.packages].map((x) => el("li", {}, x)))) : null,
+      el("section", { class: "card" }, el("h2", {}, t("Mis datos")), el("label", {}, t("Email"), email),
+        el("button", { class: "btn secondary small-btn", type: "button", onclick: (event) => busyDo(event.currentTarget, () => call("", { email: email.value.trim() }, "PATCH"), t("Guardado")) }, t("Guardar")),
+        el("button", { class: "btn secondary small-btn portal-out", type: "button", onclick: async () => { await call("/out", {}).catch(() => null); sessionStorage.removeItem(key); enterForm(); } }, t("Salir"))));
+  };
+  if (sessionStorage.getItem(key)) await draw();
+  else enterForm();
+}
+
 async function route() {
   document.body.classList.add("busy");
   // Each business page sets its own color again; the rest are Turnos's.
@@ -14361,6 +15041,8 @@ async function routeTo() {
     if (path === "/panel/stock") return await panelStockPage();
     if (path === "/panel/cobros") return await panelPayLinksPage();
     if (path === "/panel/checklist") return await panelChecklistPage();
+    if (path === "/panel/sedes") return await panelLocationsPage();
+    if (path === "/panel/integraciones") return await panelIntegrationsPage();
     if ((match = path.match(/^\/encuesta\/([A-Za-z0-9]+)$/))) return await pollPage(match[1]);
     if ((match = path.match(/^\/cobro\/([A-Za-z0-9]+)$/))) return await payLinkPage(match[1]);
     if ((match = path.match(/^\/panel\/clientes\/(\d+)$/))) return await panelCustomerPage(Number(match[1]));
@@ -14375,6 +15057,7 @@ async function routeTo() {
     if ((match = path.match(/^\/presupuesto\/([A-Za-z0-9]+)$/))) return await quotePage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/fila$`)))) return await queueJoinPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/kiosco$`)))) return await kioskPage(match[1]);
+    if ((match = path.match(new RegExp(`^/(${SLUG})/mi-cuenta$`)))) return await portalPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/regalar$`)))) return await giftBuyPage(match[1]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/bono/(\\d+)$`)))) return await packageBuyPage(match[1], match[2]);
     if ((match = path.match(new RegExp(`^/(${SLUG})/precios$`)))) return await priceListPage(match[1]);

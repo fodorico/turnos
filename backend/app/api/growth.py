@@ -828,7 +828,7 @@ async def embed_code(user: CurrentUser, db: DbSession, settings: AppSettings) ->
     """What to paste on another website: the page in a frame, or a floating button."""
     business = await _business(db, user.business_id)
     base = str(settings.public_web_url).rstrip("/")
-    url = f"{base}/{business.slug}?embed=1"
+    url = f"{base}/embed/{business.slug}"
     label = business.embed_label or "Reservar turno"
     color = business.embed_color or "#4F46E5"
     iframe = (
