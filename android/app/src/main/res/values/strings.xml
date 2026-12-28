@@ -1998,4 +1998,13 @@
     <string name="waitlist_whatsapp">Escribirle por WhatsApp</string>
     <string name="waitlist_whatsapp_text">Hola %1$s, te escribimos por tu lugar en la lista de espera de %2$s para el %3$s.</string>
     <string name="agenda_tools">Herramientas del día</string>
+    <string name="step_service">Servicio</string>
+    <string name="step_pro">Profesional</string>
+    <string name="step_datetime">Día y hora</string>
+    <string name="step_service_title">Tu servicio</string>
+    <string name="step_pro_title">Elegí profesional</string>
+    <string name="step_datetime_title">Elegí día y hora</string>
+    <string name="step_confirm_title">Revisá y confirmá</string>
+    <string name="book_continue">Continuar</string>
+    <string name="book_step_back">Atrás</string>
 </resources>

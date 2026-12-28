@@ -1163,3 +1163,27 @@ details.hours summary::after { grid-column: 3; grid-row: 1 / span 2; }
 .week-day .count { background: none; min-width: 0; height: auto; padding: 0; border-radius: 0; display: block; color: var(--muted); font-weight: 600; }
 .week-day.on .count { color: inherit; }
 .agenda-summary .stat { background: var(--surface); color: var(--fg); border: 1px solid var(--line); }
+
+/* The booking in screens of its own: only the current step shows; the bar at the bottom carries
+   "Continuar" until the last one, where the booking button takes its place. */
+.book-flow .book-step { display: none; }
+.book-flow[data-at="servicio"] .book-step[data-step="servicio"],
+.book-flow[data-at="profesional"] .book-step[data-step="profesional"],
+.book-flow[data-at="horario"] .book-step[data-step="horario"],
+.book-flow[data-at="confirmar"] .book-step[data-step="confirmar"] { display: block; }
+.book-flow .book-cols { display: block; }
+.book-flow:not([data-at="confirmar"]) .bookbar .book-submit { display: none; }
+.book-flow .bookbar .step-next[hidden] { display: none; }
+.book-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 6px; }
+.book-flow:not([data-at="servicio"]) .book-exit { display: none; }
+.book-back { font-weight: 650; color: var(--fg); padding: 6px 0; }
+.book-flow .steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 4px 0 16px; padding: 0; list-style: none; }
+.book-flow .steps li { font-size: .78rem; font-weight: 600; color: var(--faint); padding-top: 8px; border-top: 3px solid var(--line); }
+.book-flow .steps li::before { display: none; }
+.book-flow .steps li.done { color: var(--muted); border-top-color: var(--fg); }
+.book-flow .steps li.current { color: var(--fg); border-top-color: var(--accent); }
+.pro-step > div > label:first-child { display: none; }
+.pro-step .row { display: grid; gap: 8px; }
+.pro-step .row .chip { justify-content: flex-start; min-height: 56px; border-radius: 14px; padding: 12px 16px; text-align: left; }
+.book-flow .section { margin-top: 8px; }
+.book-flow .bookbar .btn { min-width: 150px; }
