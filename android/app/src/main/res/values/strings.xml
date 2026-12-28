@@ -1992,4 +1992,5 @@
     <string name="holiday_movable">trasladable</string>
     <string name="holidays_save">Cerrar esos días</string>
     <string name="holidays_done">Listo: %1$d días cerrados.</string>
+    <string name="delay_business_note">Hoy vamos con unos %1$d minutos de demora.</string>
 </resources>

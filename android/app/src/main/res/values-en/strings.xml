@@ -1968,4 +1968,5 @@
     <string name="holiday_movable">movable</string>
     <string name="holidays_save">Close those days</string>
     <string name="holidays_done">Done: %1$d days closed.</string>
+    <string name="delay_business_note">We\'re running about %1$d minutes late today.</string>
 </resources>

@@ -2580,6 +2580,7 @@ class DemoDelayTest {
         val told = demo.setDelayToday(20, tell = true)
         assertTrue(told >= 0)
         assertEquals(20, demo.delayToday())
+        assertEquals(20, demo.business(demo.business().slug).delayMinutes)
         assertEquals(0, demo.setDelayToday(0, tell = true))
         assertEquals(0, demo.delayToday())
     }

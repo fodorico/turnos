@@ -731,6 +731,8 @@ data class PublicBusiness(
     val customerPortal: Boolean = false,
     /** The "help me choose" guide. */
     val finder: List<FinderStep> = emptyList(),
+    /** Minutes the team is running late today; 0 is on time. */
+    val delayMinutes: Int = 0,
 )
 
 /** A coupon shown on the business's page: [percent] says whether [value] is a percent or money. */
